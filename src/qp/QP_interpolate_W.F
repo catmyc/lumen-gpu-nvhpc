@@ -231,7 +231,8 @@ subroutine interpolate_W(X,Xw,q,mode)
       !call msg('r','test',test)
       !
       ! q == 0 terms must be tratened separately
-      if (iq1 == 1 .and. igr == 1 .and. igc == 1) then
+      !if (iq1 == 1 .and. igr == 1 .and. igc == 1) then
+      if(.False.) then
         !
         call msg("r","Evaluating coefficients q = 0")
         !
@@ -284,7 +285,8 @@ subroutine interpolate_W(X,Xw,q,mode)
         !
       else 
         !
-        if(iq1 == 1 .and. RIM_W_for_graph) then
+        !if(iq1 == 1 .and. RIM_W_for_graph) then
+        if(.False.) then
           !
           call msg("r","Evaluating coefficients q = 0 graph")
           !

@@ -262,7 +262,8 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
    RIM_acc=0._DP
    RIM_acc_anis=0._DP
    !
-   if (RIM_W_for_graph.and.iw==1) then
+   !if (RIM_W_for_graph.and.iw==1) then
+   if(.False.) then
      !
      do i1=1,RIM_n_rand_pts
        slab_vplane1=sqrt((qr(idir(2),i1)*2.*pi/alat(idir(2)))**2+&
@@ -300,11 +301,17 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
        !kxy
        r1=iku_v_norm(qr(:,i1))
        !Regularization
+       !if (slab_vplane1 < 1.e-5) then
+       !  vslab(i1,1) = sqrt(4._DP*pi*(1.-exp(-q0_def_norm*lcut))/q0_def_norm**2)
+       !  RIM_acc = RIM_acc + rfac*f_coeff(1,1,1,1,iw)*(4*pi*lcut)**2
+       !  RIM_acc_anis = RIM_acc_anis + rfac*f_coeff(1,1,1,1,iw)*(4*pi*lcut)**2 &
+!&                         *0.5_SP*(em1_anis(idir(2))+em1_anis(idir(3)))
+       !  cycle
+       !end if
+       !Regularization
        if (slab_vplane1 < 1.e-5) then
          vslab(i1,1) = sqrt(4._DP*pi*(1.-exp(-q0_def_norm*lcut))/q0_def_norm**2)
-         RIM_acc = RIM_acc + rfac*f_coeff(1,1,1,1,iw)*(4*pi*lcut)**2
-         RIM_acc_anis = RIM_acc_anis + rfac*f_coeff(1,1,1,1,iw)*(4*pi*lcut)**2 &
-&                         *0.5_SP*(em1_anis(idir(2))+em1_anis(idir(3)))
+         RIM_acc = RIM_acc - rfac*vslab(i1,1)/r1**2
          cycle
        end if
        !
@@ -312,8 +319,12 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
        vslab2=4._DP*pi*(1.-exp(-slab_vplane1*lcut))
        !
        !Evaluate interpolation function
-       func = f_coeff(1,1,1,1,iw)*exp(-sqrt((f_coeff(2,1,1,1,iw)*(qr(2,i1)+a(2,1)/a(1,1)*qr(1,i1)))**2+&
-&                                           (f_coeff(3,1,1,1,iw)*(qr(1,i1)+a(2,1)/a(1,1)*qr(2,i1)))**2))
+       !func = f_coeff(1,1,1,1,iw)*exp(-sqrt((f_coeff(2,1,1,1,iw)*(qr(2,i1)+a(2,1)/a(1,1)*qr(1,i1)))**2+&
+!&                                           (f_coeff(3,1,1,1,iw)*(qr(1,i1)+a(2,1)/a(1,1)*qr(2,i1)))**2))
+       func = f_coeff(1,1,i2,iq,iw)+qr(1,i3)*(f_coeff(2,1,i2,iq,iw)+qr(1,i3)*f_coeff(4,1,i2,iq,iw))&
+&                                  +qr(2,i3)*(f_coeff(3,1,i2,iq,iw)+qr(2,i3)*f_coeff(6,1,i2,iq,iw)&
+&                                  +2._DP*qr(1,i3)*f_coeff(5,1,i2,iq,iw))
+
        !
        !Evaluate W
        RIM_acc = RIM_acc + rfac*vslab2*func*vslab2/(r1**2*(1-vslab2*func))

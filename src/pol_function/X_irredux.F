@@ -308,7 +308,9 @@ subroutine X_irredux(iq,what,X_par,Xen,Xk,Xw,X,Dip)
      !
      call msg('r', 'Fermi velocity (a.u.)', v_fermi)
      !
-     X_Dirac = -q_norm(1)/(4._SP*v_fermi*lcut)
+     !X_Dirac = -q_norm(1)/(4._SP*v_fermi*lcut)
+     call msg('r', 'Experimental intraband for doped graphene!!!!!!!!!!!!!!!!')
+     X_Dirac = -2.*1.07938/27.2114/(pi*v_fermi**2*lcut)
      !
      if(master_cpu) then
        !
