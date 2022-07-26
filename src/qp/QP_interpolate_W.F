@@ -209,7 +209,8 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
       enddo
       !
       ! q == 0 terms must be tratened separately
-      if (iq1 == 1 .and. igr == 1 .and. igc == 1) then
+      !if (iq1 == 1 .and. igr == 1 .and. igc == 1) then
+      if(.False.) then
         !
         call msg("r","Evaluating coefficients q = 0")
         !
@@ -241,6 +242,7 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
         !
       else 
         !
+<<<<<<< HEAD
         !call msg("r","Evaluating coefficients q/= 0")
         !
         !Coefficients in rlu
@@ -250,6 +252,94 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
         dp_dummy(4) = (f_func(3)-2._DP*f_func(1)+f_func(5))/(2._DP*q_grid_b_rlu(1,1)**2) !f11
         dp_dummy(5) = (f_func(2)-2._DP*f_func(1)+f_func(4))/(2._DP*q_grid_b_rlu(2,2)**2) !f22
         !
+=======
+        !if(iq1 == 1 .and. RIM_W_for_graph) then
+        if(.False.) then
+          !
+          call msg("r","Evaluating coefficients q = 0 graph")
+          !
+          ! Evaluate f_func next nearest neighbour
+          !Index ordering of NEXT nearest-neighbour maps
+          !
+          !       4
+          !       ^
+          !       |
+          !       2
+          !       ^
+          !       |
+          !       1 --> 3 --> 5
+          !
+          !Find nearest 1 --> 2
+          !
+          iq2_tmp = idx_q(igr,iq1,2)
+          ig1_tmp = idx_G(igr,iq1,2)
+          ig2_tmp = idx_G(igc,iq1,2)
+          !
+          !Find nearest 2 --> 4
+          !
+          iq2 = idx_q(ig1_tmp,iq2_tmp,2)
+          ig1 = idx_G(ig1_tmp,iq2_tmp,2)
+          ig2 = idx_G(ig2_tmp,iq2_tmp,2)
+          !
+          call msg('r','iq  =',iq1)
+          call msg('r','igr =',igr)
+          call msg('r','igc =',igc)
+          !
+          call msg('r','iq_nn  =',iq2_tmp)
+          call msg('r','igr_nn =',ig1_tmp)
+          call msg('r','igc_nn =',ig2_tmp)
+          !
+          call msg('r','iq_nnn  =',iq2)
+          call msg('r','igr_nnn =',ig1)
+          call msg('r','igc_nnn =',ig2)
+          !
+          f_func(4) = real(bare_qpg(iq2,ig1)*bare_qpg(iq2,ig2),kind=DP)/(4._DP*pi)*&
+&                     vX_nn(2,iq2_tmp,ig1_tmp,ig2_tmp,iomega)/(vX_nn(2,iq2_tmp,ig1_tmp,ig2_tmp,iomega)+1._DP)
+          !
+          !Find nearest 1 --> 3
+          !
+          iq2_tmp = idx_q(igr,iq1,3)
+          ig1_tmp = idx_G(igr,iq1,3)
+          ig2_tmp = idx_G(igc,iq1,3)
+          !
+          !Find nearest 3 --> 5
+          !
+          iq2 = idx_q(ig1_tmp,iq2_tmp,3)
+          ig1 = idx_G(ig1_tmp,iq2_tmp,3)
+          ig2 = idx_G(ig2_tmp,iq2_tmp,3)
+          !
+          call msg('r','iq_nn  =',iq2_tmp)
+          call msg('r','igr_nn =',ig1_tmp)
+          call msg('r','igc_nn =',ig2_tmp)
+          !
+          call msg('r','iq_nnn  =',iq2)
+          call msg('r','igr_nnn =',ig1)
+          call msg('r','igc_nnn =',ig2)
+          !
+          f_func(5) = real(bare_qpg(iq2,ig1)*bare_qpg(iq2,ig2),kind=DP)/(4._DP*pi)*&
+&                     vX_nn(3,iq2_tmp,ig1_tmp,ig2_tmp,iomega)/(vX_nn(3,iq2_tmp,ig1_tmp,ig2_tmp,iomega)+1._DP)
+          !
+          !
+          !Coefficients in rlu
+          dp_dummy(1) = f_func(1)                                                              !f0
+          dp_dummy(2) = (-f_func(5)+4._DP*f_func(3)-3._DP*f_func(1))/(2._DP*q_grid_b_rlu(1,1)) !f1
+          dp_dummy(3) = (-f_func(4)+4._DP*f_func(2)-3._DP*f_func(1))/(2._DP*q_grid_b_rlu(2,2)) !f2
+          dp_dummy(4) = (f_func(5)-2._DP*f_func(3)+f_func(1))/(2._DP*q_grid_b_rlu(1,1)**2)     !f11
+          dp_dummy(5) = (f_func(4)-2._DP*f_func(2)+f_func(1))/(2._DP*q_grid_b_rlu(2,2)**2)     !f22
+          !
+        else
+          !
+          !call msg("r","Evaluating coefficients q/= 0")
+          !
+          !Coefficients in rlu
+          dp_dummy(1) = f_func(1)                                                          !f0
+          dp_dummy(2) = (f_func(3)-f_func(5))/(2._DP*q_grid_b_rlu(1,1))                    !f1
+          dp_dummy(3) = (f_func(2)-f_func(4))/(2._DP*q_grid_b_rlu(2,2))                    !f2
+          dp_dummy(4) = (f_func(3)-2._DP*f_func(1)+f_func(5))/(2._DP*q_grid_b_rlu(1,1)**2) !f11
+          dp_dummy(5) = (f_func(2)-2._DP*f_func(1)+f_func(4))/(2._DP*q_grid_b_rlu(2,2)**2) !f22
+          !
+        endif
+>>>>>>> Tmp savings to change pc. Now RIM-W is not working.
         !
         !Coefficients in iku
         !

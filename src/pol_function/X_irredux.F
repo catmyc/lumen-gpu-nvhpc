@@ -264,6 +264,80 @@ subroutine X_irredux(iq,what,X_par,Xen,Xk,Xw,X,Dip)
    enddo
  endif
  !
+<<<<<<< HEAD
+=======
+ !Graphene intraband term
+ !
+ if (iq==1.and.master_thread.and.RIM_W_for_graph) then
+   !
+   if(X_par%rows(1)==1.and.X_par%cols(1)==1) then
+     call msg('r', 'Graphene analytical model of intraband transitions')
+     call msg('r', 'Graphene intraband is applied only to head static response function')
+     !
+     ! Head correction
+     !=================
+     !
+     lcut = alat(idir(1))
+     !
+     !Analytical model for graphene:
+     !X^0_00_Dirac(w=0) = -1/(4*v_fermi)*q/L
+     !
+     call parser('v_fermi',v_fermi)
+     !
+     call msg('r', 'Fermi velocity (10^6 m/s)', v_fermi)
+     !
+     !From 10^6 m/s to a.u.
+     !
+     v_fermi = v_fermi/2.187691_SP
+     !
+     call msg('r', 'Fermi velocity (a.u.)', v_fermi)
+     !
+     !X_Dirac = -q_norm(1)/(4._SP*v_fermi*lcut)
+     call msg('r', 'Experimental intraband for doped graphene!!!!!!!!!!!!!!!!')
+     X_Dirac = -2.*1.07938/27.2114/(pi*v_fermi**2*lcut)
+     !
+     if(master_cpu) then
+       !
+       X_par%blc(1,1,1)=X_par%blc(1,1,1)+X_Dirac
+       !
+       if (have_cuda) X_par%blc_d(1,1,1)=X_par%blc(1,1,1)
+       !
+     endif
+     !
+     ! Wings corrections
+     !===================
+     !
+     !do i_cg = 1,coarse_grid_N
+     !  !
+     !  if(.not.(abs(coarse_grid_Pt(i_cg))<1.E-5)) cycle
+     !  !
+     !  call msg('r','i_cg',i_cg)
+     !  call msg('r','Poles',bare_grid_N(i_cg))
+     !  !
+     !  call X_irredux_residuals(Xen,Xk,X,Dip,i_cg,iq,DEV_VAR(Xo_res),Xo_scatt)
+     !  !
+     !  do ig1 = 2,X_par%rows(2)
+     !    call msg('r', 'Re{Xo_res}', real(Xo_graph_wings(ig1)))
+     !    call msg('r', 'Im{Xo_res}',aimag(Xo_graph_wings(ig1)))
+     !    X_par%blc(1,ig1,1) = X_par%blc(1,ig1,1)+Xo_graph_wings(ig1)*X_Dirac*0.5_SP
+     !    X_par%blc(ig1,1,1) = X_par%blc(ig1,1,1)+conjg(Xo_graph_wings(ig1))*X_Dirac*0.5_SP
+     !    !
+     !    do ig2 = 2,X_par%cols(2)
+     !      !
+     !      ctmp = -2._SP*DEV_VAR(Xo_res)(ig1,ig2)/(v_fermi*pi**2*lcut)*sqrt(RL_vol/(lcut*pi))
+     !      !
+     !      X_par%blc(ig1,ig2,:) = X_par%blc(ig1,ig2,:) + ctmp
+     !      !
+     !    enddo
+     !    !
+     !  enddo
+     !  !
+     !enddo
+   endif
+ endif
+ !
+ !
+>>>>>>> Tmp savings to change pc. Now RIM-W is not working.
  ! MAIN LOOP
  !===========
  !

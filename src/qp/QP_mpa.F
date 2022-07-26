@@ -300,8 +300,12 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
          if(l_RIM_W_g) then
            MPA_Xo(1:Xw%n_freqs)=RIM_W(1:Xw%n_freqs,iqibz,ig1,ig2)/2._SP
          else
+<<<<<<< HEAD
            !DALV: the multiplication by isc%gamp(ig1,ig2) is performed later
            MPA_Xo(1:Xw%n_freqs)=X_mat(ig1,ig2,1:Xw%n_freqs)
+=======
+           MPA_Xo(1:Xw%n_freqs)=X_mat(ig1,ig2,1:Xw%n_freqs)*isc%gamp(ig1,ig2) !DALV: added later
+>>>>>>> Tmp savings to change pc. Now RIM-W is not working.
          endif
          MPred=.false.
          PPcond_rate=0._SP
@@ -458,6 +462,7 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
                  endif
                endif
                !
+<<<<<<< HEAD
                l_RIM_W_g=(l_RIM_W.and.ig1<=RIM_W_ng.and.ig2<=RIM_W_ng)
                !
                if (l_RIM_W_g) then
@@ -479,6 +484,27 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
 &                       (f_kmq+bose_PPA_E)/(conjg(W_i)-E_kmq   &
 &                                             -sign(1._SP,aimag(MPA_E_mat_p(ig1,ig2,i_np)))*MPA_E_mat_p(ig1,ig2,i_np)) )
                  !
+=======
+               if(ig1==1.and.ig2==1.and.iqbz==1.and.i_w==2.and.RIM_W_for_graph.and.(.not.l_RIM_W)) then
+               !
+                 ctmp = -4._DP/spin_occ*pi*isc%rhotw(ig1)*conjg(iscp%rhotw(ig2))*&!*isc%gamp(ig1,ig2)  *&
+&                                 (sign(1._SP,aimag(MPA_E_mat(ig1,ig2,i_np))) *MPA_R_mat(ig1,ig2,i_np))*&
+&                     ( (spin_occ-f_kmq+bose_PPA_E)/(W_(1)-E_kmq &
+&                                             +sign(1._SP,aimag(MPA_E_mat(ig1,ig2,i_np)))*MPA_E_mat(ig1,ig2,i_np))+&
+&                       (f_kmq+bose_PPA_E)/(conjg(W_(1))-E_kmq   &
+&                                             -sign(1._SP,aimag(MPA_E_mat(ig1,ig2,i_np)))*MPA_E_mat(ig1,ig2,i_np)) )
+
+               else
+
+
+                 ! DALV: the factor isc%gamp(ig1,ig2) is included here
+                 ctmp = -4._DP/spin_occ*pi*isc%rhotw(ig1)*conjg(iscp%rhotw(ig2))*& !*isc%gamp(ig1,ig2) *&
+&                                 (sign(1._SP,aimag(MPA_E_mat(ig1,ig2,i_np))) *MPA_R_mat(ig1,ig2,i_np))*&
+&                     ( (spin_occ-f_kmq+bose_PPA_E)/(W_(i_w)-E_kmq &
+&                                             +sign(1._SP,aimag(MPA_E_mat(ig1,ig2,i_np)))*MPA_E_mat(ig1,ig2,i_np))+&
+&                       (f_kmq+bose_PPA_E)/(conjg(W_(i_w))-E_kmq   &
+&                                             -sign(1._SP,aimag(MPA_E_mat(ig1,ig2,i_np)))*MPA_E_mat(ig1,ig2,i_np)) )
+>>>>>>> Tmp savings to change pc. Now RIM-W is not working.
                endif
                !
 #ifdef _CUDA
