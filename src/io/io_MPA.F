@@ -26,7 +26,7 @@ integer function io_MPA(X,Xw,ID)
  use pars,          ONLY:SP,schlen
  use units,         ONLY:HA2EV
  use R_lattice,     ONLY:nqibz,g_vec
- use X_m,           ONLY:X_t,X_mat,X_RLcomp_ig,MPA_desc,X_alloc
+ use X_m,           ONLY:X_t,X_mat,X_RLcomp_ig,MPA_desc
  use frequency,     ONLY:w_samp
  use IO_int,        ONLY:io_connect,io_disconnect,io_elemental,io_bulk,io_header,&
 &                        def_variable_bulk,io_variable_bulk,def_variable_elemental,io_variable_elemental,&
@@ -116,8 +116,7 @@ integer function io_MPA(X,Xw,ID)
  !
  if (iq==0) goto 1
  !
- call io_fragment(ID,ID_frag,i_fragment=iq,ierr=io_err, &
-&                 COMM=PAR_COM_X_WORLD%COMM,cpu_id=PAR_COM_X_WORLD%CPU_id)
+ call io_fragment(ID,ID_frag,i_fragment=iq,ierr=io_err)
  !
  !  type(X_t)    ::X(5)  x s d p m
  !
