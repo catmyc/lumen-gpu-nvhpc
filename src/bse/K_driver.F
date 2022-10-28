@@ -40,7 +40,7 @@ subroutine K_driver(Xen,Ken,Xk,q,X_static_pp,Xw,Dip)
  use parallel_m,     ONLY:PAR_IND_WF_b_and_k,PAR_K_scheme,PARALLEL_default_mode
  use parallel_int,   ONLY:PP_wait,PP_redux_wait,PARALLEL_global_indexes,PARALLEL_WF_distribute,PARALLEL_WF_index
  use interfaces,     ONLY:eval_G_minus_G
- use R_lattice,      ONLY:bz_samp,qindx_B,qindx_X,qindx_B_max,qindx_free,RIM_W_for_graph
+ use R_lattice,      ONLY:bz_samp,qindx_B,qindx_X,qindx_B_max,qindx_free
  use D_lattice,      ONLY:l_1D,l_2D
  use parser_m,       ONLY:parser
  !
@@ -65,9 +65,6 @@ subroutine K_driver(Xen,Ken,Xk,q,X_static_pp,Xw,Dip)
  integer, external    :: io_QINDX
  !
  call section('*','Bethe Salpeter Equation driver')
- !
- call parser('RIM_W_graph',RIM_W_for_graph)
- call msg('r','RIM_W_graph', RIM_W_for_graph)
  !
  ! TDDFT setup and Resets
  !========================

@@ -166,9 +166,12 @@ module R_lattice
  complex(SP),allocatable          :: RIM_W  (:,:,:,:)
  complex(SP),allocatable DEV_ATTR :: RIM_W_d(:,:,:,:)
  complex(DP),allocatable :: f_coeff(:,:,:,:,:)
- logical :: RIM_W_for_graph
- !complex(SP),   allocatable :: Xo_graph_wings(:)
- !real(SP):: v_fermi
+ character(schlen)  :: RIM_W_type
+ !
+ ! System-dependent screening terms
+ logical :: l_graph, l_graph_dop
+ real(SP):: graph_v_f       ! graph Fermi velocity   (x 10^6 m/s)
+ real(SP):: graph_e_f   ! graph dop Fermi energy (eV)
  !
  ! Coulomb (including Cutoff)
  !
