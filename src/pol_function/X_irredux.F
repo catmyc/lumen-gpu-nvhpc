@@ -40,8 +40,13 @@ subroutine X_irredux(iq,what,X_par,Xen,Xk,Xw,X,Dip)
  use frequency,     ONLY:w_samp,bare_grid_N,coarse_grid_N,coarse_grid_Pt
  use interfaces,    ONLY:WF_load
  use electrons,     ONLY:levels
+<<<<<<< HEAD
  use R_lattice,     ONLY:qindx_X,bz_samp,G_m_G
  use D_lattice,     ONLY:i_space_inv
+=======
+ use R_lattice,     ONLY:qindx_X,bz_samp,G_m_G,q_norm,idir,l_graph,l_graph_dop,graph_v_f,graph_e_f
+ use D_lattice,     ONLY:i_space_inv,alat
+>>>>>>> Implemented interpolation check. Start implementing different head functions interpolations. Please note the code at this point is not working
  use collision_el,  ONLY:elemental_collision,elemental_collision_free,elemental_collision_alloc
  use DIPOLES,       ONLY:DIPOLE_t,DIP_alloc
  use X_m,           ONLY:X_t,X_poles,X_Ein_poles,current_iq,X_poles_tab,X_lower_triangle_matrix_in_use,&
@@ -54,6 +59,7 @@ subroutine X_irredux(iq,what,X_par,Xen,Xk,Xw,X,Dip)
  use SC,            ONLY:it_now
 #endif
  use timing_m,      ONLY:timing
+ use units,     ONLY:HA2EV
  !
 #include<dev_defs.h>
 #include<memory.h>
@@ -73,8 +79,13 @@ subroutine X_irredux(iq,what,X_par,Xen,Xk,Xw,X,Dip)
  integer                  :: ig1,ig_row,ig_col,ig_row_transp,ig_col_transp,iw,n_poles,i_cg,i_bg,mutexid,ngrho,&
 &                            X_cols_transp(2),X_rows1,X_rows2,X_cols1,X_cols2,X_rows1_l,X_rows2_l,X_nrows_l,io_err
  logical                  :: force_bare_X_G,Drude_pole,skip_WF_load
+<<<<<<< HEAD
  real(SP)                 :: minmax_ehe(2,PAR_COM_X_WORLD%n_CPU),cutoff
  complex(SP)              :: GreenF(Xw%n_freqs),drude_GreenF(Xw%n_freqs),ctmp
+=======
+ real(SP)                 :: minmax_ehe(2,PAR_COM_X_WORLD%n_CPU),cutoff,lcut,graph_v_f_au
+ complex(SP)              :: GreenF(Xw%n_freqs),drude_GreenF(Xw%n_freqs),ctmp,X_Dirac
+>>>>>>> Implemented interpolation check. Start implementing different head functions interpolations. Please note the code at this point is not working
  complex(SP),allocatable  :: Xo_res(:,:)
  !
  complex(SP),allocatable DEV_ATTR :: Xo_res_d(:,:)
@@ -268,33 +279,34 @@ subroutine X_irredux(iq,what,X_par,Xen,Xk,Xw,X,Dip)
 =======
  !Graphene intraband term
  !
- if (iq==1.and.master_thread.and.RIM_W_for_graph) then
+ if (iq==1.and.master_thread.and.(l_graph.or.l_graph_dop)) then
    !
    if(X_par%rows(1)==1.and.X_par%cols(1)==1) then
-     call msg('r', 'Graphene analytical model of intraband transitions')
-     call msg('r', 'Graphene intraband is applied only to head static response function')
+     !call msg('r', 'Graphene analytical model of intraband transitions')
+     call warning('Graphene Dirac coone coribution is applied only to head static irr. polarizability')
      !
      ! Head correction
      !=================
      !
      lcut = alat(idir(1))
      !
-     !Analytical model for graphene:
-     !X^0_00_Dirac(w=0) = -1/(4*v_fermi)*q/L
+     call msg('r', 'Fermi velocity (10^6 m/s)', graph_v_f)
+     graph_v_f_au = graph_v_f/2.187691_SP
+     call msg('r', 'Fermi velocity (a.u.)', graph_v_f_au)
      !
-     call parser('v_fermi',v_fermi)
-     !
-     call msg('r', 'Fermi velocity (10^6 m/s)', v_fermi)
-     !
-     !From 10^6 m/s to a.u.
-     !
-     v_fermi = v_fermi/2.187691_SP
-     !
-     call msg('r', 'Fermi velocity (a.u.)', v_fermi)
-     !
-     !X_Dirac = -q_norm(1)/(4._SP*v_fermi*lcut)
-     call msg('r', 'Experimental intraband for doped graphene!!!!!!!!!!!!!!!!')
-     X_Dirac = -2.*1.07938/27.2114/(pi*v_fermi**2*lcut)
+     if(l_graph) then
+       !Analytical model graphene:
+       !X^0_00_Dirac(w=0) = -1/(4*v_fermi)*q/L
+       !
+       X_Dirac = -q_norm(1)/(4._SP*graph_v_f_au*lcut)
+       !
+     else
+       !Analytical model graphene doped:
+       !X^0_00_Dirac(w=0) = 2|e_fermi|/(pi*v_fermi^2*L)
+       !
+       X_Dirac = -2.*abs(graph_e_f)/HA2EV/(pi*graph_v_f_au**2*lcut)
+       !
+     end if
      !
      if(master_cpu) then
        !
@@ -304,35 +316,6 @@ subroutine X_irredux(iq,what,X_par,Xen,Xk,Xw,X,Dip)
        !
      endif
      !
-     ! Wings corrections
-     !===================
-     !
-     !do i_cg = 1,coarse_grid_N
-     !  !
-     !  if(.not.(abs(coarse_grid_Pt(i_cg))<1.E-5)) cycle
-     !  !
-     !  call msg('r','i_cg',i_cg)
-     !  call msg('r','Poles',bare_grid_N(i_cg))
-     !  !
-     !  call X_irredux_residuals(Xen,Xk,X,Dip,i_cg,iq,DEV_VAR(Xo_res),Xo_scatt)
-     !  !
-     !  do ig1 = 2,X_par%rows(2)
-     !    call msg('r', 'Re{Xo_res}', real(Xo_graph_wings(ig1)))
-     !    call msg('r', 'Im{Xo_res}',aimag(Xo_graph_wings(ig1)))
-     !    X_par%blc(1,ig1,1) = X_par%blc(1,ig1,1)+Xo_graph_wings(ig1)*X_Dirac*0.5_SP
-     !    X_par%blc(ig1,1,1) = X_par%blc(ig1,1,1)+conjg(Xo_graph_wings(ig1))*X_Dirac*0.5_SP
-     !    !
-     !    do ig2 = 2,X_par%cols(2)
-     !      !
-     !      ctmp = -2._SP*DEV_VAR(Xo_res)(ig1,ig2)/(v_fermi*pi**2*lcut)*sqrt(RL_vol/(lcut*pi))
-     !      !
-     !      X_par%blc(ig1,ig2,:) = X_par%blc(ig1,ig2,:) + ctmp
-     !      !
-     !    enddo
-     !    !
-     !  enddo
-     !  !
-     !enddo
    endif
  endif
  !

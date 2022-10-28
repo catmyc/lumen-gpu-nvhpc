@@ -310,7 +310,11 @@ subroutine QP_ppa_cohsex(X,Xk,E,k,q,qp,Xw,GW_iter)
              !
              ! RIM W support
              !
+<<<<<<< HEAD
              l_RIM_W_g=(l_rim_w.and.ig1<=RIM_W_ng.and.ig2<=RIM_W_ng.and.iqibz==1)
+=======
+             l_RIM_W_g=(l_RIM_W.and.ig1<=RIM_W_ng.and.ig2<=RIM_W_ng.and.iqibz==1)
+>>>>>>> Implemented interpolation check. Start implementing different head functions interpolations. Please note the code at this point is not working
              if (RIM_W_is_diagonal.and.l_RIM_W_g) l_RIM_W_g=(ig1==ig2)
              !
              if (l_RIM_W_g) then
@@ -586,7 +590,11 @@ subroutine QP_ppa_cohsex(X,Xk,E,k,q,qp,Xw,GW_iter)
                endif
                !
                ctmp = -4._SP/spin_occ*pi*isc_rhotw_d(ig1)*conjg(iscp_rhotw_d(ig2))*(-PPA_R)*&
+<<<<<<< HEAD
 &                     ( (spin_occ-f_kmq+bose_PPA_E)/(W_i_w-E_kmq-PPA_E)+&
+=======
+&                     ((spin_occ-f_kmq+bose_PPA_E)/(W_i_w-E_kmq-PPA_E)+&
+>>>>>>> Implemented interpolation check. Start implementing different head functions interpolations. Please note the code at this point is not working
 &                       (f_kmq+bose_PPA_E)/(conjg(W_i_w)-E_kmq+PPA_E))
                !
                dp_dummy_r=dp_dummy_r+real(ctmp)   ! real(ctmp,DP)

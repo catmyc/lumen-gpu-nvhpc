@@ -10,7 +10,11 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
  use pars,          ONLY:SP,DP,pi
  use vec_operate,   ONLY:iku_v_norm
  use R_lattice,     ONLY:g_vec,RIM_n_rand_pts,k_grid_uc_vol,q0_def_norm,&
+<<<<<<< HEAD
 &                        RIM_W_ng,q_pt,b,RIM_W_is_diagonal,&
+=======
+&                        RIM_W_ng,q_pt,b,RIM_W_is_diagonal,l_graph,&
+>>>>>>> Implemented interpolation check. Start implementing different head functions interpolations. Please note the code at this point is not working
 &                        RIM_W,f_coeff,cut_is_slab,idir,RIM_id_epsm1_reference
  use D_lattice,     ONLY:alat,a
  use frequency,     ONLY:w_samp
@@ -90,7 +94,12 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
    RIM_acc=0._DP
    RIM_acc_anis=0._DP
    !
+<<<<<<< HEAD
    do i1=1,RIM_n_rand_pts
+=======
+   !if (l_graph.and.iw==1) then
+   if(.False.) then
+>>>>>>> Implemented interpolation check. Start implementing different head functions interpolations. Please note the code at this point is not working
      !
      slab_vplane1=sqrt((qr(idir(2),i1)*2.*pi/alat(idir(2)))**2+&
 &                      (qr(idir(3),i1)*2.*pi/alat(idir(3)))**2)

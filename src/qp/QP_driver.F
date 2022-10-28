@@ -62,7 +62,11 @@ subroutine QP_driver(X,Xen,Xk,en,k,q,Xw,Dip)
  if (l_QP_symmetrize) call warning("Symmetrize states with the same energy: in rare case this symmetrization can introduce errors")
  !
  call parser('RIM_W_diag',RIM_W_is_diagonal)
+<<<<<<< HEAD
  if(l_rim_w .and. RIM_W_ng == 0) RIM_W_ng = RIM_ng
+=======
+ if(l_RIM_W .and. RIM_W_ng == 0) RIM_W_ng = RIM_ng
+>>>>>>> Implemented interpolation check. Start implementing different head functions interpolations. Please note the code at this point is not working
  !
  ! The non-local (Vnl) and local (Vxc) part of the xc potentials are not always needed
  ! 

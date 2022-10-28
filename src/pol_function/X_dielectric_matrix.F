@@ -19,7 +19,11 @@ integer function X_dielectric_matrix(Xen,Xk,q,X,Xw,Dip,SILENT_MODE)
  use LIVE_t,        ONLY:live_timing
  use stderr,        ONLY:intc
  use frequency,     ONLY:w_samp
+<<<<<<< HEAD
  use R_lattice,     ONLY:bz_samp,nqibz
+=======
+ use R_lattice,     ONLY:bz_samp,nqibz,l_graph,l_graph_dop,graph_v_f,graph_e_f
+>>>>>>> Implemented interpolation check. Start implementing different head functions interpolations. Please note the code at this point is not working
  use electrons,     ONLY:levels
  use parallel_int,  ONLY:PP_wait,PARALLEL_global_indexes,PARALLEL_WF_distribute,PARALLEL_WF_index
  use parallel_m,    ONLY:PAR_IND_Q_ibz,PAR_Q_ibz_index,PAR_nQ_ibz,PAR_COM_X_WORLD,&
@@ -73,6 +77,25 @@ integer function X_dielectric_matrix(Xen,Xk,q,X,Xw,Dip,SILENT_MODE)
  !
  call TDDFT_do_X_W_typs(-1,X,Xw)
  !
+<<<<<<< HEAD
+=======
+ !Check if to include the graphene
+ !or graphene_dop Dirac cone contribution
+ !
+ call parser('graphene',l_graph)
+ if(l_graph) then
+   call msg('r','Graphene q--> 0 term included')
+   call parser('v_fermi',graph_v_f)
+ end if
+ !
+ call parser('graphene_dop',l_graph_dop)
+ if(l_graph) then
+   call msg('r','Graphene_dop q--> 0 term included')
+   call parser('v_fermi',graph_v_f) 
+   call parser('e_fermi',graph_e_f) 
+ end if
+ !
+>>>>>>> Implemented interpolation check. Start implementing different head functions interpolations. Please note the code at this point is not working
  ! Sectioning
  !
  sec_mode='*'

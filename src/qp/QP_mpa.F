@@ -31,7 +31,11 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
 &                        QP_Sc,QP_n_states,QP_G_damp,QP_table,QP_dSc_delta
  use X_m,           ONLY:X_ALLOC_elemental,X_mat,X_t
  use wave_func,     ONLY:WF
+<<<<<<< HEAD
  use R_lattice,     ONLY:qindx_S,bz_samp,RIM_W_ng,RIM_W
+=======
+ use R_lattice,     ONLY:qindx_S,bz_samp,G_m_G,RIM_W_ng,RIM_W
+>>>>>>> Implemented interpolation check. Start implementing different head functions interpolations. Please note the code at this point is not working
  use D_lattice,     ONLY:nsym,i_time_rev,i_space_inv,mag_syms
  use interfaces,    ONLY:QP_state_print,WF_load,WF_free
  use matrix_operate,ONLY:mat_transpose
@@ -463,6 +467,7 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
                endif
                !
 <<<<<<< HEAD
+<<<<<<< HEAD
                l_RIM_W_g=(l_RIM_W.and.ig1<=RIM_W_ng.and.ig2<=RIM_W_ng)
                !
                if (l_RIM_W_g) then
@@ -499,13 +504,20 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
 
                  ! DALV: the factor isc%gamp(ig1,ig2) is included here
                  ctmp = -4._DP/spin_occ*pi*isc%rhotw(ig1)*conjg(iscp%rhotw(ig2))*& !*isc%gamp(ig1,ig2) *&
+=======
+               ! DALV: the factor isc%gamp(ig1,ig2) is included here
+               ctmp = -4._DP/spin_occ*pi*isc%rhotw(ig1)*conjg(iscp%rhotw(ig2))*& !*isc%gamp(ig1,ig2) *&
+>>>>>>> Implemented interpolation check. Start implementing different head functions interpolations. Please note the code at this point is not working
 &                                 (sign(1._SP,aimag(MPA_E_mat(ig1,ig2,i_np))) *MPA_R_mat(ig1,ig2,i_np))*&
 &                     ( (spin_occ-f_kmq+bose_PPA_E)/(W_(i_w)-E_kmq &
 &                                             +sign(1._SP,aimag(MPA_E_mat(ig1,ig2,i_np)))*MPA_E_mat(ig1,ig2,i_np))+&
 &                       (f_kmq+bose_PPA_E)/(conjg(W_(i_w))-E_kmq   &
 &                                             -sign(1._SP,aimag(MPA_E_mat(ig1,ig2,i_np)))*MPA_E_mat(ig1,ig2,i_np)) )
+<<<<<<< HEAD
 >>>>>>> Tmp savings to change pc. Now RIM-W is not working.
                endif
+=======
+>>>>>>> Implemented interpolation check. Start implementing different head functions interpolations. Please note the code at this point is not working
                !
 #ifdef _CUDA
                dp_dummy_r=dp_dummy_r+real(ctmp,DP)
