@@ -40,13 +40,18 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
  !
  integer           :: iq1,ig1,iq2,ig2,iq,ig
  integer           :: nn,idm,igr,igc,ig2max,iomega
- integer           :: idx_q(RIM_W_ng,q%nibz,5),idx_G(RIM_W_ng,q%nibz,5),idx_is(RIM_W_ng,q%nibz,5)
+ integer           :: idx_q(RIM_W_ng,q%nibz,7),idx_G(RIM_W_ng,q%nibz,7),idx_is(RIM_W_ng,q%nibz,7)
  real(SP)          :: dummy(2),anis_factor,em1_anis(3)
- complex(DP)       :: f_func(5),dp_dummy(5)
- complex(DP)       :: vX_nn(5,q%nibz,RIM_W_ng,RIM_W_ng,Xw%n_freqs)
+ complex(DP)       :: f_func(7),dp_dummy(7)
+ complex(DP)       :: vX_nn(7,q%nibz,RIM_W_ng,RIM_W_ng,Xw%n_freqs)
  real(SP)          :: v1(3),r_dum(2)
+<<<<<<< HEAD
  real(SP)          :: q_grid_b_rlu(3,2),q_grid_b_iku(3,2),q_grid_b_cc(3,2)
  integer           :: ID, IO_ACT, io_err, ng_save,G_max_ibz(q%nibz), G_max
+=======
+ real(SP)          :: q_grid_b_rlu(3,3),q_grid_b_iku(3,3),q_grid_b_cc(3,3)
+ integer           :: ID, io_err, ng_save,G_max_ibz(q%nibz), G_max
+>>>>>>> Start interpolation along three directions. Not finished
  integer, external :: io_X, io_RIM_W
  character(schlen) :: ch_dum,fmt_dum,msg_dum(2)
 <<<<<<< HEAD
@@ -56,7 +61,7 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
  !
  call timing('RIM-W-coeff',OPR='start')
  !
- YAMBO_ALLOC(f_coeff,(6,RIM_W_ng,RIM_W_ng,q%nibz,Xw%n_freqs))
+ YAMBO_ALLOC(f_coeff,(10,RIM_W_ng,RIM_W_ng,q%nibz,Xw%n_freqs))
  !
  call section("+", "RIM-W interpolation")
  !
@@ -66,17 +71,21 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
  !
 >>>>>>> Implemented interpolation check. Start implementing different head functions interpolations. Please note the code at this point is not working
  !Load q_grid_b in iku
- do idm=1,2
+ do idm=1,3
    v1 = k_grid_b(idm,:)
    call c2a(v_in=v1,mode='kc2a')
    !
-   if (abs(v1(1)) < zero_dfl) then
+   if(abs(v1(2)<zero_dfl.and.abs(v1(3))<zero_dfl) then
+     !
+     q_grid_b_rlu(:,1) = abs(v1)
+     !
+   elseif(abs(v1(1))< zero_dfl.and.abs(v1(3))< zero_dfl) then
      !
      q_grid_b_rlu(:,2) = abs(v1)
      !
-   elseif (abs(v1(2)) < zero_dfl) then
+   elseif(abs(v1(1))< zero_dfl.and.abs(v1(2))< zero_dfl) then
      !
-     q_grid_b_rlu(:,1) = abs(v1)
+     q_grid_b_rlu(:,3) = abs(v1)
      !
    else
      call error('Error in loading q_min')
@@ -84,17 +93,19 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
  enddo
  !
  !Get q_grid_b in iku and cc
- do idm=1,2
+ do idm=1,3
    call c2a(v_in=q_grid_b_rlu(:,idm),v_out=q_grid_b_iku(:,idm),mode='ka2i')
    call c2a(v_in=q_grid_b_rlu(:,idm),v_out=q_grid_b_cc (:,idm),mode='ka2c')
  enddo
  !
- call warning ('RIM-W works only for 2D semiconductors with slab cutoff')
- call msg('r', 'Found compatible q grid: 2D')
+ !call warning ('RIM-W works only for 2D semiconductors with slab cutoff')
+ !call msg('r', 'Found compatible q grid: 2D')
  call msg('r', 'q_min[ 1 ]', q_grid_b_rlu(:,1), '[rlu]')
  call msg('r', '          ', q_grid_b_iku(:,1), '[iku]')
  call msg('r', 'q_min[ 2 ]', q_grid_b_rlu(:,2), '[rlu]')
  call msg('r', '          ', q_grid_b_iku(:,2), '[iku]')
+ call msg('r', 'q_min[ 3 ]', q_grid_b_rlu(:,3), '[rlu]')
+ call msg('r', '          ', q_grid_b_iku(:,3), '[iku]')
  call msg('r', 'G-vectors ', RIM_W_ng)
  !
  !Check if RIM-W has been alreay calculated
@@ -126,7 +137,7 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
  !
  do iq=1,q%nibz
    do ig=1,RIM_W_ng
-     do nn=2,5
+     do nn=2,7
        if (G_max_ibz(idx_q(ig,iq,nn)) < idx_G(ig,iq,nn)) then
          G_max_ibz(idx_q(ig,iq,nn)) = idx_G(ig,iq,nn)
        endif
@@ -177,7 +188,7 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
      do iq1=1,q%nibz
      do ig2=ig1,ig2max
        !
-       do nn=1,5
+       do nn=1,7
          !
          if (idx_q(ig1,iq1,nn) == iq) then
            vX_nn(nn,iq1,ig1,ig2,iomega) = X_mat(idx_G(ig1,iq1,nn),idx_G(ig2,iq1,nn),iomega)
@@ -194,6 +205,7 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
    call X_ALLOC_elemental('X')
 =======
    call X_ALLOC_global('X')
+<<<<<<< HEAD
    if(iq==15) then
      write(*,*) "Re[X_mat]"
      write(*,*)  real(X_mat(:,:,1))
@@ -201,6 +213,14 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
      write(*,*) aimag(X_mat(:,:,1))
    end if
 >>>>>>> Implemented interpolation check. Start implementing different head functions interpolations. Please note the code at this point is not working
+=======
+   !if(iq==15) then
+   !  write(*,*) "Re[X_mat]"
+   !  write(*,*)  real(X_mat(:,:,1))
+   !  write(*,*) "Im[X_mat]"
+   !  write(*,*) aimag(X_mat(:,:,1))
+   !end if
+>>>>>>> Start interpolation along three directions. Not finished
    !
  enddo
  !call msg("rs","Re[vX] incrimined",  real(vX_nn(1,16,1,1,1)))
@@ -253,6 +273,7 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
         ! Evaluate f_func nearest neighbour
         !
 <<<<<<< HEAD
+<<<<<<< HEAD
         if (RIM_id_epsm1_reference/=0 .and. iomega==1) then
           !
           !vX is included in the anis_factor
@@ -280,6 +301,9 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
         enddo
 =======
         do nn=1,5
+=======
+        do nn=1,7
+>>>>>>> Start interpolation along three directions. Not finished
           !
           !Select the index of the reference/n.n.
           iq2 = idx_q(igr,iq1,nn)
@@ -322,10 +346,12 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
 >>>>>>> Implemented interpolation check. Start implementing different head functions interpolations. Please note the code at this point is not working
         !
         dp_dummy(1) = f_func(1)                                                          !f0
-        dp_dummy(2) = (f_func(3)-f_func(5))/(2._DP*q_grid_b_rlu(1,1))                    !f1
-        dp_dummy(3) = (f_func(2)-f_func(4))/(2._DP*q_grid_b_rlu(2,2))                    !f2
-        dp_dummy(4) = (f_func(3)-2._DP*f_func(1)+f_func(5))/(2._DP*q_grid_b_rlu(1,1)**2) !f11
-        dp_dummy(5) = (f_func(2)-2._DP*f_func(1)+f_func(4))/(2._DP*q_grid_b_rlu(2,2)**2) !f22
+        dp_dummy(2) = (f_func(2)-f_func(5))/(2._DP*q_grid_b_rlu(1,1))                    !f1
+        dp_dummy(3) = (f_func(3)-f_func(6))/(2._DP*q_grid_b_rlu(2,2))                    !f2
+        dp_dummy(4) = (f_func(4)-f_func(7))/(2._DP*q_grid_b_rlu(3,3))                    !f3
+        dp_dummy(5) = (f_func(2)-2._DP*f_func(1)+f_func(5))/(2._DP*q_grid_b_rlu(1,1)**2) !f11
+        dp_dummy(6) = (f_func(3)-2._DP*f_func(1)+f_func(6))/(2._DP*q_grid_b_rlu(2,2)**2) !f22
+        dp_dummy(7) = (f_func(4)-2._DP*f_func(1)+f_func(7))/(2._DP*q_grid_b_rlu(3,3)**2) !f33
         !
 <<<<<<< HEAD
 <<<<<<< HEAD
@@ -350,13 +376,13 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
           ! Evaluation of f_func of q-->0 term needs next nearest neighbour
           ! Index ordering of NEXT nearest-neighbour maps
           !
-          !       4
-          !       ^
-          !       |
-          !       2
-          !       ^
-          !       |
-          !       1 --> 3 --> 5
+          !       6     7
+          !       ^    /
+          !       |   /
+          !       3  4
+          !       ^ /
+          !       |/
+          !       1 --> 2 --> 5
           !
           ! Find nearest 1 --> 2
           !
@@ -364,7 +390,7 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
           ig1_tmp = idx_G(igr,iq1,2)
           ig2_tmp = idx_G(igc,iq1,2)
           !
-          ! Find nearest 2 --> 4
+          ! Find nearest 2 --> 5
           !
           iq2 = idx_q(ig1_tmp,iq2_tmp,2)
           ig1 = idx_G(ig1_tmp,iq2_tmp,2)
@@ -382,7 +408,7 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
           call msg('r','igr_nnn =',ig1)
           call msg('r','igc_nnn =',ig2)
           !
-          f_func(4) = real(bare_qpg(iq2,ig1)*bare_qpg(iq2,ig2),kind=DP)/(4._DP*pi)*&
+          f_func(5) = real(bare_qpg(iq2,ig1)*bare_qpg(iq2,ig2),kind=DP)/(4._DP*pi)*&
 &                     vX_nn(2,iq2_tmp,ig1_tmp,ig2_tmp,iomega)/(vX_nn(2,iq2_tmp,ig1_tmp,ig2_tmp,iomega)+1._DP)
           !
           !Find nearest 1 --> 3
@@ -391,7 +417,7 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
           ig1_tmp = idx_G(igr,iq1,3)
           ig2_tmp = idx_G(igc,iq1,3)
           !
-          !Find nearest 3 --> 5
+          !Find nearest 3 --> 6
           !
           iq2 = idx_q(ig1_tmp,iq2_tmp,3)
           ig1 = idx_G(ig1_tmp,iq2_tmp,3)
@@ -405,8 +431,31 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
           call msg('r','igr_nnn =',ig1)
           call msg('r','igc_nnn =',ig2)
           !
-          f_func(5) = real(bare_qpg(iq2,ig1)*bare_qpg(iq2,ig2),kind=DP)/(4._DP*pi)*&
+          f_func(6) = real(bare_qpg(iq2,ig1)*bare_qpg(iq2,ig2),kind=DP)/(4._DP*pi)*&
 &                     vX_nn(3,iq2_tmp,ig1_tmp,ig2_tmp,iomega)/(vX_nn(3,iq2_tmp,ig1_tmp,ig2_tmp,iomega)+1._DP)
+          !
+          !Find nearest 1 --> 4
+          !
+          iq2_tmp = idx_q(igr,iq1,4)
+          ig1_tmp = idx_G(igr,iq1,4)
+          ig2_tmp = idx_G(igc,iq1,4)
+          !
+          !Find nearest 4 --> 7
+          !
+          iq2 = idx_q(ig1_tmp,iq2_tmp,4)
+          ig1 = idx_G(ig1_tmp,iq2_tmp,4)
+          ig2 = idx_G(ig2_tmp,iq2_tmp,4)
+          !
+          call msg('r','iq_nn  =',iq2_tmp)
+          call msg('r','igr_nn =',ig1_tmp)
+          call msg('r','igc_nn =',ig2_tmp)
+          !
+          call msg('r','iq_nnn  =',iq2)
+          call msg('r','igr_nnn =',ig1)
+          call msg('r','igc_nnn =',ig2)
+          !
+          f_func(7) = real(bare_qpg(iq2,ig1)*bare_qpg(iq2,ig2),kind=DP)/(4._DP*pi)*&
+&                     vX_nn(4,iq2_tmp,ig1_tmp,ig2_tmp,iomega)/(vX_nn(4,iq2_tmp,ig1_tmp,ig2_tmp,iomega)+1._DP)
           !
           ! Head
           !======
@@ -469,11 +518,12 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
                 ! 
                 ! Coefficients in rlu
                 !
-                dp_dummy(1) = ((2._DP*f_func(2)-f_func(4))+(2._DP*f_func(3)-f_func(5)))/2._DP    ! average of the two directions? anistropy seems to not affect the constant value
-                dp_dummy(2) = (f_func(5)-f_func(3))/(2._DP*q_grid_b_rlu(1,1))                    !f1
-                dp_dummy(3) = (f_func(4)-f_func(2))/(2._DP*q_grid_b_rlu(2,2))                    !f2
-                dp_dummy(4) = 0._DP
-                dp_dummy(5) = 0._DP
+                dp_dummy(1) = ((2._DP*f_func(2)-f_func(5))+(2._DP*f_func(3)-f_func(6))+&
+&                              (2._DP*f_func(4)-f_func(7))/3._DP    ! average of the three directions? anistropy seems to not affect the constant value
+                dp_dummy(2) = (f_func(5)-f_func(2))/(2._DP*q_grid_b_rlu(1,1))                    !f1
+                dp_dummy(3) = (f_func(6)-f_func(3))/(2._DP*q_grid_b_rlu(2,2))                    !f2
+                dp_dummy(4) = (f_func(7)-f_func(4))/(2._DP*q_grid_b_rlu(3,3))                    !f3
+                dp_dummy(5:7) = 0._DP
                 !
                 !  Method 2) The first point in metals is still computed with Taylor expansion, but 
                 !  we obtain f_func(1) thanks to similarity with Yukawa potential
@@ -549,8 +599,10 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
                 dp_dummy(1) = 0.0                                                      !f0
                 dp_dummy(2) = 0.0                                                      !f1
                 dp_dummy(3) = 0.0                                                      !f2
-                dp_dummy(4) = f_func(3)/q_grid_b_rlu(1,1)**2                           !f11
-                dp_dummy(5) = f_func(2)/q_grid_b_rlu(2,2)**2                           !f22
+                dp_dummy(4) = 0.0                                                      !f3
+                dp_dummy(5) = f_func(2)/q_grid_b_rlu(1,1)**2                           !f11
+                dp_dummy(6) = f_func(3)/q_grid_b_rlu(2,2)**2                           !f22
+                dp_dummy(7) = f_func(4)/q_grid_b_rlu(3,3)**2                           !f33
                 !
                 ! 
               !~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -561,7 +613,7 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
           end if
 >>>>>>> Implemented interpolation check. Start implementing different head functions interpolations. Please note the code at this point is not working
         !
-        !Coefficients in iku
+        !Coefficients in iku (to be done)
         !
         f_coeff(1,igr,igc,iq1,iomega) =  dp_dummy(1)                                           !f   (iku)
         f_coeff(2,igr,igc,iq1,iomega) =  dp_dummy(2)+dp_dummy(3)*a(2,1)/alat(1)                !fx  (iku)
@@ -722,19 +774,20 @@ subroutine find_q_nns(q,q_grid_b_iku,idx_q,idx_is,idx_G)
  !
  !Index ordering of nearest-neighbour maps
  !
- !       2
- !       ^
- !       |
- ! 5 <-- 1 --> 3
- !       |
- !       v
- !       4
+ !       2  4
+ !       ^ /
+ !       |/
+ ! 6 <-- 1 --> 3
+ !      /|
+ !     L v
+ !    7  5
+ !
  !
  ! Work Space
  !
  integer     :: iq,ig,iq_trial,ig_trial
  integer     :: iq_trial_ibz,is_trial,i_dummy,nn_find,nn
- real(SP)    :: qpG(3,5),qpG_trial(3)
+ real(SP)    :: qpG(3,7),qpG_trial(3)
  !
  !Cycles over qpG points
  do iq=1,q%nibz
@@ -750,10 +803,12 @@ subroutine find_q_nns(q,q_grid_b_iku,idx_q,idx_is,idx_G)
      !Calculate qpG and qpG nearest neighbour
      qpG(:,1) = q%pt(iq,:)+g_vec(ig,:)
      !
-     qpG(:,2) = qpG(:,1) + q_grid_b_iku(:,2)
-     qpG(:,3) = qpG(:,1) + q_grid_b_iku(:,1)
-     qpG(:,4) = qpG(:,1) - q_grid_b_iku(:,2)
+     qpG(:,2) = qpG(:,1) + q_grid_b_iku(:,1)
+     qpG(:,3) = qpG(:,1) + q_grid_b_iku(:,2)
+     qpG(:,4) = qpG(:,1) + q_grid_b_iku(:,3)
      qpG(:,5) = qpG(:,1) - q_grid_b_iku(:,1)
+     qpG(:,6) = qpG(:,1) - q_grid_b_iku(:,2)
+     qpG(:,7) = qpG(:,1) - q_grid_b_iku(:,3)
      !
      !Find nn indexes
      do i_dummy=1,ng_vec
@@ -772,7 +827,7 @@ subroutine find_q_nns(q,q_grid_b_iku,idx_q,idx_is,idx_G)
          is_trial = q%sstar(iq_trial,2)
          qpG_trial = matmul(rl_sop(:,:,is_trial),q%pt(iq_trial_ibz,:)+g_vec(ig_trial,:))
          !
-         do nn=2,5
+         do nn=2,7
            if (v_is_zero(qpG_trial-qpG(:,nn))) then
              idx_q (ig,iq,nn) = iq_trial_ibz
              idx_is(ig,iq,nn) = is_trial
@@ -781,15 +836,15 @@ subroutine find_q_nns(q,q_grid_b_iku,idx_q,idx_is,idx_G)
            endif
          enddo
          !
-         if (nn_find == 4) exit
+         if (nn_find == 7) exit
          !
        enddo
        !
-       if (nn_find == 4) exit
+       if (nn_find == 7) exit
        !
      enddo
      !
-     if(nn_find < 4) call error('Nearest neighbours searching failed in the W interpolation')
+     if(nn_find < 7) call error('Nearest neighbours searching failed in the W interpolation')
      !
    enddo
    !
@@ -816,24 +871,24 @@ subroutine check_W_interpolation(q,Xw,f_coeff,delta_q,vX,idx_q,idx_is,idx_G)
  implicit none
  type(bz_samp) :: q
  type(w_samp)  :: Xw
- complex(DP)      :: f_coeff(6,RIM_W_ng,RIM_W_ng,q%nibz,2)
- real(SP)      :: delta_q(3,2)
- complex(SP)   :: vX(5,q%nibz,RIM_W_ng,RIM_W_ng,2)
- integer       :: idx_q(RIM_W_ng,q%nibz,5),idx_G(RIM_W_ng,q%nibz,5),idx_is(RIM_W_ng,q%nibz,5)
+ complex(DP)      :: f_coeff(10,RIM_W_ng,RIM_W_ng,q%nibz,Xw%n_freqs)
+ real(SP)      :: delta_q(3,3)
+ complex(SP)   :: vX(7,q%nibz,RIM_W_ng,RIM_W_ng,Xw%n_freqs)
+ integer       :: idx_q(RIM_W_ng,q%nibz,7),idx_G(RIM_W_ng,q%nibz,7),idx_is(RIM_W_ng,q%nibz,7)
  !
  ! Work Space
  !
- integer  :: out_unit_W_fit, out_unit_W_num,npoints(2),find,iq,i2,iomega
+ integer  :: out_unit_W_fit, out_unit_W_num,npoints(3),find,iq,i2,iomega
  integer  :: Np, i, ig1, ig2, iqibz, is, gmax, nn, igr, igc, pos, i_dir,vecsign1,vecsign2
  real(SP) :: dq, q_sampl(3),lcut,slab_vz1, slab_vplane1,slab_vz2,symminv(3,3),&
 &            slab_vplane2,pre_factor,r1,vslab,q_num_norm,q_out_norm
  real(SP) :: g1_2D_mod, g2_2D_mod, qpGr(3), qpGc(3), idx_q1, q_out(3),q_num(3),qpG_trial(3)&
 &            ,anis_fact,em1_anis(3)
-complex(SP):: func,epsm1_sampl,W_sampl,f_coeff_loc(6)
+complex(SP):: func,epsm1_sampl,W_sampl,f_coeff_loc(10)
  character(schlen):: str_piece1,str_piece2,str_piece3
- character(1) :: dir(2),omega_str(2)
+ character(1) :: dir(3)
  integer, allocatable :: indexes(:,:,:)
- integer :: q_nn, Gr_nn, Gc_nn, n_indx_steps(2)
+ integer :: q_nn, Gr_nn, Gc_nn, n_indx_steps(3)
  integer :: iq_trial,iq_ibz_trial,is_trial,ig_trial
  !
  Np = 51
@@ -841,8 +896,7 @@ complex(SP):: func,epsm1_sampl,W_sampl,f_coeff_loc(6)
  q_sampl = (/0.,0.,0./)
  gmax = RIM_W_ng
  lcut=alat(idir(1))/2._SP
- dir = (/"x","y"/)
- omega_str = (/"s","d"/)
+ dir = (/"1","2","3"/)
  !out_unit_W_fit=(/200,300/)
  !out_unit_W_num=(/400,500/)
  out_unit_W_fit=200
@@ -855,24 +909,27 @@ complex(SP):: func,epsm1_sampl,W_sampl,f_coeff_loc(6)
  if (RIM_id_epsm1_reference<0.or.RIM_id_epsm1_reference>3) RIM_id_epsm1_reference=0
  if (RIM_id_epsm1_reference==0) em1_anis=0.
  !
+ n_indx_steps = k_grid/2
  !Allocate indexes
- if (delta_q(1,1) > delta_q(2,2)) then
-   n_indx_steps(1) = min(k_grid(1),k_grid(2))/2-1+1
-   n_indx_steps(2) = max(k_grid(1),k_grid(2))/2-1+1
- else
-   n_indx_steps(1) = max(k_grid(1),k_grid(2))/2-1+1
-   n_indx_steps(2) = min(k_grid(1),k_grid(2))/2-1+1
- end if
+ !if (delta_q(1,1) > delta_q(2,2)) then
+ !  n_indx_steps(1) = min(k_grid(1),k_grid(2))/2-1+1
+ !  n_indx_steps(2) = max(k_grid(1),k_grid(2))/2-1+1
+ !else
+ !  n_indx_steps(1) = max(k_grid(1),k_grid(2))/2-1+1
+ !  n_indx_steps(2) = min(k_grid(1),k_grid(2))/2-1+1
+ !end if
  npoints = (n_indx_steps)*2+1
- allocate(indexes(max(npoints(1),npoints(2)),4,2))
- call msg('r', "npoints_x = ", npoints(1))
- call msg('r', "npoints_y = ", npoints(2))
- call msg('r', "n_indx_steps_x = ", n_indx_steps(1))
- call msg('r', "n_indx_steps_y = ", n_indx_steps(2))
+ allocate(indexes(max(npoints(1),npoints(2),npoints(3)),4,3))
+ call msg('r', "npoints_1 = ", npoints(1))
+ call msg('r', "npoints_2 = ", npoints(2))
+ call msg('r', "npoints_3 = ", npoints(3))
+ call msg('r', "n_indx_steps_1 = ", n_indx_steps(1))
+ call msg('r', "n_indx_steps_2 = ", n_indx_steps(2))
+ call msg('r', "n_indx_steps_3 = ", n_indx_steps(3))
  !
  !Print to file interpolated W data
  do iomega=1,Xw%n_freqs
- do i_dir=1,2
+ do i_dir=1,3
    !
    do igr=1,gmax
      !
@@ -899,14 +956,14 @@ complex(SP):: func,epsm1_sampl,W_sampl,f_coeff_loc(6)
          !First: get the (q+Gr,q+Gc) point
          !
          q_num = (/0.,0.,0./)
-         q_num(1:2) = delta_q(i_dir,:)*(i-1-n_indx_steps(i_dir))
+         q_num = delta_q(i_dir,:)*(i-1-n_indx_steps(i_dir))
          call c2a(b_in=b,v_in=q_num,mode='ka2i')
          !
          qpGr  = q_num + g_vec(igr,:)
          qpGc  = q_num + g_vec(igc,:)
          !
          vecsign1 = sign(1,i-n_indx_steps(i_dir)-1)
-
+         !
          !Second: reduce (q+Gr,q+Gc) to the iBZ and store indexes
          !
          find = 0
@@ -999,12 +1056,14 @@ complex(SP):: func,epsm1_sampl,W_sampl,f_coeff_loc(6)
            !
            !q_sampl in rlu
            q_sampl = (/0.,0.,0./)
-           q_sampl(1:2) = (dq*(i2-1)-0.5)*abs(delta_q(i_dir,:))
+           q_sampl = (dq*(i2-1)-0.5)*abs(delta_q(i_dir,:))
            !
            !Convert q_sampl to iku
            call c2a(b_in=b,v_in=q_sampl,mode='ka2i')
            !
-           ! Evaluate v_slab
+
+           !
+           ! Evaluate v_col
            !=================
            r1 = 1.
            if (iku_v_norm(qpGr+q_sampl) < q0_def_norm) then
@@ -1017,29 +1076,34 @@ complex(SP):: func,epsm1_sampl,W_sampl,f_coeff_loc(6)
            else
              r1 = r1*iku_v_norm(qpGc+q_sampl)
            end if
-           !r1=iku_v_norm(qpGr+q_sampl)*iku_v_norm(qpGc+q_sampl)
-           !kz
-           slab_vz1=(q_sampl(idir(1))+qpGr(idir(1)))*2.*pi/alat(idir(1))
-           slab_vz2=(q_sampl(idir(1))+qpGc(idir(1)))*2.*pi/alat(idir(1))
-           !kxy
-           slab_vplane1=sqrt(((q_sampl(idir(2))+qpGr(idir(2)))*2.*pi/alat(idir(2)))**2+&
-&                            ((q_sampl(idir(3))+qpGr(idir(3)))*2.*pi/alat(idir(3)))**2)
+           !
+           vslab=4._DP*pi
+           !
+           if(cut_is_slab) then
+             !r1=iku_v_norm(qpGr+q_sampl)*iku_v_norm(qpGc+q_sampl)
+             !kz
+             slab_vz1=(q_sampl(idir(1))+qpGr(idir(1)))*2.*pi/alat(idir(1))
+             slab_vz2=(q_sampl(idir(1))+qpGc(idir(1)))*2.*pi/alat(idir(1))
+             !kxy
+             slab_vplane1=sqrt(((q_sampl(idir(2))+qpGr(idir(2)))*2.*pi/alat(idir(2)))**2+&
+&                              ((q_sampl(idir(3))+qpGr(idir(3)))*2.*pi/alat(idir(3)))**2)
            !     
-           slab_vplane2=sqrt(((q_sampl(idir(2))+qpGc(idir(2)))*2.*pi/alat(idir(2)))**2+&
-&                            ((q_sampl(idir(3))+qpGc(idir(3)))*2.*pi/alat(idir(3)))**2)
-           !
-           if (slab_vplane1 < q0_def_norm) slab_vplane1 = q0_def_norm
-           if (slab_vplane2 < q0_def_norm) slab_vplane2 = q0_def_norm
-           !
-           pre_factor = sqrt(1.-exp(-slab_vplane1*lcut)*cos(slab_vz1*lcut))*&
+             slab_vplane2=sqrt(((q_sampl(idir(2))+qpGc(idir(2)))*2.*pi/alat(idir(2)))**2+&
+&                              ((q_sampl(idir(3))+qpGc(idir(3)))*2.*pi/alat(idir(3)))**2)
+             !
+             if (slab_vplane1 < q0_def_norm) slab_vplane1 = q0_def_norm
+             if (slab_vplane2 < q0_def_norm) slab_vplane2 = q0_def_norm
+             !
+             pre_factor = sqrt(1.-exp(-slab_vplane1*lcut)*cos(slab_vz1*lcut))*&
 &                       sqrt(1.-exp(-slab_vplane2*lcut)*cos(slab_vz2*lcut))
-           !        
-           vslab=4._DP*pi*pre_factor
+             !        
+             vslab=vslab*pre_factor
+           endif
            !
            ! Evaluate func    
            !===============
            !
-           !Transform f_coeff from iBZ to BZ
+           !Transform f_coeff from iBZ to BZ (to be done!)
            !
            call m3inv(rl_sop(:,:,is),symminv)
            !
