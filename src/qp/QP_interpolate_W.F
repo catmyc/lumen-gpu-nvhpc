@@ -289,6 +289,25 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
           f_func(nn) = real(bare_qpg(iq2,ig1)*bare_qpg(iq2,ig2),kind=DP)/(4._DP*pi)*&
 &                      vX_nn(nn,iq1,igr,igc,iomega)/(vX_nn(nn,iq1,igr,igc,iomega)+1._DP)
           !
+          ! For metals, special treatment if a neighbour is the q-->0 term, as this term is ill defined in metals  
+          ! both in the case of the head and wings
+          !
+          select case (trim(RIM_W_type))
+            case ("metal")
+            ! The q-->0 term is a neighbour
+            if ( (iq1 .ne. 1) .and. (iq2==1) .and. (iomega==1)) then
+              ! Head
+              if ( (ig1==1) .and. (ig2==1)) then
+                 f_func(nn)=f_coeff(1,1,1,1,1)
+              ! Wing
+              else if ((ig1==1) .and. (ig2 .ne. 1)) then
+                 f_func(nn)=0._DP
+              end if
+            end if
+          end select
+          !
+          !
+
         enddo
         !
         !test = (iq1==1.and.igr == 1.and.igc == 1)
@@ -328,12 +347,8 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
           !
           ! Special treatment of the q-->0 term
           !=====================================
-          !
-          ! Wings (removed from calculation!)
-          !=======
-          !
-          ! Evaluate f_func next nearest neighbour
-          !Index ordering of NEXT nearest-neighbour maps
+          ! Evaluation of f_func of q-->0 term needs next nearest neighbour
+          ! Index ordering of NEXT nearest-neighbour maps
           !
           !       4
           !       ^
@@ -345,66 +360,58 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
           !
           ! Find nearest 1 --> 2
           !
-          !iq2_tmp = idx_q(igr,iq1,2)
-          !ig1_tmp = idx_G(igr,iq1,2)
-          !ig2_tmp = idx_G(igc,iq1,2)
+          iq2_tmp = idx_q(igr,iq1,2)
+          ig1_tmp = idx_G(igr,iq1,2)
+          ig2_tmp = idx_G(igc,iq1,2)
           !
           ! Find nearest 2 --> 4
           !
-          !iq2 = idx_q(ig1_tmp,iq2_tmp,2)
-          !ig1 = idx_G(ig1_tmp,iq2_tmp,2)
-          !ig2 = idx_G(ig2_tmp,iq2_tmp,2)
+          iq2 = idx_q(ig1_tmp,iq2_tmp,2)
+          ig1 = idx_G(ig1_tmp,iq2_tmp,2)
+          ig2 = idx_G(ig2_tmp,iq2_tmp,2)
           !
-          !call msg('r','iq  =',iq1)
-          !call msg('r','igr =',igr)
-          !call msg('r','igc =',igc)
+          call msg('r','iq  =',iq1)
+          call msg('r','igr =',igr)
+          call msg('r','igc =',igc)
           !
-          !call msg('r','iq_nn  =',iq2_tmp)
-          !call msg('r','igr_nn =',ig1_tmp)
-          !call msg('r','igc_nn =',ig2_tmp)
+          call msg('r','iq_nn  =',iq2_tmp)
+          call msg('r','igr_nn =',ig1_tmp)
+          call msg('r','igc_nn =',ig2_tmp)
           !
-          !call msg('r','iq_nnn  =',iq2)
-          !call msg('r','igr_nnn =',ig1)
-          !call msg('r','igc_nnn =',ig2)
+          call msg('r','iq_nnn  =',iq2)
+          call msg('r','igr_nnn =',ig1)
+          call msg('r','igc_nnn =',ig2)
           !
-          !f_func(4) = real(bare_qpg(iq2,ig1)*bare_qpg(iq2,ig2),kind=DP)/(4._DP*pi)*&
-&         !            vX_nn(2,iq2_tmp,ig1_tmp,ig2_tmp,iomega)/(vX_nn(2,iq2_tmp,ig1_tmp,ig2_tmp,iomega)+1._DP)
+          f_func(4) = real(bare_qpg(iq2,ig1)*bare_qpg(iq2,ig2),kind=DP)/(4._DP*pi)*&
+&                     vX_nn(2,iq2_tmp,ig1_tmp,ig2_tmp,iomega)/(vX_nn(2,iq2_tmp,ig1_tmp,ig2_tmp,iomega)+1._DP)
           !
           !Find nearest 1 --> 3
           !
-          !iq2_tmp = idx_q(igr,iq1,3)
-          !ig1_tmp = idx_G(igr,iq1,3)
-          !ig2_tmp = idx_G(igc,iq1,3)
+          iq2_tmp = idx_q(igr,iq1,3)
+          ig1_tmp = idx_G(igr,iq1,3)
+          ig2_tmp = idx_G(igc,iq1,3)
           !
           !Find nearest 3 --> 5
           !
-          !iq2 = idx_q(ig1_tmp,iq2_tmp,3)
-          !ig1 = idx_G(ig1_tmp,iq2_tmp,3)
-          !ig2 = idx_G(ig2_tmp,iq2_tmp,3)
+          iq2 = idx_q(ig1_tmp,iq2_tmp,3)
+          ig1 = idx_G(ig1_tmp,iq2_tmp,3)
+          ig2 = idx_G(ig2_tmp,iq2_tmp,3)
           !
-          !call msg('r','iq_nn  =',iq2_tmp)
-          !call msg('r','igr_nn =',ig1_tmp)
-          !call msg('r','igc_nn =',ig2_tmp)
+          call msg('r','iq_nn  =',iq2_tmp)
+          call msg('r','igr_nn =',ig1_tmp)
+          call msg('r','igc_nn =',ig2_tmp)
           !
-          !call msg('r','iq_nnn  =',iq2)
-          !call msg('r','igr_nnn =',ig1)
-          !call msg('r','igc_nnn =',ig2)
+          call msg('r','iq_nnn  =',iq2)
+          call msg('r','igr_nnn =',ig1)
+          call msg('r','igc_nnn =',ig2)
           !
-          !f_func(5) = real(bare_qpg(iq2,ig1)*bare_qpg(iq2,ig2),kind=DP)/(4._DP*pi)*&
-&         !            vX_nn(3,iq2_tmp,ig1_tmp,ig2_tmp,iomega)/(vX_nn(3,iq2_tmp,ig1_tmp,ig2_tmp,iomega)+1._DP)
-          !
-          !
-          !Coefficients in rlu
-          !dp_dummy(1) = f_func(1)                                                              !f0
-          !dp_dummy(2) = (-f_func(5)+4._DP*f_func(3)-3._DP*f_func(1))/(2._DP*q_grid_b_rlu(1,1)) !f1
-          !dp_dummy(3) = (-f_func(4)+4._DP*f_func(2)-3._DP*f_func(1))/(2._DP*q_grid_b_rlu(2,2)) !f2
-          !dp_dummy(4) = (f_func(5)-2._DP*f_func(3)+f_func(1))/(2._DP*q_grid_b_rlu(1,1)**2)     !f11
-          !dp_dummy(5) = (f_func(4)-2._DP*f_func(2)+f_func(1))/(2._DP*q_grid_b_rlu(2,2)**2)     !f22
-          !
+          f_func(5) = real(bare_qpg(iq2,ig1)*bare_qpg(iq2,ig2),kind=DP)/(4._DP*pi)*&
+&                     vX_nn(3,iq2_tmp,ig1_tmp,ig2_tmp,iomega)/(vX_nn(3,iq2_tmp,ig1_tmp,ig2_tmp,iomega)+1._DP)
           !
           ! Head
           !======
           !
+<<<<<<< HEAD
 <<<<<<< HEAD
           !Coefficients in rlu
           dp_dummy(1) = f_func(1)                                                          !f0
@@ -416,6 +423,9 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
         endif
 >>>>>>> Tmp savings to change pc. Now RIM-W is not working.
 =======
+=======
+
+>>>>>>> Start implementation RIM_W metals
           if(igr==1.and.igc==1.and.iomega==1) then
             select case (trim(RIM_W_type))
               !
@@ -451,8 +461,33 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
               !~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
               case ("metal")
                 !
-                call msg("r","Metallic q --> 0 shape of f not implemented")
+                call msg("r","Metallic q --> 0 shape of f")
                 !
+                ! Method 1) The first point in metals is computed with a first order Taylor expansion
+                !
+ 
+                ! 
+                ! Coefficients in rlu
+                !
+                dp_dummy(1) = ((2._DP*f_func(2)-f_func(4))+(2._DP*f_func(3)-f_func(5)))/2._DP    ! average of the two directions? anistropy seems to not affect the constant value
+                dp_dummy(2) = (f_func(5)-f_func(3))/(2._DP*q_grid_b_rlu(1,1))                    !f1
+                dp_dummy(3) = (f_func(4)-f_func(2))/(2._DP*q_grid_b_rlu(2,2))                    !f2
+                dp_dummy(4) = 0._DP
+                dp_dummy(5) = 0._DP
+                !
+                !  Method 2) The first point in metals is still computed with Taylor expansion, but 
+                !  we obtain f_func(1) thanks to similarity with Yukawa potential
+                !
+                !  f_func(1)=1/2._DP*(f_func(2)+f_func(3))
+                !
+                ! Coefficients in rlu
+                !
+                ! dp_dummy(1) = f_func(1)                                                              !f0
+                ! dp_dummy(2) = (-f_func(5)+4._DP*f_func(3)-3._DP*f_func(1))/(2._DP*q_grid_b_rlu(1,1)) !f1
+                ! dp_dummy(3) = (-f_func(4)+4._DP*f_func(2)-3._DP*f_func(1))/(2._DP*q_grid_b_rlu(2,2)) !f2
+                ! dp_dummy(4) = (f_func(5)-2._DP*f_func(3)+f_func(1))/(2._DP*q_grid_b_rlu(1,1)**2)     !f11
+                ! dp_dummy(5) = (f_func(4)-2._DP*f_func(2)+f_func(1))/(2._DP*q_grid_b_rlu(2,2)**2)     !f22
+
               !~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
               case ("graphene")
                 !
@@ -486,6 +521,43 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
               !
             end if
             !
+            !
+            ! Wings (removed from calculation!)
+            if( (igr==1) .and. (igc .ne. 1) .and. (iomega==1) ) then
+              select case (trim(RIM_W_type))
+              !~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+                ! case ("semiconductor")
+                !
+                ! Wings for semiconductor (for now cancelled)
+                !
+                !=======
+                !  dp_dummy(1) = f_func(1)                                                              !f0
+                !  dp_dummy(2) = (-f_func(5)+4._DP*f_func(3)-3._DP*f_func(1))/(2._DP*q_grid_b_rlu(1,1)) !f1
+                !  dp_dummy(3) = (-f_func(4)+4._DP*f_func(2)-3._DP*f_func(1))/(2._DP*q_grid_b_rlu(2,2)) !f2
+                !  dp_dummy(4) = (f_func(5)-2._DP*f_func(3)+f_func(1))/(2._DP*q_grid_b_rlu(1,1)**2)     !f11
+                !  dp_dummy(5) = (f_func(4)-2._DP*f_func(2)+f_func(1))/(2._DP*q_grid_b_rlu(2,2)**2)     !f22
+
+              !~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+                case ("metal")
+                !
+                ! Wings in metals computed with Taylor expansion, knowing that they vanish quadratically for q --> 0
+                ! Anistropy seems not relevant at leading order as the quadratic behaviour originates from potential
+                !
+                !=======
+                !
+                !Coefficients in rlu
+                dp_dummy(1) = 0.0                                                      !f0
+                dp_dummy(2) = 0.0                                                      !f1
+                dp_dummy(3) = 0.0                                                      !f2
+                dp_dummy(4) = f_func(3)/q_grid_b_rlu(1,1)**2                           !f11
+                dp_dummy(5) = f_func(2)/q_grid_b_rlu(2,2)**2                           !f22
+                !
+                ! 
+              !~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+            !
+            end select
+            !
+            end if
           end if
 >>>>>>> Implemented interpolation check. Start implementing different head functions interpolations. Please note the code at this point is not working
         !
