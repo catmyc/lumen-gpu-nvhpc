@@ -10,10 +10,14 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
  use pars,          ONLY:SP,pi,zero_dfl,schlen,DP,rZERO
  use com,           ONLY:msg
  use R_lattice,     ONLY:bz_samp,RIM_W_ng,b,k_grid_b,bare_qpg,&
+<<<<<<< HEAD
 &                        RIM_W_is_diagonal,RIM_W,RIM_W_d,f_coeff,idir,RIM_W_E,&
 <<<<<<< HEAD
 &                        RIM_id_epsm1_reference,RIM_epsm1,RIM_qpg
 =======
+=======
+&                        RIM_W_is_diagonal,RIM_W,RIM_W_d,f_coeff,idir,RIM_W_E,cut_is_slab,&
+>>>>>>> Bugs correction
 &                        RIM_id_epsm1_reference,RIM_epsm1,l_graph,RIM_qpg,RIM_W_type
 >>>>>>> Implemented interpolation check. Start implementing different head functions interpolations. Please note the code at this point is not working
  use vec_operate,   ONLY:c2a,v_norm
@@ -70,8 +74,12 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
 =======
  call msg("r", trim(RIM_W_type))
  !
+<<<<<<< HEAD
 >>>>>>> Implemented interpolation check. Start implementing different head functions interpolations. Please note the code at this point is not working
  !Load q_grid_b in iku
+=======
+ !Load q_grid_b in rlu
+>>>>>>> Bugs correction
  do idm=1,3
    v1 = k_grid_b(idm,:)
    call c2a(v_in=v1,mode='kc2a')
@@ -609,7 +617,7 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
 
               !~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
                 case ("metal")
-                  if (cut_is_slab) then
+                 if (cut_is_slab) then
                   !
                   ! Wings in 2D metals computed with Taylor expansion, knowing that they vanish linearly for q --> 0
                   ! Anistropy is not relevant at leading order as the linear behaviour originates from potential
@@ -627,7 +635,7 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
                   !
                   ! 
                   !~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-                  else
+                 else
                   !
                   ! Wings in 3D metals computed with Taylor expansion, knowing that they vanish quadratically for q --> 0
                   ! Anistropy is not relevant at leading order as the quadratic behaviour originates from potential
@@ -645,6 +653,7 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
                   !
                   ! 
                   !~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+                 end if
             !
             end select
             !
