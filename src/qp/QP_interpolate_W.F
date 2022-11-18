@@ -256,7 +256,7 @@ subroutine interpolate_W(X,Xw,q,mode)
           f_func(nn) = real(bare_qpg(iq2,ig1)*bare_qpg(iq2,ig2),kind=DP)/(4._DP*pi)*&
 &                      vX_nn(nn,iq1,igr,igc,iomega)/(vX_nn(nn,iq1,igr,igc,iomega)+1._DP)
           !
-          ! For metals, special treatment if a neighbour is the q-->0 term, as this term is ill defined in metals  
+          ! For metals, special treatment if a neighbour is the q-->0 term at zero frequency, as this term is ill defined in metals  
           ! both in the case of the head and wings
           !
           select case (trim(RIM_W_type))
@@ -295,7 +295,7 @@ subroutine interpolate_W(X,Xw,q,mode)
         dp_dummy(6) = (f_func(3)-2._DP*f_func(1)+f_func(6))/(2._DP*q_grid_b_rlu(2,2)**2) !f22
         dp_dummy(7) = (f_func(4)-2._DP*f_func(1)+f_func(7))/(2._DP*q_grid_b_rlu(3,3)**2) !f33
         !
-        if( (iq1==1) .and. (iomega==1) )  then 
+        if (iq1==1)   then 
           call find_q_nnns(q,q_grid_b_iku,idx_q_2,idx_is_2,idx_G_2,iomega)
           !
           ! Special treatment of the q-->0 term
@@ -422,7 +422,7 @@ subroutine interpolate_W(X,Xw,q,mode)
 &                                    (bare_qpg(1,1)*bare_qpg(1,1)*(2._DP*pi*alat(idir(1)))**2)
                 end if
                 !
-                do nn=2,3
+                do nn=2,4
                   idm = MOD(nn+1,2)+1
                   !
                   if(RIM_id_epsm1_reference/=0 .and. iomega==1) then
@@ -450,7 +450,19 @@ subroutine interpolate_W(X,Xw,q,mode)
                 !
                 f_coeff(1,igr,igc,iq1,iomega) = ((2._DP*f_func(2)-f_func(5))+(2._DP*f_func(3)-f_func(6))+&
 &                              (2._DP*f_func(4)-f_func(7)))/3._DP                           ! average of the three directions, constant value linked to density at Fermi  
+                !
+                ! If 2D, average only along the planar directions
+                !
+                if (cut_is_slab) then 
+                  do nn=2,3
+                     idm=idir(nn)+1
+                     f_coeff(1,igr,igc,iq1,iomega) = f_coeff(1,igr,igc,iq1,iomega) + (2._DP*f_func(idm)-f_func(idm+3))/2._DP      
+                  end do
+                end if       
+                ! 
+                !
                 call msg('r','const  =',real(f_coeff(1,igr,igc,iq1,iomega)))
+                !
                 f_coeff(2,igr,igc,iq1,iomega) = (f_func(5)-f_func(2))/(q_grid_b_rlu(1,1))   ! f1
                 f_coeff(3,igr,igc,iq1,iomega) = (f_func(6)-f_func(3))/(q_grid_b_rlu(2,2))   ! f2
                 f_coeff(4,igr,igc,iq1,iomega) = (f_func(7)-f_func(4))/(q_grid_b_rlu(3,3))   ! f3
@@ -495,9 +507,43 @@ subroutine interpolate_W(X,Xw,q,mode)
               end select
             !Do not convert static head to iku
             cycle
-
+            !
             end if
             !
+            !Finite frequency, as semiconductors
+            !
+            if(igr==1.and.igc==1.and.iomega.ne.1) then
+              !
+              !~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+                 !
+                !if(RIM_id_epsm1_reference/=0) then
+                  !
+                  !vX is included in the anis_factor
+                  !
+                  !f_coeff(1,1,1,1,iomega)=(4._DP*pi)/(bare_qpg(1,1)*bare_qpg(1,1)*(2._DP*pi*alat(1))**2)
+                !else
+                  f_coeff(1,1,1,1,iomega)=vX_nn(1,1,1,1,iomega)*(4._DP*pi)  &
+&                                    /(bare_qpg(1,1)*bare_qpg(1,1)*(2._DP*pi*alat(1))**2)
+
+                  call msg("r","vX",real(vX_nn(1,1,1,1,iomega)))
+                !end if
+                !
+                do nn=2,4
+                  !
+                  idm=nn-1
+                  !
+                  !if(RIM_id_epsm1_reference/=0 .and. iomega==1) then
+                   ! anis_factor=dot_product(em1_anis,q_grid_b_cc(:,idm)**2)
+                   ! f_coeff(nn,1,1,1,iomega)=-1._DP/q_grid_b_rlu(idm,idm)*log(f_func(nn)/ &
+&                  !                       (f_coeff(1,1,1,1,iomega)*anis_factor))
+                  !else
+                    f_coeff(nn,1,1,1,iomega)=-1._DP/q_grid_b_rlu(idm,idm)*log(f_func(nn)/ &
+&                                         (v_norm(q_grid_b_cc(:,idm))**2*f_coeff(1,1,1,1,iomega)))
+                  !end if
+                  !
+                enddo
+            cycle
+            end if
             !
             ! Wings 
             if( (igr==1) .and. (igc .ne. 1) .and. (iomega==1) ) then
