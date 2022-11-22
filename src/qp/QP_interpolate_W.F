@@ -48,7 +48,7 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
  integer           :: idx_q_2(RIM_W_ng,q%nibz,7),idx_G_2(RIM_W_ng,q%nibz,7),idx_is_2(RIM_W_ng,q%nibz,7)
  real(SP)          :: dummy(2),anis_factor,em1_anis(3)
  complex(DP)       :: f_func(7),dp_dummy(7)
- complex(DP)       :: vX_nn(7,q%nibz,RIM_W_ng,RIM_W_ng,Xw%n_freqs)
+ complex(DP)       :: vX_nn(7,q%nibz,RIM_W_ng,RIM_W_ng,Xw%n_freqs),vX_nnn(7,q%nibz,RIM_W_ng,RIM_W_ng,Xw%n_freqs)
  real(SP)          :: v1(3),r_dum(2)
 <<<<<<< HEAD
  real(SP)          :: q_grid_b_rlu(3,2),q_grid_b_iku(3,2),q_grid_b_cc(3,2)
@@ -137,7 +137,7 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
  !Load of X_mat
  !~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  !
- !ng_save = X%ng
+ ng_save = X%ng
  !
  !Initialize G_max_ibz to RIM_W_ng
  G_max_ibz(1:q%nibz) = RIM_W_ng
@@ -188,6 +188,11 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
 
    call msg("rs","shape X_mat",shape(X_mat))
    !
+   !Calculation of next nearest neighbours indexes only for first term
+   if (iq ==1) then
+     call find_q_nnns(iq,q_grid_b_iku,idx_q_2,idx_is_2,idx_G_2,iomega)
+   end if
+   !
    !Assign X
    do iomega=1,Xw%n_freqs
    do ig1=1,RIM_W_ng
@@ -201,6 +206,13 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
          !
          if (idx_q(ig1,iq1,nn) == iq) then
            vX_nn(nn,iq1,ig1,ig2,iomega) = X_mat(idx_G(ig1,iq1,nn),idx_G(ig2,iq1,nn),iomega)
+         endif
+         !
+         !Calculation of next nearest neighbours vX only for first term
+         if (iq ==1) then
+           if (idx_q_2(ig1,iq1,nn) == iq) then
+              vX_nnn(nn,iq1,ig1,ig2,iomega) = X_mat(idx_G_2(ig1,iq1,nn),idx_G_2(ig2,iq1,nn),iomega)
+           end if
          endif
          !
        enddo
@@ -385,9 +397,12 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
         if( (iq1==1) .and. (iomega==1) )  then 
 =======
         if (iq1==1)   then 
+<<<<<<< HEAD
 >>>>>>> Inserted specific expression for the interpolation of the long-range finite frequency W
           call find_q_nnns(q,q_grid_b_iku,idx_q_2,idx_is_2,idx_G_2,iomega)
 >>>>>>> Implemented RIM_W for metals. Please note this is still a temporary version
+=======
+>>>>>>> Refined definition of next nearest neighbours for q->0 term
           !
           ! Special treatment of the q-->0 term
           !=====================================
@@ -401,7 +416,6 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
           !       ^ /
           !       |/
           !       1 --> 2 --> 5
-          !
           !
           !
           idx_q_2 (igc,iq1,1) = iq1
@@ -438,8 +452,8 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
           call msg('r','igc_nnn =',ig2)
           call msg('r','q_nnn =',q%pt(iq2,:))
           !
-          f_func(5) = real(bare_qpg(iq2,ig1)*bare_qpg(iq2,ig2),kind=DP)/(4._DP*pi)*&
-&                     vX_nn(1,iq2,ig1,ig2,iomega)/(vX_nn(1,iq2,ig1,ig2,iomega)+1._DP)
+          f_func(5) = real(bare_qpg(iq1,ig1)*bare_qpg(iq1,ig2),kind=DP)/(4._DP*pi)*&
+&                     vX_nnn(5,iq1,igr,igc,iomega)/(vX_nnn(5,iq1,igr,igc,iomega)+1._DP)
           !
           !Find nearest 1 --> 3
           !
@@ -463,8 +477,8 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
           call msg('r','igc_nnn =',ig2)
           call msg('r','q_nnn =',q%pt(iq2,:))
           !
-          f_func(6) = real(bare_qpg(iq2,ig1)*bare_qpg(iq2,ig2),kind=DP)/(4._DP*pi)*&
-&                     vX_nn(1,iq2,ig1,ig2,iomega)/(vX_nn(1,iq2,ig1,ig2,iomega)+1._DP)
+          f_func(6) = real(bare_qpg(iq1,ig1)*bare_qpg(iq1,ig2),kind=DP)/(4._DP*pi)*&
+&                     vX_nnn(6,iq1,igr,igc,iomega)/(vX_nnn(6,iq1,igr,igc,iomega)+1._DP)
           !
           !Find nearest 1 --> 4
           !
@@ -488,8 +502,8 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
           call msg('r','igc_nnn =',ig2)
           call msg('r','q_nnn =',q%pt(iq2,:))
           !
-          f_func(7) = real(bare_qpg(iq2,ig1)*bare_qpg(iq2,ig2),kind=DP)/(4._DP*pi)*&
-&                     vX_nn(1,iq2,ig1,ig2,iomega)/(vX_nn(1,iq2,ig1,ig2,iomega)+1._DP)
+          f_func(7) = real(bare_qpg(iq1,ig1)*bare_qpg(iq1,ig2),kind=DP)/(4._DP*pi)*&
+&                     vX_nnn(7,iq1,igr,igc,iomega)/(vX_nnn(7,iq1,igr,igc,iomega)+1._DP)
           !
           ! Head
           !======
@@ -559,6 +573,7 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
                 ! If 2D, average only along the planar directions
                 !
                 if (cut_is_slab) then 
+                  f_coeff(1,igr,igc,iq1,iomega) = 0_DP
                   do nn=2,3
                      idm=idir(nn)+1
                      f_coeff(1,igr,igc,iq1,iomega) = f_coeff(1,igr,igc,iq1,iomega) + (2._DP*f_func(idm)-f_func(idm+3))/2._DP      
@@ -627,10 +642,8 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
                   !
                   !f_coeff(1,1,1,1,iomega)=(4._DP*pi)/(bare_qpg(1,1)*bare_qpg(1,1)*(2._DP*pi*alat(1))**2)
                 !else
-                  f_coeff(1,1,1,1,iomega)=vX_nn(1,1,1,1,iomega)*(4._DP*pi)  &
+                f_coeff(1,1,1,1,iomega)=vX_nn(1,1,1,1,iomega)*(4._DP*pi)  &
 &                                    /(bare_qpg(1,1)*bare_qpg(1,1)*(2._DP*pi*alat(1))**2)
-
-                  call msg("r","vX",real(vX_nn(1,1,1,1,iomega)))
                 !end if
                 !
                 do nn=2,4
@@ -978,17 +991,22 @@ subroutine find_q_nnns(q,q_grid_b_iku,idx_q,idx_is,idx_G,iomega)
  ! Special treatment of the q-->0 term (only needed at zero frequency)
  !=====================================
  ! 
- ! Index ordering includes NEXT nearest-neighbour along the three main directions
+ ! Index ordering of NEXT nearest-neighbour along the three main directions
  !
- !       6     7
- !       ^    /
- !       |   /
- !       3  4
- !       ^ /
- !       |/
- !       1 --> 2 --> 5
- !
- !
+ !             6     7
+ !             ^    /
+ !             |   /
+ !                
+ !             ^ /
+ !             |/
+ !  2 <--  <-- 1 -->  --> 5
+ !            /^     
+ !           / |     
+ !                
+ !         /   ^ 
+ !        /    | 
+ !       4     3
+ !             
  !
  ! Work Space
  !
@@ -1012,9 +1030,9 @@ subroutine find_q_nnns(q,q_grid_b_iku,idx_q,idx_is,idx_G,iomega)
      !Calculate qpG and qpG nearest neighbour
      qpG(:,1) = q%pt(iq,:)+g_vec(ig,:)
      !
-     qpG(:,2) = qpG(:,1) + q_grid_b_iku(:,1)
-     qpG(:,3) = qpG(:,1) + q_grid_b_iku(:,2)
-     qpG(:,4) = qpG(:,1) + q_grid_b_iku(:,3)
+     qpG(:,2) = qpG(:,1) - 2.0*q_grid_b_iku(:,1)
+     qpG(:,3) = qpG(:,1) - 2.0*q_grid_b_iku(:,2)
+     qpG(:,4) = qpG(:,1) - 2.0*q_grid_b_iku(:,3)
      ! for iq=0 and iomega=0, find next nearest neighbours along the three main directions
      qpG(:,5) = qpG(:,1) + 2.0*q_grid_b_iku(:,1)
      qpG(:,6) = qpG(:,1) + 2.0*q_grid_b_iku(:,2)
