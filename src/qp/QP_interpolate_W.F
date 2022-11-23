@@ -132,6 +132,7 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
  !
  !Calculation of the nearest neighbours indexes
  call find_q_nns(q,q_grid_b_iku,idx_q,idx_is,idx_G)
+ call find_q_nnns(q,q_grid_b_iku,idx_q_2,idx_is_2,idx_G_2)
  !
  !~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  !Load of X_mat
@@ -189,9 +190,9 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
    call msg("rs","shape X_mat",shape(X_mat))
    !
    !Calculation of next nearest neighbours indexes only for first term
-   if (iq ==1) then
-     call find_q_nnns(iq,q_grid_b_iku,idx_q_2,idx_is_2,idx_G_2,iomega)
-   end if
+   !if (iq ==1) then
+   !  call find_q_nnns(iq,q_grid_b_iku,idx_q_2,idx_is_2,idx_G_2,iomega)
+   !end if
    !
    !Assign X
    do iomega=1,Xw%n_freqs
@@ -209,9 +210,9 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
          endif
          !
          !Calculation of next nearest neighbours vX only for first term
-         if (iq ==1) then
+         if (iq1 ==1) then
            if (idx_q_2(ig1,iq1,nn) == iq) then
-              vX_nnn(nn,iq,ig1,ig2,iomega) = X_mat(idx_G_2(ig1,iq1,nn),idx_G_2(ig2,iq1,nn),iomega)
+              vX_nnn(nn,iq1,ig1,ig2,iomega) = X_mat(idx_G_2(ig1,iq1,nn),idx_G_2(ig2,iq1,nn),iomega)
            end if
          endif
          !
@@ -531,6 +532,8 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
                 !
                 call msg("r","Semiconducting q --> 0 shape of f")
                 !
+                if (cut_is_slab) then
+                !Save f as VXV
                 if(RIM_id_epsm1_reference/=0) then
                   !
                   !vX is included in the anis_factor
@@ -553,7 +556,32 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
 &                                         (v_norm(q_grid_b_cc(:,idm))**2*f_coeff(1,1,1,1,1)))
                   end if
                   !
+                 end do
+                else
+                !Save f as VX
+                if(RIM_id_epsm1_reference/=0) then
+                   !
+                   !vX is included in the anis_factor
+                   !
+                   f_coeff(1,1,1,1,1)=1.0/(4*pi)
+                else
+                   f_coeff(1,1,1,1,1)=vX_nn(1,1,1,1,1)/(4*pi)
+                end if
+                   !
+                do nn=2,4
+                  idm = MOD(nn+1,2)+1
+                  !
+                  if(RIM_id_epsm1_reference/=0 .and. iomega==1) then
+                    anis_factor=dot_product(em1_anis,q_grid_b_cc(:,idm)**2)
+                    f_coeff(nn,1,1,1,1)=-1._DP/q_grid_b_rlu(idm,idm)*log(f_func(nn)/ &
+&                                         (f_coeff(1,1,1,1,1)*anis_factor))
+                  else
+                    f_coeff(nn,1,1,1,1)=-1._DP/q_grid_b_rlu(idm,idm)*log(f_func(nn)/ &
+&                                         (f_coeff(1,1,1,1,1)))
+                  end if
+                   !
                 enddo
+                end if
 
               !
               !~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -642,24 +670,45 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
                   !
                   !f_coeff(1,1,1,1,iomega)=(4._DP*pi)/(bare_qpg(1,1)*bare_qpg(1,1)*(2._DP*pi*alat(1))**2)
                 !else
-                f_coeff(1,1,1,1,iomega)=vX_nn(1,1,1,1,iomega)*(4._DP*pi)  &
-&                                    /(bare_qpg(1,1)*bare_qpg(1,1)*(2._DP*pi*alat(1))**2)
-                !end if
-                !
-                do nn=2,4
-                  !
-                  idm=nn-1
-                  !
-                  !if(RIM_id_epsm1_reference/=0 .and. iomega==1) then
+
+                if (cut_is_slab) then
+                   !Save f as VXV
+                   f_coeff(1,1,1,1,iomega)=vX_nn(1,1,1,1,iomega)*(4._DP*pi)  &
+&                                          /(bare_qpg(1,1)*bare_qpg(1,1)*(2._DP*pi*alat(1))**2)
+                   !
+                   do nn=2,4
+                   !
+                   idm=nn-1
+                   !
+                   !if(RIM_id_epsm1_reference/=0 .and. iomega==1) then
                    ! anis_factor=dot_product(em1_anis,q_grid_b_cc(:,idm)**2)
                    ! f_coeff(nn,1,1,1,iomega)=-1._DP/q_grid_b_rlu(idm,idm)*log(f_func(nn)/ &
 &                  !                       (f_coeff(1,1,1,1,iomega)*anis_factor))
-                  !else
+                   !else
                     f_coeff(nn,1,1,1,iomega)=-1._DP/q_grid_b_rlu(idm,idm)*log(f_func(nn)/ &
 &                                         (v_norm(q_grid_b_cc(:,idm))**2*f_coeff(1,1,1,1,iomega)))
-                  !end if
-                  !
-                enddo
+                   !end if
+                   !
+                   enddo
+               else 
+                   !Save f as VX
+                   f_coeff(1,1,1,1,iomega)=vX_nn(1,1,1,1,iomega)/(4*pi)
+                   !
+                   do nn=2,4
+                   !
+                   idm=nn-1
+                   !
+                   !if(RIM_id_epsm1_reference/=0 .and. iomega==1) then
+                   ! anis_factor=dot_product(em1_anis,q_grid_b_cc(:,idm)**2)
+                   ! f_coeff(nn,1,1,1,iomega)=-1._DP/q_grid_b_rlu(idm,idm)*log(f_func(nn)/ &
+&                  !                       (f_coeff(1,1,1,1,iomega)*anis_factor))
+                   !else
+                    f_coeff(nn,1,1,1,iomega)=-1._DP/q_grid_b_rlu(idm,idm)*log(f_func(nn)/ &
+&                                         (f_coeff(1,1,1,1,iomega)))
+                   !end if
+                   !
+                   enddo
+                end if
             cycle
             end if
             !
@@ -972,7 +1021,7 @@ subroutine find_q_nns(q,q_grid_b_iku,idx_q,idx_is,idx_G)
 end subroutine
  !
 !
-subroutine find_q_nnns(q,q_grid_b_iku,idx_q,idx_is,idx_G,iomega)
+subroutine find_q_nnns(q,q_grid_b_iku,idx_q,idx_is,idx_G)
  use pars,          ONLY:SP
  use R_lattice,     ONLY:bz_samp,RIM_W_ng,g_vec,ng_vec,rl_sop
  use vec_operate,   ONLY:v_is_zero
@@ -1010,12 +1059,10 @@ subroutine find_q_nnns(q,q_grid_b_iku,idx_q,idx_is,idx_G,iomega)
  !
  ! Work Space
  !
- integer     :: iq,ig,iq_trial,ig_trial,iomega
+ integer     :: iq,ig,iq_trial,ig_trial
  integer     :: iq_trial_ibz,is_trial,i_dummy,nnn_find,nnn
  real(SP)    :: qpG(3,7),qpG_trial(3)
  !
- !Only for iomega=0
- if (iomega .ne. 1) return 
  !Cycles over qpG points
  do iq=1,q%nibz
    !
@@ -1027,13 +1074,13 @@ subroutine find_q_nnns(q,q_grid_b_iku,idx_q,idx_is,idx_G,iomega)
      idx_is(ig,iq,1) = 1
      idx_G (ig,iq,1) = ig
      !
-     !Calculate qpG and qpG nearest neighbour
+     !Calculate qpG and qpG of next nearest neighbour
      qpG(:,1) = q%pt(iq,:)+g_vec(ig,:)
      !
+     !Calculate qpG and qpG of next nearest neighbour
      qpG(:,2) = qpG(:,1) - 2.0*q_grid_b_iku(:,1)
      qpG(:,3) = qpG(:,1) - 2.0*q_grid_b_iku(:,2)
      qpG(:,4) = qpG(:,1) - 2.0*q_grid_b_iku(:,3)
-     ! for iq=0 and iomega=0, find next nearest neighbours along the three main directions
      qpG(:,5) = qpG(:,1) + 2.0*q_grid_b_iku(:,1)
      qpG(:,6) = qpG(:,1) + 2.0*q_grid_b_iku(:,2)
      qpG(:,7) = qpG(:,1) + 2.0*q_grid_b_iku(:,3)
@@ -1253,13 +1300,13 @@ complex(SP):: func,epsm1_sampl,W_sampl,f_coeff_loc(10),func_yuk
          !Evaluate W and eps^-1
          epsm1_sampl = vX(1,iq,ig1,ig2,iomega)
          W_sampl = vX(1,iq,ig1,ig2,iomega)*vslab
-         if (ig1==ig2) then
+         if (ig1==ig2 .and. iomega==1) then
            epsm1_sampl = 1._SP + vX(1,iq,ig1,ig2,iomega)
            select case (trim(RIM_W_type))
            !
            case ("metal")
                !
-               W_sampl = (1+vX(1,iq,ig1,ig2,iomega))*vslab
+               W_sampl = (1._SP+vX(1,iq,ig1,ig2,iomega))*vslab
                !
            end select
          end if
@@ -1271,23 +1318,23 @@ complex(SP):: func,epsm1_sampl,W_sampl,f_coeff_loc(10),func_yuk
          !
          !For metals, regularize q->0 limit with Yukawa 
          !
-         if (iq==0 .and. ig1==1 .and. ig2==1 .and. iomega==1) then
+         if (iq==1 .and. ig1==1 .and. ig2==1 .and. iomega==1) then
            !
            select case (trim(RIM_W_type))
            !
            case ("metal")
            !
-           func_yuk = bare_qpg(iq+1,ig1)*bare_qpg(iq+1,ig2)/(4._DP*pi)*vX(1,iq+1,ig1,ig2,iomega)/(vX(1,iq+1,ig1,ig2,iomega)+1._DP)
+           func = bare_qpg(iq+1,ig1)*bare_qpg(iq+1,ig2)/(4._DP*pi)*vX(1,iq+1,ig1,ig2,iomega)/(vX(1,iq+1,ig1,ig2,iomega)+1._DP)
            !
-           epsm1_sampl = q_num_norm**2/(q_num_norm**2-4._SP*pi*func_yuk)
+           epsm1_sampl = q_num_norm**2/(q_num_norm**2-4._SP*pi*func)
            !
-           W_sampl = 4._SP*pi/(q_num_norm**2-4._SP*pi*func_yuk)
+           W_sampl = 4._SP*pi/(q_num_norm**2-4._SP*pi*func)
            !
            if(cut_is_slab) then
              !
-             epsm1_sampl = q_num_norm/(q_num_norm-2._SP*pi*func_yuk*alat(idir(1)))
+             epsm1_sampl = q_num_norm/(q_num_norm-2._SP*pi*func*alat(idir(1)))
              !
-             W_sampl = 2._SP*pi/(q_num_norm-2._SP*pi*func_yuk*alat(idir(1)))
+             W_sampl = 2._SP*pi/(q_num_norm-2._SP*pi*func*alat(idir(1)))
              !
            end if
          end select
@@ -1296,7 +1343,7 @@ complex(SP):: func,epsm1_sampl,W_sampl,f_coeff_loc(10),func_yuk
          !Write output
          !   
          write(out_unit_W_num,"(I4, E15.6, E15.6,E15.6,E15.6, E15.6, E15.6, E15.6, E15.6, E15.6, E15.6, E15.6)") &
-&                         i, q_num(1),q_num(2),q_num(3),q_num_norm,vslab,real(func_yuk),aimag(func_yuk),real(epsm1_sampl),&
+&                         i, q_num(1),q_num(2),q_num(3),q_num_norm,vslab,real(func),aimag(func),real(epsm1_sampl),&
 &                         aimag(epsm1_sampl),real(W_sampl),aimag(W_sampl)
          !
          ! For first and last points, skip the fit
@@ -1443,7 +1490,7 @@ complex(SP):: func,epsm1_sampl,W_sampl,f_coeff_loc(10),func_yuk
                !  
                if (iku_v_norm(q_sampl) < 1.e-5) then
                   W_sampl = f_coeff(1,ig1,ig2,iq,iomega)*(4*pi)**2/(1._DP-(4*pi)*f_coeff(1,1,1,1,iomega))/q0_def_norm**2             
-                  epsm1_sampl = f_coeff(1,ig1,ig2,iq,iomega)*4*pi/(1._DP-(4*pi)*f_coeff(1,1,1,1,iomega))
+                  epsm1_sampl = f_coeff(1,ig1,ig2,iq,iomega)*(4*pi)/(1._DP-(4*pi)*f_coeff(1,1,1,1,iomega))
                   !
                   if (cut_is_slab) then
                     !
@@ -1471,15 +1518,18 @@ complex(SP):: func,epsm1_sampl,W_sampl,f_coeff_loc(10),func_yuk
                  func = func*anis_fact
                end if
                select case (trim(RIM_W_type))
-                 !
-                 case ("semiconductor")
-                   func = func*iku_v_norm(q_sampl)**2
-                   !
-                 case ("graphene")
-                   call msg("rs", "Entered in the head check mode")
-                   func = func*iku_v_norm(q_sampl)
-                   !
-                 case default
+               !
+               case ("semiconductor")
+                  func = func*iku_v_norm(q_sampl)**2
+                  !
+               case ("graphene")
+                  call msg("rs", "Entered in the head check mode")
+                  func = func*iku_v_norm(q_sampl)
+                  !
+               case default
+                 func = f_coeff_loc(1)+q_sampl(1)*(f_coeff_loc(2)+q_sampl(1)*f_coeff_loc(5) + 2_DP*q_sampl(2)*f_coeff_loc(6))&
+&                        +q_sampl(2)*(f_coeff_loc(3)+q_sampl(2)*f_coeff_loc(8) + 2_DP*q_sampl(3)*f_coeff_loc(9)) &
+&                        +q_sampl(3)*(f_coeff_loc(4)+q_sampl(3)*f_coeff_loc(10) + 2_DP*q_sampl(1)*f_coeff_loc(7))
                end select
                !
              end if
@@ -1494,10 +1544,10 @@ complex(SP):: func,epsm1_sampl,W_sampl,f_coeff_loc(10),func_yuk
                q_out_norm = v_norm(q_out)*vecsign1*vecsign2
                !
                !Regularization
-                 if (iku_v_norm(q_sampl) < 1.e-5) then
+               if (iku_v_norm(q_sampl) < 1.e-5) then
                   !         
-                  W_sampl = f_coeff(1,ig1,ig2,iq,iomega)*(4*pi)**2/(1._DP-(4*pi)*f_coeff(1,1,1,1,iomega))/q0_def_norm**2             
-                  epsm1_sampl = f_coeff(1,ig1,ig2,iq,iomega)*4*pi/(1._DP-(4*pi)*f_coeff(1,1,1,1,iomega))
+                  W_sampl = f_coeff(1,ig1,ig2,iq,iomega)*(4*pi)**2/(1._DP-(4*pi)*f_coeff(1,1,1,1,iomega))/q0_def_norm**2
+                  epsm1_sampl = f_coeff(1,ig1,ig2,iq,iomega)*(4*pi)/(1._DP-(4*pi)*f_coeff(1,1,1,1,iomega))
                   !
                   if (cut_is_slab) then
                     !
@@ -1511,12 +1561,12 @@ complex(SP):: func,epsm1_sampl,W_sampl,f_coeff_loc(10),func_yuk
 &                      0.0,real(epsm1_sampl),aimag(epsm1_sampl),real(W_sampl),aimag(W_sampl)
                   cycle
                   !
-                  end if 
-             func =  f_coeff(1,1,1,1,iomega)*exp(-sqrt((f_coeff(2,1,1,1,iomega)*(q_sampl(1)+a(1,2)/a(1,1)*q_sampl(2)+a(1,3)/a(1,1)*q_sampl(3)))**2 &
+               end if 
+               func =  f_coeff(1,1,1,1,iomega)*exp(-sqrt((f_coeff(2,1,1,1,iomega)*(q_sampl(1)+a(1,2)/a(1,1)*q_sampl(2)+a(1,3)/a(1,1)*q_sampl(3)))**2 &
 &                    + (f_coeff(3,1,1,1,iomega)*(a(2,1)/a(2,2)*q_sampl(1)+q_sampl(2)+a(2,3)/a(2,2)*q_sampl(3)))**2 &
 &                    + (f_coeff(4,1,1,1,iomega)*(a(3,1)/a(3,3)*q_sampl(1)+q_sampl(3)+a(3,2)/a(3,3)*q_sampl(2)))**2))
-             !  
-             func = func*iku_v_norm(q_sampl)**2
+               ! 
+               func = func*iku_v_norm(q_sampl)**2
              !
              end if
              !
@@ -1557,7 +1607,7 @@ complex(SP):: func,epsm1_sampl,W_sampl,f_coeff_loc(10),func_yuk
           !
           epsm1_sampl = func*vslab/r1/(1._SP-vslab/r1*func)
           W_sampl= vslab/r1*func*vslab/r1/(1._SP-vslab/r1*func)
-          if (ig1==ig2) then
+          if (ig1==ig2 .and. iomega==1) then
               epsm1_sampl = 1._SP + func*vslab/r1/(1._SP-vslab/r1*func)
               select case (trim(RIM_W_type))
               !

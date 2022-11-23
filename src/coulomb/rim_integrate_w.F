@@ -256,9 +256,9 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
          ! System 3D, standard bare coulomb
          !
            vslab(i1,1) = sqrt(4._DP*pi/q0_def_norm**2)
-           RIM_acc = RIM_acc + rfac*4._DP*pi*f_coeff(1,1,1,1,iw)
-           RIM_acc_anis = RIM_acc_anis + rfac*4._DP*pi*f_coeff(1,1,1,1,iw) &
-&                         *0.5_SP*(em1_anis(idir(2))+em1_anis(idir(3)))
+           RIM_acc = RIM_acc + rfac*f_coeff(1,1,1,1,iw)*(4._DP*pi)**2/q0_def_norm**2
+           RIM_acc_anis = RIM_acc_anis + rfac*f_coeff(1,1,1,1,iw)*(4._DP*pi)**2/q0_def_norm**2 &
+&                         *(em1_anis(1)+em1_anis(2)+em1_anis(3))/3.0
          !
          end if
          !vslab(i1,1) = sqrt(4._DP*pi*(1.-exp(-q0_def_norm*lcut))/q0_def_norm**2)
@@ -267,28 +267,27 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
          cycle
        end if
        !
+       !Evaluate interpolation function(to be checked)
+       func = f_coeff(1,1,1,1,iw)*exp(-sqrt((f_coeff(idir(2)+1,1,1,1,iw)*(qr(idir(2),i1)+a(idir(2),idir(3))/a(idir(2),idir(2))*qr(idir(3),i1)))**2+&
+&                                           (f_coeff(idir(3)+1,1,1,1,iw)*(qr(idir(3),i1)+a(idir(3),idir(2))/a(idir(3),idir(3))*qr(idir(2),i1)))**2))
+       !
        !Evaluate v_slab
        if (cut_is_slab) then
          !
-         ! System 2D, prefactor of slab truncation
+         ! System 2D, prefactor of slab truncation (how much precise?)
          !
-           vslab2 = 4._DP*pi*(1.-exp(-slab_vplane1*lcut))
+         vslab2 = 4._DP*pi*(1.-exp(-slab_vplane1*lcut))
          !
        else 
          !
          ! System 3D, standard bare coulomb
          !
-           vslab2 = 4._DP*pi
+         vslab2 = 4._DP*pi
          !
        end if
        !
-       !Evaluate interpolation function(to be checked)
-       func = f_coeff(1,1,1,1,iw)*exp(-sqrt((f_coeff(idir(2)+1,1,1,1,iw)*(qr(idir(2),i1)+a(idir(2),idir(3))/a(idir(2),idir(2))*qr(idir(3),i1)))**2+&
-&                                           (f_coeff(idir(3)+1,1,1,1,iw)*(qr(idir(3),i1)+a(idir(3),idir(2))/a(idir(3),idir(3))*qr(idir(2),i1)))**2))
-
-       !
        !Evaluate W
-       RIM_acc = RIM_acc + rfac*vslab2*func*vslab2/(r1**2*(1-vslab2*func))
+       RIM_acc = RIM_acc + rfac*vslab2*func*vslab2/(1-vslab2*func)/r1**2
        !Anisotropy contribution
        anis_fact=dot_product(em1_anis,(2._SP*pi*qr(:,i1)/(alat(:)*r1))**2)
        func = func*anis_fact
