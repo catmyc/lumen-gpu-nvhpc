@@ -211,7 +211,7 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
          !Calculation of next nearest neighbours vX only for first term
          if (iq ==1) then
            if (idx_q_2(ig1,iq1,nn) == iq) then
-              vX_nnn(nn,iq1,ig1,ig2,iomega) = X_mat(idx_G_2(ig1,iq1,nn),idx_G_2(ig2,iq1,nn),iomega)
+              vX_nnn(nn,iq,ig1,ig2,iomega) = X_mat(idx_G_2(ig1,iq1,nn),idx_G_2(ig2,iq1,nn),iomega)
            end if
          endif
          !
