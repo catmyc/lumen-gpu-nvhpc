@@ -452,7 +452,7 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
           call msg('r','igc_nnn =',ig2)
           call msg('r','q_nnn =',q%pt(iq2,:))
           !
-          f_func(5) = real(bare_qpg(iq1,ig1)*bare_qpg(iq1,ig2),kind=DP)/(4._DP*pi)*&
+          f_func(5) = real(bare_qpg(iq2,ig1)*bare_qpg(iq2,ig2),kind=DP)/(4._DP*pi)*&
 &                     vX_nnn(5,iq1,igr,igc,iomega)/(vX_nnn(5,iq1,igr,igc,iomega)+1._DP)
           !
           !Find nearest 1 --> 3
@@ -477,7 +477,7 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
           call msg('r','igc_nnn =',ig2)
           call msg('r','q_nnn =',q%pt(iq2,:))
           !
-          f_func(6) = real(bare_qpg(iq1,ig1)*bare_qpg(iq1,ig2),kind=DP)/(4._DP*pi)*&
+          f_func(6) = real(bare_qpg(iq2,ig1)*bare_qpg(iq2,ig2),kind=DP)/(4._DP*pi)*&
 &                     vX_nnn(6,iq1,igr,igc,iomega)/(vX_nnn(6,iq1,igr,igc,iomega)+1._DP)
           !
           !Find nearest 1 --> 4
@@ -502,7 +502,7 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
           call msg('r','igc_nnn =',ig2)
           call msg('r','q_nnn =',q%pt(iq2,:))
           !
-          f_func(7) = real(bare_qpg(iq1,ig1)*bare_qpg(iq1,ig2),kind=DP)/(4._DP*pi)*&
+          f_func(7) = real(bare_qpg(iq2,ig1)*bare_qpg(iq2,ig2),kind=DP)/(4._DP*pi)*&
 &                     vX_nnn(7,iq1,igr,igc,iomega)/(vX_nnn(7,iq1,igr,igc,iomega)+1._DP)
           !
           ! Head
@@ -1250,13 +1250,18 @@ complex(SP):: func,epsm1_sampl,W_sampl,f_coeff_loc(10),func_yuk
          vslab = 4._DP*pi/bare_qpg(iq,ig1)/bare_qpg(iq,ig2)
          !Evaluate func
          func = bare_qpg(iq,ig1)*bare_qpg(iq,ig2)/(4._DP*pi)*vX(1,iq,ig1,ig2,iomega)/(vX(1,iq,ig1,ig2,iomega)+1._DP)
-         !Evaluate W and 
+         !Evaluate W and eps^-1
+         epsm1_sampl = vX(1,iq,ig1,ig2,iomega)
+         W_sampl = vX(1,iq,ig1,ig2,iomega)*vslab
          if (ig1==ig2) then
-             W_sampl = (1+vX(1,iq,ig1,ig2,iomega))*vslab
-             epsm1_sampl = 1._SP+vX(1,iq,ig1,ig2,iomega)
-         else 
-             W_sampl = vX(1,iq,ig1,ig2,iomega)*vslab
-             epsm1_sampl = vX(1,iq,ig1,ig2,iomega)
+           epsm1_sampl = 1._SP + vX(1,iq,ig1,ig2,iomega)
+           select case (trim(RIM_W_type))
+           !
+           case ("metal")
+               !
+               W_sampl = (1+vX(1,iq,ig1,ig2,iomega))*vslab
+               !
+           end select
          end if
          !
          !Get q output in cc
@@ -1274,16 +1279,24 @@ complex(SP):: func,epsm1_sampl,W_sampl,f_coeff_loc(10),func_yuk
            !
            func_yuk = bare_qpg(iq+1,ig1)*bare_qpg(iq+1,ig2)/(4._DP*pi)*vX(1,iq+1,ig1,ig2,iomega)/(vX(1,iq+1,ig1,ig2,iomega)+1._DP)
            !
-           epsm1_sampl = q_num_norm**2/(q_num_norm**2-4._SP*pi*func)
+           epsm1_sampl = q_num_norm**2/(q_num_norm**2-4._SP*pi*func_yuk)
            !
-           W_sampl = 4._SP*pi/(q_num_norm**2-4._SP*pi*func)
+           W_sampl = 4._SP*pi/(q_num_norm**2-4._SP*pi*func_yuk)
+           !
+           if(cut_is_slab) then
+             !
+             epsm1_sampl = q_num_norm/(q_num_norm-2._SP*pi*func_yuk*alat(idir(1)))
+             !
+             W_sampl = 2._SP*pi/(q_num_norm-2._SP*pi*func_yuk*alat(idir(1)))
+             !
+           end if
          end select
          end if
          !
          !Write output
          !   
          write(out_unit_W_num,"(I4, E15.6, E15.6,E15.6,E15.6, E15.6, E15.6, E15.6, E15.6, E15.6, E15.6, E15.6)") &
-&                         i, q_num(1),q_num(2),q_num(3),q_num_norm,vslab,real(func),aimag(func),real(epsm1_sampl),&
+&                         i, q_num(1),q_num(2),q_num(3),q_num_norm,vslab,real(func_yuk),aimag(func_yuk),real(epsm1_sampl),&
 &                         aimag(epsm1_sampl),real(W_sampl),aimag(W_sampl)
          !
          ! For first and last points, skip the fit
@@ -1410,9 +1423,17 @@ complex(SP):: func,epsm1_sampl,W_sampl,f_coeff_loc(10),func_yuk
                !
                W_sampl = 4._SP*pi/(q_out_norm**2-4._SP*pi*func)
                !
-               write(out_unit_W_fit,"(I5,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6)") &
+               if(cut_is_slab) then
+                 !
+                 epsm1_sampl = q_out_norm/(q_out_norm-2._SP*pi*func*alat(idir(1)))
+                 !
+                 W_sampl = 2._SP*pi*a(idir(1),idir(1))/(q_out_norm-2._SP*pi*func*alat(idir(1)))
+                 !
+               end if
+               !
+               write(out_unit_W_fit,"(I5,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6)") &
 &                           i, q_out(1),q_out(2),q_out(3), q_out_norm, vslab/r1, real(func),&
-&                           aimag(func),real(epsm1_sampl),aimag(epsm1_sampl),real(W_sampl),aimag(W_sampl),real(4._SP*pi/(q_out_norm**2-4._SP*pi*func_yuk))
+&                           aimag(func),real(epsm1_sampl),aimag(epsm1_sampl),real(W_sampl),aimag(W_sampl)
                cycle
                end select
                !
@@ -1421,16 +1442,24 @@ complex(SP):: func,epsm1_sampl,W_sampl,f_coeff_loc(10),func_yuk
                ! Regularization
                !  
                if (iku_v_norm(q_sampl) < 1.e-5) then
-                 W_sampl = f_coeff(1,ig1,ig2,iq,iomega)*(2*pi*alat(idir(1)))**2
-                 if(RIM_id_epsm1_reference /= 0 .and. iomega == 1) then
-                   W_sampl = W_sampl*em1_anis(i_dir)
-                 end if
-                 q_out = q_sampl
-                 call c2a(b_in=b,v_in=q_out,mode='ki2c')
-                 q_out_norm = v_norm(q_out)*vecsign1*vecsign2
-               write(out_unit_W_fit,"(I5,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6)") &
+                  W_sampl = f_coeff(1,ig1,ig2,iq,iomega)*(4*pi)**2/(1._DP-(4*pi)*f_coeff(1,1,1,1,iomega))/q0_def_norm**2             
+                  epsm1_sampl = f_coeff(1,ig1,ig2,iq,iomega)*4*pi/(1._DP-(4*pi)*f_coeff(1,1,1,1,iomega))
+                  !
+                  if (cut_is_slab) then
+                    !
+                    epsm1_sampl =0._SP
+                    W_sampl = f_coeff(1,ig1,ig2,iq,iomega)*(2*pi*alat(idir(1)))**2
+                    !
+                  end if
+                  if(RIM_id_epsm1_reference /= 0 .and. iomega == 1) then
+                      W_sampl = W_sampl*em1_anis(i_dir)
+                  end if
+                  q_out = q_sampl
+                  call c2a(b_in=b,v_in=q_out,mode='ki2c')
+                  q_out_norm = v_norm(q_out)*vecsign1*vecsign2
+                  write(out_unit_W_fit,"(I5,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6)") &
 &                           i, q_out(1),q_out(2),q_out(3), q_out_norm, vslab/r1,0.0,&
-&                           0.0,0.0,0.0,real(W_sampl),aimag(W_sampl)
+&                           0.0,real(epsm1_sampl),aimag(epsm1_sampl),real(W_sampl),aimag(W_sampl)
                  cycle
                end if
                !
@@ -1453,6 +1482,42 @@ complex(SP):: func,epsm1_sampl,W_sampl,f_coeff_loc(10),func_yuk
                  case default
                end select
                !
+             end if
+             !
+             ! finite frequency
+             !
+             if(ig1==1.and.ig2==1 .and. iomega.ne.1) then
+               !
+               !    
+               q_out = q_sampl
+               call c2a(b_in=b,v_in=q_out,mode='ki2c')
+               q_out_norm = v_norm(q_out)*vecsign1*vecsign2
+               !
+               !Regularization
+                 if (iku_v_norm(q_sampl) < 1.e-5) then
+                  !         
+                  W_sampl = f_coeff(1,ig1,ig2,iq,iomega)*(4*pi)**2/(1._DP-(4*pi)*f_coeff(1,1,1,1,iomega))/q0_def_norm**2             
+                  epsm1_sampl = f_coeff(1,ig1,ig2,iq,iomega)*4*pi/(1._DP-(4*pi)*f_coeff(1,1,1,1,iomega))
+                  !
+                  if (cut_is_slab) then
+                    !
+                    epsm1_sampl =0._SP
+                    W_sampl = f_coeff(1,ig1,ig2,iq,iomega)*(2*pi*alat(idir(1)))**2
+                    !
+                  end if
+                  !
+                  write(out_unit_W_fit,"(I5,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6)") &
+&                      i, q_out(1),q_out(2),q_out(3), q_out_norm, vslab/r1,0.0,&
+&                      0.0,real(epsm1_sampl),aimag(epsm1_sampl),real(W_sampl),aimag(W_sampl)
+                  cycle
+                  !
+                  end if 
+             func =  f_coeff(1,1,1,1,iomega)*exp(-sqrt((f_coeff(2,1,1,1,iomega)*(q_sampl(1)+a(1,2)/a(1,1)*q_sampl(2)+a(1,3)/a(1,1)*q_sampl(3)))**2 &
+&                    + (f_coeff(3,1,1,1,iomega)*(a(2,1)/a(2,2)*q_sampl(1)+q_sampl(2)+a(2,3)/a(2,2)*q_sampl(3)))**2 &
+&                    + (f_coeff(4,1,1,1,iomega)*(a(3,1)/a(3,3)*q_sampl(1)+q_sampl(3)+a(3,2)/a(3,3)*q_sampl(2)))**2))
+             !  
+             func = func*iku_v_norm(q_sampl)**2
+             !
              end if
              !
              ! wing
@@ -1481,21 +1546,27 @@ complex(SP):: func,epsm1_sampl,W_sampl,f_coeff_loc(10),func_yuk
                !
                W_sampl = (4._SP*pi)**2*func/iku_v_norm(qpGc)**2
                
-               write(out_unit_W_fit,"(I5,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6)") &
+               write(out_unit_W_fit,"(I5,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6)") &
 &                           i, q_out(1),q_out(2),q_out(3), q_out_norm, vslab, real(func),&
-&                           aimag(func),real(epsm1_sampl),aimag(epsm1_sampl),real(W_sampl),aimag(W_sampl),real(iku_v_norm(qpGc)**2)
+&                           aimag(func),real(epsm1_sampl),aimag(epsm1_sampl),real(W_sampl),aimag(W_sampl)
                cycle
                end select
               end if
              end if
             end if
-           !
-           if (ig1==ig2) then
-             epsm1_sampl = 1._SP/(1._SP-vslab/r1*func)
-             W_sampl= vslab/r1/(1._SP-vslab/r1*func)
-           else 
-             epsm1_sampl = func*vslab/r1/(1._SP-vslab/r1*func)
-             W_sampl= vslab/r1*func*vslab/r1/(1._SP-vslab/r1*func)
+          !
+          epsm1_sampl = func*vslab/r1/(1._SP-vslab/r1*func)
+          W_sampl= vslab/r1*func*vslab/r1/(1._SP-vslab/r1*func)
+          if (ig1==ig2) then
+              epsm1_sampl = 1._SP + func*vslab/r1/(1._SP-vslab/r1*func)
+              select case (trim(RIM_W_type))
+              !
+              case ("metal")
+               !
+               epsm1_sampl = 1._SP/(1._SP-vslab/r1*func)
+               W_sampl= vslab/r1/(1._SP-vslab/r1*func)
+               !
+              end select
            end if
            !         
            !if(igr==1.and.igc == 1.and.iomega==1.and.i2==1.and.i==1) then

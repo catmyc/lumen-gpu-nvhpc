@@ -69,7 +69,7 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
        !
        !r1=iku_v_norm(qpGr+q_sampl)*iku_v_norm(qpGc+q_sampl)
        !kz
-       slab_vz1=(qr(i2,idir(1))+q_pt(iq,idir(1))+g_vec(i1,idir(1)))*2.*pi/alat(idir(1))
+       slab_vz1=(qr(idir(1),i2)+q_pt(idir(1),iq)+g_vec(i1,idir(1)))*2.*pi/alat(idir(1))
        !kxy
        slab_vplane1=sqrt(((qr(idir(2),i2)+q_pt(iq,idir(2))+g_vec(i1,idir(2)))*2.*pi/alat(idir(2)))**2 + &
 &                        ((qr(idir(3),i2)+q_pt(iq,idir(3))+g_vec(i1,idir(3)))*2.*pi/alat(idir(3)))**2)
@@ -423,7 +423,7 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
          !
          end if 
          !
-         RIM_acc = RIM_acc + rfac*(4*pi)**2*f_coeff(1,1,1,1,iw)/(1._DP-(4*pi)*f_coeff(1,1,1,1,iw)*q0_def_norm**2)
+         RIM_acc = RIM_acc + rfac*(4*pi)**2*f_coeff(1,1,1,1,iw)/(1._DP-(4*pi)*f_coeff(1,1,1,1,iw))/q0_def_norm**2
          !
          cycle
        !
@@ -445,7 +445,7 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
        !
        ! Accumulate Wc
        !
-       RIM_acc = RIM_acc + rfac*vslab(i1,1)**2*func*vslab(i1,1)**2/(1._DP-vslab(i1,1)**2*func*r1**2)
+       RIM_acc = RIM_acc + rfac*vslab(i1,1)**2*func*vslab(i1,1)**2/(1._DP-vslab(i1,1)**2*func)/r1**2
        !
      enddo
    end if
