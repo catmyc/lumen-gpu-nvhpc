@@ -69,7 +69,7 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
        !
        !r1=iku_v_norm(qpGr+q_sampl)*iku_v_norm(qpGc+q_sampl)
        !kz
-       slab_vz1=(qr(idir(1),i2)+q_pt(idir(1),iq)+g_vec(i1,idir(1)))*2.*pi/alat(idir(1))
+       slab_vz1=(qr(idir(1),i2)+q_pt(iq,idir(1))+g_vec(i1,idir(1)))*2.*pi/alat(idir(1))
        !kxy
        slab_vplane1=sqrt(((qr(idir(2),i2)+q_pt(iq,idir(2))+g_vec(i1,idir(2)))*2.*pi/alat(idir(2)))**2 + &
 &                        ((qr(idir(3),i2)+q_pt(iq,idir(3))+g_vec(i1,idir(3)))*2.*pi/alat(idir(3)))**2)
