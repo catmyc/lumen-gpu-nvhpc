@@ -293,7 +293,7 @@ use parser_m,       ONLY:parser
          !
        enddo
      enddo
-     
+     !
      !$omp end do
      !     
      YAMBO_FREE(MPA_Xo)
