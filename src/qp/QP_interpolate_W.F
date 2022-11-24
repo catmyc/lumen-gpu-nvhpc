@@ -454,9 +454,9 @@ subroutine interpolate_W(X,Xw,q,mode)
                    !
                    !vX is included in the anis_factor
                    !
-                   f_coeff(1,1,1,1,1)=1.0/(4*pi)
+                   f_coeff(1,1,1,1,1)=1.0/(4*pi*(1.0+vX_nn(1,1,1,1,1)))
                 else
-                   f_coeff(1,1,1,1,1)=vX_nn(1,1,1,1,1)/(4*pi)
+                   f_coeff(1,1,1,1,1)=vX_nn(1,1,1,1,1)/(4*pi*(1.0+vX_nn(1,1,1,1,1)))
                 end if
                    !
                 do nn=2,4
@@ -468,7 +468,7 @@ subroutine interpolate_W(X,Xw,q,mode)
 &                                         (f_coeff(1,1,1,1,1)*anis_factor))
                   else
                     f_coeff(nn,1,1,1,1)=-1._DP/q_grid_b_rlu(idm,idm)*log(f_func(nn)/ &
-&                                         (f_coeff(1,1,1,1,1)))
+&                                         (v_norm(q_grid_b_cc(:,idm))**2*f_coeff(1,1,1,1,1)))
                   end if
                    !
                 enddo
@@ -549,7 +549,8 @@ subroutine interpolate_W(X,Xw,q,mode)
             !
             end if
             !
-            !Finite frequency, as semiconductors
+            ! Finite frequency, as semiconductors
+            ! The finite frequency term could be united to the term for semiconductors, but there is to see the role of anistropy
             !
             if(igr==1.and.igc==1.and.iomega.ne.1) then
               !
@@ -583,7 +584,7 @@ subroutine interpolate_W(X,Xw,q,mode)
                    enddo
                else 
                    !Save f as VX
-                   f_coeff(1,1,1,1,iomega)=vX_nn(1,1,1,1,iomega)/(4*pi)
+                   f_coeff(1,1,1,1,iomega)=vX_nn(1,1,1,1,iomega)/(4*pi*(1.0+vX_nn(1,1,1,1,1)))
                    !
                    do nn=2,4
                    !
@@ -595,7 +596,7 @@ subroutine interpolate_W(X,Xw,q,mode)
 &                  !                       (f_coeff(1,1,1,1,iomega)*anis_factor))
                    !else
                     f_coeff(nn,1,1,1,iomega)=-1._DP/q_grid_b_rlu(idm,idm)*log(f_func(nn)/ &
-&                                         (f_coeff(1,1,1,1,iomega)))
+&                                         (v_norm(q_grid_b_cc(:,idm))**2*f_coeff(1,1,1,1,iomega)))
                    !end if
                    !
                    enddo
@@ -1365,8 +1366,8 @@ complex(SP):: func,epsm1_sampl,W_sampl,f_coeff_loc(10),func_yuk
                ! Regularization
                !  
                if (iku_v_norm(q_sampl) < 1.e-5) then
-                  W_sampl = f_coeff(1,ig1,ig2,iq,iomega)*(4*pi)**2/(1._DP-(4*pi)*f_coeff(1,1,1,1,iomega))/q0_def_norm**2             
-                  epsm1_sampl = f_coeff(1,ig1,ig2,iq,iomega)*(4*pi)/(1._DP-(4*pi)*f_coeff(1,1,1,1,iomega))
+                  W_sampl = f_coeff(1,ig1,ig2,iq,iomega)/(1.0-(4._DP*pi)*f_coeff(1,ig1,ig2,iq,iomega))*(4*pi)**2/q0_def_norm**2             
+                  epsm1_sampl = f_coeff(1,ig1,ig2,iq,iomega)/(1.0-(4._DP*pi)*f_coeff(1,ig1,ig2,iq,iomega))*(4*pi)
                   !
                   if (cut_is_slab) then
                     !
@@ -1422,8 +1423,8 @@ complex(SP):: func,epsm1_sampl,W_sampl,f_coeff_loc(10),func_yuk
                !Regularization
                if (iku_v_norm(q_sampl) < 1.e-5) then
                   !         
-                  W_sampl = f_coeff(1,ig1,ig2,iq,iomega)*(4*pi)**2/(1._DP-(4*pi)*f_coeff(1,1,1,1,iomega))/q0_def_norm**2
-                  epsm1_sampl = f_coeff(1,ig1,ig2,iq,iomega)*(4*pi)/(1._DP-(4*pi)*f_coeff(1,1,1,1,iomega))
+                  W_sampl = f_coeff(1,ig1,ig2,iq,iomega)/(1.0-(4._DP*pi)*f_coeff(1,ig1,ig2,iq,iomega))*(4*pi)**2/q0_def_norm**2
+                  epsm1_sampl = f_coeff(1,ig1,ig2,iq,iomega)/(1.0-(4._DP*pi)*f_coeff(1,ig1,ig2,iq,iomega))*(4*pi)
                   !
                   if (cut_is_slab) then
                     !
