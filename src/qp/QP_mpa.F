@@ -259,7 +259,6 @@ use parser_m,       ONLY:parser
      !
      ! Poles and Residues
      !
-     call msg('r','Start loop on the poles')
      MPred_rate=0._SP
      PPcond_Qrate=0._SP
      MP_Qerr=0._SP
@@ -270,7 +269,6 @@ use parser_m,       ONLY:parser
      !
      YAMBO_ALLOC(MPA_Xo,(Xw%n_freqs))
      !
-     call msg('r','Iteration')
      !$omp do collapse(2)
      do ig2=1,X%ng
        do ig1=1,X%ng
@@ -297,7 +295,6 @@ use parser_m,       ONLY:parser
      enddo
      
      !$omp end do
-     call msg('r','Close loop')
      !     
      YAMBO_FREE(MPA_Xo)
      !
