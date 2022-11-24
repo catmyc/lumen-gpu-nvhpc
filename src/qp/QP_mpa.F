@@ -332,7 +332,7 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
          !
        enddo
      enddo
-     
+     !
      !$omp end do
      !     
      YAMBO_FREE(MPA_Xo)
