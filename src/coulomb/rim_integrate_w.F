@@ -256,8 +256,8 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
          ! System 3D, standard bare coulomb
          !
            vslab(i1,1) = sqrt(4._DP*pi/q0_def_norm**2)
-           RIM_acc = RIM_acc + rfac*f_coeff(1,1,1,1,iw)*(4._DP*pi)**2/q0_def_norm**2
-           RIM_acc_anis = RIM_acc_anis + rfac*f_coeff(1,1,1,1,iw)*(4._DP*pi)**2/q0_def_norm**2 &
+           RIM_acc = RIM_acc + rfac*f_coeff(1,1,1,1,iw)/(1.0-(4._DP*pi)*f_coeff(1,1,1,1,iw))*(4._DP*pi)**2/q0_def_norm**2
+           RIM_acc_anis = RIM_acc_anis + rfac*f_coeff(1,1,1,1,iw)/(1.0-(4._DP*pi)*f_coeff(1,1,1,1,iw))*(4._DP*pi)**2/q0_def_norm**2 &
 &                         *(em1_anis(1)+em1_anis(2)+em1_anis(3))/3.0
          !
          end if
@@ -416,13 +416,13 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
          !
          vslab(i1,1) = vslab(i1,1)*sqrt(1.-exp(-q0_def_norm*lcut))
          !
-         RIM_acc = RIM_acc + rfac*f_coeff(1,1,1,1,iw)*(4*pi*lcut)**2
+         RIM_acc = RIM_acc + rfac*f_coeff(1,1,1,1,iw)/(1.0-(4._DP*pi)*f_coeff(1,1,1,1,iw))*(4*pi*lcut)**2
          !
          cycle
          !
          end if 
          !
-         RIM_acc = RIM_acc + rfac*(4*pi)**2*f_coeff(1,1,1,1,iw)/(1._DP-(4*pi)*f_coeff(1,1,1,1,iw))/q0_def_norm**2
+         RIM_acc = RIM_acc + rfac*f_coeff(1,1,1,1,iw)/(1.0-(4._DP*pi)*f_coeff(1,1,1,1,iw))*(4*pi)**2/q0_def_norm**2
          !
          cycle
        !
