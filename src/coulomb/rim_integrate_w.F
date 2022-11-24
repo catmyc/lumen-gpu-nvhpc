@@ -373,7 +373,7 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
           !
           vslab(i1,1) = sqrt(4._DP*pi/q0_def_norm**2)
           !
-          if (cut_is_slab)  vslab(i1,1) = vslab(i1,1)*sqrt(-lcut*q0_def_norm)
+          if (cut_is_slab)  vslab(i1,1) = vslab(i1,1)*sqrt(lcut*q0_def_norm)
           !
         else 
           !

@@ -1391,8 +1391,8 @@ complex(SP):: func,epsm1_sampl,W_sampl,f_coeff_loc(10),func_yuk
            if(cut_is_slab) then
              !r1=iku_v_norm(qpGr+q_sampl)*iku_v_norm(qpGc+q_sampl)
              !kz
-             slab_vz1=(q_sampl(idir(1))+qpGr(idir(1)))*2.*pi/alat(idir(1))
-             slab_vz2=(q_sampl(idir(1))+qpGc(idir(1)))*2.*pi/alat(idir(1))
+             slab_vz1=abs((q_sampl(idir(1))+qpGr(idir(1)))*2.*pi/alat(idir(1)))
+             slab_vz2=abs((q_sampl(idir(1))+qpGc(idir(1)))*2.*pi/alat(idir(1)))
              !kxy
              slab_vplane1=sqrt(((q_sampl(idir(2))+qpGr(idir(2)))*2.*pi/alat(idir(2)))**2+&
 &                              ((q_sampl(idir(3))+qpGr(idir(3)))*2.*pi/alat(idir(3)))**2)
