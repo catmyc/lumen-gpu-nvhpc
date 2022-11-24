@@ -285,11 +285,14 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
      ! Poles and Residues
      !
 <<<<<<< HEAD
+<<<<<<< HEAD
      call timing('GW(mpa)_poles',OPR='start')
      !
 =======
      call msg('r','Start loop on the poles')
 >>>>>>> Adjustement of the interpolation for q-->0 for 3D semiconductors and 3D finite frequency terms. For finite frequency, anisotropy missing
+=======
+>>>>>>> Cleaning up
      MPred_rate=0._SP
      PPcond_Qrate=0._SP
      MP_Qerr=0._SP
@@ -300,7 +303,6 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
      !
      YAMBO_ALLOC(MPA_Xo,(Xw%n_freqs))
      !
-     call msg('r','Iteration')
      !$omp do collapse(2)
      do ig2=1,X%ng
        do ig1=1,X%ng
@@ -332,7 +334,6 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
      enddo
      
      !$omp end do
-     call msg('r','Close loop')
      !     
      YAMBO_FREE(MPA_Xo)
      !
