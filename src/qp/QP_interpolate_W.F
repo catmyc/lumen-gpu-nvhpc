@@ -257,6 +257,7 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
  !call msg("rs","Im[vX] incrimined", aimag(vX_nn(5,16,1,1,1)))
  !
  X%ng = ng_save
+ YAMBO_FREE(X_mat)
  !
  !~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  !Calculation of the interpolation coefficients
