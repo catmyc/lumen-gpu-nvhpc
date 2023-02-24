@@ -531,7 +531,7 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
              else 
               !
               ! System 3D, f func behaves as f = fcoeff*q^2
-              ! fcoeff may differ in the three directions, we loop on them
+              ! we loop on 3D directions as fcoeff may be anisotropic
               !
               do j=1,3
                 ! Load q_grid_b in iku
@@ -626,7 +626,8 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
          !
          ! Accumulate Wc
          !
-         RIM_acc = RIM_acc + rfac*vslab(i3,1)**2*func*vslab(i3,i2)**2/(1._DP-vslab(i3,1)*func*vslab(i3,i2))
+         RIM_acc = RIM_acc + rfac*vslab(i3,1)**2*func*vslab(i3,i2)**2/(1._DP-  &
+&                  vslab(i3,1)*func*vslab(i3,i2))
          !
      enddo
      RIM_W(iw,iq,1,i2)=RIM_acc
