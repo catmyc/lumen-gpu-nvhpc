@@ -154,16 +154,12 @@ module R_lattice
  complex(SP),allocatable          :: RIM_W  (:,:,:,:)
  complex(SP),allocatable DEV_ATTR :: RIM_W_d(:,:,:,:)
  complex(DP),allocatable :: f_coeff(:,:,:,:,:)
-<<<<<<< HEAD
- character(schlen)       :: rimw_type
-=======
- character(schlen)  :: RIM_W_type
+ character(schlen)  :: rimw_type
  !
  ! System-dependent screening terms
  logical :: l_graph, l_graph_dop
  real(SP):: graph_v_f       ! graph Fermi velocity   (x 10^6 m/s)
  real(SP):: graph_e_f   ! graph dop Fermi energy (eV)
->>>>>>> Implemented interpolation check. Start implementing different head functions interpolations. Please note the code at this point is not working
  !
  ! Coulomb (including Cutoff)
  !

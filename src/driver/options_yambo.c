@@ -83,7 +83,6 @@ void options_yambo(struct options_struct options[],int *i_opt)
  options[*i_opt].yambo_string="rim_w";
  options[*i_opt].section=desc;
 
-
  desc="Response Functions";
  *i_opt=*i_opt+1;
  options[*i_opt].short_desc="Linear Response optical properties";

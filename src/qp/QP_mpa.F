@@ -31,11 +31,7 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
 &                        QP_Sc,QP_n_states,QP_G_damp,QP_table,QP_dSc_delta
  use X_m,           ONLY:X_ALLOC_elemental,X_mat,X_t
  use wave_func,     ONLY:WF
-<<<<<<< HEAD
- use R_lattice,     ONLY:qindx_S,bz_samp,RIM_W_ng,RIM_W
-=======
- use R_lattice,     ONLY:qindx_S,bz_samp,G_m_G,RIM_W_ng,RIM_W
->>>>>>> Implemented interpolation check. Start implementing different head functions interpolations. Please note the code at this point is not working
+ use R_lattice,     ONLY:qindx_S,bz_samp,G_m_G,RIM_W_ng,RIM_W,RIM_qpg
  use D_lattice,     ONLY:nsym,i_time_rev,i_space_inv,mag_syms
  use interfaces,    ONLY:QP_state_print,WF_load,WF_free
  use matrix_operate,ONLY:mat_transpose
@@ -284,15 +280,6 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
      !
      ! Poles and Residues
      !
-<<<<<<< HEAD
-<<<<<<< HEAD
-     call timing('GW(mpa)_poles',OPR='start')
-     !
-=======
-     call msg('r','Start loop on the poles')
->>>>>>> Adjustement of the interpolation for q-->0 for 3D semiconductors and 3D finite frequency terms. For finite frequency, anisotropy missing
-=======
->>>>>>> Cleaning up
      MPred_rate=0._SP
      PPcond_Qrate=0._SP
      MP_Qerr=0._SP
@@ -309,14 +296,11 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
          !
          l_RIM_W_g=(l_RIM_W.and.ig1<=RIM_W_ng.and.ig2<=RIM_W_ng)
          if(l_RIM_W_g) then
-           MPA_Xo(1:Xw%n_freqs)=RIM_W(1:Xw%n_freqs,iqibz,ig1,ig2)/2._SP
+           !MPA_Xo(1:Xw%n_freqs)=RIM_W(1:Xw%n_freqs,iqibz,ig1,ig2)/RIM_qpg(iqibz,ig1,ig2)   
+           MPA_Xo(1:Xw%n_freqs)=RIM_W(1:Xw%n_freqs,iqibz,ig1,ig2)/2._SP                             
          else
-<<<<<<< HEAD
            !DALV: the multiplication by isc%gamp(ig1,ig2) is performed later
            MPA_Xo(1:Xw%n_freqs)=X_mat(ig1,ig2,1:Xw%n_freqs)
-=======
-           MPA_Xo(1:Xw%n_freqs)=X_mat(ig1,ig2,1:Xw%n_freqs)*isc%gamp(ig1,ig2) !DALV: added later
->>>>>>> Tmp savings to change pc. Now RIM-W is not working.
          endif
          MPred=.false.
          PPcond_rate=0._SP
@@ -353,14 +337,20 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
      !
      if (io_MULTIPOLE) then
        !
-       call io_control(ACTION=OP_APP_CL,COM=REP,SEC=(/2*iqibz,2*iqibz+1/),ID=ID2)
+       !if(iqibz==1) then
+         call io_control(ACTION=OP_WR_CL,COM=REP,SEC=(/1/),  ID=ID2)
+         io_err=io_MPA(X,Xw,ID2)
+       endif
+       !
+       call io_control(ACTION=OP_APP_CL,COM=REP,SEC=(/2*iqibz,2*iqibz+1/),  ID=ID2)
+
        io_err=io_MPA(X,Xw,ID2)
        call msg('r',' :: PP cond fix/tot      ',PPcond_Qrate)
        call msg('r',' :: Mean np reduction    ',MPred_rate)
        call msg('r',' :: Mean Xm rel dev      ',MP_Qerr)
        if(Xw%mpa_solver=='LA') call msg('r',' :: Condition numbers    ',cond_numQ)
        !
-     endif
+      !endif
      !
      call timing('GW(mpa)_poles_io',OPR='stop')
      !
@@ -474,58 +464,13 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
                  endif
                endif
                !
-<<<<<<< HEAD
-<<<<<<< HEAD
-               l_RIM_W_g=(l_RIM_W.and.ig1<=RIM_W_ng.and.ig2<=RIM_W_ng)
-               !
-               if (l_RIM_W_g) then
-                 !
-                 ctmp = -4._DP/spin_occ*pi*isc_rhotw_p(ig1)*conjg(iscp_rhotw_p(ig2))  *&
-&                                 (sign(1._SP,aimag(MPA_E_mat_p(ig1,ig2,i_np))) *MPA_R_mat_p(ig1,ig2,i_np))*&
-&                     ( (spin_occ-f_kmq+bose_PPA_E)/(W_1-E_kmq &
-&                                             +sign(1._SP,aimag(MPA_E_mat_p(ig1,ig2,i_np)))*MPA_E_mat_p(ig1,ig2,i_np))+&
-&                       (f_kmq+bose_PPA_E)/(conjg(W_1)-E_kmq   &
-&                                             -sign(1._SP,aimag(MPA_E_mat_p(ig1,ig2,i_np)))*MPA_E_mat_p(ig1,ig2,i_np)) )
-                 !
-               else
-                 !
-                 ! DALV: the factor isc%gamp(ig1,ig2) is included here
-                 ctmp = -4._DP/spin_occ*pi*isc_rhotw_p(ig1)*conjg(iscp_rhotw_p(ig2)) *isc_gamp_p(ig1,ig2) *&
-&                                 (sign(1._SP,aimag(MPA_E_mat_p(ig1,ig2,i_np))) *MPA_R_mat_p(ig1,ig2,i_np))*&
-&                     ( (spin_occ-f_kmq+bose_PPA_E)/(W_i-E_kmq &
-&                                             +sign(1._SP,aimag(MPA_E_mat_p(ig1,ig2,i_np)))*MPA_E_mat_p(ig1,ig2,i_np))+&
-&                       (f_kmq+bose_PPA_E)/(conjg(W_i)-E_kmq   &
-&                                             -sign(1._SP,aimag(MPA_E_mat_p(ig1,ig2,i_np)))*MPA_E_mat_p(ig1,ig2,i_np)) )
-                 !
-=======
-               if(ig1==1.and.ig2==1.and.iqbz==1.and.i_w==2.and.RIM_W_for_graph.and.(.not.l_RIM_W)) then
-               !
-                 ctmp = -4._DP/spin_occ*pi*isc%rhotw(ig1)*conjg(iscp%rhotw(ig2))*&!*isc%gamp(ig1,ig2)  *&
-&                                 (sign(1._SP,aimag(MPA_E_mat(ig1,ig2,i_np))) *MPA_R_mat(ig1,ig2,i_np))*&
-&                     ( (spin_occ-f_kmq+bose_PPA_E)/(W_(1)-E_kmq &
-&                                             +sign(1._SP,aimag(MPA_E_mat(ig1,ig2,i_np)))*MPA_E_mat(ig1,ig2,i_np))+&
-&                       (f_kmq+bose_PPA_E)/(conjg(W_(1))-E_kmq   &
-&                                             -sign(1._SP,aimag(MPA_E_mat(ig1,ig2,i_np)))*MPA_E_mat(ig1,ig2,i_np)) )
-
-               else
-
-
-                 ! DALV: the factor isc%gamp(ig1,ig2) is included here
-                 ctmp = -4._DP/spin_occ*pi*isc%rhotw(ig1)*conjg(iscp%rhotw(ig2))*& !*isc%gamp(ig1,ig2) *&
-=======
                ! DALV: the factor isc%gamp(ig1,ig2) is included here
                ctmp = -4._DP/spin_occ*pi*isc%rhotw(ig1)*conjg(iscp%rhotw(ig2))*& !*isc%gamp(ig1,ig2) *&
->>>>>>> Implemented interpolation check. Start implementing different head functions interpolations. Please note the code at this point is not working
 &                                 (sign(1._SP,aimag(MPA_E_mat(ig1,ig2,i_np))) *MPA_R_mat(ig1,ig2,i_np))*&
 &                     ( (spin_occ-f_kmq+bose_PPA_E)/(W_(i_w)-E_kmq &
 &                                             +sign(1._SP,aimag(MPA_E_mat(ig1,ig2,i_np)))*MPA_E_mat(ig1,ig2,i_np))+&
 &                       (f_kmq+bose_PPA_E)/(conjg(W_(i_w))-E_kmq   &
 &                                             -sign(1._SP,aimag(MPA_E_mat(ig1,ig2,i_np)))*MPA_E_mat(ig1,ig2,i_np)) )
-<<<<<<< HEAD
->>>>>>> Tmp savings to change pc. Now RIM-W is not working.
-               endif
-=======
->>>>>>> Implemented interpolation check. Start implementing different head functions interpolations. Please note the code at this point is not working
                !
 #ifdef _CUDA
                dp_dummy_r=dp_dummy_r+real(ctmp,DP)
