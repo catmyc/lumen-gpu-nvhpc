@@ -48,7 +48,7 @@ use parser_m,       ONLY:parser
 &                        QP_Sc,QP_n_states,QP_G_damp,QP_table,QP_dSc_delta
  use X_m,           ONLY:X_alloc_elemental,X_mat,X_t
  use wave_func,     ONLY:WF
- use R_lattice,     ONLY:qindx_S,bz_samp,G_m_G,RIM_W_ng,RIM_W
+ use R_lattice,     ONLY:qindx_S,bz_samp,G_m_G,RIM_W_ng,RIM_W,RIM_qpg
  use D_lattice,     ONLY:nsym,i_time_rev,i_space_inv,mag_syms
  use wrapper,       ONLY:M_by_V
  use interfaces,    ONLY:QP_state_print,WF_load,WF_free
@@ -275,7 +275,8 @@ use parser_m,       ONLY:parser
          !
          l_RIM_W_g=(l_RIM_W.and.ig1<=RIM_W_ng.and.ig2<=RIM_W_ng)
          if(l_RIM_W_g) then
-           MPA_Xo(1:Xw%n_freqs)=RIM_W(1:Xw%n_freqs,iqibz,ig1,ig2)/2._SP
+           !MPA_Xo(1:Xw%n_freqs)=RIM_W(1:Xw%n_freqs,iqibz,ig1,ig2)/RIM_qpg(iqibz,ig1,ig2)   
+           MPA_Xo(1:Xw%n_freqs)=RIM_W(1:Xw%n_freqs,iqibz,ig1,ig2)/2.0                              
          else
            MPA_Xo(1:Xw%n_freqs)=X_mat(ig1,ig2,1:Xw%n_freqs)*isc%gamp(ig1,ig2) !DALV: added later
          endif
@@ -311,7 +312,7 @@ use parser_m,       ONLY:parser
      !
      if (io_MULTIPOLE) then
        !
-       if(iqibz==1) then
+       !if(iqibz==1) then
          call io_control(ACTION=OP_WR_CL,COM=REP,SEC=(/1/),  ID=ID2)
          io_err=io_MPA(X,Xw,ID2)
        endif
@@ -323,7 +324,7 @@ use parser_m,       ONLY:parser
        call msg('r',' :: Mean Xm rel dev      ',MP_Qerr)
        if(Xw%mpa_solver=='LA') call msg('r',' :: Condition numbers    ',cond_numQ)
        !
-     endif
+      !endif
      !
    endif
    !

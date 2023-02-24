@@ -27,7 +27,7 @@ subroutine interpolate_W(X,Xw,q,mode)
  use com,           ONLY:msg
  use R_lattice,     ONLY:bz_samp,RIM_W_ng,b,k_grid_b,bare_qpg,&
 &                        RIM_W_is_diagonal,RIM_W,RIM_W_d,f_coeff,idir,RIM_W_E,cut_is_slab,&
-&                        RIM_id_epsm1_reference,RIM_epsm1,l_graph,RIM_qpg,RIM_W_type
+&                        RIM_id_epsm1_reference,RIM_epsm1,l_graph,RIM_qpg,rimW_type
  use vec_operate,   ONLY:c2a,v_norm
  use X_m,           ONLY:X_mat,X_t
  use frequency,     ONLY:w_samp
@@ -71,7 +71,7 @@ subroutine interpolate_W(X,Xw,q,mode)
  !
  call section("+", "RIM-W interpolation")
  !
- call msg("r", trim(RIM_W_type))
+ call msg("r", trim(rimW_type))
  !
  !Load q_grid_b in rlu
  do idm=1,3
@@ -155,7 +155,7 @@ subroutine interpolate_W(X,Xw,q,mode)
  !
  call msg('r', 'G-vectors loaded', maxval(G_max_ibz))
  call msg('r', 'Number of interpolated frequencies', Xw%n_freqs)
- call msg('r','')
+ !
  !
  !Load only the G needed
  X%ng = G_max
@@ -164,8 +164,8 @@ subroutine interpolate_W(X,Xw,q,mode)
    !
    ! I/O of X
    !
-   call msg("rs","iq =",  iq)
-   call msg("rs","Gmax",  G_max_ibz(iq))
+   !call msg("rs","iq =",  iq)
+   !call msg("rs","Gmax",  G_max_ibz(iq))
    !
    if (iq==1) then
      call io_control(ACTION=OP_RD,COM=REP,       SEC=(/1,2,2*iq+1/),ID=ID)
@@ -177,9 +177,12 @@ subroutine interpolate_W(X,Xw,q,mode)
    !
    io_err=io_X(X,Xw,ID)
    !
+   !call msg('r', 'Re frequency 1', real(Xw%p(1)))
+   !call msg('r', 'Im frequency 1', aimag(Xw%p(1)))
+   !
    call deliver_IO_error_message(io_err,'PP/Em1s',STOP_it=.TRUE.)
-
-   call msg("rs","shape X_mat",shape(X_mat))
+   !
+   !call msg("rs","shape X_mat",shape(X_mat))
    !
    !Calculation of next nearest neighbours indexes only for first term
    !if (iq ==1) then
@@ -216,12 +219,6 @@ subroutine interpolate_W(X,Xw,q,mode)
    enddo
    !
    call X_ALLOC_global('X')
-   !if(iq==15) then
-   !  write(*,*) "Re[X_mat]"
-   !  write(*,*)  real(X_mat(:,:,1))
-   !  write(*,*) "Im[X_mat]"
-   !  write(*,*) aimag(X_mat(:,:,1))
-   !end if
    !
  enddo
  !call msg("rs","Re[vX] incrimined",  real(vX_nn(1,16,1,1,1)))
@@ -273,13 +270,17 @@ subroutine interpolate_W(X,Xw,q,mode)
           ! For metals, special treatment if a neighbour is the q-->0 term at zero frequency, 
           ! as this term is ill defined in metals both in the case of the head and wings
           !
-          select case (trim(RIM_W_type))
+          select case (trim(rimw_type))
             case ("metal")
             ! The q-->0 term is a neighbour
-            if ( (iq1 .ne. 1) .and. (iq2==1) .and. (iomega==1)) then
+            if ( (iq1 .ne. 1) .and. (iq2==1)) then
               ! Head
               if ( (ig1==1) .and. (ig2==1)) then
-                 f_func(nn)=f_coeff(1,1,1,1,1)
+                 if (iomega==1) then
+                   f_func(nn)=f_coeff(1,1,1,1,1)
+                 else 
+                   f_func(nn)=0._DP
+                 end if
               ! Wing
               else if ((ig1==1) .and. (ig2 .ne. 1)) then
                  f_func(nn)=0._DP
@@ -344,19 +345,19 @@ subroutine interpolate_W(X,Xw,q,mode)
           ig1 = idx_G_2(igr,iq1,5)
           ig2 = idx_G_2(igc,iq1,5)
           !
-          call msg('r','iq  =',iq1)
-          call msg('r','igr =',igr)
-          call msg('r','igc =',igc)
+          !call msg('r','iq  =',iq1)
+          !call msg('r','igr =',igr)
+          !call msg('r','igc =',igc)
           !
-          call msg('r','iq_nn  =',iq2_tmp)
-          call msg('r','igr_nn =',ig1_tmp)
-          call msg('r','igc_nn =',ig2_tmp)
-          call msg('r','q_nn =',q%pt(iq2_tmp,:))
+          !call msg('r','iq_nn  =',iq2_tmp)
+          !call msg('r','igr_nn =',ig1_tmp)
+          !call msg('r','igc_nn =',ig2_tmp)
+          !call msg('r','q_nn =',q%pt(iq2_tmp,:))
           !
-          call msg('r','iq_nnn  =',iq2)
-          call msg('r','igr_nnn =',ig1)
-          call msg('r','igc_nnn =',ig2)
-          call msg('r','q_nnn =',q%pt(iq2,:))
+          !call msg('r','iq_nnn  =',iq2)
+          !call msg('r','igr_nnn =',ig1)
+          !call msg('r','igc_nnn =',ig2)
+          !call msg('r','q_nnn =',q%pt(iq2,:))
           !
           f_func(5) = real(bare_qpg(iq2,ig1)*bare_qpg(iq2,ig2),kind=DP)/(4._DP*pi)*&
 &                     vX_nnn(5,iq1,igr,igc,iomega)/(vX_nnn(5,iq1,igr,igc,iomega)+1._DP)
@@ -373,15 +374,15 @@ subroutine interpolate_W(X,Xw,q,mode)
           ig1 = idx_G_2(igr,iq1,6)
           ig2 = idx_G_2(igc,iq1,6)
           !
-          call msg('r','iq_nn  =',iq2_tmp)
-          call msg('r','igr_nn =',ig1_tmp)
-          call msg('r','igc_nn =',ig2_tmp)
-          call msg('r','q_nn =',q%pt(iq2_tmp,:))
+          !call msg('r','iq_nn  =',iq2_tmp)
+          !call msg('r','igr_nn =',ig1_tmp)
+          !call msg('r','igc_nn =',ig2_tmp)
+          !call msg('r','q_nn =',q%pt(iq2_tmp,:))
           !
-          call msg('r','iq_nnn  =',iq2)
-          call msg('r','igr_nnn =',ig1)
-          call msg('r','igc_nnn =',ig2)
-          call msg('r','q_nnn =',q%pt(iq2,:))
+          !call msg('r','iq_nnn  =',iq2)
+          !call msg('r','igr_nnn =',ig1)
+          !call msg('r','igc_nnn =',ig2)
+          !call msg('r','q_nnn =',q%pt(iq2,:))
           !
           f_func(6) = real(bare_qpg(iq2,ig1)*bare_qpg(iq2,ig2),kind=DP)/(4._DP*pi)*&
 &                     vX_nnn(6,iq1,igr,igc,iomega)/(vX_nnn(6,iq1,igr,igc,iomega)+1._DP)
@@ -398,15 +399,15 @@ subroutine interpolate_W(X,Xw,q,mode)
           ig1 = idx_G_2(igc,iq1,7)
           ig2 = idx_G_2(igc,iq1,7)
           !        
-          call msg('r','iq_nn  =',iq2_tmp)
-          call msg('r','igr_nn =',ig1_tmp)
-          call msg('r','igc_nn =',ig2_tmp)
-          call msg('r','q_nn =',q%pt(iq2_tmp,:))
+          !call msg('r','iq_nn  =',iq2_tmp)
+          !call msg('r','igr_nn =',ig1_tmp)
+          !call msg('r','igc_nn =',ig2_tmp)
+          !call msg('r','q_nn =',q%pt(iq2_tmp,:))
           !
-          call msg('r','iq_nnn  =',iq2)
-          call msg('r','igr_nnn =',ig1)
-          call msg('r','igc_nnn =',ig2)
-          call msg('r','q_nnn =',q%pt(iq2,:))
+          !call msg('r','iq_nnn  =',iq2)
+          !call msg('r','igr_nnn =',ig1)
+          !call msg('r','igc_nnn =',ig2)
+          !call msg('r','q_nnn =',q%pt(iq2,:))
           !
           f_func(7) = real(bare_qpg(iq2,ig1)*bare_qpg(iq2,ig2),kind=DP)/(4._DP*pi)*&
 &                     vX_nnn(7,iq1,igr,igc,iomega)/(vX_nnn(7,iq1,igr,igc,iomega)+1._DP)
@@ -416,7 +417,7 @@ subroutine interpolate_W(X,Xw,q,mode)
           !
 
           if(igr==1.and.igc==1.and.iomega==1) then
-            select case (trim(RIM_W_type))
+            select case (trim(rimw_type))
               !
               !~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
               case ("semiconductor")
@@ -440,10 +441,10 @@ subroutine interpolate_W(X,Xw,q,mode)
                   !
                   if(RIM_id_epsm1_reference/=0 .and. iomega==1) then
                     anis_factor=dot_product(em1_anis,q_grid_b_cc(:,idm)**2)
-                    f_coeff(nn,1,1,1,1)=-1._DP/q_grid_b_rlu(idm,idm)*log(f_func(nn)/ &
+                    f_coeff(nn,1,1,1,1)=1._DP/q_grid_b_rlu(idm,idm)*log(f_func(nn)/ &
 &                                         (f_coeff(1,1,1,1,1)*anis_factor))
                   else
-                    f_coeff(nn,1,1,1,1)=-1._DP/q_grid_b_rlu(idm,idm)*log(f_func(nn)/ &
+                    f_coeff(nn,1,1,1,1)=1._DP/q_grid_b_rlu(idm,idm)*log(f_func(nn)/ &
 &                                         (v_norm(q_grid_b_cc(:,idm))**2*f_coeff(1,1,1,1,1)))
                   end if
                   !
@@ -464,10 +465,10 @@ subroutine interpolate_W(X,Xw,q,mode)
                   !
                   if(RIM_id_epsm1_reference/=0 .and. iomega==1) then
                     anis_factor=dot_product(em1_anis,q_grid_b_cc(:,idm)**2)
-                    f_coeff(nn,1,1,1,1)=-1._DP/q_grid_b_rlu(idm,idm)*log(f_func(nn)/ &
+                    f_coeff(nn,1,1,1,1)=1._DP/q_grid_b_rlu(idm,idm)*log(f_func(nn)/ &
 &                                         (f_coeff(1,1,1,1,1)*anis_factor))
                   else
-                    f_coeff(nn,1,1,1,1)=-1._DP/q_grid_b_rlu(idm,idm)*log(f_func(nn)/ &
+                    f_coeff(nn,1,1,1,1)=1._DP/q_grid_b_rlu(idm,idm)*log(f_func(nn)/ &
 &                                         (v_norm(q_grid_b_cc(:,idm))**2*f_coeff(1,1,1,1,1)))
                   end if
                    !
@@ -558,39 +559,46 @@ subroutine interpolate_W(X,Xw,q,mode)
                    !
                    !if(RIM_id_epsm1_reference/=0 .and. iomega==1) then
                    ! anis_factor=dot_product(em1_anis,q_grid_b_cc(:,idm)**2)
-                   ! f_coeff(nn,1,1,1,iomega)=-1._DP/q_grid_b_rlu(idm,idm)*log(f_func(nn)/ &
+                   ! f_coeff(nn,1,1,1,iomega)=1._DP/q_grid_b_rlu(idm,idm)*log(f_func(nn)/ &
 &                  !                       (f_coeff(1,1,1,1,iomega)*anis_factor))
                    !else
-                    f_coeff(nn,1,1,1,iomega)=-1._DP/q_grid_b_rlu(idm,idm)*log(f_func(nn)/ &
+                    f_coeff(nn,1,1,1,iomega)=1._DP/q_grid_b_rlu(idm,idm)*log(f_func(nn)/ &
 &                                         (v_norm(q_grid_b_cc(:,idm))**2*f_coeff(1,1,1,1,iomega)))
+                    f_coeff(nn,1,1,1,iomega)=0.0
                    !end if
                    !
                    enddo
                else 
                    !Save f as VX
-                   f_coeff(1,1,1,1,iomega)=vX_nn(1,1,1,1,iomega)/(4*pi*(1.0+vX_nn(1,1,1,1,iomega)))
+                   !f_coeff(1,1,1,1,iomega)=vX_nn(1,1,1,1,iomega)/(4*pi*(1.0+vX_nn(1,1,1,1,iomega)))
+                   !f_coeff(1,1,1,1,iomega)=vX_nn(1,1,1,1,iomega)/(4*pi*(1.0+vX_nn(1,1,1,1,iomega)))
                    !
-                   do nn=2,4
+                   !do nn=2,4
                    !
-                   idm=nn-1
+                   !idm=nn-1
                    !
                    !if(RIM_id_epsm1_reference/=0 .and. iomega==1) then
                    ! anis_factor=dot_product(em1_anis,q_grid_b_cc(:,idm)**2)
-                   ! f_coeff(nn,1,1,1,iomega)=-1._DP/q_grid_b_rlu(idm,idm)*log(f_func(nn)/ &
+                   ! f_coeff(nn,1,1,1,iomega)=1._DP/q_grid_b_rlu(idm,idm)*log(f_func(nn)/ &
 &                  !                       (f_coeff(1,1,1,1,iomega)*anis_factor))
                    !else
-                    f_coeff(nn,1,1,1,iomega)=-1._DP/q_grid_b_rlu(idm,idm)*log(f_func(nn)/ &
-&                                         (v_norm(q_grid_b_cc(:,idm))**2*f_coeff(1,1,1,1,iomega)))
+                   ! f_coeff(nn,1,1,1,iomega)=1._DP/q_grid_b_rlu(idm,idm)*log(f_func(nn)/ &
+&                                     !    (v_norm(q_grid_b_cc(:,idm))**2*f_coeff(1,1,1,1,iomega)))
+                   dp_dummy(:) = 0.0  
+                   dp_dummy(5) = f_func(2)/q_grid_b_rlu(1,1)**2                           !f11
+                   dp_dummy(6) = f_func(3)/q_grid_b_rlu(2,2)**2                           !f22
+                   dp_dummy(7) = f_func(4)/q_grid_b_rlu(3,3)**2                           !f33
+                    !f_coeff(nn,1,1,1,iomega)=0.0
                    !end if
                    !
-                   enddo
+                   !enddo
                 end if
-            cycle
+            !cycle
             end if
             !
             ! Wings 
             if( (igr==1) .and. (igc .ne. 1) .and. (iomega==1) ) then
-              select case (trim(RIM_W_type))
+              select case (trim(rimw_type))
               !~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
                 ! case ("semiconductor")
                 !
@@ -1006,7 +1014,7 @@ subroutine check_W_interpolation(q,Xw,f_coeff,delta_q,vX,idx_q,idx_is,idx_G)
  use pars,          ONLY:SP,pi,zero_dfl,schlen,DP
  use com,           ONLY:msg
  use R_lattice,     ONLY:bz_samp,RIM_W_ng,g_vec,b,k_grid_b,ng_vec,rl_sop,bare_qpg,&
-&                        RIM_W,q0_def_norm,cut_is_slab,idir,k_grid,RIM_id_epsm1_reference,RIM_epsm1,RIM_W_type
+&                        RIM_W,q0_def_norm,cut_is_slab,idir,k_grid,RIM_id_epsm1_reference,RIM_epsm1,rimw_type
  use memory,        ONLY:MEM_err
  use vec_operate,   ONLY:c2a,v_is_zero,v_norm,iku_v_norm
  use X_m,           ONLY:X_mat,X_t
@@ -1193,7 +1201,7 @@ complex(SP):: func,epsm1_sampl,W_sampl,f_coeff_loc(10)
            !
            epsm1_sampl = 1._SP + vX(1,iq,ig1,ig2,iomega)
            !
-           select case (trim(RIM_W_type))
+           select case (trim(rimw_type))
            !
            case ("metal")
                !
@@ -1207,7 +1215,7 @@ complex(SP):: func,epsm1_sampl,W_sampl,f_coeff_loc(10)
          !
          if (iq==1 .and. ig1==1 .and. ig2==1 .and. iomega==1) then
            !
-           select case (trim(RIM_W_type))
+           select case (trim(rimw_type))
            !
            case ("metal")
            !
@@ -1228,7 +1236,7 @@ complex(SP):: func,epsm1_sampl,W_sampl,f_coeff_loc(10)
          end select
          !
          else if (iq==1 .and. ig1==1 .and. ig2.ne.1 .and. iomega==1) then
-           select case (trim(RIM_W_type))
+           select case (trim(rimw_type))
            !
            case ("metal")
            ! For metals, regularize the numerical limit through neighbours
@@ -1335,41 +1343,74 @@ complex(SP):: func,epsm1_sampl,W_sampl,f_coeff_loc(10)
              !
              if(ig1==1.and.ig2==1) then
                !  
-               if (iomega==1) then
-                 !
-                 ! Metal case, only at zero frequency
-                 !
-                 select case (trim(RIM_W_type))
-                 !
-                 case ("metal")
+               ! Metal case, static and finite frequency 
+               !
+               select case (trim(rimw_type))
+               !
+               case ("metal")
+               !
+                if (iomega==1) then
                  !
                  func = f_coeff_loc(1) &
 &                     + f_coeff(2,ig1,ig2,iq,iomega)*abs(q_sampl(1)+q_sampl(2)*a(1,2)/a(1,1)+q_sampl(3)*a(1,3)/a(1,1)) & 
 &                     + f_coeff(3,ig1,ig2,iq,iomega)*abs(q_sampl(1)*a(2,1)/a(2,2)+q_sampl(2)+q_sampl(3)*a(2,3)/a(2,2)) & 
 &                     + f_coeff(4,ig1,ig2,iq,iomega)*abs(q_sampl(1)*a(3,1)/a(3,3)+q_sampl(2)*a(3,2)/a(3,3)+q_sampl(3))   
                  !
-                 if(cut_is_slab) then
-                   !
-                   epsm1_sampl = q_out_norm/(q_out_norm-2._SP*pi*func*alat(idir(1)))
-                   !
-                   W_sampl = 2._SP*pi*a(idir(1),idir(1))/(q_out_norm-2._SP*pi*func*alat(idir(1)))
-                   !
-                 else
-                   !
-                   epsm1_sampl = q_out_norm**2/(q_out_norm**2-4._SP*pi*func)
-                   !
-                   W_sampl = 4._SP*pi/(q_out_norm**2-4._SP*pi*func)
-                   !
+                 if (iku_v_norm(q_sampl) < q0_def_norm) then
+                   if(cut_is_slab) then
+                     !
+                     epsm1_sampl = q_out_norm/(q_out_norm-2._SP*pi*func*alat(idir(1)))
+                     !
+                     W_sampl = 2._SP*pi*a(idir(1),idir(1))/(q_out_norm-2._SP*pi*func*alat(idir(1)))
+                     !
+                   else
+                     !
+                     epsm1_sampl = q_out_norm**2/(q_out_norm**2-4._SP*pi*func)
+                     !
+                     W_sampl = 4._SP*pi/(q_out_norm**2-4._SP*pi*func)
+                     !
+                   end if
                  end if
                  !
+                 epsm1_sampl = 1._SP/(1._SP-vslab/r1*func)
+                 W_sampl= vslab/r1/(1._SP-vslab/r1*func)
                  write(out_unit_W_fit,"(I5,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6)") &
-&                             i, q_out(1),q_out(2),q_out(3), q_out_norm, vslab/r1, real(func),&
-&                             aimag(func),real(epsm1_sampl),aimag(epsm1_sampl),real(W_sampl),aimag(W_sampl)
+&                           i, q_out(1),q_out(2),q_out(3), q_out_norm, vslab, real(func),&
+&                           aimag(func),real(epsm1_sampl),aimag(epsm1_sampl),real(W_sampl),aimag(W_sampl)  
                  cycle
-                 end select
-               end if
+                else
+                !
+                 if (iku_v_norm(q_sampl) < q0_def_norm) then
+                   !
+                   func = (q_sampl(1)*(q_sampl(1)*f_coeff(5,1,1,1,iomega) + 2_SP*q_sampl(2)*f_coeff(6,1,1,1,iomega)) &
+&                         +q_sampl(2)*(q_sampl(2)*f_coeff(8,1,1,1,iomega) + 2_SP*q_sampl(3)*f_coeff(9,1,1,1,iomega)) &
+&                         +q_sampl(3)*(q_sampl(3)*f_coeff(10,1,1,1,iomega) + 2_SP*q_sampl(1)*f_coeff(7,1,1,1,iomega))) & 
+&                         /iku_v_norm(q_sampl(:))**2
+                   !
+                   epsm1_sampl = vslab*func/(1.0-vslab*func)
+                   W_sampl = func/(1.0-vslab*func)*vslab**2/q0_def_norm**2    
+                   func=0._SP
+                   !
+                   write(out_unit_W_fit,"(I5,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6)") &
+&                           i, q_out(1),q_out(2),q_out(3), q_out_norm, vslab, real(func),&
+&                           aimag(func),real(epsm1_sampl),aimag(epsm1_sampl),real(W_sampl),aimag(W_sampl)  
+                   cycle
+                 end if       
+                 ! 
+                 func = (q_sampl(1)*(q_sampl(1)*f_coeff(5,1,1,1,iomega) + 2_SP*q_sampl(2)*f_coeff(6,1,1,1,iomega)) &
+&                        +q_sampl(2)*(q_sampl(2)*f_coeff(8,1,1,1,iomega) + 2_SP*q_sampl(3)*f_coeff(9,1,1,1,iomega)) &
+&                        +q_sampl(3)*(q_sampl(3)*f_coeff(10,1,1,1,iomega) + 2_SP*q_sampl(1)*f_coeff(7,1,1,1,iomega)))
+                 ! 
+                 epsm1_sampl = func*vslab/r1/(1._SP-vslab/r1*func)
+                 W_sampl= vslab/r1*func*vslab/r1/(1._SP-vslab/r1*func)
+                 write(out_unit_W_fit,"(I5,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6)") &
+&                           i, q_out(1),q_out(2),q_out(3), q_out_norm, vslab, real(func),&
+&                           aimag(func),real(epsm1_sampl),aimag(epsm1_sampl),real(W_sampl),aimag(W_sampl)  
+                 cycle
+                end if
+               end select
                !
-               ! Finite frequency and static case of semiconductors and graphene
+               ! Semiconductors and graphene, static case and finite frequency 
                !    
                if (iku_v_norm(q_sampl) < 1.e-5) then
                   !
@@ -1381,7 +1422,7 @@ complex(SP):: func,epsm1_sampl,W_sampl,f_coeff_loc(10)
                   !  W_sampl = f_coeff(1,1,1,1,1)/(1.0-(4._DP*pi)*f_coeff(1,ig1,ig2,iq,iomega))*(4._DP*pi)**2/q0_def_norm**2             
                   !end if
                   epsm1_sampl = vslab*f_coeff(1,1,1,1,iomega)/(1.0-vslab*f_coeff(1,1,1,1,iomega))
-                  W_sampl = f_coeff(1,1,1,1,iomega)/(1.0-(4._DP*pi)*f_coeff(1,1,1,1,iomega))*vslab**2/q0_def_norm**2             
+                  W_sampl = f_coeff(1,1,1,1,iomega)/(1.0-vslab*f_coeff(1,1,1,1,iomega))*vslab**2/q0_def_norm**2             
                   !
                   if(RIM_id_epsm1_reference /= 0 .and. iomega == 1) then
                       W_sampl = W_sampl*em1_anis(i_dir)
@@ -1390,21 +1431,21 @@ complex(SP):: func,epsm1_sampl,W_sampl,f_coeff_loc(10)
                   write(out_unit_W_fit,"(I5,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6)") &
 &                           i, q_out(1),q_out(2),q_out(3), q_out_norm, vslab/r1,0.0,&
 &                           0.0,real(epsm1_sampl),aimag(epsm1_sampl),real(W_sampl),aimag(W_sampl)
-                 cycle
+                  cycle
                end if
                !
                if (cut_is_slab) then
                !
                func =  f_coeff(1,1,1,1,iomega)*exp(sign(1._DP,real(f_coeff(2,1,1,1,iomega),DP))*sqrt(  &
-&                      f_coeff(2,1,1,1,iomega)**2**(q_sampl(1)+a(1,2)/a(1,1)*q_sampl(2))**2             & 
+&                      f_coeff(2,1,1,1,iomega)**2**(q_sampl(1)+a(1,2)/a(1,1)*q_sampl(2))**2            & 
 &                    + f_coeff(3,1,1,1,iomega)**2**(q_sampl(2)+a(2,1)/a(2,2)*q_sampl(1))**2))
                !
                else
                ! 
                func =  f_coeff(1,1,1,1,iomega)*exp(sign(1._DP,real(f_coeff(2,1,1,1,iomega),DP))*sqrt(                &
-&                      f_coeff(2,1,1,1,iomega)**2**(q_sampl(1)+a(1,2)/a(1,1)*q_sampl(2)+a(1,3)/a(1,1)*q_sampl(3))**2  & 
-&                    + f_coeff(3,1,1,1,iomega)**2**(q_sampl(2)+a(2,1)/a(2,2)*q_sampl(1)+a(2,3)/a(2,2)*q_sampl(3))**2  &
-&                    + f_coeff(4,1,1,1,iomega)**2**(q_sampl(3)+a(3,1)/a(3,3)*q_sampl(1)+a(3,2)/a(3,3)*q_sampl(2))**2))
+&                      f_coeff(2,1,1,1,iomega)**2*(q_sampl(1)+a(1,2)/a(1,1)*q_sampl(2)+a(1,3)/a(1,1)*q_sampl(3))**2  &
+&                    + f_coeff(3,1,1,1,iomega)**2*(q_sampl(2)+a(2,1)/a(2,2)*q_sampl(1)+a(2,3)/a(2,2)*q_sampl(3))**2  &
+&                    + f_coeff(4,1,1,1,iomega)**2*(q_sampl(3)+a(3,1)/a(3,3)*q_sampl(1)+a(3,2)/a(3,3)*q_sampl(2))**2 ))
                !
                end if
                !
@@ -1413,8 +1454,7 @@ complex(SP):: func,epsm1_sampl,W_sampl,f_coeff_loc(10)
                  func = func*anis_fact
                end if
                !
-               if (iomega == 1) then
-                 select case (trim(RIM_W_type))
+               select case (trim(rimw_type))
                  !
                  case ("semiconductor")
                     func = func*iku_v_norm(q_sampl)**2
@@ -1425,13 +1465,9 @@ complex(SP):: func,epsm1_sampl,W_sampl,f_coeff_loc(10)
                     !
                  case default
                     func = f_coeff_loc(1)+q_sampl(1)*(f_coeff_loc(2)+q_sampl(1)*f_coeff_loc(5) + 2_DP*q_sampl(2)*f_coeff_loc(6))&
-&                        +q_sampl(2)*(f_coeff_loc(3)+q_sampl(2)*f_coeff_loc(8) + 2_DP*q_sampl(3)*f_coeff_loc(9)) &
-&                        +q_sampl(3)*(f_coeff_loc(4)+q_sampl(3)*f_coeff_loc(10) + 2_DP*q_sampl(1)*f_coeff_loc(7))
-                 end select
-               else if ( iomega .ne. 1 ) then
-                 func = func*iku_v_norm(q_sampl)**2
-               end if
-               !
+&                          +q_sampl(2)*(f_coeff_loc(3)+q_sampl(2)*f_coeff_loc(8) + 2_DP*q_sampl(3)*f_coeff_loc(9)) &
+&                          +q_sampl(3)*(f_coeff_loc(4)+q_sampl(3)*f_coeff_loc(10) + 2_DP*q_sampl(1)*f_coeff_loc(7))
+               end select
              end if
              !
              ! wings
@@ -1439,7 +1475,7 @@ complex(SP):: func,epsm1_sampl,W_sampl,f_coeff_loc(10)
              if(ig1==1 .and. ig2 .ne. 1) then  
               if (iku_v_norm(q_sampl) < q0_def_norm) then
                !
-               select case (trim(RIM_W_type))
+               select case (trim(rimw_type))
                !
                case ("metal")
                !
@@ -1478,7 +1514,7 @@ complex(SP):: func,epsm1_sampl,W_sampl,f_coeff_loc(10)
           W_sampl= vslab/r1*func*vslab/r1/(1._SP-vslab/r1*func)
           if (ig1==ig2 .and. iomega==1) then
               epsm1_sampl = 1._SP/(1._SP-vslab/r1*func)
-              select case (trim(RIM_W_type))
+              select case (trim(rimw_type))
               !
               case ("metal")
                !
