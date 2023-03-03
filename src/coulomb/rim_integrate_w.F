@@ -92,7 +92,7 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
        if (slab_vplane1 < q0_def_norm) slab_vplane1 = q0_def_norm
        pre_factor = 1.-exp(-slab_vplane1*lcut)*cos(slab_vz1*lcut)
        !        
-       vslab(i2,i1) = sqrt(4._SP*pi*pre_factor/(slab_vplane1**2+slab_vz1**2))
+       vslab(i2,i1) =sqrt(4._SP*pi*pre_factor/(slab_vplane1**2+slab_vz1**2))
        !
      else 
        !
@@ -416,7 +416,8 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
                 !
                 func = (qr(1,i1)*(qr(1,i1)*f_coeff(5,1,1,1,iw) + 2_SP*qr(2,i1)*f_coeff(6,1,1,1,iw)) &
 &                      +qr(2,i1)*(qr(2,i1)*f_coeff(8,1,1,1,iw) + 2_SP*qr(3,i1)*f_coeff(9,1,1,1,iw)) &
-&                      +qr(3,i1)*(qr(3,i1)*f_coeff(10,1,1,1,iw) + 2_SP*qr(1,i1)*f_coeff(7,1,1,1,iw)))/iku_v_norm(qr(:,i1))**2
+&                      +qr(3,i1)*(qr(3,i1)*f_coeff(10,1,1,1,iw) + 2_SP*qr(1,i1)*f_coeff(7,1,1,1,iw))) &
+&                      /iku_v_norm(qr(:,i1))**2
                 !               
                 RIM_acc = RIM_acc + rfac*func*(4._DP*pi*lcut)**2/2.0
                 !
@@ -428,8 +429,8 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
                 !
                 func = (qr(1,i1)*(qr(1,i1)*f_coeff(5,1,1,1,iw) + 2_SP*qr(2,i1)*f_coeff(6,1,1,1,iw)) &
 &                      +qr(2,i1)*(qr(2,i1)*f_coeff(8,1,1,1,iw) + 2_SP*qr(3,i1)*f_coeff(9,1,1,1,iw)) &
-&                      +qr(3,i1)*(qr(3,i1)*f_coeff(10,1,1,1,iw) + 2_SP*qr(1,i1)*f_coeff(7,1,1,1,iw)))/iku_v_norm(qr(:,i1))**2
-                !
+&                      +qr(3,i1)*(qr(3,i1)*f_coeff(10,1,1,1,iw) + 2_SP*qr(1,i1)*f_coeff(7,1,1,1,iw))) &
+&                      /iku_v_norm(qr(:,i1))**2
                 RIM_acc = RIM_acc + rfac*(4._DP*pi)**2*func/(1.0-(4._DP*pi)*func)/q0_def_norm**2/3.0
                 !
                end do
@@ -553,12 +554,14 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
                 !
                 !qr(:,i3)=q_grid_b_iku(idir(1+j),:)
                 !
-                !func = (qr(1,i3)*f_coeff(2,1,i2,iq,iw) + qr(2,i3)*f_coeff(3,1,i2,iq,iw) &
-&               !       + qr(3,i3)*f_coeff(4,1,i2,iq,iw))/sqrt(iku_v_norm(qr(:,i3)))
+                !func = (qr(1,i3)*f_coeff(2,1,i2,iq,iw) + qr(2,i3)*f_coeff(3,1,i2,iq,iw) 
+                !       + qr(3,i3)*f_coeff(4,1,i2,iq,iw))/sqrt(iku_v_norm(qr(:,i3)))
                 !
                 !slab_vz1=g_vec(i2,idir(1))*2.*pi/alat(idir(1))
-                !slab_vplane1=sqrt(g_vec(i2,idir(2))*2.*pi/alat(idir(2))**2 +g_vec(i2,idir(3))*2.*pi/alat(idir(3))**2)
-                !RIM_acc = RIM_acc + rfac*(4._SP*pi)**2*func/(slab_vplane1**2+slab_vz1**2)*(1-exp(-lcut*slab_vplane1)*cos(lcut*slab_vz1))**2/2.0
+                !slab_vplane1=sqrt(g_vec(i2,idir(2))*2.*pi/alat(idir(2))**2 +
+                !g_vec(i2,idir(3))*2.*pi/alat(idir(3))**2)
+                !RIM_acc = RIM_acc + rfac*(4._SP*pi)**2*func/(slab_vplane1**2+slab_vz1**2)*
+                !(1-exp(-lcut*slab_vplane1)*cos(lcut*slab_vz1))**2/2.0
                 !
               !end do
              !else 
@@ -570,11 +573,12 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
                 !
                 !qr(:,i3)=q_grid_b_iku(j,:)
                 !
-                !func = (qr(1,i3)*f_coeff(2,1,i2,iq,iw) + qr(2,i3)*f_coeff(3,1,i2,iq,iw) &
-&               !       + qr(3,i3)*f_coeff(4,1,i2,iq,iw))/iku_v_norm(qr(:,i3))
+                !func = (qr(1,i3)*f_coeff(2,1,i2,iq,iw) + qr(2,i3)*f_coeff(3,1,i2,iq,iw) 
+                !       + qr(3,i3)*f_coeff(4,1,i2,iq,iw))/iku_v_norm(qr(:,i3))
                 !
-                !slab_vplane1=sqrt(g_vec(i2,idir(1))*2.*pi/alat(idir(1))**2 +g_vec(i2,idir(2))*2.*pi/alat(idir(2))**2 +g_vec(i2,idir(3))*2.*pi/alat(idir(3))**2)
-                !
+                !slab_vplane1=sqrt(g_vec(i2,idir(1))*2.*pi/alat(idir(1))**2 +
+                !g_vec(i2,idir(2))*2.*pi/alat(idir(2))**2 +g_vec(i2,idir(3))*2.
+                ! *pi/alat(idir(3))**2)
                 !RIM_acc = RIM_acc + rfac*(4._SP*pi)**2*func/slab_vplane1/q0_def_norm/3.0
                 !
                 !
