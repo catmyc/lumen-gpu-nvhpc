@@ -42,7 +42,7 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
  complex(DP)       :: vX_nn(7,q%nibz,RIM_W_ng,RIM_W_ng,Xw%n_freqs),vX_nnn(7,q%nibz,RIM_W_ng,RIM_W_ng,Xw%n_freqs)
  real(SP)          :: v1(3),r_dum(2)
  real(SP)          :: q_grid_b_rlu(3,3),q_grid_b_iku(3,3),q_grid_b_cc(3,3)
- integer           :: ID, io_err, ng_save,G_max_ibz(q%nibz), G_max
+ integer           :: ID, IO_ACT,io_err, ng_save,G_max_ibz(q%nibz), G_max
  integer, external :: io_X, io_RIM_W
  character(schlen) :: ch_dum,fmt_dum,msg_dum(2)
  logical           :: l_check
@@ -142,6 +142,8 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
  !
  !Load only the G needed
  X%ng = G_max
+ call io_control(ACTION=OP_RD,COM=REP,SEC=(/1/),ID=ID)
+ io_err=io_X(X,Xw,ID)
  !
  do iq=1,q%nibz
    !
@@ -150,13 +152,16 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
    !call msg("rs","iq =",  iq)
    !call msg("rs","Gmax",  G_max_ibz(iq))
    !
-   if (iq==1) then
-     call io_control(ACTION=OP_RD,COM=REP,       SEC=(/1,2,2*iq+1/),ID=ID)
-   else if (q%nibz==1) then
-     call io_control(ACTION=OP_RD_CL,COM=NONE,    SEC=(/1,2,3/),ID=ID)
-   else if (iq > 1) then
-     call io_control(ACTION=RD_CL_IF_END,COM=NONE,SEC=(/2*iq,2*iq+1/),ID=ID)
-   endif
+   IO_ACT=manage_action(RD_CL_IF_END,iq,1,q%nibz)
+   call io_control(ACTION=IO_ACT,COM=NONE,SEC=(/2*iq,2*iq+1/),ID=ID)
+   !if (iq==1) then
+   !   call io_control(ACTION=OP_RD,COM=REP,       SEC=(/1,2,2*iq+1/),ID=ID)
+   ! else if (q%nibz==1) then
+   !   call io_control(ACTION=OP_RD_CL,COM=NONE,    SEC=(/1,2,3/),ID=ID)
+   ! else if (iq > 1) then
+   !   call io_control(ACTION=RD_CL_IF_END,COM=NONE,SEC=(/2*iq,2*iq+1/),ID=ID)
+   !endif
+   !
    !
    io_err=io_X(X,Xw,ID)
    !
