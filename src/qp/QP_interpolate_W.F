@@ -150,10 +150,16 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
    !call msg("rs","iq =",  iq)
    !call msg("rs","Gmax",  G_max_ibz(iq))
    !
-   IO_ACT=manage_action(RD_CL_IF_END,iq,1,q%nibz)
-   call io_control(ACTION=IO_ACT,COM=NONE,SEC=(/2*iq,2*iq+1/),ID=ID)
+   if (iq==1) then
+     call io_control(ACTION=OP_RD,COM=REP,       SEC=(/1,2,2*iq+1/),ID=ID)
+   else if (q%nibz==1) then
+     call io_control(ACTION=OP_RD_CL,COM=NONE,    SEC=(/1,2,3/),ID=ID)
+   else if (iq > 1) then
+     call io_control(ACTION=RD_CL_IF_END,COM=NONE,SEC=(/2*iq,2*iq+1/),ID=ID)
+   endif
    !
    io_err=io_X(X,Xw,ID)
+   !
    !
    !call msg('r', 'Re frequency 1', real(Xw%p(1)))
    !call msg('r', 'Im frequency 1', aimag(Xw%p(1)))

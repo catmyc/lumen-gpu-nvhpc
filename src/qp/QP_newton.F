@@ -79,6 +79,27 @@ subroutine QP_newton(X,Xen,Xk,en,k,q,qp,Xw,Dip)
      !
      call QP_real_axis(X,Xen,Xk,en,k,q,qp,Xw,Dip,iter)
      !
+     if (l_ppa) then       
+       !
+       if (l_rim_w) call interpolate_W(X,Xw,q,'PPA')
+       call QP_ppa_cohsex(X,Xk,en,k,q,qp,Xw,(/0._SP,QP_dSc_delta/),iter)
+       !
+     else if (l_mpa) then
+       !
+       if (l_rim_w) call interpolate_W(X,Xw,q,'MPA')
+       call QP_mpa(X,Xk,en,k,q,qp,Xw,iter) 
+       !
+     else if (l_cohsex) then
+       !
+       call QP_ppa_cohsex(X,Xk,en,k,q,qp,Xw,iter)
+       !
+     else 
+       !
+       call QP_real_axis(X,Xen,Xk,en,k,q,qp,Xw,Dip,iter)
+       !
+     endif
+   else
+     QP_Sc=cZERO
    endif
  else
    QP_Sc=cZERO
