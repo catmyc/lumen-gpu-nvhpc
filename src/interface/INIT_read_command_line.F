@@ -160,10 +160,10 @@ subroutine INIT_read_command_line(rstr,init_)
      endif
      !
      if ( trim(rstr_piece(i1)) == 'screen') then
-       l_em1s= STRING_match(trim(rstr_piece(i1+1)),'s')
-       l_em1d= (STRING_match(trim(rstr_piece(i1+1)),'d') )
-       l_ppa = (STRING_match(trim(rstr_piece(i1+1)),'p') )
-       l_mpa = (STRING_match(trim(rstr_piece(i1+1)),'m') )
+       l_em1s= (STRING_same(trim(rstr_piece(i1+1)),'s') )
+       l_em1d= (STRING_same(trim(rstr_piece(i1+1)),'d') )
+       l_ppa = (STRING_same(trim(rstr_piece(i1+1)),'p') )
+       l_mpa = (STRING_same(trim(rstr_piece(i1+1)),'m') )
        l_X   = (STRING_match(trim(rstr_piece(i1+1)),'X') )
        if (l_X)   call initactivate(1,'Xx')
        if (l_em1s) call initactivate(1,'em1s')
@@ -283,14 +283,12 @@ subroutine INIT_read_command_line(rstr,init_)
          infile_editing=.true.
          l_ppa=.TRUE.
          if (i_cycle==1) QP_solver="n"
-         call initactivate(1,'ppa')
-         call initactivate(1,'el_el_corr')
+         call initactivate(1,'ppa el_el_corr')
        else if (trim(rstr_piece(i1+1))=='m') then
          infile_editing=.true.
          l_mpa=.TRUE.
          QP_solver="n"
-         call initactivate(1,'mpa')
-         call initactivate(1,'el_el_corr')
+         call initactivate(1,'mpa el_el_corr')
        else if (trim(rstr_piece(i1+1))=='c') then
          infile_editing=.true.
          if (i_cycle==1) QP_solver="n"
@@ -429,7 +427,7 @@ subroutine INIT_read_command_line(rstr,init_)
        !
        if ( trim(rstr_piece(i1+1)) == 'n'   ) n_ext_fields=1
        if ( trim(rstr_piece(i1+1)) == 'p'   ) then
-          n_ext_fields=2
+          n_ext_fields=3
           l_nl_p_and_p=.TRUE.
        endif
        !

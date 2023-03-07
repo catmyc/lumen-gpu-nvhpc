@@ -45,7 +45,7 @@ subroutine INIT_load(defs,en,q,k,X,Xw,Dip)
  use LIVE_t,        ONLY:nhash
  use wave_func,     ONLY:wf_ng
  use D_lattice,     ONLY:Tel,non_periodic_directions,molecule_position,Bose_Temp
- use R_lattice,     ONLY:ng_closed,QP_states_k,nXkibz,k_GRIDS_string,RIM_W_ng,&
+ use R_lattice,     ONLY:ng_closed,QP_states_k,nXkibz,k_GRIDS_string,RIM_W_ng,rimw_type,&
 &                        bz_samp,RIM_ng,RIM_epsm1,RIM_id_epsm1_reference,&
 &                        RIM_n_rand_pts,cyl_ph_radius,box_length,cyl_length,cut_geometry,ws_cutoff,rimW_type
  use BS,            ONLY:BSE_mode,BSE_prop,BSK_mode,BS_eh_en,BS_eh_win,BS_q,BS_bands,&
@@ -396,8 +396,9 @@ subroutine INIT_load(defs,en,q,k,X,Xw,Dip)
  call it('f',defs,'QpgFull', '[F RIM] Coulomb interaction: Full matrix',verb_level=V_RL)
  !
  ! RIM-W
+ !call it(defs,'RandGvecW','[RIM-W] Screened interaction RS components',RIM_W_ng,G_unit,verb_level=V_RL)
  call it(defs,'RandGvecW','[RIM-W] Screened interaction RS components',RIM_W_ng,G_unit)
- call it(defs,'rimw_type','[RIM-W] G=G`=0 screened interaction limit (metal/semiconductor/graphene)',rimw_type)
+ call it(defs,'rimw_type','[RIM-W] Screened interaction limit metal/semiconductor/graphene',rimw_type)
  !
  ! CUTOFF
  !
@@ -875,7 +876,7 @@ subroutine INIT_load(defs,en,q,k,X,Xw,Dip)
      V_iq     = 0
      V_DmRnge = 0
      !
-     if (.not.X%whoami==3.and..not.X%whoami==1.and..not.X%whoami==5) then
+     if (.not.X%whoami==3.and.(.not.X%whoami==5.or.X%whoami==1)) then   
        V_iq     = V_resp 
        V_DmRnge = V_resp
      endif
@@ -907,7 +908,7 @@ subroutine INIT_load(defs,en,q,k,X,Xw,Dip)
      !
      type(levels), intent(in) :: E_in
      !
-     logical :: is_def(15)
+     logical :: is_def(16)
      integer :: i1,bands(2),tmp_bands(2)
      !
      if (initmode/=4) return
@@ -940,8 +941,7 @@ subroutine INIT_load(defs,en,q,k,X,Xw,Dip)
      if (is_def(13).and.runlevel_is_on('mpa')   ) Dip%iq=X(5)%iq
      if (is_def(14)                             ) Dip%iq=X(2)%iq
      if (is_def(15)                             ) Dip%iq=X(1)%iq
-     if (is_def(15).and..not.runlevel_is_on('ppa')&
-&        .and..not.runlevel_is_on('mpa').and..not.runlevel_is_on('em1s')) Dip%iq=BS_q
+     if (is_def(16).and..not.(runlevel_is_on('ppa').or.runlevel_is_on('em1s').or.runlevel_is_on('mpa') )) Dip%iq=BS_q
      !
      ! Bands
      !

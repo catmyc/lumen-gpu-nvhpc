@@ -137,7 +137,7 @@ module X_m
  complex(SP),      allocatable DEV_ATTR :: X_mat_d(:,:,:)
  !
  type X_t
-   integer    :: whoami ! 1:Xo 2:em1s 3:em1d 4:ppa 5:mpa/5:Xo N.B. error to be solved!
+   integer    :: whoami ! 1:Xo/Xx 2:em1s 3:em1d 4:ppa 5:mpa ?:IP
    integer    :: ng
    integer    :: ng_db
    integer    :: iq(2)

@@ -25,7 +25,8 @@ subroutine QP_driver(X,Xen,Xk,en,k,q,Xw,Dip)
  !
  use pars,          ONLY:SP,pi,cONE,cZERO
  use units,         ONLY:HA2EV
- use drivers,       ONLY:l_life,l_ppa,l_mpa,l_elel_corr,l_elph_corr,l_cohsex,Finite_Tel,l_elphoton_corr,l_RIM_W
+ use drivers,       ONLY:l_life,l_ppa,l_mpa,l_elel_corr,l_elph_corr,l_cohsex,&
+&                        Finite_Tel,l_elphoton_corr,l_rim_w
  use electrons,     ONLY:levels,n_sp_pol,spin
  use R_lattice,     ONLY:bz_samp,RIM_W_is_diagonal,RIM_ng,RIM_W_ng
  use DIPOLES,       ONLY:DIPOLE_t
@@ -76,7 +77,6 @@ subroutine QP_driver(X,Xen,Xk,en,k,q,Xw,Dip)
  !
  if (l_QP_symmetrize) call warning("Symmetrize states with the same energy: in rare case this symmetrization can introduce errors")
  !
- call parser('RIM_W',l_RIM_W)
  call parser('RIM_W_diag',RIM_W_is_diagonal)
  if(l_RIM_W .and. RIM_W_ng == 0) RIM_W_ng = RIM_ng
  !

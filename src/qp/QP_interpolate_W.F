@@ -29,10 +29,10 @@ subroutine interpolate_W(X,Xw,q,mode)
 &                        RIM_W_is_diagonal,RIM_W,RIM_W_d,f_coeff,idir,RIM_W_E,cut_is_slab,&
 &                        RIM_id_epsm1_reference,RIM_epsm1,l_graph,RIM_qpg,rimW_type
  use vec_operate,   ONLY:c2a,v_norm
- use X_m,           ONLY:X_mat,X_t
+ use X_m,           ONLY:X_ALLOC_elemental,X_mat,X_t
  use frequency,     ONLY:w_samp
- use IO_m,          ONLY:OP_RD_CL,NONE,RD_CL,OP_RD,RD_CL_IF_END,&
-&                        deliver_IO_error_message,OP_WR_CL,REP,VERIFY
+ use IO_m,          ONLY:OP_RD_CL,NONE,RD_CL,OP_RD,RD_CL_IF_END,OP_WR_CL,&
+&                        deliver_IO_error_message,manage_action,REP,VERIFY
  use IO_int,        ONLY:io_control
  use stderr,        ONLY:intc,STRING_pack,gen_fmt
  use D_lattice,     ONLY:alat,a
@@ -167,14 +167,8 @@ subroutine interpolate_W(X,Xw,q,mode)
    !call msg("rs","iq =",  iq)
    !call msg("rs","Gmax",  G_max_ibz(iq))
    !
-   if (iq==1) then
-     call io_control(ACTION=OP_RD,COM=REP,       SEC=(/1,2,2*iq+1/),ID=ID)
-   else if (q%nibz==1) then
-     call io_control(ACTION=OP_RD_CL,COM=NONE,    SEC=(/1,2,3/),ID=ID)
-   else if (iq > 1) then
-     call io_control(ACTION=RD_CL_IF_END,COM=NONE,SEC=(/2*iq,2*iq+1/),ID=ID)
-   endif
-   !
+   IO_ACT=manage_action(RD_CL_IF_END,iq,1,q%nibz)
+   call io_control(ACTION=IO_ACT,COM=NONE,SEC=(/2*iq,2*iq+1/),ID=ID)
    io_err=io_X(X,Xw,ID)
    !
    !call msg('r', 'Re frequency 1', real(Xw%p(1)))
@@ -218,7 +212,7 @@ subroutine interpolate_W(X,Xw,q,mode)
    enddo
    enddo
    !
-   call X_ALLOC_global('X')
+   call X_ALLOC_elemental('X')
    !
  enddo
  !call msg("rs","Re[vX] incrimined",  real(vX_nn(1,16,1,1,1)))
