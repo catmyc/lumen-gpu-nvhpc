@@ -334,8 +334,8 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
      !
      !~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
      !
-     case("semiconductor") ! Identical to static case except for anistropy here missing, 
-                           ! merge of the two cases? 
+     case("semiconductor","graphene") ! Identical to static case except for anistropy here missing, 
+                                      ! merge of the two cases? 
      do i1=1,RIM_n_rand_pts
        !
        slab_vplane1=sqrt((qr(idir(2),i1)*2.*pi/alat(idir(2)))**2 + &

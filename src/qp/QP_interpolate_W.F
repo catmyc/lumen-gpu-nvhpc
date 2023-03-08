@@ -1455,20 +1455,36 @@ complex(SP):: func,epsm1_sampl,W_sampl,f_coeff_loc(10)
                  func = func*anis_fact
                end if
                !
-               select case (trim(rimw_type))
-                 !
-                 case ("semiconductor")
+               if (iomega==1) then
+                  select case (trim(rimw_type))
+                  !
+                  case ("semiconductor")
+                    call msg("rs", "Entered in the head check mode")
                     func = func*iku_v_norm(q_sampl)**2
                     !
-                 case ("graphene")
+                  case ("graphene")
                     call msg("rs", "Entered in the head check mode")
                     func = func*iku_v_norm(q_sampl)
+                    !
+                  case default
+                    func = f_coeff_loc(1)+q_sampl(1)*(f_coeff_loc(2)+q_sampl(1)*f_coeff_loc(5) + 2_DP*q_sampl(2)*f_coeff_loc(6))&
+&                          +q_sampl(2)*(f_coeff_loc(3)+q_sampl(2)*f_coeff_loc(8) + 2_DP*q_sampl(3)*f_coeff_loc(9)) &
+&                          +q_sampl(3)*(f_coeff_loc(4)+q_sampl(3)*f_coeff_loc(10) + 2_DP*q_sampl(1)*f_coeff_loc(7))
+                  end select
+                  !
+               else
+                 select case (trim(rimw_type))
+                 !
+                 case ("semiconductor","graphene")
+                    func = func*iku_v_norm(q_sampl)**2
                     !
                  case default
                     func = f_coeff_loc(1)+q_sampl(1)*(f_coeff_loc(2)+q_sampl(1)*f_coeff_loc(5) + 2_DP*q_sampl(2)*f_coeff_loc(6))&
 &                          +q_sampl(2)*(f_coeff_loc(3)+q_sampl(2)*f_coeff_loc(8) + 2_DP*q_sampl(3)*f_coeff_loc(9)) &
 &                          +q_sampl(3)*(f_coeff_loc(4)+q_sampl(3)*f_coeff_loc(10) + 2_DP*q_sampl(1)*f_coeff_loc(7))
-               end select
+                 end select
+                 !
+               end if
              end if
              !
              ! wings
