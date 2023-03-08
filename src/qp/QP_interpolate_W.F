@@ -1438,8 +1438,8 @@ complex(SP):: func,epsm1_sampl,W_sampl,f_coeff_loc(10)
                if (cut_is_slab) then
                !
                func =  f_coeff(1,1,1,1,iomega)*exp(sign(1._DP,real(f_coeff(2,1,1,1,iomega),DP))*sqrt(  &
-&                      f_coeff(2,1,1,1,iomega)**2**(q_sampl(1)+a(1,2)/a(1,1)*q_sampl(2))**2            & 
-&                    + f_coeff(3,1,1,1,iomega)**2**(q_sampl(2)+a(2,1)/a(2,2)*q_sampl(1))**2))
+&                      f_coeff(2,1,1,1,iomega)**2*(q_sampl(1)+a(1,2)/a(1,1)*q_sampl(2))**2            & 
+&                    + f_coeff(3,1,1,1,iomega)**2*(q_sampl(2)+a(2,1)/a(2,2)*q_sampl(1))**2))
                !
                else
                ! 
