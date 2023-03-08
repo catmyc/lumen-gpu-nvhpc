@@ -433,7 +433,7 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
                 end if
                 !
                 do nn=2,4
-                  idm = MOD(nn+1,2)+1
+                  idm = nn-1
                   !
                   if(RIM_id_epsm1_reference/=0 .and. iomega==1) then
                     anis_factor=dot_product(em1_anis,q_grid_b_cc(:,idm)**2)
@@ -457,7 +457,7 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
                 end if
                    !
                 do nn=2,4
-                  idm = MOD(nn+1,2)+1
+                  idm = nn-1
                   !
                   if(RIM_id_epsm1_reference/=0 .and. iomega==1) then
                     anis_factor=dot_product(em1_anis,q_grid_b_cc(:,idm)**2)
@@ -508,7 +508,7 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
 &                                       *2._DP*pi*alat(idir(1)))
                 !
                 do nn=2,3
-                  idm = MOD(nn+1,2)+1
+                  idm = nn-1
                   !
                   f_coeff(nn,1,1,1,1)=1._DP/q_grid_b_rlu(idm,idm)*log(f_func(nn)/ &
 &                                       (v_norm(q_grid_b_cc(:,idm))*f_coeff(1,1,1,1,1)))
