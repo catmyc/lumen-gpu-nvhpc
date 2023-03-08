@@ -549,7 +549,7 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
                    !
                    f_coeff(1,1,1,1,iomega)=(4._DP*pi)/(bare_qpg(1,1)*bare_qpg(1,1)*(2._DP*pi*alat(idir(1)))**2)
                  else
-                   f_coeff(1,1,1,1,iomega)=vX_nn(1,1,1,1,1)*(4._DP*pi) / &
+                   f_coeff(1,1,1,1,iomega)=vX_nn(1,1,1,1,iomega)*(4._DP*pi) / &
 &                                  (bare_qpg(1,1)*bare_qpg(1,1)*(2._DP*pi*alat(idir(1)))**2)
                  end if
                  !
@@ -564,13 +564,11 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
                    else
                     f_coeff(nn,1,1,1,iomega)=1._DP/q_grid_b_rlu(idm,idm)*log(f_func(nn)/ &
 &                                         (v_norm(q_grid_b_cc(:,idm))**2*f_coeff(1,1,1,1,iomega)))
-                    f_coeff(nn,1,1,1,iomega)=0.0
                    end if
                    !
                    enddo
                else 
                    !Save f as VX
-                   f_coeff(1,1,1,1,iomega)=vX_nn(1,1,1,1,iomega)/(4*pi*(1.0+vX_nn(1,1,1,1,iomega)))
                    f_coeff(1,1,1,1,iomega)=vX_nn(1,1,1,1,iomega)/(4*pi*(1.0+vX_nn(1,1,1,1,iomega)))
                    !
                    do nn=2,4
@@ -584,7 +582,6 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
                    else
                     f_coeff(nn,1,1,1,iomega)=1._DP/q_grid_b_rlu(idm,idm)*log(f_func(nn)/ &
 &                                         (v_norm(q_grid_b_cc(:,idm))**2*f_coeff(1,1,1,1,iomega)))
-                    f_coeff(nn,1,1,1,iomega)=0.0
                    end if
                    
                    enddo
