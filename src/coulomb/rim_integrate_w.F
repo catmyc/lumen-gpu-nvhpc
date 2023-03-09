@@ -4,8 +4,19 @@
 !              http://www.yambo-code.org
 !
 ! Copyright (C) 2006 The Yambo Team
+! Authors (see AUTHORS file for details): AM AG GS
+! 
+! This file is distributed under the terms of the GNU 
+! General Public License. You can redistribute it and/or 
+! modify it under the terms of the GNU General Public 
+! License as published by the Free Software Foundation; 
+! either version 2, or (at your option) any later version.
 !
-! Authors (see AUTHORS file for details): AM
+! This program is distributed in the hope that it will 
+! be useful, but WITHOUT ANY WARRANTY; without even the 
+! implied warranty of MERCHANTABILITY or FITNESS FOR A 
+! PARTICULAR PURPOSE.  See the GNU General Public License 
+! for more details.
 !
 subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
  !
@@ -297,10 +308,10 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
      case("metal")
      do i1=1,RIM_n_rand_pts
         !
-        func = f_coeff(1,1,1,1,1)+f_coeff(2,1,1,1,1)*abs(qr(1,i1)+qr(2,i1)*a(1,2)/a(1,1) &
-&              +qr(3,i1)*a(1,3)/a(1,1)) + f_coeff(3,1,1,1,1)*abs(qr(1,i1)*a(2,1)/a(2,2)  &
-&              +qr(2,i1)+qr(3,i1)*a(2,3)/a(2,2)) + f_coeff(4,1,1,1,1)*abs(qr(1,i1)       &
-&              *a(3,1)/a(3,3)+qr(2,i1)*a(3,2)/a(3,3)+qr(3,i1))  
+        func = f_coeff(1,1,1,1,1)+f_coeff(2,1,1,1,1)*abs(qr(1,i1)+qr(2,i1)*a(1,2)/a(2,2) &
+&              +qr(3,i1)*a(1,3)/a(3,3)) + f_coeff(3,1,1,1,1)*abs(qr(1,i1)*a(2,1)/a(1,1)  &
+&              +qr(2,i1)+qr(3,i1)*a(2,3)/a(3,3)) + f_coeff(4,1,1,1,1)*abs(qr(1,i1)       &
+&              *a(3,1)/a(1,1)+qr(2,i1)*a(3,2)/a(2,2)+qr(3,i1))  
         !
         slab_vplane1=sqrt((qr(idir(2),i1)*2.*pi/alat(idir(2)))**2+&
 &                         (qr(idir(3),i1)*2.*pi/alat(idir(3)))**2)
@@ -373,20 +384,20 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
          vslab2 = 4._DP*pi*(1.-exp(-slab_vplane1*lcut))
          func = f_coeff(1,1,1,1,iw)*exp(sign(1._DP,real(f_coeff(2,1,1,1,iw),DP))*sqrt(  &
 &               (f_coeff(idir(2)+1,1,1,1,iw)*(qr(idir(2),i1)+a(idir(2),idir(3))         &
-&                /a(idir(2),idir(2))*qr(idir(3),i1)))**2 +                              &
+&                /a(idir(3),idir(3))*qr(idir(3),i1)))**2 +                              &
 &               (f_coeff(idir(3)+1,1,1,1,iw)*(qr(idir(3),i1)+a(idir(3),idir(2))         &
-&                /a(idir(3),idir(3))*qr(idir(2),i1)))**2))
+&                /a(idir(2),idir(2))*qr(idir(2),i1)))**2))
          !
        else 
          !
          vslab2 = 4._DP*pi
          func = f_coeff(1,1,1,1,iw)*exp(sign(1._DP,real(f_coeff(2,1,1,1,iw),DP))*sqrt(  &
-&               (f_coeff(2,1,1,1,iw)*(qr(1,i1)+a(1,2)/a(1,1)*qr(2,i1)                   &
-&                +a(1,3)/a(1,1)*qr(3,i1)))**2 +                                         &
-&               (f_coeff(3,1,1,1,iw)*(qr(2,i1)+a(2,1)/a(2,2)*qr(1,i1)                   &
-&                + a(2,3)/a(2,2)*qr(3,i1)))**2 +                                        &
-&               (f_coeff(4,1,1,1,iw)*(qr(3,i1)+a(3,1)/a(3,3)*qr(1,i1)                   &
-&                +a(3,2)/a(3,3)*qr(2,i1)))**2))   
+&               (f_coeff(2,1,1,1,iw)*(qr(1,i1)+a(1,2)/a(2,2)*qr(2,i1)                   &
+&                +a(1,3)/a(3,3)*qr(3,i1)))**2 +                                         &
+&               (f_coeff(3,1,1,1,iw)*(qr(2,i1)+a(2,1)/a(1,1)*qr(1,i1)                   &
+&                + a(2,3)/a(3,3)*qr(3,i1)))**2 +                                        &
+&               (f_coeff(4,1,1,1,iw)*(qr(3,i1)+a(3,1)/a(1,1)*qr(1,i1)                   &
+&                +a(3,2)/a(2,2)*qr(2,i1)))**2))   
          !
        end if
        !
