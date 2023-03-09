@@ -2,7 +2,7 @@
 !        Copyright (C) 2000-2022 the YAMBO team
 !              http://www.yambo-code.org
 !
-! Authors (see AUTHORS file for details): AG
+! Authors (see AUTHORS file for details): AG GS
 !
 ! This file is distributed under the terms of the GNU
 ! General Public License. You can redistribute it and/or
@@ -927,11 +927,11 @@ subroutine find_q_nnns(q,q_grid_b_iku,idx_q,idx_is,idx_G)
  type(bz_samp):: q
  real(SP)     :: q_grid_b_iku(3,3)
  !
- !The following variables map the extended BZ and n.n.
+ !The following variables map the n.n.n
  !
- integer     :: idx_q (RIM_W_ng,q%nibz,7) !q    index irreduc. BZ
- integer     :: idx_is(RIM_W_ng,q%nibz,7) !Symm index
- integer     :: idx_G (RIM_W_ng,q%nibz,7) !G    index
+ integer     :: idx_q (RIM_W_ng,1,7) !q    index irreduc. BZ
+ integer     :: idx_is(RIM_W_ng,1,7) !Symm index
+ integer     :: idx_G (RIM_W_ng,1,7) !G    index
  !
  ! Special treatment of the q-->0 term (only needed at zero frequency)
  !=====================================
@@ -960,7 +960,7 @@ subroutine find_q_nnns(q,q_grid_b_iku,idx_q,idx_is,idx_G)
  real(SP)    :: qpG(3,7),qpG_trial(3)
  !
  !Cycles over qpG points
- do iq=1,q%nibz
+ do iq=1,1
    !
    do ig=1,RIM_W_ng
      !
@@ -1214,11 +1214,11 @@ complex(SP):: func,epsm1_sampl,W_sampl,f_coeff_loc(10)
          !
          if (ig1==ig2 .and. iomega==1) then
            !
-           epsm1_sampl = 1._SP + vX(1,iq,ig1,ig2,iomega)
-           !
            select case (trim(rimw_type))
            !
            case ("metal")
+               !
+               epsm1_sampl = 1._SP + vX(1,iq,ig1,ig2,iomega)
                !
                W_sampl = (1._SP+vX(1,iq,ig1,ig2,iomega))*vslab
                !
@@ -1367,9 +1367,9 @@ complex(SP):: func,epsm1_sampl,W_sampl,f_coeff_loc(10)
                 if (iomega==1) then
                  !
                  func = f_coeff_loc(1) &
-&                     + f_coeff(2,ig1,ig2,iq,iomega)*abs(q_sampl(1)+q_sampl(2)*a(1,2)/a(1,1)+q_sampl(3)*a(1,3)/a(1,1)) & 
-&                     + f_coeff(3,ig1,ig2,iq,iomega)*abs(q_sampl(1)*a(2,1)/a(2,2)+q_sampl(2)+q_sampl(3)*a(2,3)/a(2,2)) & 
-&                     + f_coeff(4,ig1,ig2,iq,iomega)*abs(q_sampl(1)*a(3,1)/a(3,3)+q_sampl(2)*a(3,2)/a(3,3)+q_sampl(3))   
+&                     + f_coeff(2,ig1,ig2,iq,iomega)*abs(q_sampl(1)+q_sampl(2)*a(1,2)/a(2,2)+q_sampl(3)*a(1,3)/a(3,3)) & 
+&                     + f_coeff(3,ig1,ig2,iq,iomega)*abs(q_sampl(1)*a(2,1)/a(1,1)+q_sampl(2)+q_sampl(3)*a(2,3)/a(3,3)) & 
+&                     + f_coeff(4,ig1,ig2,iq,iomega)*abs(q_sampl(1)*a(3,1)/a(1,1)+q_sampl(2)*a(3,2)/a(2,2)+q_sampl(3))   
                  !
                  if (iku_v_norm(q_sampl) < q0_def_norm) then
                    if(cut_is_slab) then
@@ -1452,15 +1452,15 @@ complex(SP):: func,epsm1_sampl,W_sampl,f_coeff_loc(10)
                if (cut_is_slab) then
                !
                func =  f_coeff(1,1,1,1,iomega)*exp(sign(1._DP,real(f_coeff(2,1,1,1,iomega),DP))*sqrt(  &
-&                      f_coeff(2,1,1,1,iomega)**2*(q_sampl(1)+a(1,2)/a(1,1)*q_sampl(2))**2            & 
-&                    + f_coeff(3,1,1,1,iomega)**2*(q_sampl(2)+a(2,1)/a(2,2)*q_sampl(1))**2))
+&                      f_coeff(2,1,1,1,iomega)**2*(q_sampl(1)+a(1,2)/a(2,2)*q_sampl(2))**2            & 
+&                    + f_coeff(3,1,1,1,iomega)**2*(q_sampl(2)+a(2,1)/a(1,1)*q_sampl(1))**2))
                !
                else
                ! 
                func =  f_coeff(1,1,1,1,iomega)*exp(sign(1._DP,real(f_coeff(2,1,1,1,iomega),DP))*sqrt(                &
-&                      f_coeff(2,1,1,1,iomega)**2*(q_sampl(1)+a(1,2)/a(1,1)*q_sampl(2)+a(1,3)/a(1,1)*q_sampl(3))**2  &
-&                    + f_coeff(3,1,1,1,iomega)**2*(q_sampl(2)+a(2,1)/a(2,2)*q_sampl(1)+a(2,3)/a(2,2)*q_sampl(3))**2  &
-&                    + f_coeff(4,1,1,1,iomega)**2*(q_sampl(3)+a(3,1)/a(3,3)*q_sampl(1)+a(3,2)/a(3,3)*q_sampl(2))**2 ))
+&                      f_coeff(2,1,1,1,iomega)**2*(q_sampl(1)+a(1,2)/a(2,2)*q_sampl(2)+a(1,3)/a(3,3)*q_sampl(3))**2  &
+&                    + f_coeff(3,1,1,1,iomega)**2*(q_sampl(2)+a(2,1)/a(1,1)*q_sampl(1)+a(2,3)/a(3,3)*q_sampl(3))**2  &
+&                    + f_coeff(4,1,1,1,iomega)**2*(q_sampl(3)+a(3,1)/a(1,1)*q_sampl(1)+a(3,2)/a(2,2)*q_sampl(2))**2 ))
                !
                end if
                !
@@ -1544,11 +1544,11 @@ complex(SP):: func,epsm1_sampl,W_sampl,f_coeff_loc(10)
           epsm1_sampl = func*vslab/r1/(1._SP-vslab/r1*func)
           W_sampl= vslab/r1*func*vslab/r1/(1._SP-vslab/r1*func)
           if (ig1==ig2 .and. iomega==1) then
-              epsm1_sampl = 1._SP/(1._SP-vslab/r1*func)
               select case (trim(rimw_type))
               !
               case ("metal")
                !
+               epsm1_sampl = 1._SP/(1._SP-vslab/r1*func)
                W_sampl= vslab/r1/(1._SP-vslab/r1*func)
                !
               end select
