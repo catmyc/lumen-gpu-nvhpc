@@ -465,8 +465,10 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
                    !vX is included in the anis_factor
                    !
                    f_coeff(1,1,1,1,1)=1.0/(4*pi*(1.0+vX_nn(1,1,1,1,1)))
+                   call msg('r','an f_lim  =',real(f_coeff(1,1,1,1,1)))
                 else
                    f_coeff(1,1,1,1,1)=vX_nn(1,1,1,1,1)/(4*pi*(1.0+vX_nn(1,1,1,1,1)))
+                   call msg('r','f_lim  =',real(f_coeff(1,1,1,1,1)))
                 end if
                    !
                 do nn=2,4
@@ -476,14 +478,15 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
                     anis_factor=dot_product(em1_anis,q_grid_b_cc(:,idm)**2)
                     f_coeff(nn,1,1,1,1)=1._DP/q_grid_b_rlu(idm,idm)*log(f_func(nn)/ &
 &                                         (f_coeff(1,1,1,1,1)*anis_factor))
+                    call msg('r','an f_nn  =',real(f_coeff(nn,1,1,1,1)))
                   else
                     f_coeff(nn,1,1,1,1)=1._DP/q_grid_b_rlu(idm,idm)*log(f_func(nn)/ &
 &                                         (v_norm(q_grid_b_cc(:,idm))**2*f_coeff(1,1,1,1,1)))
+                    call msg('r','f_nn  =',real(f_coeff(nn,1,1,1,1)))
                   end if
                    !
                 enddo
                 end if
-
               !
               !~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
               case ("metal")
@@ -669,28 +672,28 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
         !
         ! Coefficients in iku
         !  
-        f_coeff(1,igr,igc,iq1,iomega) =  dp_dummy(1)                                                        !f  (iku)
-        f_coeff(2,igr,igc,iq1,iomega) =  dp_dummy(2)+dp_dummy(3)*a(2,1)/alat(1)+dp_dummy(4)*a(3,1)/alat(1)  !fx (iku)
-        f_coeff(3,igr,igc,iq1,iomega) =  dp_dummy(3)+dp_dummy(2)*a(1,2)/alat(2)+dp_dummy(4)*a(3,2)/alat(2)  !fy (iku)
-        f_coeff(4,igr,igc,iq1,iomega) =  dp_dummy(4)+dp_dummy(2)*a(1,3)/alat(3)+dp_dummy(3)*a(2,3)/alat(3)  !fz (iku)
+        f_coeff(1,igr,igc,iq1,iomega) =  dp_dummy(1)                                                                       !f  (iku)
+        f_coeff(2,igr,igc,iq1,iomega) =  dp_dummy(2)*a(1,1)/alat(1)+dp_dummy(3)*a(2,1)/alat(1)+dp_dummy(4)*a(3,1)/alat(1)  !fx (iku)
+        f_coeff(3,igr,igc,iq1,iomega) =  dp_dummy(3)*a(2,2)/alat(2)+dp_dummy(2)*a(1,2)/alat(2)+dp_dummy(4)*a(3,2)/alat(2)  !fy (iku)
+        f_coeff(4,igr,igc,iq1,iomega) =  dp_dummy(4)*a(3,3)/alat(3)+dp_dummy(2)*a(1,3)/alat(3)+dp_dummy(3)*a(2,3)/alat(3)  !fz (iku)
         !
-        f_coeff(5,igr,igc,iq1,iomega) =  dp_dummy(5)+dp_dummy(6)*(a(2,1)/alat(1))**2 &
-&                                      + dp_dummy(7)*(a(3,1)/alat(1))**2                                    !fxx(iku)
+        f_coeff(5,igr,igc,iq1,iomega) =  dp_dummy(5)*(a(1,1)/alat(1))**2+dp_dummy(6)*(a(2,1)/alat(1))**2 &
+&                                      + dp_dummy(7)*(a(3,1)/alat(1))**2                                                   !fxx(iku)
         !
-        f_coeff(6,igr,igc,iq1,iomega) =  dp_dummy(5)*a(1,2)/alat(2)+dp_dummy(6)*a(2,1)/alat(1) &
-&                                      + dp_dummy(7)*a(3,1)/alat(1)*a(3,2)/alat(2)                          !fxy(iku)
+        f_coeff(6,igr,igc,iq1,iomega) =  dp_dummy(5)*a(1,1)/alat(1)*a(1,2)/alat(2)+dp_dummy(6)*a(2,2)/alat(2) &
+&                                        *a(2,1)/alat(1) + dp_dummy(7)*a(3,1)/alat(1)*a(3,2)/alat(2)                       !fxy(iku)
         !
-        f_coeff(7,igr,igc,iq1,iomega) =  dp_dummy(5)*a(1,3)/alat(3)+dp_dummy(7)*a(3,1)/alat(1) &
-&                                      + dp_dummy(6)*a(2,1)/alat(1)*a(2,3)/alat(3)                          !fxz(iku)
+        f_coeff(7,igr,igc,iq1,iomega) =  dp_dummy(5)*a(1,1)/alat(1)*a(1,3)/alat(3)+dp_dummy(7)*a(3,3)/alat(3) &
+&                                        *a(3,1)/alat(1) + dp_dummy(6)*a(2,1)/alat(1)*a(2,3)/alat(3)                       !fxz(iku)
         !
-        f_coeff(8,igr,igc,iq1,iomega) =  dp_dummy(6)+dp_dummy(5)*(a(1,2)/alat(2))**2 &
-&                                      + dp_dummy(7)*(a(3,2)/alat(2))**2                                    !fyy(iku)
+        f_coeff(8,igr,igc,iq1,iomega) =  dp_dummy(6)*(a(2,2)/alat(2))**2+dp_dummy(5)*(a(1,2)/alat(2))**2 &
+&                                      + dp_dummy(7)*(a(3,2)/alat(2))**2                                                   !fyy(iku)
         !
-        f_coeff(9,igr,igc,iq1,iomega) = dp_dummy(6)*a(2,3)/alat(3)+dp_dummy(7)*a(3,2)/alat(2) &
-&                                      + dp_dummy(5)*a(1,2)/alat(2)*a(1,3)/alat(3)                          !fyz(iku)
+        f_coeff(9,igr,igc,iq1,iomega) = dp_dummy(6)*a(2,2)/alat(2)*a(2,3)/alat(3)+dp_dummy(7)*a(3,3)/alat(3)&
+&                                       *a(3,2)/alat(2) + dp_dummy(5)*a(1,2)/alat(2)*a(1,3)/alat(3)                        !fyz(iku)
         !
-        f_coeff(10,igr,igc,iq1,iomega)=  dp_dummy(7)+dp_dummy(5)*(a(1,3)/alat(3))**2 &
-&                                      + dp_dummy(6)*(a(2,3)/alat(3))**2                                    !fzz(iku)
+        f_coeff(10,igr,igc,iq1,iomega)=  dp_dummy(7)*(a(3,3)/alat(3))**2+dp_dummy(5)*(a(1,3)/alat(3))**2 &
+&                                      + dp_dummy(6)*(a(2,3)/alat(3))**2                                                   !fzz(iku)
         !
         f_coeff(:,igc,igr,iq1,iomega) = f_coeff(:,igr,igc,iq1,iomega)
         !
@@ -928,9 +931,9 @@ subroutine find_q_nnns(q,q_grid_b_iku,idx_q,idx_is,idx_G)
  !
  !The following variables map the n.n.n
  !
- integer     :: idx_q (RIM_W_ng,1,7) !q    index irreduc. BZ
- integer     :: idx_is(RIM_W_ng,1,7) !Symm index
- integer     :: idx_G (RIM_W_ng,1,7) !G    index
+ integer     :: idx_q (RIM_W_ng,q%nibz,7) !q    index irreduc. BZ
+ integer     :: idx_is(RIM_W_ng,q%nibz,7) !Symm index
+ integer     :: idx_G (RIM_W_ng,q%nibz,7) !G    index
  !
  ! Special treatment of the q-->0 term (only needed at zero frequency)
  !=====================================
@@ -1365,10 +1368,17 @@ complex(SP):: func,epsm1_sampl,W_sampl,f_coeff_loc(10)
                !
                 if (iomega==1) then
                  !
+                 q_out = q_sampl
+                 call c2a(b_in=b,v_in=q_out,mode='ki2c')
                  func = f_coeff_loc(1) &
-&                     + f_coeff(2,ig1,ig2,iq,iomega)*abs(q_sampl(1)+q_sampl(2)*a(1,2)/a(2,2)+q_sampl(3)*a(1,3)/a(3,3)) & 
-&                     + f_coeff(3,ig1,ig2,iq,iomega)*abs(q_sampl(1)*a(2,1)/a(1,1)+q_sampl(2)+q_sampl(3)*a(2,3)/a(3,3)) & 
-&                     + f_coeff(4,ig1,ig2,iq,iomega)*abs(q_sampl(1)*a(3,1)/a(1,1)+q_sampl(2)*a(3,2)/a(2,2)+q_sampl(3))   
+&                     + f_coeff(2,ig1,ig2,iq,iomega)*abs(q_sampl(1)*a(1,1)/alat(1)+q_sampl(2)*a(1,2)/alat(2)+q_sampl(3)*a(1,3)/alat(3)) & 
+&                     + f_coeff(3,ig1,ig2,iq,iomega)*abs(q_sampl(1)*a(2,1)/alat(1)+q_sampl(2)*a(2,2)/alat(2)+q_sampl(3)*a(2,3)/alat(3)) & 
+&                     + f_coeff(4,ig1,ig2,iq,iomega)*abs(q_sampl(1)*a(3,1)/alat(1)+q_sampl(2)*a(3,2)/alat(2)+q_sampl(3)*a(3,3)/alat(3))   
+                 
+                 !func = f_coeff(1,ig1,ig2,iq,iomega) &
+&                !     + f_coeff(2,ig1,ig2,iq,iomega)*abs(q_out(1)) & 
+&                !     + f_coeff(3,ig1,ig2,iq,iomega)*abs(q_out(2)) & 
+&                !    + f_coeff(4,ig1,ig2,iq,iomega)*abs(q_out(3))   
                  !
                  if (iku_v_norm(q_sampl) < q0_def_norm) then
                    if(cut_is_slab) then
@@ -1428,13 +1438,6 @@ complex(SP):: func,epsm1_sampl,W_sampl,f_coeff_loc(10)
                !    
                if (iku_v_norm(q_sampl) < 1.e-5) then
                   !
-                  !if (cut_is_slab) then
-                  !  epsm1_sampl = 0._SP
-                  !  W_sampl = f_coeff(1,1,1,1,1)*(2*pi*alat(idir(1)))**2
-                  !else
-                  !  epsm1_sampl = (4*pi)*f_coeff(1,1,1,1,1)/(1.0-(4._DP*pi)*f_coeff(1,ig1,ig2,iq,iomega))
-                  !  W_sampl = f_coeff(1,1,1,1,1)/(1.0-(4._DP*pi)*f_coeff(1,ig1,ig2,iq,iomega))*(4._DP*pi)**2/q0_def_norm**2             
-                  !end if
                   epsm1_sampl = vslab*f_coeff(1,1,1,1,iomega)/(1.0-vslab*f_coeff(1,1,1,1,iomega))
                   W_sampl = f_coeff(1,1,1,1,iomega)/(1.0-vslab*f_coeff(1,1,1,1,iomega))*vslab**2/q0_def_norm**2             
                   !
@@ -1457,9 +1460,10 @@ complex(SP):: func,epsm1_sampl,W_sampl,f_coeff_loc(10)
                else
                ! 
                func =  f_coeff(1,1,1,1,iomega)*exp(sign(1._DP,real(f_coeff(2,1,1,1,iomega),DP))*sqrt(                &
-&                      f_coeff(2,1,1,1,iomega)**2*(q_sampl(1)+a(1,2)/a(2,2)*q_sampl(2)+a(1,3)/a(3,3)*q_sampl(3))**2  &
-&                    + f_coeff(3,1,1,1,iomega)**2*(q_sampl(2)+a(2,1)/a(1,1)*q_sampl(1)+a(2,3)/a(3,3)*q_sampl(3))**2  &
-&                    + f_coeff(4,1,1,1,iomega)**2*(q_sampl(3)+a(3,1)/a(1,1)*q_sampl(1)+a(3,2)/a(2,2)*q_sampl(2))**2 ))
+&                      f_coeff(2,1,1,1,iomega)**2*(a(1,1)/alat(1)*q_sampl(1)+a(1,2)/alat(2)*q_sampl(2)+a(1,3)/alat(3)*q_sampl(3))**2  &
+&                    + f_coeff(3,1,1,1,iomega)**2*(a(1,2)/alat(1)*q_sampl(1)+a(2,2)/alat(2)*q_sampl(2)+a(2,3)/alat(3)*q_sampl(3))**2  &
+&                    + f_coeff(4,1,1,1,iomega)**2*(a(3,1)/alat(1)*q_sampl(1)+a(3,2)/alat(2)*q_sampl(2)+a(3,3)/alat(3)*q_sampl(3))**2 ))
+
                !
                end if
                !

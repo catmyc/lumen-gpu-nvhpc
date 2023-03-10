@@ -211,22 +211,22 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
        if (cut_is_slab) then
          !
          vslab2 = 4._DP*pi*(1.-exp(-slab_vplane1*lcut))
-         func = f_coeff(1,1,1,1,iw)*exp(sign(1._DP,real(f_coeff(2,1,1,1,iw),DP))*sqrt(  &
-&               (f_coeff(idir(2)+1,1,1,1,iw)*(qr(idir(2),i1)+a(idir(2),idir(3))         &
-&                /a(idir(2),idir(2))*qr(idir(3),i1)))**2 +                              &
-&               (f_coeff(idir(3)+1,1,1,1,iw)*(qr(idir(3),i1)+a(idir(3),idir(2))         &
-&                /a(idir(3),idir(3))*qr(idir(2),i1)))**2))
+         func = f_coeff(1,1,1,1,iw)*exp(sign(1._DP,real(f_coeff(2,1,1,1,iw),DP))*sqrt( &
+&               (f_coeff(idir(2)+1,1,1,1,iw)*(a(idir(2),idir(2))/alat(idir(2))         &
+&               *qr(idir(2),i1)+a(idir(2),idir(3))/alat(idir(3))*qr(idir(3),i1)))**2   &
+&               + (f_coeff(idir(3)+1,1,1,1,iw)*(qr(idir(3),i1)*a(idir(3),idir(3))      &
+&                /alat(idir(3))+a(idir(3),idir(2))/alat(idir(2))*qr(idir(2),i1)))**2))
          !
        else 
          !
          vslab2 = 4._DP*pi
          func = f_coeff(1,1,1,1,iw)*exp(sign(1._DP,real(f_coeff(2,1,1,1,iw),DP))*sqrt(  &
-&               (f_coeff(2,1,1,1,iw)*(qr(1,i1)+a(1,2)/a(1,1)*qr(2,i1)                   &
-&                +a(1,3)/a(1,1)*qr(3,i1)))**2 +                                         &
-&               (f_coeff(3,1,1,1,iw)*(qr(2,i1)+a(2,1)/a(2,2)*qr(1,i1)                   &
-&                + a(2,3)/a(2,2)*qr(3,i1)))**2 +                                        &
-&               (f_coeff(4,1,1,1,iw)*(qr(3,i1)+a(3,1)/a(3,3)*qr(1,i1)                   &
-&                +a(3,2)/a(3,3)*qr(2,i1)))**2))  
+&               (f_coeff(2,1,1,1,iw)*(a(1,1)/alat(1)*qr(1,i1)+a(1,2)/alat(2)*qr(2,i1)   &
+&                + a(1,3)/alat(3)*qr(3,i1)))**2 +                                       &
+&               (f_coeff(3,1,1,1,iw)*(a(2,2)/alat(2)*qr(2,i1)+a(2,1)/alat(1)*qr(1,i1)   &
+&                + a(2,3)/alat(3)*qr(3,i1)))**2 +                                       &
+&               (f_coeff(4,1,1,1,iw)*(a(3,3)/alat(3)*qr(3,i1)+a(3,1)/alat(1)*qr(1,i1)   &
+&                + a(3,2)/alat(2)*qr(2,i1)))**2))  
          !
        end if
        !
@@ -290,11 +290,11 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
        !
        !Evaluate func
        !
-       func = f_coeff(1,1,1,1,1)*r1*exp(sign(1._DP,real(f_coeff(2,1,1,1,1),DP))*sqrt(   &
-&               (f_coeff(idir(2)+1,1,1,1,iw)*(qr(idir(2),i1)+a(idir(2),idir(3))         &
-&                /a(idir(2),idir(2))*qr(idir(3),i1)))**2 +                              &
-&               (f_coeff(idir(3)+1,1,1,1,iw)*(qr(idir(3),i1)+a(idir(3),idir(2))         &
-&                /a(idir(3),idir(3))*qr(idir(2),i1)))**2))
+         func = f_coeff(1,1,1,1,iw)*exp(sign(1._DP,real(f_coeff(2,1,1,1,iw),DP))*sqrt( &
+&               (f_coeff(idir(2)+1,1,1,1,iw)*(a(idir(2),idir(2))/alat(idir(2))         &
+&               *qr(idir(2),i1)+a(idir(2),idir(3))/alat(idir(3))*qr(idir(3),i1)))**2   &
+&               + (f_coeff(idir(3)+1,1,1,1,iw)*(qr(idir(3),i1)*a(idir(3),idir(3))      &
+&                /alat(idir(3))+a(idir(3),idir(2))/alat(idir(2))*qr(idir(2),i1)))**2))
        !
        RIM_acc = RIM_acc+rfac*vslab2*func*vslab2/(1._DP-vslab2*func)
        !
@@ -308,10 +308,11 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
      case("metal")
      do i1=1,RIM_n_rand_pts
         !
-        func = f_coeff(1,1,1,1,1)+f_coeff(2,1,1,1,1)*abs(qr(1,i1)+qr(2,i1)*a(1,2)/a(2,2) &
-&              +qr(3,i1)*a(1,3)/a(3,3)) + f_coeff(3,1,1,1,1)*abs(qr(1,i1)*a(2,1)/a(1,1)  &
-&              +qr(2,i1)+qr(3,i1)*a(2,3)/a(3,3)) + f_coeff(4,1,1,1,1)*abs(qr(1,i1)       &
-&              *a(3,1)/a(1,1)+qr(2,i1)*a(3,2)/a(2,2)+qr(3,i1))  
+        func = f_coeff(1,1,1,1,1) + f_coeff(2,1,1,1,1)*abs(qr(1,i1)*a(1,1)/alat(1) +          &
+&              qr(2,i1)*a(1,2)/alat(2) + qr(3,i1)*a(1,3)/alat(3)) + f_coeff(3,1,1,1,1)*       &
+&              abs(qr(1,i1)*a(2,1)/alat(1) + qr(2,i1)*a(2,2)/alat(2)+qr(3,i1)*a(2,3)/alat(3)) &
+&              + f_coeff(4,1,1,1,1)*abs(qr(1,i1)*a(3,1)/alat(1)+qr(2,i1)*a(3,2)/alat(2)       &
+&              +qr(3,i1)*a(3,3)/alat(3))  
         !
         slab_vplane1=sqrt((qr(idir(2),i1)*2.*pi/alat(idir(2)))**2+&
 &                         (qr(idir(3),i1)*2.*pi/alat(idir(3)))**2)
@@ -382,22 +383,22 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
        if (cut_is_slab) then
          !
          vslab2 = 4._DP*pi*(1.-exp(-slab_vplane1*lcut))
-         func = f_coeff(1,1,1,1,iw)*exp(sign(1._DP,real(f_coeff(2,1,1,1,iw),DP))*sqrt(  &
-&               (f_coeff(idir(2)+1,1,1,1,iw)*(qr(idir(2),i1)+a(idir(2),idir(3))         &
-&                /a(idir(3),idir(3))*qr(idir(3),i1)))**2 +                              &
-&               (f_coeff(idir(3)+1,1,1,1,iw)*(qr(idir(3),i1)+a(idir(3),idir(2))         &
-&                /a(idir(2),idir(2))*qr(idir(2),i1)))**2))
+         func = f_coeff(1,1,1,1,iw)*exp(sign(1._DP,real(f_coeff(2,1,1,1,iw),DP))*sqrt( &
+&               (f_coeff(idir(2)+1,1,1,1,iw)*(a(idir(2),idir(2))/alat(idir(2))         &
+&               *qr(idir(2),i1)+a(idir(2),idir(3))/alat(idir(3))*qr(idir(3),i1)))**2   &
+&               + (f_coeff(idir(3)+1,1,1,1,iw)*(qr(idir(3),i1)*a(idir(3),idir(3))      &
+&                /alat(idir(3))+a(idir(3),idir(2))/alat(idir(2))*qr(idir(2),i1)))**2))
          !
        else 
          !
          vslab2 = 4._DP*pi
          func = f_coeff(1,1,1,1,iw)*exp(sign(1._DP,real(f_coeff(2,1,1,1,iw),DP))*sqrt(  &
-&               (f_coeff(2,1,1,1,iw)*(qr(1,i1)+a(1,2)/a(2,2)*qr(2,i1)                   &
-&                +a(1,3)/a(3,3)*qr(3,i1)))**2 +                                         &
-&               (f_coeff(3,1,1,1,iw)*(qr(2,i1)+a(2,1)/a(1,1)*qr(1,i1)                   &
-&                + a(2,3)/a(3,3)*qr(3,i1)))**2 +                                        &
-&               (f_coeff(4,1,1,1,iw)*(qr(3,i1)+a(3,1)/a(1,1)*qr(1,i1)                   &
-&                +a(3,2)/a(2,2)*qr(2,i1)))**2))   
+&               (f_coeff(2,1,1,1,iw)*(a(1,1)/alat(1)*qr(1,i1)+a(1,2)/alat(2)*qr(2,i1)   &
+&                + a(1,3)/alat(3)*qr(3,i1)))**2 +                                       &
+&               (f_coeff(3,1,1,1,iw)*(a(2,2)/alat(2)*qr(2,i1)+a(2,1)/alat(1)*qr(1,i1)   &
+&                + a(2,3)/alat(3)*qr(3,i1)))**2 +                                       &
+&               (f_coeff(4,1,1,1,iw)*(a(3,3)/alat(3)*qr(3,i1)+a(3,1)/alat(1)*qr(1,i1)   &
+&                + a(3,2)/alat(2)*qr(2,i1)))**2))  
          !
        end if
        !
