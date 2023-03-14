@@ -320,6 +320,12 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
         if (iq1==1)   then 
           call find_q_nnns(q,q_grid_b_iku,idx_q_2,idx_is_2,idx_G_2,iomega)
           !
+          ! Head
+          !======
+          !
+
+          if(igr==1.and.igc==1.and.iomega==1) then
+          !
           ! Special treatment of the q-->0 term
           !=====================================
           ! Evaluation of f_func of q-->0 term uses next nearest neighbour
@@ -420,12 +426,7 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
           !
           f_func(7) = real(bare_qpg(iq2,ig1)*bare_qpg(iq2,ig2),kind=DP)/(4._DP*pi)*&
 &                     vX_nnn(7,iq1,igr,igc,iomega)/(vX_nnn(7,iq1,igr,igc,iomega)+1._DP)
-          !
-          ! Head
-          !======
-          !
 
-          if(igr==1.and.igc==1.and.iomega==1) then
             select case (trim(rimw_type))
               !
               !~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -645,9 +646,9 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
                   !=======
                   !
                   !Coefficients in rlu
-                  dp_dummy(2) = f_func(2)/q_grid_b_rlu(1,1)                              !f1
-                  dp_dummy(3) = f_func(3)/q_grid_b_rlu(2,2)                              !f2
-                  dp_dummy(4) = f_func(4)/q_grid_b_rlu(3,3)                              !f3
+                  dp_dummy(2) = (f_func(5)+f_func(2))/(2.0*q_grid_b_rlu(1,1))            !f1
+                  dp_dummy(3) = (f_func(6)+f_func(3))/(2.0*q_grid_b_rlu(2,2))            !f2
+                  dp_dummy(4) = (f_func(7)+f_func(4))/(2.0*q_grid_b_rlu(3,3))            !f3
                   !
                   !~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
                  else
@@ -658,9 +659,9 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
                   !=======
                   !
                   !Coefficients in rlu
-                  dp_dummy(5) = f_func(2)/q_grid_b_rlu(1,1)**2                           !f11
-                  dp_dummy(6) = f_func(3)/q_grid_b_rlu(2,2)**2                           !f22
-                  dp_dummy(7) = f_func(4)/q_grid_b_rlu(3,3)**2                           !f33
+                  dp_dummy(5) = (f_func(5)+f_func(2))/(2._DP*q_grid_b_rlu(1,1)**2)         !f11
+                  dp_dummy(6) = (f_func(6)+f_func(3))/(2._DP*q_grid_b_rlu(2,2)**2)         !f22
+                  dp_dummy(7) = (f_func(7)+f_func(4))/(2._DP*q_grid_b_rlu(3,3)**2)         !f33
                   !
                   !~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
                  end if
@@ -1528,10 +1529,10 @@ complex(SP):: func,epsm1_sampl,W_sampl,f_coeff_loc(10)
                epsm1_sampl = 0._SP
                !
                if (cut_is_slab) then 
-                W_sampl = func/iku_v_norm(qpGc)**2*vslab**2/q0_def_norm
+                W_sampl = func/iku_v_norm(qpGc+q_sampl)**2*vslab**2/q0_def_norm
                 func=func*iku_v_norm(q_sampl)
                else 
-                W_sampl = func/iku_v_norm(qpGc)**2*vslab**2
+                W_sampl = func/iku_v_norm(qpGc+q_sampl)**2*vslab**2
                 func=func*iku_v_norm(q_sampl)**2
                end if
                !
