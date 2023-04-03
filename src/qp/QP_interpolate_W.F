@@ -46,23 +46,24 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
  !
  ! Work Space
  !
- integer           :: iq1,ig1,iq2,ig2,iq,ig
+ integer           :: iq1,ig1,iq2,ig2,iq,ig,i1,i2,iq0
+ integer           :: ig1_tmp,iq2_tmp,ig2_tmp
  integer           :: nn,idm,igr,igc,ig2max,iomega
  integer           :: idx_q(RIM_W_ng,q%nibz,7),idx_G(RIM_W_ng,q%nibz,7),idx_is(RIM_W_ng,q%nibz,7)
  integer           :: idx_q_2(RIM_W_ng,q%nibz,7),idx_G_2(RIM_W_ng,q%nibz,7),idx_is_2(RIM_W_ng,q%nibz,7)
  real(SP)          :: dummy(2),anis_factor,em1_anis(3)
- complex(DP)       :: f_func(7),dp_dummy(7)
+ complex(SP)       :: f_func(10),dp_dummy(10),dp_temp(3)
  complex(DP)       :: vX_nn(7,q%nibz,RIM_W_ng,RIM_W_ng,Xw%n_freqs),vX_nnn(7,q%nibz,RIM_W_ng,RIM_W_ng,Xw%n_freqs)
  real(SP)          :: v1(3),r_dum(2)
  real(SP)          :: q_grid_b_rlu(3,3),q_grid_b_iku(3,3),q_grid_b_cc(3,3)
  integer           :: ID, IO_ACT,io_err, ng_save,G_max_ibz(q%nibz), G_max
  integer, external :: io_X, io_RIM_W
  character(schlen) :: ch_dum,fmt_dum,msg_dum(2)
- logical           :: l_check
+ logical           :: l_check,q0_neihgbour
  !
  call timing('RIM-W-coeff',OPR='start')
  !
- YAMBO_ALLOC(f_coeff,(10,RIM_W_ng,RIM_W_ng,q%nibz,Xw%n_freqs))
+ YAMBO_ALLOC(f_coeff,(20,RIM_W_ng,RIM_W_ng,q%nibz,Xw%n_freqs))
  !
  call section("+", "RIM-W interpolation")
  !
@@ -262,6 +263,7 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
     do igc=igr,ig2max
       !
       do iq1=1,q%nibz
+        q0_neihgbour=.false.
         !
         ! Evaluate f_func nearest neighbour
         !
@@ -270,7 +272,7 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
           !Select the index of the reference/n.n.
           iq2 = idx_q(igr,iq1,nn)
           ig1 = idx_G(igr,iq1,nn)
-          ig2 = idx_G(igc,iq1,nn)
+          ig2 = idx_G(igc,iq1,nn) 
           !
           f_func(nn) = real(bare_qpg(iq2,ig1)*bare_qpg(iq2,ig2),kind=DP)/(4._DP*pi)*&
 &                      vX_nn(nn,iq1,igr,igc,iomega)/(vX_nn(nn,iq1,igr,igc,iomega)+1._DP)
@@ -278,26 +280,47 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
           ! For metals, special treatment if a neighbour is the q-->0 term at zero frequency, 
           ! as this term is ill defined in metals both in the case of the head and wings
           !
-          select case (trim(rimw_type))
+          if ((iq1==1) .and. (iq2==1) .and. (ig1==1) .and. (ig2 .ne. 1) .and. (iomega .ne. 1)) then
+            f_func(nn)=0
+          end if
+          !
+          ! The q-->0 term is a neighbour
+          if ( (iq1 .ne. 1) .and. (iq2==1)) then
+           if  (cut_is_slab) then
+           !
+           else
+            select case (trim(rimw_type))
+            case ("semiconductor")
+            !
+            if ( (ig1==1) .and. (ig2==1)) then
+             q0_neihgbour=.true.
+             iq0=nn
+             f_func(nn)=vX_nn(1,1,1,1,iomega)/(4._DP*pi*(1._DP+vX_nn(1,1,1,1,iomega)))
+            end if
+            !
             case ("metal")
-            ! The q-->0 term is a neighbour
-            if ( (iq1 .ne. 1) .and. (iq2==1)) then
               ! Head
               if ( (ig1==1) .and. (ig2==1)) then
                  if (iomega==1) then
                    f_func(nn)=f_coeff(1,1,1,1,1)
                  else 
-                   f_func(nn)=0._DP
+                   f_func(nn)=0
+                   q0_neihgbour=.true.
+                   iq0=nn
                  end if
               ! Wing
-              else if ((ig1==1) .and. (ig2 .ne. 1)) then
-                 f_func(nn)=0._DP
-              end if
-            end if
-          end select
+              else if ((ig1==1) .and. (ig2 .ne. 1) ) then
+                 f_func(nn)=0
+                 if (iomega==1) then  
+                   q0_neihgbour=.true.
+                   iq0=nn
+                 end if
+              end if 
+            end select
+           end if 
+          end if
           !
           !
-
         enddo
         !
         !test = (iq1==1.and.igr == 1.and.igc == 1)
@@ -309,6 +332,7 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
         ! Coefficients calculated from Taylor expansion
         ! Coefficients in rlu
         !
+        dp_dummy(:)=0
         dp_dummy(1) = f_func(1)                                                          !f0
         dp_dummy(2) = (f_func(2)-f_func(5))/(2._DP*q_grid_b_rlu(1,1))                    !f1
         dp_dummy(3) = (f_func(3)-f_func(6))/(2._DP*q_grid_b_rlu(2,2))                    !f2
@@ -317,6 +341,53 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
         dp_dummy(6) = (f_func(3)-2._DP*f_func(1)+f_func(6))/(2._DP*q_grid_b_rlu(2,2)**2) !f22
         dp_dummy(7) = (f_func(4)-2._DP*f_func(1)+f_func(7))/(2._DP*q_grid_b_rlu(3,3)**2) !f33
         !
+        ! for 3D
+        ! if nearest neighbour is q=0 along a certain direction, use cubic expansion of the f functions
+        ! when the lowest order is quadratic
+        !
+        if (q0_neihgbour) then
+            dp_dummy(2:4)=0
+            dp_dummy(5) = (f_func(2)-2._DP*f_func(1)+f_func(5))/(2._DP*q_grid_b_rlu(1,1)**2) !f11
+            dp_dummy(6) = (f_func(3)-2._DP*f_func(1)+f_func(6))/(2._DP*q_grid_b_rlu(2,2)**2) !f22
+            dp_dummy(7) = (f_func(4)-2._DP*f_func(1)+f_func(7))/(2._DP*q_grid_b_rlu(3,3)**2) !f33
+            dp_dummy(8) = (f_func(2)-f_func(5))/(2._DP*q_grid_b_rlu(1,1)**3) !f111
+            dp_dummy(9) = (f_func(3)-f_func(6))/(2._DP*q_grid_b_rlu(2,2)**3) !f222
+            dp_dummy(10) = (f_func(4)-f_func(7))/(2._DP*q_grid_b_rlu(3,3)**3) !f333
+         if (iq0 >=5) then
+            i1=iq0-3
+            !dp_temp(1)=  (8*f_func(1)-f_func(i1)-4*f_func(iq0)*q_grid_b_rlu(i1-1,i1-1)**2) & 
+&           !               /(6*q_grid_b_rlu(i1-1,i1-1))   
+            !dp_temp(2)=  f_func(iq0)
+            !dp_temp(3)=  (f_func(i1)-2*f_func(1)-2*f_func(iq0)*q_grid_b_rlu(i1-1,i1-1)**2) & 
+&           !               /(6*q_grid_b_rlu(i1-1,i1-1)**3) 
+            dp_temp(1) =0
+            ! dp_temp(2) =  f_func(iq0)
+            ! dp_temp(3) =  (f_func(1)-f_func(iq0)*q_grid_b_rlu(i1-1,i1-1)**2)/(q_grid_b_rlu(i1-1,i1-1)**3)
+            dp_temp(2)=  (8*f_func(1)-f_func(i1))/(4*q_grid_b_rlu(i1-1,i1-1)**2)   
+            dp_temp(3)=  (f_func(i1)-4*f_func(1))/(4*q_grid_b_rlu(i1-1,i1-1)**3)  
+         else 
+            i1=iq0
+            dp_temp(1)=0
+            !dp_temp(2)=  f_func(iq0)
+            !dp_temp(3)=  (f_func(1)-f_func(iq0)*q_grid_b_rlu(i1-1,i1-1)**2)/(q_grid_b_rlu(i1-1,i1-1)**3)
+            !dp_temp(1)=  (8*f_func(1)-f_func(iq0+3)-4*f_func(iq0)*q_grid_b_rlu(i1-1,i1-1)**2) & 
+&           !               /(6*q_grid_b_rlu(i1-1,i1-1))   
+            !dp_temp(2)=  f_func(iq0)
+            !dp_temp(3)=  (f_func(iq0+3)-2*f_func(1)-2*f_func(iq0)*q_grid_b_rlu(i1-1,i1-1)**2) & 
+&           !               /(6*q_grid_b_rlu(i1-1,i1-1)**3) 
+            ! dp_temp(2)=  -f_func(iq0)
+            ! dp_temp(3)=  -(f_func(1)-f_func(iq0)*q_grid_b_rlu(i1-1,i1-1)**2)/(q_grid_b_rlu(i1-1,i1-1)**3)
+            dp_temp(2)=  (8*f_func(1)+f_func(iq0+3))/(4*q_grid_b_rlu(i1-1,i1-1)**2)   
+            dp_temp(3)= -(f_func(iq0+3)+4*f_func(1))/(4*q_grid_b_rlu(i1-1,i1-1)**3)  
+         end if
+         dp_dummy(1) = dp_temp(1)*q_grid_b_rlu(i1-1,i1-1)+dp_temp(2)*q_grid_b_rlu(i1-1,i1-1)**2 +  &
+&                      +dp_temp(3)*q_grid_b_rlu(i1-1,i1-1)**3                                    !f0
+         dp_dummy(i1) = dp_temp(1)+2*dp_temp(2)*q_grid_b_rlu(i1-1,i1-1) +  &
+&                         +3*dp_temp(3)*q_grid_b_rlu(i1-1,i1-1)**2 
+         dp_dummy(i1+3) = dp_temp(2)+3*dp_temp(3)*q_grid_b_rlu(i1-1,i1-1)                        !f33
+         dp_dummy(i1+6) = dp_temp(3)                                                             !f111
+        end if
+        !
         if (iq1==1)   then 
           call find_q_nnns(q,q_grid_b_iku,idx_q_2,idx_is_2,idx_G_2,iomega)
           !
@@ -324,7 +395,7 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
           !======
           !
 
-          if(igr==1.and.igc==1.and.iomega==1) then
+          if(igr==1.and.igc==1) then
           !
           ! Special treatment of the q-->0 term
           !=====================================
@@ -426,7 +497,7 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
           !
           f_func(7) = real(bare_qpg(iq2,ig1)*bare_qpg(iq2,ig2),kind=DP)/(4._DP*pi)*&
 &                     vX_nnn(7,iq1,igr,igc,iomega)/(vX_nnn(7,iq1,igr,igc,iomega)+1._DP)
-
+          if(iomega==1) then
             select case (trim(rimw_type))
               !
               !~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -501,20 +572,25 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
                 ! Average along the three directions if 3D, only along the planar directions if 2D.
                 !
                 if (cut_is_slab) then 
-                  f_coeff(1,igr,igc,iq1,iomega) = ((2._DP*f_func(idir(2)+1)-f_func(idir(2)+4))+ &
+                  f_coeff(1,1,1,1,1) = ((2._DP*f_func(idir(2)+1)-f_func(idir(2)+4))+ &
 &                                                  (2._DP*f_func(idir(3)+1)-f_func(idir(3)+4)))/2._DP 
                 else 
-                  f_coeff(1,igr,igc,iq1,iomega) = ((2._DP*f_func(2)-f_func(5))+(2._DP*f_func(3)-f_func(6)) + &
+                  f_coeff(1,1,1,1,1) = ((2._DP*f_func(2)-f_func(5))+(2._DP*f_func(3)-f_func(6)) + &
 &                                                  (2._DP*f_func(4)-f_func(7)))/3._DP    
                 end if       
                 ! 
                 !
                 call msg('r','const  =',real(f_coeff(1,igr,igc,iq1,iomega)))
-                !
-                f_coeff(2,igr,igc,iq1,iomega) = (f_func(5)-f_func(2))/(q_grid_b_rlu(1,1))   ! f1
-                f_coeff(3,igr,igc,iq1,iomega) = (f_func(6)-f_func(3))/(q_grid_b_rlu(2,2))   ! f2
-                f_coeff(4,igr,igc,iq1,iomega) = (f_func(7)-f_func(4))/(q_grid_b_rlu(3,3))   ! f3
-                f_coeff(5:7,igr,igc,iq1,iomega) = 0._DP ! no quadratic
+                ! quadratic dispersion to the neighbours
+                f_coeff(2,igr,igc,iq1,iomega) = (4._DP*f_func(2)-f_func(5)-3._DP*f_coeff(1,1,1,1,1))/(2.0*q_grid_b_rlu(1,1))   ! f1
+                f_coeff(3,igr,igc,iq1,iomega) = (4._DP*f_func(3)-f_func(6)-3._DP*f_coeff(1,1,1,1,1))/(2.0*q_grid_b_rlu(2,2))   ! f2
+                f_coeff(4,igr,igc,iq1,iomega) = (4._DP*f_func(4)-f_func(7)-3._DP*f_coeff(1,1,1,1,1))/(2.0*q_grid_b_rlu(3,3))   ! f3
+                f_coeff(5,igr,igc,iq1,iomega) = (f_func(5)-2._DP*f_func(2)+f_coeff(1,1,1,1,1))/(2.0*q_grid_b_rlu(1,1)**2)      ! f11
+                f_coeff(6,igr,igc,iq1,iomega) = (f_func(6)-2._DP*f_func(3)+f_coeff(1,1,1,1,1))/(2.0*q_grid_b_rlu(2,2)**2)      ! f22
+                f_coeff(7,igr,igc,iq1,iomega) = (f_func(7)-2._DP*f_func(4)+f_coeff(1,1,1,1,1))/(2.0*q_grid_b_rlu(3,3)**2)      ! f33
+
+
+
                 !              
               !~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
               case ("graphene")
@@ -600,7 +676,7 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
                     f_coeff(nn,1,1,1,iomega)=1._DP/q_grid_b_rlu(idm,idm)*log(f_func(nn)/ &
 &                                         (v_norm(q_grid_b_cc(:,idm))**2*f_coeff(1,1,1,1,iomega)))
                    end if
-                   
+                   !
                    enddo
                 end if
                 cycle
@@ -609,13 +685,35 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
               case ("metal")
               !
               !~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-                dp_dummy(:) = 0.0  
-                dp_dummy(5) = f_func(2)/q_grid_b_rlu(1,1)**2                           !f11
-                dp_dummy(6) = f_func(3)/q_grid_b_rlu(2,2)**2                           !f22
-                dp_dummy(7) = f_func(4)/q_grid_b_rlu(3,3)**2                           !f33
                 !
+                ! As in the static case, the first point in metals is missing
+                ! We know f behaves quadratically for q->0
+                ! We fix the q->0 value from third order expansion with nnn
+                !
+                if (cut_is_slab) then 
+                f_coeff(1,1,1,1,iomega)=  (8._DP*f_func(idir(2)+1)-f_func(idir(2)+4))/(8._DP*   &
+&                                          v_norm(q_grid_b_cc(:,idir(2)))**2)                    &
+&                                       + (8._DP*f_func(idir(3)+1)-f_func(idir(3)+4))/(8._DP*   &
+&                                          v_norm(q_grid_b_cc(:,idir(3)))**2) 
+                else 
+                f_coeff(1,1,1,1,iomega)=  (8._DP*f_func(2)-f_func(5))/(12._DP*v_norm(q_grid_b_cc(:,1))**2) &
+&                                       + (8._DP*f_func(3)-f_func(6))/(12._DP*v_norm(q_grid_b_cc(:,2))**2) &
+&                                       + (8._DP*f_func(4)-f_func(7))/(12._DP*v_norm(q_grid_b_cc(:,3))**2) 
+                end if    
+
+
+                do nn=2,4
+                !
+                  idm=nn-1
+                  f_coeff(nn,1,1,1,iomega)=1._DP/q_grid_b_rlu(idm,idm)*log(f_func(nn)/ &
+&                                        (v_norm(q_grid_b_cc(:,idm))**2*f_coeff(1,1,1,1,iomega)))
+                end do
+                !
+                ! keep the coefficients in rlu
+                cycle
             end select
             !
+            end if
             end if
             !
             ! Wings 
@@ -635,38 +733,41 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
 
               !~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
                 case ("metal")
-                 !
-                 dp_dummy(:) = 0.0  
-                 !
-                 if (cut_is_slab) then
                   !
-                  ! Wings in 2D metals computed with Taylor expansion, they vanish linearly for q --> 0
-                  ! Anistropy not relevant at leading order, linear behaviour originates from potential
+                  dp_dummy(:) = 0.0  
                   !
-                  !=======
-                  !
-                  !Coefficients in rlu
-                  dp_dummy(2) = (f_func(5)+f_func(2))/(2.0*q_grid_b_rlu(1,1))            !f1
-                  dp_dummy(3) = (f_func(6)+f_func(3))/(2.0*q_grid_b_rlu(2,2))            !f2
-                  dp_dummy(4) = (f_func(7)+f_func(4))/(2.0*q_grid_b_rlu(3,3))            !f3
-                  !
-                  !~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-                 else
-                  !
-                  ! Wings in 3D metals computed with Taylor expansion, they vanish quadratically for q --> 0
-                  ! Anistropy not relevant at leading order, quadratic behaviour originates from potential
-                  !
-                  !=======
-                  !
-                  !Coefficients in rlu
-                  dp_dummy(5) = (f_func(5)+f_func(2))/(2._DP*q_grid_b_rlu(1,1)**2)         !f11
-                  dp_dummy(6) = (f_func(6)+f_func(3))/(2._DP*q_grid_b_rlu(2,2)**2)         !f22
-                  dp_dummy(7) = (f_func(7)+f_func(4))/(2._DP*q_grid_b_rlu(3,3)**2)         !f33
-                  !
-                  !~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-                 end if
-            !
-            end select
+                  if (cut_is_slab) then
+                   !
+                   ! Static wings in 2D metals computed with Taylor expansion, they vanish linearly for q --> 0
+                   ! Anistropy not relevant at leading order, linear behaviour originates from potential
+                   !
+                   !=======
+                   !
+                   !Coefficients in rlu
+                   dp_dummy(2) = (f_func(2)-f_func(5))/(2._DP*q_grid_b_rlu(1,1))         !f1
+                   dp_dummy(3) = (f_func(3)-f_func(6))/(2._DP*q_grid_b_rlu(2,2))         !f2
+                   dp_dummy(4) = (f_func(4)-f_func(7))/(2._DP*q_grid_b_rlu(3,3))         !f3
+                   !
+                   !~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+                  else
+                   !
+                   ! Static wings in 3D metals computed with Taylor expansion, they vanish quadratically for q --> 0
+                   ! Anistropy not relevant at leading order, quadratic behaviour originates from potential
+                   !
+                   !=======
+                   !
+                   !Coefficients in rlu
+                   dp_dummy(5) = (f_func(5)+f_func(2))/(2._DP*q_grid_b_rlu(1,1)**2)       !f11
+                   dp_dummy(6) = (f_func(6)+f_func(3))/(2._DP*q_grid_b_rlu(2,2)**2)       !f22
+                   dp_dummy(7) = (f_func(7)+f_func(4))/(2._DP*q_grid_b_rlu(3,3)**2)       !f33
+                   dp_dummy(8) = (f_func(2)-f_func(5))/(2._DP*q_grid_b_rlu(1,1)**3)       !f111
+                   dp_dummy(9) = (f_func(3)-f_func(6))/(2._DP*q_grid_b_rlu(2,2)**3)       !f222
+                   dp_dummy(10) = (f_func(4)-f_func(7))/(2._DP*q_grid_b_rlu(3,3)**3)      !f333
+                   !
+                   !~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+                  end if
+              !
+              end select
             !
             end if
           end if
@@ -695,12 +796,31 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
         !
         f_coeff(10,igr,igc,iq1,iomega)=  dp_dummy(7)*(a(3,3)/alat(3))**2+dp_dummy(5)*(a(1,3)/alat(3))**2 &
 &                                      + dp_dummy(6)*(a(2,3)/alat(3))**2                                                   !fzz(iku)
+        ! third order terms
+        do i1=1,3 !i
+          do i2=1,3 !j
+            f_coeff(7+3*i1+i2,igr,igc,iq1,iomega)=0
+            do nn=8,10
+              f_coeff(7+3*i1+i2,igr,igc,iq1,iomega) = f_coeff(7+3*i1+i2,igr,igc,iq1,iomega) +  &
+&                                                 dp_dummy(nn)*a(nn-7,i1)/alat(i1)*a(nn-7,i1)/alat(i1)*a(nn-7,i2)/alat(i2)  !fiij(iku)
+            end do
+          end do
+        end do               
+        do nn=8,10
+           f_coeff(20,igr,igc,iq1,iomega) = f_coeff(20,igr,igc,iq1,iomega) + dp_dummy(nn)*a(nn-7,1)/alat(1)* &
+&                                            a(nn-7,2)/alat(2)*a(nn-7,3)/alat(3) !fxyz(iku)
+        end do
         !
         f_coeff(:,igc,igr,iq1,iomega) = f_coeff(:,igr,igc,iq1,iomega)
         !
       enddo
     enddo
    enddo
+           call msg('r','f111',real(f_coeff(11,1,1,2,iomega)))
+           call msg('r','f112',real(f_coeff(12,1,1,2,iomega)))
+           call msg('r','f113',real(f_coeff(13,1,1,2,iomega)))
+           call msg('r','f222',real(f_coeff(15,1,1,2,iomega)))
+           call msg('r','f123',real(f_coeff(20,1,1,2,iomega)))
  enddo
  !
  call timing('RIM-W-coeff',OPR='stop')
@@ -1046,20 +1166,20 @@ subroutine check_W_interpolation(q,Xw,f_coeff,delta_q,vX,idx_q,idx_is,idx_G)
  implicit none
  type(bz_samp) :: q
  type(w_samp)  :: Xw
- complex(DP)      :: f_coeff(10,RIM_W_ng,RIM_W_ng,q%nibz,Xw%n_freqs)
+ complex(DP)   :: f_coeff(20,RIM_W_ng,RIM_W_ng,q%nibz,Xw%n_freqs)
  real(SP)      :: delta_q(3,3)
  complex(SP)   :: vX(7,q%nibz,RIM_W_ng,RIM_W_ng,Xw%n_freqs)
  integer       :: idx_q(RIM_W_ng,q%nibz,7),idx_G(RIM_W_ng,q%nibz,7),idx_is(RIM_W_ng,q%nibz,7)
  !
  ! Work Space
  !
- integer  :: out_unit_W_fit, out_unit_W_num,npoints(3),find,iq,i2,iomega
- integer  :: Np, i, ig1, ig2, iqibz, is, gmax, nn, igr, igc, pos, i_dir,vecsign1,vecsign2, j
+ integer  :: out_unit_W_fit, out_unit_W_num,npoints(3),find,iq,i_int,iomega
+ integer  :: Np, i, ig1, ig2, iqibz, is, gmax, igr, igc, pos, i_dir,vecsign1,vecsign2, j
  real(SP) :: dq, q_sampl(3),lcut,slab_vz1, slab_vplane1,slab_vz2,symminv(3,3),&
 &            slab_vplane2,pre_factor,r1,vslab,q_num_norm,q_out_norm
  real(SP) :: g1_2D_mod, g2_2D_mod, qpGr(3), qpGc(3), idx_q1, q_out(3),q_num(3),qpG_trial(3)&
 &            ,anis_fact,em1_anis(3),q_min
-complex(SP):: func,epsm1_sampl,W_sampl,f_coeff_loc(10)
+ complex(SP):: func,epsm1_sampl,W_sampl,f_coeff_loc(20)
  character(schlen):: str_piece1,str_piece2,str_piece3
  character(1) :: dir(3)
  integer, allocatable :: indexes(:,:,:)
@@ -1283,17 +1403,17 @@ complex(SP):: func,epsm1_sampl,W_sampl,f_coeff_loc(10)
          !-------------------------------
          ! Fourth: Evaluate fitted f,vc,W
          !-------------------------------
-         do i2=1,Np
+         do i_int=1,Np
            !
            if (i == n_indx_steps(i_dir)+1) then
-             vecsign2 = sign(1,i2-Np/2-1)
+             vecsign2 = sign(1,i_int-Np/2-1)
            else
              vecsign2=1
            end if
            !
            !q_sampl in rlu
            q_sampl = (/0.,0.,0./)
-           q_sampl = (dq*(i2-1)-0.5)*abs(delta_q(i_dir,:))
+           q_sampl = (dq*(i_int-1)-0.5)*abs(delta_q(i_dir,:))
            !
            ! Convert q_sampl to iku
            call c2a(b_in=b,v_in=q_sampl,mode='ka2i')
@@ -1353,7 +1473,11 @@ complex(SP):: func,epsm1_sampl,W_sampl,f_coeff_loc(10)
            func = f_coeff_loc(1) &
 &                 +q_sampl(1)*(f_coeff_loc(2)+q_sampl(1)*f_coeff_loc(5)+2_DP*q_sampl(2)*f_coeff_loc(6)) &
 &                 +q_sampl(2)*(f_coeff_loc(3)+q_sampl(2)*f_coeff_loc(8)+2_DP*q_sampl(3)*f_coeff_loc(9)) &
-&                 +q_sampl(3)*(f_coeff_loc(4)+q_sampl(3)*f_coeff_loc(10)+2_DP*q_sampl(1)*f_coeff_loc(7))
+&                 +q_sampl(3)*(f_coeff_loc(4)+q_sampl(3)*f_coeff_loc(10)+2_DP*q_sampl(1)*f_coeff_loc(7)) &
+&                 +q_sampl(1)**2*(q_sampl(1)*f_coeff_loc(11)+3_DP*q_sampl(2)*f_coeff_loc(12)+3_DP*q_sampl(3)*f_coeff_loc(13)) &
+&                 +q_sampl(2)**2*(q_sampl(2)*f_coeff_loc(15)+3_DP*q_sampl(3)*f_coeff_loc(16)+3_DP*q_sampl(1)*f_coeff_loc(14)) &
+&                 +q_sampl(3)**2*(q_sampl(3)*f_coeff_loc(19)+3_DP*q_sampl(1)*f_coeff_loc(17)+3_DP*q_sampl(2)*f_coeff_loc(18)) &
+&                 +6*q_sampl(1)*q_sampl(2)*q_sampl(3)*f_coeff_loc(20)
            !
            if(iq==1) then
              !
@@ -1374,12 +1498,10 @@ complex(SP):: func,epsm1_sampl,W_sampl,f_coeff_loc(10)
                  func = f_coeff_loc(1) &
 &                     + f_coeff(2,ig1,ig2,iq,iomega)*abs(q_sampl(1)*a(1,1)/alat(1)+q_sampl(2)*a(1,2)/alat(2)+q_sampl(3)*a(1,3)/alat(3)) & 
 &                     + f_coeff(3,ig1,ig2,iq,iomega)*abs(q_sampl(1)*a(2,1)/alat(1)+q_sampl(2)*a(2,2)/alat(2)+q_sampl(3)*a(2,3)/alat(3)) & 
-&                     + f_coeff(4,ig1,ig2,iq,iomega)*abs(q_sampl(1)*a(3,1)/alat(1)+q_sampl(2)*a(3,2)/alat(2)+q_sampl(3)*a(3,3)/alat(3))   
-                 
-                 !func = f_coeff(1,ig1,ig2,iq,iomega) &
-&                !     + f_coeff(2,ig1,ig2,iq,iomega)*abs(q_out(1)) & 
-&                !     + f_coeff(3,ig1,ig2,iq,iomega)*abs(q_out(2)) & 
-&                !    + f_coeff(4,ig1,ig2,iq,iomega)*abs(q_out(3))   
+&                     + f_coeff(4,ig1,ig2,iq,iomega)*abs(q_sampl(1)*a(3,1)/alat(1)+q_sampl(2)*a(3,2)/alat(2)+q_sampl(3)*a(3,3)/alat(3)) &
+&                     + f_coeff(5,ig1,ig2,iq,iomega)*(q_sampl(1)*a(1,1)/alat(1)+q_sampl(2)*a(1,2)/alat(2)+q_sampl(3)*a(1,3)/alat(3))**2 & 
+&                     + f_coeff(6,ig1,ig2,iq,iomega)*(q_sampl(1)*a(2,1)/alat(1)+q_sampl(2)*a(2,2)/alat(2)+q_sampl(3)*a(2,3)/alat(3))**2 & 
+&                     + f_coeff(7,ig1,ig2,iq,iomega)*(q_sampl(1)*a(3,1)/alat(1)+q_sampl(2)*a(3,2)/alat(2)+q_sampl(3)*a(3,3)/alat(3))**2    
                  !
                  if (iku_v_norm(q_sampl) < q0_def_norm) then
                    if(cut_is_slab) then
@@ -1405,16 +1527,17 @@ complex(SP):: func,epsm1_sampl,W_sampl,f_coeff_loc(10)
                  cycle
                 else
                 !
+                func =  f_coeff(1,1,1,1,iomega)
+                !
                  if (iku_v_norm(q_sampl) < q0_def_norm) then
                    !
-                   func = (q_sampl(1)*(q_sampl(1)*f_coeff(5,1,1,1,iomega) + 2_SP*q_sampl(2)*f_coeff(6,1,1,1,iomega)) &
-&                         +q_sampl(2)*(q_sampl(2)*f_coeff(8,1,1,1,iomega) + 2_SP*q_sampl(3)*f_coeff(9,1,1,1,iomega)) &
-&                         +q_sampl(3)*(q_sampl(3)*f_coeff(10,1,1,1,iomega) + 2_SP*q_sampl(1)*f_coeff(7,1,1,1,iomega))) & 
-&                         /iku_v_norm(q_sampl(:))**2
-                   !
+                   !func = (q_sampl(1)*(q_sampl(1)*f_coeff(5,1,1,1,iomega) + 2_SP*q_sampl(2)*f_coeff(6,1,1,1,iomega)) &
+&                  !       +q_sampl(2)*(q_sampl(2)*f_coeff(8,1,1,1,iomega) + 2_SP*q_sampl(3)*f_coeff(9,1,1,1,iomega)) &
+&                  !       +q_sampl(3)*(q_sampl(3)*f_coeff(10,1,1,1,iomega) + 2_SP*q_sampl(1)*f_coeff(7,1,1,1,iomega))) & 
+&                  !       /iku_v_norm(q_sampl(:))**2
                    epsm1_sampl = vslab*func/(1.0-vslab*func)
                    W_sampl = func/(1.0-vslab*func)*vslab**2/q0_def_norm**2    
-                   func=0._SP
+                   func= f_coeff(1,1,1,1,iomega)*iku_v_norm(q_sampl)**2
                    !
                    write(out_unit_W_fit,"(I5,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6)") &
 &                           i, q_out(1),q_out(2),q_out(3), q_out_norm, vslab, real(func),&
@@ -1422,12 +1545,19 @@ complex(SP):: func,epsm1_sampl,W_sampl,f_coeff_loc(10)
                    cycle
                  end if       
                  ! 
-                 func = (q_sampl(1)*(q_sampl(1)*f_coeff(5,1,1,1,iomega) + 2_SP*q_sampl(2)*f_coeff(6,1,1,1,iomega)) &
-&                        +q_sampl(2)*(q_sampl(2)*f_coeff(8,1,1,1,iomega) + 2_SP*q_sampl(3)*f_coeff(9,1,1,1,iomega)) &
-&                        +q_sampl(3)*(q_sampl(3)*f_coeff(10,1,1,1,iomega) + 2_SP*q_sampl(1)*f_coeff(7,1,1,1,iomega)))
+                 !func = (q_sampl(1)*(q_sampl(1)*f_coeff(5,1,1,1,iomega) + 2_SP*q_sampl(2)*f_coeff(6,1,1,1,iomega)) &
+&                !        +q_sampl(2)*(q_sampl(2)*f_coeff(8,1,1,1,iomega) + 2_SP*q_sampl(3)*f_coeff(9,1,1,1,iomega)) &
+&                !        +q_sampl(3)*(q_sampl(3)*f_coeff(10,1,1,1,iomega) + 2_SP*q_sampl(1)*f_coeff(7,1,1,1,iomega)))
                  ! 
+                 func =  func*exp(sign(1._DP,real(f_coeff(2,1,1,1,iomega),DP))*sqrt(                &
+&                        f_coeff(2,1,1,1,iomega)**2*(a(1,1)/alat(1)*q_sampl(1)+a(1,2)/alat(2)*q_sampl(2)+a(1,3)/alat(3)*q_sampl(3))**2  &
+&                     +  f_coeff(3,1,1,1,iomega)**2*(a(2,1)/alat(1)*q_sampl(1)+a(2,2)/alat(2)*q_sampl(2)+a(2,3)/alat(3)*q_sampl(3))**2  &
+&                     +  f_coeff(4,1,1,1,iomega)**2*(a(3,1)/alat(1)*q_sampl(1)+a(3,2)/alat(2)*q_sampl(2)+a(3,3)/alat(3)*q_sampl(3))**2 ))
+                 !
+                 func = func*iku_v_norm(q_sampl)**2
                  epsm1_sampl = func*vslab/r1/(1._SP-vslab/r1*func)
                  W_sampl= vslab/r1*func*vslab/r1/(1._SP-vslab/r1*func)
+                 
                  write(out_unit_W_fit,"(I5,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6)") &
 &                           i, q_out(1),q_out(2),q_out(3), q_out_norm, vslab, real(func),&
 &                           aimag(func),real(epsm1_sampl),aimag(epsm1_sampl),real(W_sampl),aimag(W_sampl)  
@@ -1462,7 +1592,7 @@ complex(SP):: func,epsm1_sampl,W_sampl,f_coeff_loc(10)
                ! 
                func =  f_coeff(1,1,1,1,iomega)*exp(sign(1._DP,real(f_coeff(2,1,1,1,iomega),DP))*sqrt(                &
 &                      f_coeff(2,1,1,1,iomega)**2*(a(1,1)/alat(1)*q_sampl(1)+a(1,2)/alat(2)*q_sampl(2)+a(1,3)/alat(3)*q_sampl(3))**2  &
-&                    + f_coeff(3,1,1,1,iomega)**2*(a(1,2)/alat(1)*q_sampl(1)+a(2,2)/alat(2)*q_sampl(2)+a(2,3)/alat(3)*q_sampl(3))**2  &
+&                    + f_coeff(3,1,1,1,iomega)**2*(a(2,1)/alat(1)*q_sampl(1)+a(2,2)/alat(2)*q_sampl(2)+a(2,3)/alat(3)*q_sampl(3))**2  &
 &                    + f_coeff(4,1,1,1,iomega)**2*(a(3,1)/alat(1)*q_sampl(1)+a(3,2)/alat(2)*q_sampl(2)+a(3,3)/alat(3)*q_sampl(3))**2 ))
 
                !
@@ -1508,40 +1638,41 @@ complex(SP):: func,epsm1_sampl,W_sampl,f_coeff_loc(10)
              ! wings
              !
              if(ig1==1 .and. ig2 .ne. 1) then  
+              !
+              select case (trim(rimw_type))
+              !
+              case ("metal")
               if (iku_v_norm(q_sampl) < q0_def_norm) then
-               !
-               select case (trim(rimw_type))
-               !
-               case ("metal")
                !
                if (cut_is_slab) then
                 ! System 2D, f func behaves as fcoeff*q
                 func = (q_sampl(1)*f_coeff_loc(2)+q_sampl(2)*f_coeff_loc(3)+q_sampl(3)*f_coeff_loc(4))/iku_v_norm(q_sampl)
                 !
                else 
-                ! System 3D, f func behaves as fcoeff*q^2 
-                func = (q_sampl(1)*(q_sampl(1)*f_coeff_loc(5)  + 2_SP*q_sampl(2)*f_coeff_loc(6)) &
-&                      +q_sampl(2)*(q_sampl(2)*f_coeff_loc(8)  + 2_SP*q_sampl(3)*f_coeff_loc(9)) &
-&                      +q_sampl(3)*(q_sampl(3)*f_coeff_loc(10) + 2_SP*q_sampl(1)*f_coeff_loc(7)))/iku_v_norm(q_sampl)**2
+                ! System 3D, the static f func behaves  as fcoeff*q^2
+                ! Dinamically, f func has a linear term that however cancels out due to symmetry?
+                 func = (q_sampl(1)*(q_sampl(1)*f_coeff_loc(5) + 2_SP*q_sampl(2)*f_coeff_loc(6)) &
+&                       +q_sampl(2)*(q_sampl(2)*f_coeff_loc(8) + 2_SP*q_sampl(3)*f_coeff_loc(9)) &
+&                       +q_sampl(3)*(q_sampl(3)*f_coeff_loc(10) + 2_SP*q_sampl(1)*f_coeff_loc(7)))/iku_v_norm(q_sampl)**2
                 !
                end if
                !
-               epsm1_sampl = 0._SP
-               !
                if (cut_is_slab) then 
-                W_sampl = func/iku_v_norm(qpGc+q_sampl)**2*vslab**2/q0_def_norm
-                func=func*iku_v_norm(q_sampl)
+                 W_sampl = func/iku_v_norm(qpGc+q_sampl)**2*vslab**2/q0_def_norm
+                 epsm1_sampl = func/iku_v_norm(qpGc+q_sampl)*vslab
+                 func=func*iku_v_norm(q_sampl)
                else 
-                W_sampl = func/iku_v_norm(qpGc+q_sampl)**2*vslab**2
-                func=func*iku_v_norm(q_sampl)**2
+                 W_sampl = func/iku_v_norm(qpGc+q_sampl)**2*vslab**2
+                 epsm1_sampl = func/iku_v_norm(qpGc+q_sampl)*vslab*iku_v_norm(q_sampl)
+                 func=func*iku_v_norm(q_sampl)**2
                end if
                !
                write(out_unit_W_fit,"(I5,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6,E15.6)") &
 &                           i, q_out(1),q_out(2),q_out(3), q_out_norm, vslab, real(func),&
 &                           aimag(func),real(epsm1_sampl),aimag(epsm1_sampl),real(W_sampl),aimag(W_sampl)
                cycle
-               end select
               end if
+              end select
              end if
             end if
           !
@@ -1558,11 +1689,11 @@ complex(SP):: func,epsm1_sampl,W_sampl,f_coeff_loc(10)
               end select
            end if
            !         
-           !if(igr==1.and.igc == 1.and.iomega==1.and.i2==1.and.i==1) then
+           !if(igr==1.and.igc == 1.and.iomega==1.and.i_int==1.and.i==1) then
            !  write(*,*) "f_coeff_loc"
            !  write(*,*) f_coeff_loc
            !end if
-           !if(igr==1.and.igc == 1.and.iomega==1.and.i2==1.and.i==1) then
+           !if(igr==1.and.igc == 1.and.iomega==1.and.i_int==1.and.i==1) then
            !  write(*,*) "f_coeff"
            !  write(*,*) f_coeff(:,ig1,ig2,iq,iomega)
            !  call msg("rs","Wrong point")
@@ -1627,8 +1758,9 @@ subroutine trans_f_coeff(f_func,f_func_loc,symi)
  !
  ! Routine to perform the computation of f_coeff in BZ from iBZ
  !
- complex(SP) :: f_func(10),f_func_loc(10)
+ complex(SP) :: f_func(20),f_func_loc(20)
  real(SP)    :: symi(3,3)
+ integer :: i1,i2,i3,i4,i5,nn
  !
  f_func_loc(1) = f_func(1)
  f_func_loc(2) = symi(1,1)*f_func(2)+symi(2,1)*f_func(3)+symi(3,1)*f_func(4)
@@ -1658,6 +1790,50 @@ subroutine trans_f_coeff(f_func,f_func_loc,symi)
  f_func_loc(10)= symi(1,3)*symi(1,3)*f_func(5)+symi(1,3)*symi(2,3)*f_func(6)*2   &
  &               + symi(1,3)*symi(3,3)*f_func(7)*2+symi(2,3)*symi(2,3)*f_func(8) &
  &               + symi(2,3)*symi(3,3)*f_func(9)*2+symi(3,3)*symi(3,3)*f_func(10)
+ !
+ do i1=1,3 !i
+   do i2=1,3 !j
+      f_func_loc(7+3*i1+i2)=0
+      do nn=11,19
+         if (mod(nn-11,4)==0) then
+           i3=(nn-11)/4+1
+           f_func_loc(7+3*i1+i2) = f_func_loc(7+3*i1+i2) + f_func(nn)*symi(i3,i1)*symi(i3,i1)*symi(i3,i2)  
+         else
+           i4=mod(nn-11,3)+1
+           i3=(nn-10-i4)/3+1
+           f_func_loc(7+3*i1+i2) = f_func_loc(7+3*i1+i2) + f_func(nn)*(symi(i4,i1)*symi(i3,i1)*symi(i3,i2) &
+&                                   + 2.0*symi(i4,i2)*symi(i3,i1)*symi(i3,i1))
+         end if
+      end do
+     do i3=0,5
+        i4=(i3-mod(i3,2))/2+2+mod(i3,2)
+        i5=i4+1-2*mod(i3,2)
+        if (i4>3) i4=i4-3
+        if (i5>3) i5=i5-3
+        f_func_loc(7+3*i1+i2) = f_func_loc(7+3*i1+i2) + f_func(20)*symi((i3-mod(i3,2))/2+1,i1)*symi(i4,i1)*symi(i5,i2)  
+     end do
+   end do
+ end do    
+ !
+ f_func_loc(20)=0           
+ do nn=11,19
+    if (mod(nn-11,4)==0) then
+      i3=(nn-11)/4+1
+      f_func_loc(20) = f_func_loc(20) + f_func(nn)*symi(i3,1)*symi(i3,2)*symi(i3,3)  
+    else
+      i4=mod(nn-11,3)+1
+      i3=(nn-10-i4)/3+1
+      f_func_loc(20) = f_func_loc(20) + f_func(nn)*(symi(i3,1)*symi(i3,2)*symi(i4,3) + symi(i3,1)*symi(i4,2)*symi(i3,3) &
+&                      + symi(i4,1)*symi(i3,1)*symi(i3,3))
+    end if
+ end do
+ do i3=0,5
+    i4=(i3-mod(i3,2))/2+2+mod(i3,2)
+    i5=i4+1-2*mod(i3,2)
+    if (i4>3) i4=i4-3
+    if (i5>3) i5=i5-3   
+    f_func_loc(20) = f_func_loc(20) + f_func(20)*symi((i3-mod(i3,2))/2+1,1)*symi(i4,2)*symi(i5,3)  
+ end do
 end subroutine
 
 
