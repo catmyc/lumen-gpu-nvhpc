@@ -24,7 +24,7 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
  use com,           ONLY:msg
  use vec_operate,   ONLY:c2a,iku_v_norm
  use R_lattice,     ONLY:g_vec,RIM_n_rand_pts,k_grid_b,k_grid_uc_vol,q0_def_norm,&
-&                        RIM_W_ng,q_pt,b,RIM_W_is_diagonal,idir,l_graph,&
+&                        RIM_W_ng,q_pt,b,RIM_W_is_diagonal,idir,&
 &                        RIM_W,f_coeff,cut_is_slab,RIM_id_epsm1_reference,rimw_type
  use D_lattice,     ONLY:alat,a
  use frequency,     ONLY:w_samp
@@ -219,10 +219,10 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
        if (cut_is_slab) then
          !
          vslab2 = 4._DP*pi*(1.-exp(-slab_vplane1*lcut))
-         func = f_coeff(1,1,1,1,iw)*exp(sign(1._DP,real(f_coeff(2,1,1,1,iw),DP))*sqrt( &
-&               (f_coeff(idir(2)+1,1,1,1,iw)*(a(idir(2),idir(2))/alat(idir(2))         &
-&               *qr(idir(2),i1)+a(idir(2),idir(3))/alat(idir(3))*qr(idir(3),i1)))**2   &
-&               + (f_coeff(idir(3)+1,1,1,1,iw)*(qr(idir(3),i1)*a(idir(3),idir(3))      &
+         func = f_coeff(1,1,1,1,iw)*exp(sign(1._DP,real(f_coeff(idir(2)+1,1,1,1,iw),DP)) &
+&               *sqrt((f_coeff(idir(2)+1,1,1,1,iw)*(a(idir(2),idir(2))/alat(idir(2))     &
+&               *qr(idir(2),i1)+a(idir(2),idir(3))/alat(idir(3))*qr(idir(3),i1)))**2     &
+&               + (f_coeff(idir(3)+1,1,1,1,iw)*(qr(idir(3),i1)*a(idir(3),idir(3))        &
 &                /alat(idir(3))+a(idir(3),idir(2))/alat(idir(2))*qr(idir(2),i1)))**2))
          !
        else 
@@ -262,19 +262,12 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
 &              (qr(3,i1)*2.*pi/alat(3))**2)
        !
        if (r1 < 1.e-5) then
-         if (cut_is_slab) then
+         vslab2 = 4._DP*pi/q0_def_norm**2
          !
          ! System 2D, prefactor of slab truncation
          !
-           vslab(i1,1) = sqrt(4._DP*pi*(1.-exp(-q0_def_norm*lcut))/q0_def_norm**2)
+         if (cut_is_slab) vslab2 = vslab2*sqrt(1.-exp(-q0_def_norm*lcut))
          !
-         else 
-         !
-         ! System 3D, standard bare coulomb
-         !
-           vslab(i1,1) = sqrt(4._DP*pi/q0_def_norm**2)
-         !
-         end if
          func = f_coeff(1,1,1,1,1)*q0_def_norm
          RIM_acc = RIM_acc + rfac*vslab(i1,1)**2*func*vslab(i1,1)**2    &
 &                            /(1._DP-vslab(i1,1)**2*func)
@@ -282,27 +275,19 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
        end if
        !
        !Evaluate v_slab
-       if (cut_is_slab) then
-         !
-         ! System 2D, prefactor of slab truncation
-         !
-           vslab2 = 4._DP*pi*(1.-exp(-slab_vplane1*lcut))/r1**2
-         !
-       else 
-         !
-         ! System 3D, standard bare coulomb
-         !
-           vslab2 = 4._DP*pi/r1**2
-         !
-       end if
+       vslab2 = 4._DP*pi/r1**2
+       !
+       ! System 2D, prefactor of slab truncation
+       !
+       if (cut_is_slab) vslab2 = vslab2*(1.-exp(-slab_vplane1*lcut))
        !
        !Evaluate func
        !
-         func = f_coeff(1,1,1,1,iw)*exp(sign(1._DP,real(f_coeff(2,1,1,1,iw),DP))*sqrt( &
-&               (f_coeff(idir(2)+1,1,1,1,iw)*(a(idir(2),idir(2))/alat(idir(2))         &
-&               *qr(idir(2),i1)+a(idir(2),idir(3))/alat(idir(3))*qr(idir(3),i1)))**2   &
-&               + (f_coeff(idir(3)+1,1,1,1,iw)*(qr(idir(3),i1)*a(idir(3),idir(3))      &
-&                /alat(idir(3))+a(idir(3),idir(2))/alat(idir(2))*qr(idir(2),i1)))**2))
+       func = f_coeff(1,1,1,1,iw)*r1*exp(sign(1._DP,real(f_coeff(idir(2)+1,1,1,1,iw),DP)) &
+&             *sqrt((f_coeff(idir(2)+1,1,1,1,iw)*(a(idir(2),idir(2))/alat(idir(2))     &
+&             *qr(idir(2),i1)+a(idir(2),idir(3))/alat(idir(3))*qr(idir(3),i1)))**2     &
+&             + (f_coeff(idir(3)+1,1,1,1,iw)*(qr(idir(3),i1)*a(idir(3),idir(3))        &
+&             /alat(idir(3))+a(idir(3),idir(2))/alat(idir(2))*qr(idir(2),i1)))**2))
        !
        RIM_acc = RIM_acc+rfac*vslab2*func*vslab2/(1._DP-vslab2*func)
        !
@@ -336,7 +321,7 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
           !
           vslab(i1,1) = sqrt(4._DP*pi/q0_def_norm**2)
           !
-          if (cut_is_slab)  vslab(i1,1) = vslab(i1,1)*sqrt(lcut*q0_def_norm)
+          if (cut_is_slab)  vslab(i1,1) = vslab(i1,1)*sqrt(1.-exp(-q0_def_norm*lcut))
           !
         else 
           !
@@ -395,10 +380,10 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
        if (cut_is_slab) then
          !
          vslab2 = 4._DP*pi*(1.-exp(-slab_vplane1*lcut))
-         func = f_coeff(1,1,1,1,iw)*exp(sign(1._DP,real(f_coeff(2,1,1,1,iw),DP))*sqrt( &
-&               (f_coeff(idir(2)+1,1,1,1,iw)*(a(idir(2),idir(2))/alat(idir(2))         &
-&               *qr(idir(2),i1)+a(idir(2),idir(3))/alat(idir(3))*qr(idir(3),i1)))**2   &
-&               + (f_coeff(idir(3)+1,1,1,1,iw)*(qr(idir(3),i1)*a(idir(3),idir(3))      &
+         func = f_coeff(1,1,1,1,iw)*exp(sign(1._DP,real(f_coeff(idir(2)+1,1,1,1,iw),DP)) &
+&               *sqrt((f_coeff(idir(2)+1,1,1,1,iw)*(a(idir(2),idir(2))/alat(idir(2))     &
+&               *qr(idir(2),i1)+a(idir(2),idir(3))/alat(idir(3))*qr(idir(3),i1)))**2     &
+&               + (f_coeff(idir(3)+1,1,1,1,iw)*(qr(idir(3),i1)*a(idir(3),idir(3))        &
 &                /alat(idir(3))+a(idir(3),idir(2))/alat(idir(2))*qr(idir(2),i1)))**2))
          !
        else 
@@ -462,7 +447,7 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
        !
        if (cut_is_slab) then
          vslab2 = vslab2*(1.-exp(-slab_vplane1*lcut))
-         func = func*exp(sign(1._DP,real(f_coeff(2,1,1,1,iw),DP))*sqrt( &
+         func = func*exp(sign(1._DP,real(f_coeff(idir(2)+1,1,1,1,iw),DP))*sqrt( &
 &               (f_coeff(idir(2)+1,1,1,1,iw)*(a(idir(2),idir(2))/alat(idir(2))         &
 &               *qr(idir(2),i1)+a(idir(2),idir(3))/alat(idir(3))*qr(idir(3),i1)))**2   &
 &               + (f_coeff(idir(3)+1,1,1,1,iw)*(qr(idir(3),i1)*a(idir(3),idir(3))      &
@@ -534,18 +519,30 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
                 ! Load q_grid_b in iku
                 qr(:,i3)=q_grid_b_iku(idir(1+j),:)
                 !
-                func = (qr(1,i3)*f_coeff(2,1,i2,iq,iw) + qr(2,i3)*f_coeff(3,1,i2,iq,iw) &
-&                      + qr(3,i3)*f_coeff(4,1,i2,iq,iw))/iku_v_norm(qr(:,i3))
-                !
                 slab_vz1=g_vec(i2,idir(1))*2.*pi/alat(idir(1))
-                !
                 slab_vplane1=sqrt((g_vec(i2,idir(2))*2.*pi/alat(idir(2)))**2 + &
 &                                 (g_vec(i2,idir(3))*2.*pi/alat(idir(3)))**2)
                 !
-                RIM_acc = RIM_acc + rfac*(4._SP*pi)**2*lcut*func/(slab_vplane1**2 &
-&                         +slab_vz1**2) * (1-exp(-lcut*slab_vplane1)*             &
-&                          cos(lcut*slab_vz1))**2/2.0
+                if ( mod(abs(int(g_vec(i2,idir(1)))),2) == 1) then
+                func = (qr(1,i3)*(qr(1,i3)*f_coeff(5,1,i2,iq,iw) + 2_SP*qr(2,i3)*         &
+&                       f_coeff(6,1,i2,iq,iw)) + qr(2,i3)*(qr(2,i3)*f_coeff(8,1,i2,iq,iw) &
+&                       + 2_SP*qr(3,i3)*f_coeff(9,1,i2,iq,iw)) +qr(3,i3)*(qr(3,i3)        &
+&                       *f_coeff(10,1,i2,iq,iw) + 2_SP*qr(1,i3)*f_coeff(7,1,i2,iq,iw)))   &
+&                       /iku_v_norm(qr(:,i3))**2
                 !
+                RIM_acc = RIM_acc + rfac*(4._SP*pi)**2*lcut*func/(slab_vplane1**2 &
+&                         +slab_vz1**2) *(1-exp(-lcut*slab_vplane1)*             &
+&                          cos(lcut*slab_vz1))/2.0
+                !
+                else
+                 func = (qr(1,i3)*f_coeff(2,1,i2,iq,iw) + qr(2,i3)*f_coeff(3,1,i2,iq,iw) &
+&                      + qr(3,i3)*f_coeff(4,1,i2,iq,iw))/iku_v_norm(qr(:,i3))
+                 !
+                 RIM_acc = RIM_acc + rfac*(4._SP*pi)**2*lcut*func/(slab_vplane1**2 &
+&                         +slab_vz1**2) * (1-exp(-lcut*slab_vplane1)*             &
+&                          cos(lcut*slab_vz1))/2.0/q0_def_norm
+                 !
+                end if
               end do
              else 
               !
@@ -622,21 +619,31 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
          !
          !Evaluate func
          !
-         func = f_coeff(1,1,i2,iq,iw)+qr(1,i3)*(f_coeff(2,1,i2,iq,iw)+qr(1,i3)    &
-                *f_coeff(5,1,i2,iq,iw)+2._DP*qr(2,i3)*f_coeff(6,1,i2,iq,iw)) +    &
-&               +qr(2,i3)*(f_coeff(3,1,i2,iq,iw)+qr(2,i3)*f_coeff(8,1,i2,iq,iw)   &
-&               + 2._DP*qr(3,i3)*f_coeff(9,1,i2,iq,iw)) +                         &
-&               +qr(3,i3)*(f_coeff(4,1,i2,iq,iw)+qr(3,i3)*f_coeff(10,1,i2,iq,iw)  &
-&               + 2._DP*qr(1,i3)*f_coeff(7,1,i2,iq,iw)) 
+         func = f_coeff(1,1,i2,iq,iw)                                           &
+&             + qr(1,i3)*(f_coeff(2,1,i2,iq,iw)+qr(1,i3)*f_coeff(5,1,i2,iq,iw)  &
+&             + 2._DP*qr(2,i3)*f_coeff(6,1,i2,iq,iw))                           &
+&             + qr(2,i3)*(f_coeff(3,1,i2,iq,iw)+qr(2,i3)*f_coeff(8,1,i2,iq,iw)  &
+&             + 2._DP*qr(3,i3)*f_coeff(9,1,i2,iq,iw))                           &
+&             + qr(3,i3)*(f_coeff(4,1,i2,iq,iw)+qr(3,i3)*f_coeff(10,1,i2,iq,iw) &
+&             + 2._DP*qr(1,i3)*f_coeff(7,1,i2,iq,iw))                           &
+&             +qr(1,i3)**2*(qr(1,i3)*f_coeff(11,1,i2,iq,iw)+3_DP*qr(2,i3)*      &
+&              f_coeff(12,1,i2,iq,iw)+3_DP*qr(3,i3)*f_coeff(13,1,i2,iq,iw))     &
+&             +qr(2,i3)**2*(qr(2,i3)*f_coeff(15,1,i2,iq,iw)+3_DP*qr(3,i3)*      &
+&              f_coeff(16,1,i2,iq,iw)+3_DP*qr(1,i3)*f_coeff(14,1,i2,iq,iw))     &
+&             +qr(3,i3)**2*(qr(3,i3)*f_coeff(19,1,i2,iq,iw)+3_DP*qr(1,i3)*      &
+&              f_coeff(17,1,i2,iq,iw)+3_DP*qr(2,i3)*f_coeff(18,1,i2,iq,iw))     &
+&             +6*qr(1,i3)*qr(2,i3)*qr(3,i3)*f_coeff(20,1,i2,iq,iw)
          !
          r1=sqrt((qr(1,i3)*2.*pi/alat(1))**2+(qr(2,i3)*2.*pi/alat(2))**2 + &
 &               (qr(3,i3)*2.*pi/alat(3))**2)   
+         slab_vplane1=sqrt((qr(idir(2),i3)*2.*pi/alat(idir(2)))**2 + &
+&                          (qr(idir(3),i3)*2.*pi/alat(idir(3)))**2)              
          !
          if (r1 < 1.e-5) then
           !
           vslab(i3,1) = sqrt(4._DP*pi/q0_def_norm**2)
           !
-          if (cut_is_slab)  vslab(i3,1) = vslab(i3,1)*sqrt(lcut*q0_def_norm)
+          if (cut_is_slab)  vslab(i3,1) = vslab(i3,1)*sqrt(1.-exp(-q0_def_norm*lcut))
           !
          else 
           !
