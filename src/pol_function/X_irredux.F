@@ -283,7 +283,7 @@ subroutine X_irredux(iq,what,X_par,Xen,Xk,Xw,X,Dip)
    !
    if(X_par%rows(1)==1.and.X_par%cols(1)==1) then
      !call msg('r', 'Graphene analytical model of intraband transitions')
-     call warning('Graphene Dirac coone coribution is applied only to head static irr. polarizability')
+     call warning('Graphene Dirac cone contribution is applied only to head static irr. polarizability')
      !
      ! Head correction
      !=================
