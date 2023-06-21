@@ -22,7 +22,8 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
  !
  use pars,          ONLY:SP,pi,zero_dfl,schlen,DP,rZERO
  use com,           ONLY:msg
- use R_lattice,     ONLY:bz_samp,RIM_W_ng,b,k_grid_b,bare_qpg,&
+ use R_lattice,     ONLY:bz_samp,RIM_W_ng,g_vec,b,k_grid_b,bare_qpg,&
+&                        RIM_W_is_diagonal,RIM_W,RIM_W_d,f_coeff,idir,RIM_W_E,cut_is_slab,&
 &                        RIM_id_epsm1_reference,RIM_epsm1,l_graph,RIM_qpg,rimW_type
  use vec_operate,   ONLY:c2a,v_norm
  use X_m,           ONLY:X_ALLOC_elemental,X_mat,X_t
@@ -309,8 +310,9 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
                  end if
               ! Wing
               else if ((ig1==1) .and. (ig2 .ne. 1) ) then
-                 f_func(nn)=0
+                 f_func(nn)=f_coeff(1,ig1,ig2,1,iomega)
                  if (iomega==1) then  
+                    f_func(nn)=0
                     if  (.not.  cut_is_slab) then
                      q0_neihgbour=.true.
                      iq0=nn
@@ -379,7 +381,8 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
           !======
           !
 
-          if(igr==1.and.igc==1) then
+          if ((igr==1.and.igc==1) .or. ( (igr==1) .and. (cut_is_slab) .and. (g_vec(igc,idir(2))==g_vec(igc,idir(3))) &
+&             .and. (g_vec(igc,idir(2))==0) )) then
           !
           ! Special treatment of the q-->0 term
           !=====================================
@@ -481,6 +484,8 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
           !
           f_func(7) = real(bare_qpg(iq2,ig1)*bare_qpg(iq2,ig2),kind=DP)/(4._DP*pi)*&
 &                     vX_nnn(7,iq1,igr,igc,iomega)/(vX_nnn(7,iq1,igr,igc,iomega)+1._DP)
+          end if 
+          if (igr==1.and.igc==1) then
           if(iomega==1) then
             select case (trim(rimw_type))
               !
@@ -696,7 +701,7 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
             end if
             !
             ! Wings 
-            if( (igr==1) .and. (igc .ne. 1) .and. (iomega==1) ) then
+            if( (igr==1) .and. (igc .ne. 1) ) then
               select case (trim(rimw_type))
               !~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
                 ! case ("semiconductor")
@@ -716,19 +721,67 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
                   dp_dummy(:) = 0.0  
                   !
                   if (cut_is_slab) then
-                   !
-                   ! Static wings in 2D metals computed with Taylor expansion, vanish linearly for q --> 0
-                   !
-                   !=======
-                   !
-                   !Coefficients in rlu
-                   f_coeff(2,1,igc,1,iomega) = (f_func(2)+f_func(5))/(2._DP*q_grid_b_rlu(1,1))         !f1
-                   f_coeff(3,1,igc,1,iomega) = (f_func(3)+f_func(6))/(2._DP*q_grid_b_rlu(2,2))         !f2
-                   f_coeff(4,1,igc,1,iomega) = (f_func(4)+f_func(7))/(2._DP*q_grid_b_rlu(3,3))         !f3
-                   !
-                   !
-                   ! keep the coefficients in rlu
-                   cycle
+                   if (iomega==1) then
+                     !
+                     ! Static wings in 2D metals computed with Taylor expansion, vanish linearly for q --> 0
+                     !
+                     !=======
+                     if ((g_vec(igc,idir(2))==g_vec(igc,idir(3))) .and. (g_vec(igc,idir(2))==0)) then
+                       !
+                       ! Out of plane wings, symmetric
+                       !
+                       !Coefficients in rlu
+                       f_coeff(1,1,igc,1,iomega)=0
+                       f_coeff(2,1,igc,1,iomega) = (4._DP*f_func(2)-f_func(5))/(2.0*q_grid_b_rlu(1,1))   ! f1
+                       f_coeff(3,1,igc,1,iomega) = (4._DP*f_func(3)-f_func(6))/(2.0*q_grid_b_rlu(2,2))   ! f2
+                       f_coeff(4,1,igc,1,iomega) = (4._DP*f_func(4)-f_func(7))/(2.0*q_grid_b_rlu(3,3))   ! f3
+                       f_coeff(5,1,igc,1,iomega) = (f_func(5)-2._DP*f_func(2))/(2.0*q_grid_b_rlu(1,1)**2)      ! f11
+                       f_coeff(6,1,igc,1,iomega) = (f_func(6)-2._DP*f_func(3))/(2.0*q_grid_b_rlu(2,2)**2)      ! f22
+                       f_coeff(7,1,igc,1,iomega) = (f_func(7)-2._DP*f_func(4))/(2.0*q_grid_b_rlu(3,3)**2)      ! f33
+                       !
+                     else
+                       !
+                       ! In of plane wings, not symmetric
+                       !
+                       !Coefficients in rlu
+                       f_coeff(1,1,igc,1,iomega)=0
+                       f_coeff(2,1,igc,1,iomega) = (f_func(2)+f_func(5))/(2._DP*q_grid_b_rlu(1,1))         !f1
+                       f_coeff(3,1,igc,1,iomega) = (f_func(3)+f_func(6))/(2._DP*q_grid_b_rlu(2,2))         !f2
+                       f_coeff(4,1,igc,1,iomega) = (f_func(4)+f_func(7))/(2._DP*q_grid_b_rlu(3,3))         !f3
+                       f_coeff(5:7,1,igc,1,iomega)=0
+                       !
+                     end if
+                     ! keep the coefficients in rlu
+                     cycle
+                   else 
+                     if ((mod(abs(int(g_vec(igc,idir(1)))),2)==1) .and. (g_vec(igc,idir(2))==g_vec(igc,idir(3))) &
+&                            .and. (g_vec(igc,idir(2))==0)) then
+                     !
+                      !Coefficients in rlu
+                      dp_dummy(1:4) = 0._DP                                    
+                      dp_dummy(5) = (f_func(2))/(q_grid_b_rlu(1,1)**2)         !f11
+                      dp_dummy(6) = (f_func(3))/(q_grid_b_rlu(2,2)**2)         !f22
+                      dp_dummy(7) = (f_func(4))/(q_grid_b_rlu(3,3)**2)         !f33
+                      !
+                      ! keep the coefficients in rlu
+                     else if ((mod(abs(int(g_vec(igc,idir(1)))),2)==0) .and. (g_vec(igc,idir(2))==g_vec(igc,idir(3))) &
+&                            .and. (g_vec(igc,idir(2))==0)) then
+                      dp_dummy(1) = ((4._DP*f_func(idir(2)+1)-f_func(idir(2)+4))+ &
+&                                                  (4._DP*f_func(idir(3)+1)-f_func(idir(3)+4)))/6._DP  
+                      dp_dummy(2:4) = 0._DP                                                             
+                      dp_dummy(5) = (2.0*f_func(2)-2._DP*dp_dummy(1))/(2._DP*q_grid_b_rlu(1,1)**2)      ! f11
+                      dp_dummy(6) = (2.0*f_func(3)-2._DP*dp_dummy(1))/(2._DP*q_grid_b_rlu(2,2)**2)      ! f22
+                      dp_dummy(7) = (2.0*f_func(4)-2._DP*dp_dummy(1))/(2._DP*q_grid_b_rlu(3,3)**2)      ! f33
+                     else
+                      dp_dummy(1) = 0._DP 
+                      dp_dummy(2) = (f_func(2)-f_func(5))/(2._DP*q_grid_b_rlu(1,1))         ! f1
+                      dp_dummy(3) = (f_func(3)-f_func(6))/(2._DP*q_grid_b_rlu(2,2))         ! f2
+                      dp_dummy(4) = (f_func(4)-f_func(7))/(2._DP*q_grid_b_rlu(3,3))         ! f3
+                      dp_dummy(5) = (f_func(2)+f_func(5))/(2._DP*q_grid_b_rlu(1,1)**2)      ! f11
+                      dp_dummy(6) = (f_func(3)+f_func(6))/(2._DP*q_grid_b_rlu(2,2)**2)      ! f22
+                      dp_dummy(7) = (f_func(4)+f_func(7))/(2._DP*q_grid_b_rlu(3,3)**2)      ! f33 
+                     end if
+                   end if
                    !~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
                   else
                    !
@@ -738,12 +791,14 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
                    !=======
                    !
                    !Coefficients in rlu
-                   dp_dummy(5) = (f_func(5)+f_func(2))/(2._DP*q_grid_b_rlu(1,1)**2)       !f11
-                   dp_dummy(6) = (f_func(6)+f_func(3))/(2._DP*q_grid_b_rlu(2,2)**2)       !f22
-                   dp_dummy(7) = (f_func(7)+f_func(4))/(2._DP*q_grid_b_rlu(3,3)**2)       !f33
-                   dp_dummy(8) = (f_func(2)-f_func(5))/(2._DP*q_grid_b_rlu(1,1)**3)       !f111
-                   dp_dummy(9) = (f_func(3)-f_func(6))/(2._DP*q_grid_b_rlu(2,2)**3)       !f222
-                   dp_dummy(10) = (f_func(4)-f_func(7))/(2._DP*q_grid_b_rlu(3,3)**3)      !f333
+                   if (iomega==1) then
+                    dp_dummy(5) = (f_func(5)+f_func(2))/(2._DP*q_grid_b_rlu(1,1)**2)       !f11
+                    dp_dummy(6) = (f_func(6)+f_func(3))/(2._DP*q_grid_b_rlu(2,2)**2)       !f22
+                    dp_dummy(7) = (f_func(7)+f_func(4))/(2._DP*q_grid_b_rlu(3,3)**2)       !f33
+                    dp_dummy(8) = (f_func(2)-f_func(5))/(2._DP*q_grid_b_rlu(1,1)**3)       !f111
+                    dp_dummy(9) = (f_func(3)-f_func(6))/(2._DP*q_grid_b_rlu(2,2)**3)       !f222
+                    dp_dummy(10) = (f_func(4)-f_func(7))/(2._DP*q_grid_b_rlu(3,3)**3)      !f333
+                   end if
                    !
                    !~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
                   end if
@@ -1394,7 +1449,7 @@ subroutine check_W_interpolation(q,Xw,f_coeff,delta_q,vX,idx_q,idx_is,idx_G)
            !
            !q_sampl in rlu
            q_sampl = (/0.,0.,0./)
-           q_sampl = (dq*(i_int-1)-0.5)*abs(delta_q(i_dir,:))
+           q_sampl = (dq*(i_int-1)-0.5)*delta_q(i_dir,:)
            !
            ! Convert q_sampl to iku
            call c2a(b_in=b,v_in=q_sampl,mode='ka2i')
@@ -1677,9 +1732,9 @@ subroutine check_W_interpolation(q,Xw,f_coeff,delta_q,vX,idx_q,idx_is,idx_G)
                if (cut_is_slab) then
                 if (iomega ==1) then
                    ! System 2D, f func behaves as fcoeff*q
-                   func = (f_coeff(2,1,ig2,1,iomega)*abs(q_sampl(1)*a(1,1)/alat(1)+q_sampl(2)*a(1,2)/alat(2)+q_sampl(3)*a(1,3)/alat(3)) & 
-&                          +f_coeff(3,1,ig2,1,iomega)*abs(q_sampl(1)*a(2,1)/alat(1)+q_sampl(2)*a(2,2)/alat(2)+q_sampl(3)*a(2,3)/alat(3)) & 
-&                          +f_coeff(4,1,ig2,1,iomega)*abs(q_sampl(1)*a(3,1)/alat(1)+q_sampl(2)*a(3,2)/alat(2)+q_sampl(3)*a(3,3)/alat(3)) & 
+                   func = (f_coeff(2,1,ig2,iq,iomega)*abs(q_sampl(1)*a(1,1)/alat(1)+q_sampl(2)*a(1,2)/alat(2)+q_sampl(3)*a(1,3)/alat(3)) & 
+&                          +f_coeff(3,1,ig2,iq,iomega)*abs(q_sampl(1)*a(2,1)/alat(1)+q_sampl(2)*a(2,2)/alat(2)+q_sampl(3)*a(2,3)/alat(3)) & 
+&                          +f_coeff(4,1,ig2,iq,iomega)*abs(q_sampl(1)*a(3,1)/alat(1)+q_sampl(2)*a(3,2)/alat(2)+q_sampl(3)*a(3,3)/alat(3)) & 
 &                          )/iku_v_norm(q_sampl)
                    W_sampl = func/iku_v_norm(qpGc+q_sampl)**2*vslab**2/(1.0-vslab*func/iku_v_norm(qpGc+q_sampl))/q0_def_norm
                    epsm1_sampl = func/iku_v_norm(qpGc+q_sampl)*vslab/(1.0-vslab*func/iku_v_norm(qpGc+q_sampl))
@@ -1689,14 +1744,13 @@ subroutine check_W_interpolation(q,Xw,f_coeff,delta_q,vX,idx_q,idx_is,idx_G)
                    func = (q_sampl(1)*(q_sampl(1)*f_coeff_loc(5) + 2_SP*q_sampl(2)*f_coeff_loc(6)) &
 &                         +q_sampl(2)*(q_sampl(2)*f_coeff_loc(8) + 2_SP*q_sampl(3)*f_coeff_loc(9)) &
 &                         +q_sampl(3)*(q_sampl(3)*f_coeff_loc(10) + 2_SP*q_sampl(1)*f_coeff_loc(7)))/iku_v_norm(q_sampl)**2
-                   W_sampl = func/iku_v_norm(qpGc+q_sampl)**2*vslab**2
-                   epsm1_sampl = func/iku_v_norm(qpGc+q_sampl)*vslab*iku_v_norm(q_sampl)
-                   func=func*iku_v_norm(q_sampl)**2                   
+                   W_sampl = func/iku_v_norm(qpGc+q_sampl)**2*vslab**2*iku_v_norm(q_sampl)
+                   epsm1_sampl = func/iku_v_norm(qpGc+q_sampl)*vslab*iku_v_norm(q_sampl)**1.5
+                   func=func*iku_v_norm(q_sampl)**2              
                  else
-                   func = (q_sampl(1)*f_coeff_loc(2)+q_sampl(2)*f_coeff_loc(3)+q_sampl(3)*f_coeff_loc(4))/iku_v_norm(q_sampl)
-                   W_sampl = func/iku_v_norm(qpGc+q_sampl)**2*vslab**2/q0_def_norm
-                   epsm1_sampl = func/iku_v_norm(qpGc+q_sampl)*vslab
-                   func=func*iku_v_norm(q_sampl)
+                   func = f_coeff_loc(1) 
+                   epsm1_sampl = func*vslab/r1/(1._SP-vslab/r1*func)
+                   W_sampl= vslab/r1*func*vslab/r1/(1._SP-vslab/r1*func)
                  end if
                 end if
                 !
