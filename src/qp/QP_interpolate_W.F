@@ -563,14 +563,15 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
                 if (cut_is_slab) then 
                   f_coeff(1,1,1,1,1) = ((2._DP*f_func(idir(2)+1)-f_func(idir(2)+4))+ &
 &                                                  (2._DP*f_func(idir(3)+1)-f_func(idir(3)+4)))/2._DP 
+                  call msg('r','2D Thomas-Fermi const  =',real(f_coeff(1,igr,igc,iq1,iomega)))
                 else 
                   f_coeff(1,1,1,1,1) = ((2._DP*f_func(2)-f_func(5))+(2._DP*f_func(3)-f_func(6)) + &
-&                                                  (2._DP*f_func(4)-f_func(7)))/3._DP    
+&                                                  (2._DP*f_func(4)-f_func(7)))/3._DP   
+                  call msg('r','3D Thomas-Fermi const  =',real(f_coeff(1,igr,igc,iq1,iomega))) 
                 end if  
                 !f_coeff(1,1,1,1,1)=0._DP  
                 ! 
                 !
-                call msg('r','const  =',real(f_coeff(1,igr,igc,iq1,iomega)))
                 ! quadratic dispersion to the neighbours
                 f_coeff(2,igr,igc,iq1,iomega) = (4._DP*f_func(2)-f_func(5)-3._DP*f_coeff(1,1,1,1,1))/(2.0*q_grid_b_rlu(1,1))   ! f1
                 f_coeff(3,igr,igc,iq1,iomega) = (4._DP*f_func(3)-f_func(6)-3._DP*f_coeff(1,1,1,1,1))/(2.0*q_grid_b_rlu(2,2))   ! f2
@@ -1562,7 +1563,7 @@ subroutine check_W_interpolation(q,Xw,f_coeff,delta_q,vX,idx_q,idx_is,idx_G)
                  W_sampl= vslab/r1/(1._SP-vslab/r1*func)
                  !
                  if (real(f_coeff_loc(1)) > 1000) then
-                 !call msg("rs", "-1/4/gamma",real(f_coeff(2,ig1,ig2,iq,iomega)))
+                 !
                  func = (f_coeff(2,ig1,ig2,iq,iomega)*abs(q_sampl(1)*a(1,1)/alat(1)+q_sampl(2)*a(1,2)/alat(2)+q_sampl(3)*a(1,3)/alat(3)) & 
 &                     + f_coeff(3,ig1,ig2,iq,iomega)*abs(q_sampl(1)*a(2,1)/alat(1)+q_sampl(2)*a(2,2)/alat(2)+q_sampl(3)*a(2,3)/alat(3)) & 
 &                     + f_coeff(4,ig1,ig2,iq,iomega)*abs(q_sampl(1)*a(3,1)/alat(1)+q_sampl(2)*a(3,2)/alat(2)+q_sampl(3)*a(3,3)/alat(3)) &
@@ -1602,10 +1603,6 @@ subroutine check_W_interpolation(q,Xw,f_coeff,delta_q,vX,idx_q,idx_is,idx_G)
                 !
                  if (iku_v_norm(q_sampl) < q0_def_norm) then
                    !
-                   !func = (q_sampl(1)*(q_sampl(1)*f_coeff(5,1,1,1,iomega) + 2_SP*q_sampl(2)*f_coeff(6,1,1,1,iomega)) &
-&                  !       +q_sampl(2)*(q_sampl(2)*f_coeff(8,1,1,1,iomega) + 2_SP*q_sampl(3)*f_coeff(9,1,1,1,iomega)) &
-&                  !       +q_sampl(3)*(q_sampl(3)*f_coeff(10,1,1,1,iomega) + 2_SP*q_sampl(1)*f_coeff(7,1,1,1,iomega))) & 
-&                  !       /iku_v_norm(q_sampl(:))**2
                    epsm1_sampl = vslab*func/(1.0-vslab*func)
                    W_sampl = func/(1.0-vslab*func)*vslab**2/q0_def_norm**2    
                    func= f_coeff(1,1,1,1,iomega)*iku_v_norm(q_sampl)**2
@@ -1615,10 +1612,6 @@ subroutine check_W_interpolation(q,Xw,f_coeff,delta_q,vX,idx_q,idx_is,idx_G)
 &                           aimag(func),real(epsm1_sampl),aimag(epsm1_sampl),real(W_sampl),aimag(W_sampl)  
                    cycle
                  end if       
-                 ! 
-                 !func = (q_sampl(1)*(q_sampl(1)*f_coeff(5,1,1,1,iomega) + 2_SP*q_sampl(2)*f_coeff(6,1,1,1,iomega)) &
-&                !        +q_sampl(2)*(q_sampl(2)*f_coeff(8,1,1,1,iomega) + 2_SP*q_sampl(3)*f_coeff(9,1,1,1,iomega)) &
-&                !        +q_sampl(3)*(q_sampl(3)*f_coeff(10,1,1,1,iomega) + 2_SP*q_sampl(1)*f_coeff(7,1,1,1,iomega)))
                  ! 
                  func =  func*exp(sign(1._DP,real(f_coeff(2,1,1,1,iomega),DP))*sqrt(                &
 &                        f_coeff(2,1,1,1,iomega)**2*(a(1,1)/alat(1)*q_sampl(1)+a(1,2)/alat(2)*q_sampl(2)+a(1,3)/alat(3)*q_sampl(3))**2  &
