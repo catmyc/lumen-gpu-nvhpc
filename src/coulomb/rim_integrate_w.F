@@ -543,16 +543,14 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
 &                       +qr(3,i3)*(qr(3,i3)*f_coeff(10,1,i2,iq,iw) + 2_SP*qr(1,i3)    &
 &                       *f_coeff(7,1,i2,iq,iw)))/iku_v_norm(qr(:,i3))**2
                   !
-                  RIM_acc = RIM_acc + rfac*vslab2**2*func/(1.-iku_v_norm(qr(:,i3)) &
-&                           *vslab2*func/(slab_vplane1**2+slab_vz1**2)**0.5)       &
-&                           /(slab_vplane1**2+slab_vz1**2)/2.0
+                  RIM_acc = RIM_acc + rfac*vslab2**2*func/(slab_vplane1**2+slab_vz1**2) & 
+&                           /2.0
                   !
                  else
-                  func = (qr(1,i3)*f_coeff(2,1,i2,iq,iw) + qr(2,i3)*f_coeff(3,1,i2,iq,iw) &
-&                       + qr(3,i3)*f_coeff(4,1,i2,iq,iw))/iku_v_norm(qr(:,i3))
+                  func = f_coeff(1,1,i2,iq,iw)
                   !
-                  RIM_acc = RIM_acc + rfac*vslab2**2*func/(1.-vslab2*func    &
-&                           /(slab_vplane1**2+slab_vz1**2)**0.5)             &
+                  RIM_acc = RIM_acc + rfac*vslab2**2*func/(1.-vslab2*func            &
+&                           /(slab_vplane1**2+slab_vz1**2)**0.5/sqrt(q0_def_norm))   &
 &                           /(slab_vplane1**2+slab_vz1**2)/2.0/q0_def_norm
                  !
                  end if
@@ -661,8 +659,16 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
 &                  qr(3,i3)*a(3,3)/alat(3)) + f_coeff(5,1,i2,iq,iw)*(qr(1,i3)*a(1,1)      & 
 &                  /alat(1)+qr(2,i3)*a(1,2)/alat(2)+qr(3,i3)*a(1,3)/alat(3))**2 +         & 
 &                  f_coeff(6,1,i2,iq,iw)*(qr(1,i3)*a(2,1)/alat(1)+qr(2,i3)*a(2,2)/        & 
-&                  alat(2)+qr(3,i3)*a(2,3)/alat(3))**2+ f_coeff(7,1,i2,iq,iw)*            &
-&                  (qr(1,i3)*a(3,1)/alat(1)+qr(2,i3)*a(3,2)/alat(2)+qr(3,i3)*a(3,3)/alat(3))**2  
+&                  alat(2)+qr(3,i3)*a(2,3)/alat(3))**2+ f_coeff(7,1,i2,iq,iw)*(qr(1,i3)*  &
+&                  a(3,1)/alat(1)+qr(2,i3)*a(3,2)/alat(2)+qr(3,i3)*a(3,3)/alat(3))**2     &
+&                  +f_coeff(8,1,i2,iq,iw)*sign((qr(1,i3)*a(1,1)/alat(1)+qr(2,i3)*a(1,2)   &
+&                  /alat(2)+qr(3,i3)*a(1,3)/alat(3))**2,(qr(1,i3)*a(1,1)/alat(1)+qr(2,i3) &
+&                  *a(1,2)/alat(2)+qr(3,i3)*a(1,3)/alat(3)))+f_coeff(9,1,i2,iq,iw)*       & 
+&                  sign((qr(1,i3)*a(2,1)/alat(1)+qr(2,i3)*a(2,2)/alat(2)+qr(3,i3)*a(2,3)  & 
+&                  /alat(3))**2,(qr(1,i3)*a(2,1)/alat(1)+qr(2,i3)*a(2,2)/alat(2)+qr(3,i3) &
+&                  *a(2,3)/alat(3)))+f_coeff(10,1,i2,iq,iw)*sign((qr(1,i3)*a(3,1)/alat(1) &
+&                  +qr(2,i3)*a(3,2)/alat(2)+qr(3,i3)*a(3,3)/alat(3))**2,a(3,1)/alat(1)    & 
+&                  + qr(2,i3)*a(3,2)/alat(2)+qr(3,i3)*a(3,3)/alat(3))
           end if
          end if
          end select
