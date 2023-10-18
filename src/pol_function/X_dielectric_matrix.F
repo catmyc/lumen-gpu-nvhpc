@@ -89,7 +89,7 @@ integer function X_dielectric_matrix(Xen,Xk,q,X,Xw,Dip,SILENT_MODE)
  end if
  !
  call parser('graphene_dop',l_graph_dop)
- if(l_graph) then
+ if(l_graph_dop) then
    call msg('r','Graphene_dop q--> 0 term included')
    call parser('v_fermi',graph_v_f) 
    call parser('e_fermi',graph_e_f) 
