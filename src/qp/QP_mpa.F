@@ -227,7 +227,7 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
  if(io_MULTIPOLE) then
    !call io_control(ACTION=OP_WR_CL,COM=REP,SEC=(/1/),ID=ID2,COMM=PAR_COM_NULL,DO_IT=master_cpu)
    !call io_control(ACTION=OP_WR_CL,COM=REP,SEC=(/1/),ID=ID2)
-   call io_control(ACTION=OP_APP_CL,COM=REP,SEC=(/1/),ID=ID2)
+   call io_control(ACTION=OP_WR_CL,COM=REP,SEC=(/1/),ID=ID2)
    io_err=io_MPA(X,Xw,ID2)
    call IO_and_Messaging_switch("SAVE")
    call IO_and_Messaging_switch("+io_out",CONDITION=PAR_COM_Q_A2A%CPU_id==0)
@@ -321,10 +321,10 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
      ! I/O MPA
      !
      if (io_MULTIPOLE) then
-       !
-       call io_control(ACTION=OP_WR_CL,COM=REP,SEC=(/1/),  ID=ID2)
-       io_err=io_MPA(X,Xw,ID2)
-     endif
+!       !
+!       call io_control(ACTION=OP_WR_CL,COM=REP,SEC=(/1/),  ID=ID2)
+!       io_err=io_MPA(X,Xw,ID2)
+!     endif
      !
      call io_control(ACTION=OP_APP_CL,COM=REP,SEC=(/2*iqibz,2*iqibz+1/),  ID=ID2)
      io_err=io_MPA(X,Xw,ID2)
@@ -333,7 +333,7 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
      call msg('r',' :: Mean Xm rel dev      ',MP_Qerr)
      if(Xw%mpa_solver=='LA') call msg('r',' :: Condition numbers    ',cond_numQ)
      !
-     !endif
+     endif
      !
    endif
    !
