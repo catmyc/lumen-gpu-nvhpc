@@ -369,9 +369,9 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
             dp_temp(2)=  (8*f_func(1)-f_func(i1))/(4*q_grid_b_rlu(i1-1,i1-1)**2)   
             dp_temp(3)=  (f_func(i1)-4*f_func(1))/(4*q_grid_b_rlu(i1-1,i1-1)**3)  
             dp_dummy(1) = dp_temp(1)*q_grid_b_rlu(i1-1,i1-1)+dp_temp(2)*q_grid_b_rlu(i1-1,i1-1)**2 +  &
-&                      +dp_temp(3)*q_grid_b_rlu(i1-1,i1-1)**3                                    
+&                         dp_temp(3)*q_grid_b_rlu(i1-1,i1-1)**3                                    
             dp_dummy(i1) = dp_temp(1)+2*dp_temp(2)*q_grid_b_rlu(i1-1,i1-1) +  &
-&                         +3*dp_temp(3)*q_grid_b_rlu(i1-1,i1-1)**2 
+&                          3*dp_temp(3)*q_grid_b_rlu(i1-1,i1-1)**2 
             dp_dummy(i1+3) = dp_temp(2)+3*dp_temp(3)*q_grid_b_rlu(i1-1,i1-1)                        
             dp_dummy(i1+6) = dp_temp(3)  
          else 
@@ -379,10 +379,10 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
             dp_temp(1)=0
             dp_temp(2)=  (8*f_func(1)-f_func(iq0+3))/(4*q_grid_b_rlu(i1-1,i1-1)**2)   
             dp_temp(3)= -(f_func(iq0+3)-4*f_func(1))/(4*q_grid_b_rlu(i1-1,i1-1)**3)  
-            dp_dummy(1) = -dp_temp(1)*q_grid_b_rlu(i1-1,i1-1)+dp_temp(2)*q_grid_b_rlu(i1-1,i1-1)**2 +  &
-&                      -dp_temp(3)*q_grid_b_rlu(i1-1,i1-1)**3                                    
+            dp_dummy(1) = -dp_temp(1)*q_grid_b_rlu(i1-1,i1-1)+dp_temp(2)*q_grid_b_rlu(i1-1,i1-1)**2 -  &
+&                      dp_temp(3)*q_grid_b_rlu(i1-1,i1-1)**3                                    
             dp_dummy(i1) = dp_temp(1)-2*dp_temp(2)*q_grid_b_rlu(i1-1,i1-1) +  &
-&                         +3*dp_temp(3)*q_grid_b_rlu(i1-1,i1-1)**2 
+&                          3*dp_temp(3)*q_grid_b_rlu(i1-1,i1-1)**2 
             dp_dummy(i1+3) = dp_temp(2)-3*dp_temp(3)*q_grid_b_rlu(i1-1,i1-1)                        
             dp_dummy(i1+6) = dp_temp(3)  
          end if
@@ -1589,12 +1589,14 @@ subroutine check_W_interpolation(q,Xw,f_coeff,delta_q,vX,idx_q,idx_is,idx_G)
                  q_out = q_sampl
                  call c2a(b_in=b,v_in=q_out,mode='ki2c')
                  func = f_coeff_loc(1) &
-&                     + f_coeff(2,ig1,ig2,iq,iomega)*abs(q_sampl(1)*a(1,1)/alat(1)+q_sampl(2)*a(1,2)/alat(2)+q_sampl(3)*a(1,3)/alat(3)) & 
-&                     + f_coeff(3,ig1,ig2,iq,iomega)*abs(q_sampl(1)*a(2,1)/alat(1)+q_sampl(2)*a(2,2)/alat(2)+q_sampl(3)*a(2,3)/alat(3)) & 
-&                     + f_coeff(4,ig1,ig2,iq,iomega)*abs(q_sampl(1)*a(3,1)/alat(1)+q_sampl(2)*a(3,2)/alat(2)+q_sampl(3)*a(3,3)/alat(3)) &
-&                     + f_coeff(5,ig1,ig2,iq,iomega)*(q_sampl(1)*a(1,1)/alat(1)+q_sampl(2)*a(1,2)/alat(2)+q_sampl(3)*a(1,3)/alat(3))**2 & 
-&                     + f_coeff(6,ig1,ig2,iq,iomega)*(q_sampl(1)*a(2,1)/alat(1)+q_sampl(2)*a(2,2)/alat(2)+q_sampl(3)*a(2,3)/alat(3))**2 & 
-&                     + f_coeff(7,ig1,ig2,iq,iomega)*(q_sampl(1)*a(3,1)/alat(1)+q_sampl(2)*a(3,2)/alat(2)+q_sampl(3)*a(3,3)/alat(3))**2    
+&                     + f_coeff(2,ig1,ig2,iq,iomega)*abs(q_sampl(1)*a(1,1)/alat(1)+q_sampl(2)*a(1,2)/alat(2)      &  
+&                     + q_sampl(3)*a(1,3)/alat(3)) + f_coeff(3,ig1,ig2,iq,iomega)*abs(q_sampl(1)*a(2,1)/alat(1)   & 
+&                     + q_sampl(2)*a(2,2)/alat(2)+q_sampl(3)*a(2,3)/alat(3)) + f_coeff(4,ig1,ig2,iq,iomega)       &
+&                     * abs(q_sampl(1)*a(3,1)/alat(1)+q_sampl(2)*a(3,2)/alat(2)+q_sampl(3)*a(3,3)/alat(3))        &
+&                     + f_coeff(5,ig1,ig2,iq,iomega)*(q_sampl(1)*a(1,1)/alat(1)+q_sampl(2)*a(1,2)/alat(2)         &
+&                     + q_sampl(3)*a(1,3)/alat(3))**2 + f_coeff(6,ig1,ig2,iq,iomega)*(q_sampl(1)*a(2,1)/alat(1)   & 
+&                     + q_sampl(2)*a(2,2)/alat(2)+q_sampl(3)*a(2,3)/alat(3))**2 + f_coeff(7,ig1,ig2,iq,iomega)*   & 
+&                     (q_sampl(1)*a(3,1)/alat(1)+q_sampl(2)*a(3,2)/alat(2)+q_sampl(3)*a(3,3)/alat(3))**2    
                  !
                  epsm1_sampl = 1._SP/(1._SP-vslab/r1*func)
                  W_sampl= vslab/r1/(1._SP-vslab/r1*func)
@@ -1650,13 +1652,14 @@ subroutine check_W_interpolation(q,Xw,f_coeff,delta_q,vX,idx_q,idx_is,idx_G)
 !&                     + f_coeff(8,1,1,1,iomega)*abs(q_sampl(1)*a(1,1)/alat(1)+q_sampl(2)*a(1,2)/alat(2)+q_sampl(3)*a(1,3)/alat(3))**3 & 
 !&                     + f_coeff(9,1,1,1,iomega)*abs(q_sampl(1)*a(2,1)/alat(1)+q_sampl(2)*a(2,2)/alat(2)+q_sampl(3)*a(2,3)/alat(3))**3 & 
 !&                     + f_coeff(10,1,1,1,iomega)*abs(q_sampl(1)*a(3,1)/alat(1)+q_sampl(2)*a(3,2)/alat(2)+q_sampl(3)*a(3,3)/alat(3))**3
-                 func = (func+f_coeff(5,1,1,1,iomega)*abs(a(1,1)/alat(1)*q_sampl(1)+a(1,2)/alat(2)*q_sampl(2)+a(1,3)/alat(3)*q_sampl(3)) &
-&                     +  f_coeff(6,1,1,1,iomega)*abs(a(2,1)/alat(1)*q_sampl(1)+a(2,2)/alat(2)*q_sampl(2)+a(2,3)/alat(3)*q_sampl(3))      &
-&                     +  f_coeff(7,1,1,1,iomega)*abs(a(3,1)/alat(1)*q_sampl(1)+a(3,2)/alat(2)*q_sampl(2)+a(3,3)/alat(3)*q_sampl(3)))     &
-&                        *exp(sign(1._DP,real(f_coeff(idir(2)+1,1,1,1,iomega),DP))*sqrt(                                                 &
-&                        f_coeff(2,1,1,1,iomega)**2*(a(1,1)/alat(1)*q_sampl(1)+a(1,2)/alat(2)*q_sampl(2)+a(1,3)/alat(3)*q_sampl(3))**2   &
-&                     +  f_coeff(3,1,1,1,iomega)**2*(a(2,1)/alat(1)*q_sampl(1)+a(2,2)/alat(2)*q_sampl(2)+a(2,3)/alat(3)*q_sampl(3))**2   &
-&                     +  f_coeff(4,1,1,1,iomega)**2*(a(3,1)/alat(1)*q_sampl(1)+a(3,2)/alat(2)*q_sampl(2)+a(3,3)/alat(3)*q_sampl(3))**2 ))     
+                 func = (func+f_coeff(5,1,1,1,iomega)*abs(a(1,1)/alat(1)*q_sampl(1)+a(1,2)/alat(2)*q_sampl(2)+a(1,3)/alat(3)  &
+&                     *  q_sampl(3)) + f_coeff(6,1,1,1,iomega)*abs(a(2,1)/alat(1)*q_sampl(1)+  a(2,2)/alat(2)*q_sampl(2)      &
+&                     +  a(2,3)/alat(3)*q_sampl(3)) +  f_coeff(7,1,1,1,iomega)* abs(a(3,1)/alat(1)*q_sampl(1)+a(3,2)/alat(2)  &
+&                     *  q_sampl(2) +a(3,3)/alat(3)*q_sampl(3)))* exp(sign(1._DP,real(f_coeff(idir(2)+1,1,1,1,iomega),DP))    &
+&                     *  sqrt(f_coeff(2,1,1,1,iomega)**2*(a(1,1)/alat(1)*q_sampl(1)+a(1,2)/alat(2)*q_sampl(2)+a(1,3)/alat(3)  &
+&                     *  q_sampl(3))**2 + f_coeff(3,1,1,1,iomega)**2*(a(2,1)/alat(1)*q_sampl(1)+a(2,2)/alat(2)*q_sampl(2)     &
+&                     +  a(2,3)/alat(3)*q_sampl(3))**2 +  f_coeff(4,1,1,1,iomega)**2*(a(3,1)/alat(1)*q_sampl(1)+a(3,2)        &
+&                     /  alat(2)*q_sampl(2)+a(3,3)/alat(3)*q_sampl(3))**2 ))     
                  !
                  func = func*iku_v_norm(q_sampl)**2
                  !func = func
@@ -1697,15 +1700,16 @@ subroutine check_W_interpolation(q,Xw,f_coeff,delta_q,vX,idx_q,idx_is,idx_G)
                if (cut_is_slab) then
                !
                func =  f_coeff(1,1,1,1,iomega)*exp(sign(1._DP,real(f_coeff(2,1,1,1,iomega),DP))*sqrt(  &
-&                      f_coeff(2,1,1,1,iomega)**2*(q_sampl(1)+a(1,2)/a(2,2)*q_sampl(2))**2            & 
+&                      f_coeff(2,1,1,1,iomega)**2*(q_sampl(1)+a(1,2)/a(2,2)*q_sampl(2))**2             & 
 &                    + f_coeff(3,1,1,1,iomega)**2*(q_sampl(2)+a(2,1)/a(1,1)*q_sampl(1))**2))
                !
                else
                ! 
-               func =  f_coeff(1,1,1,1,iomega)*exp(sign(1._DP,real(f_coeff(2,1,1,1,iomega),DP))*sqrt(                &
-&                      f_coeff(2,1,1,1,iomega)**2*(a(1,1)/alat(1)*q_sampl(1)+a(1,2)/alat(2)*q_sampl(2)+a(1,3)/alat(3)*q_sampl(3))**2  &
-&                    + f_coeff(3,1,1,1,iomega)**2*(a(2,1)/alat(1)*q_sampl(1)+a(2,2)/alat(2)*q_sampl(2)+a(2,3)/alat(3)*q_sampl(3))**2  &
-&                    + f_coeff(4,1,1,1,iomega)**2*(a(3,1)/alat(1)*q_sampl(1)+a(3,2)/alat(2)*q_sampl(2)+a(3,3)/alat(3)*q_sampl(3))**2 ))
+               func =  f_coeff(1,1,1,1,iomega)*exp(sign(1._DP,real(f_coeff(2,1,1,1,iomega),DP))*sqrt(         &
+&                      f_coeff(2,1,1,1,iomega)**2*(a(1,1)/alat(1)*q_sampl(1)+a(1,2)/alat(2)*q_sampl(2)        &
+&                    + a(1,3)/alat(3)*q_sampl(3))**2 + f_coeff(3,1,1,1,iomega)**2*(a(2,1)/alat(1)*q_sampl(1)  &
+&                    + a(2,2)/alat(2)*q_sampl(2)+a(2,3)/alat(3)*q_sampl(3))**2 + f_coeff(4,1,1,1,iomega)**2   &
+&                    * (a(3,1)/alat(1)*q_sampl(1)+a(3,2)/alat(2)*q_sampl(2)+a(3,3)/alat(3)*q_sampl(3))**2 ))
 
                !
                end if
@@ -1727,9 +1731,10 @@ subroutine check_W_interpolation(q,Xw,f_coeff,delta_q,vX,idx_q,idx_is,idx_G)
                     func = func*iku_v_norm(q_sampl)
                     !
                   case default
-                    func = f_coeff_loc(1)+q_sampl(1)*(f_coeff_loc(2)+q_sampl(1)*f_coeff_loc(5) + 2_DP*q_sampl(2)*f_coeff_loc(6))&
-&                          +q_sampl(2)*(f_coeff_loc(3)+q_sampl(2)*f_coeff_loc(8) + 2_DP*q_sampl(3)*f_coeff_loc(9)) &
-&                          +q_sampl(3)*(f_coeff_loc(4)+q_sampl(3)*f_coeff_loc(10) + 2_DP*q_sampl(1)*f_coeff_loc(7))
+                    func = f_coeff_loc(1) +q_sampl(1)*(f_coeff_loc(2)+q_sampl(1)*f_coeff_loc(5) + 2_DP*q_sampl(2)   &
+&                          *f_coeff_loc(6)) +q_sampl(2)*(f_coeff_loc(3)+q_sampl(2)*f_coeff_loc(8) + 2_DP*q_sampl(3) &
+&                          *f_coeff_loc(9))+q_sampl(3)*(f_coeff_loc(4)+q_sampl(3)*f_coeff_loc(10) + 2_DP*q_sampl(1) &
+&                          *f_coeff_loc(7))
                   end select
                   !
                else
@@ -1739,9 +1744,10 @@ subroutine check_W_interpolation(q,Xw,f_coeff,delta_q,vX,idx_q,idx_is,idx_G)
                     func = func*iku_v_norm(q_sampl)**2
                     !
                  case default
-                    func = f_coeff_loc(1)+q_sampl(1)*(f_coeff_loc(2)+q_sampl(1)*f_coeff_loc(5) + 2_DP*q_sampl(2)*f_coeff_loc(6))&
-&                          +q_sampl(2)*(f_coeff_loc(3)+q_sampl(2)*f_coeff_loc(8) + 2_DP*q_sampl(3)*f_coeff_loc(9)) &
-&                          +q_sampl(3)*(f_coeff_loc(4)+q_sampl(3)*f_coeff_loc(10) + 2_DP*q_sampl(1)*f_coeff_loc(7))
+                    func = f_coeff_loc(1) +q_sampl(1)*(f_coeff_loc(2)+q_sampl(1)*f_coeff_loc(5) + 2_DP*q_sampl(2)   &
+&                          *f_coeff_loc(6)) +q_sampl(2)*(f_coeff_loc(3)+q_sampl(2)*f_coeff_loc(8) + 2_DP*q_sampl(3) &
+&                          *f_coeff_loc(9))+q_sampl(3)*(f_coeff_loc(4)+q_sampl(3)*f_coeff_loc(10) + 2_DP*q_sampl(1) &
+&                          *f_coeff_loc(7))
                  end select
                  !
                end if
@@ -1756,18 +1762,20 @@ subroutine check_W_interpolation(q,Xw,f_coeff,delta_q,vX,idx_q,idx_is,idx_G)
               case ("metal")
               !
               if (iomega ==1 .and. cut_is_slab ) then
-              func = (f_coeff(2,ig1,ig2,iq,iomega)*abs(q_sampl(1)*a(1,1)/alat(1)+q_sampl(2)*a(1,2)/alat(2)+q_sampl(3)*a(1,3)/alat(3))   & 
-&                    + f_coeff(3,ig1,ig2,iq,iomega)*abs(q_sampl(1)*a(2,1)/alat(1)+q_sampl(2)*a(2,2)/alat(2)+q_sampl(3)*a(2,3)/alat(3))  & 
-&                    + f_coeff(4,ig1,ig2,iq,iomega)*abs(q_sampl(1)*a(3,1)/alat(1)+q_sampl(2)*a(3,2)/alat(2)+q_sampl(3)*a(3,3)/alat(3))  &
-&                    + f_coeff(5,ig1,ig2,iq,iomega)*(q_sampl(1)*a(1,1)/alat(1)+q_sampl(2)*a(1,2)/alat(2)+q_sampl(3)*a(1,3)/alat(3))**2  & 
-&                    + f_coeff(6,ig1,ig2,iq,iomega)*(q_sampl(1)*a(2,1)/alat(1)+q_sampl(2)*a(2,2)/alat(2)+q_sampl(3)*a(2,3)/alat(3))**2  & 
-&                    + f_coeff(7,ig1,ig2,iq,iomega)*(q_sampl(1)*a(3,1)/alat(1)+q_sampl(2)*a(3,2)/alat(2)+q_sampl(3)*a(3,3)/alat(3))**2  &
-&                    + f_coeff(8,ig1,ig2,iq,iomega)*sign((q_sampl(1)*a(1,1)/alat(1)+q_sampl(2)*a(1,2)/alat(2)+q_sampl(3)*a(1,3)/alat(3))**2  &
-&                      ,(q_sampl(1)*a(1,1)/alat(1)+q_sampl(2)*a(1,2)/alat(2)+q_sampl(3)*a(1,3)/alat(3)))  & 
-&                    + f_coeff(9,ig1,ig2,iq,iomega)*sign((q_sampl(1)*a(2,1)/alat(1)+q_sampl(2)*a(2,2)/alat(2)+q_sampl(3)*a(2,3)/alat(3))**2  & 
-&                      ,(q_sampl(1)*a(2,1)/alat(1)+q_sampl(2)*a(2,2)/alat(2)+q_sampl(3)*a(2,3)/alat(3)))  & 
-&                    + f_coeff(10,ig1,ig2,iq,iomega)*sign((q_sampl(1)*a(3,1)/alat(1)+q_sampl(2)*a(3,2)/alat(2)+q_sampl(3)*a(3,3)/alat(3))**2 &
-&                      ,(q_sampl(1)*a(3,1)/alat(1)+q_sampl(2)*a(3,2)/alat(2)+q_sampl(3)*a(3,3)/alat(3))) )  
+              func = ( f_coeff(2,ig1,ig2,iq,iomega)*abs(q_sampl(1)*a(1,1)/alat(1)+q_sampl(2)*a(1,2)/alat(2)+q_sampl(3)      & 
+&                    * a(1,3)/alat(3)) + f_coeff(3,ig1,ig2,iq,iomega)*abs(q_sampl(1)*a(2,1)/alat(1)+q_sampl(2)*a(2,2)       & 
+&                    / alat(2)+q_sampl(3)*a(2,3)/alat(3)) + f_coeff(4,ig1,ig2,iq,iomega)*abs(q_sampl(1)*a(3,1)/alat(1)      &
+&                    + q_sampl(2)*a(3,2)/alat(2)+q_sampl(3)*a(3,3)/alat(3)) + f_coeff(5,ig1,ig2,iq,iomega)*(q_sampl(1)      & 
+&                    * a(1,1)/alat(1)+q_sampl(2)*a(1,2)/alat(2)+q_sampl(3)*a(1,3)/alat(3))**2+ f_coeff(6,ig1,ig2,iq,iomega) &
+&                    * (q_sampl(1)*a(2,1)/alat(1)+q_sampl(2)*a(2,2)/alat(2)+q_sampl(3)*a(2,3)/alat(3))**2                   & 
+&                    + f_coeff(7,ig1,ig2,iq,iomega)*(q_sampl(1)*a(3,1)/alat(1)+q_sampl(2)*a(3,2)/alat(2)+q_sampl(3)         &
+&                    * a(3,3)/alat(3))**2 + f_coeff(8,ig1,ig2,iq,iomega)*sign((q_sampl(1)*a(1,1)/alat(1)+q_sampl(2)         &
+&                    * a(1,2)/alat(2)+q_sampl(3)*a(1,3)/alat(3))**2 ,(q_sampl(1)*a(1,1)/alat(1)+q_sampl(2)*a(1,2)/alat(2)   & 
+&                    + q_sampl(3)*a(1,3)/alat(3))) + f_coeff(9,ig1,ig2,iq,iomega)*sign((q_sampl(1)*a(2,1)/alat(1)           & 
+&                    + q_sampl(2)*a(2,2)/alat(2)+q_sampl(3)*a(2,3)/alat(3))**2,(q_sampl(1)*a(2,1)/alat(1)+q_sampl(2)*a(2,2) & 
+&                    / alat(2)+q_sampl(3)*a(2,3)/alat(3))) + f_coeff(10,ig1,ig2,iq,iomega)*sign((q_sampl(1)*a(3,1)/alat(1)  &
+&                    + q_sampl(2)*a(3,2)/alat(2)+q_sampl(3)*a(3,3)/alat(3))**2,(q_sampl(1)*a(3,1)/alat(1)+q_sampl(2)        &  
+&                    *a(3,2)/alat(2)+q_sampl(3)*a(3,3)/alat(3))) )
               end if
               !
               if (iku_v_norm(q_sampl) < q0_def_norm) then
@@ -1775,9 +1783,10 @@ subroutine check_W_interpolation(q,Xw,f_coeff,delta_q,vX,idx_q,idx_is,idx_G)
                if (cut_is_slab) then
                 if (iomega ==1) then
                    ! System 2D, f func behaves as fcoeff*q
-                   func = (f_coeff(2,1,ig2,iq,iomega)*abs(q_sampl(1)*a(1,1)/alat(1)+q_sampl(2)*a(1,2)/alat(2)+q_sampl(3)*a(1,3)/alat(3))  & 
-&                          +f_coeff(3,1,ig2,iq,iomega)*abs(q_sampl(1)*a(2,1)/alat(1)+q_sampl(2)*a(2,2)/alat(2)+q_sampl(3)*a(2,3)/alat(3)) & 
-&                          +f_coeff(4,1,ig2,iq,iomega)*abs(q_sampl(1)*a(3,1)/alat(1)+q_sampl(2)*a(3,2)/alat(2)+q_sampl(3)*a(3,3)/alat(3)) & 
+                   func = ( f_coeff(2,1,ig2,iq,iomega)*abs(q_sampl(1)*a(1,1)/alat(1)+q_sampl(2)*a(1,2)/alat(2)     & 
+&                         + q_sampl(3)*a(1,3)/alat(3)) + f_coeff(3,1,ig2,iq,iomega)*abs(q_sampl(1)*a(2,1)/alat(1)  & 
+&                         + q_sampl(2)*a(2,2)/alat(2)+q_sampl(3)*a(2,3)/alat(3)) + f_coeff(4,1,ig2,iq,iomega)      &    
+&                         * abs(q_sampl(1)*a(3,1)/alat(1)+q_sampl(2)*a(3,2)/alat(2)+q_sampl(3)*a(3,3)/alat(3))     & 
 &                          )/iku_v_norm(q_sampl)
                    W_sampl = func/iku_v_norm(qpGc+q_sampl)**2*vslab**2/q0_def_norm
                    epsm1_sampl = func/iku_v_norm(qpGc+q_sampl)*vslab
