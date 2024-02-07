@@ -461,7 +461,7 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
 !&               *qr(idir(2),i1)+a(idir(2),idir(3))/alat(idir(3))*qr(idir(3),i1)))**2   &
 !&               + (f_coeff(idir(3)+1,1,1,1,iw)*(qr(idir(3),i1)*a(idir(3),idir(3))      &
 !&                /alat(idir(3))+a(idir(3),idir(2))/alat(idir(2))*qr(idir(2),i1)))**2))
-         func = (func+f_coeff(idir(2)+4,1,1,1,iw)*abs(a(idir(2),idir(2))/alat(idir(2)) &
+         func = (func+f_coeff(idir(2)+4,1,1,1,iw)*abs(a(idir(2),idir(2))/alat(idir(2))  &
 &               *qr(idir(2),i1)+a(idir(2),idir(3))/alat(idir(3))*qr(idir(3),i1))       &
 &               + f_coeff(idir(3)+4,1,1,1,iw)*abs(qr(idir(3),i1)*a(idir(3),idir(3))    &
 &                /alat(idir(3))+a(idir(3),idir(2))/alat(idir(2))*qr(idir(2),i1)))      &
@@ -488,7 +488,7 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
 !&                + a(2,3)/alat(3)*qr(3,i1)))**2 +                                       &
 !&               (f_coeff(4,1,1,1,iw)*(a(3,3)/alat(3)*qr(3,i1)+a(3,1)/alat(1)*qr(1,i1)   &
 !&                + a(3,2)/alat(2)*qr(2,i1)))**2))  
-          func =  f_coeff(5,1,1,1,iw)*(a(1,1)/alat(1)*qr(1,i1) +       &
+          func =  func+f_coeff(5,1,1,1,iw)*(a(1,1)/alat(1)*qr(1,i1) +       &
 &                 a(1,2)/alat(2)*qr(2,i1) + a(1,3)/alat(3)*qr(3,i1))**2    & 
 &               + f_coeff(6,1,1,1,iw)*(a(2,1)/alat(1)*qr(1,i1) +       &
 &                 a(2,2)/alat(2)*qr(2,i1) + a(2,3)/alat(3)*qr(3,i1))**2    &
