@@ -14097,12 +14097,8 @@ printf %s "checking for HDF5 using h5pfc/h5fc system compilers... " >&6; } ;
     fi
     #
     if test -e $h5pfc; then
-       try_HDF5_LIBS=`$h5pfc -show | awk -F'-L' '{$1=""; for (i=2; i<=NF;i++) $i="-L"$i; print $0}'`
-       try_hdf5_incdir=`$h5pfc -show | awk -F'-I' '{print $2}' | awk '{print $1}'`
        IO_LIB_VER="parallel";
     elif test -e $h5fc; then
-       try_HDF5_LIBS=`$h5fc -show | awk -F'-L' '{$1=""; for (i=2; i<=NF;i++) $i="-L"$i; print $0}'`
-       try_hdf5_incdir=`$h5fc -show | awk -F'-I' '{print $2}' | awk '{print $1}'`
        IO_LIB_VER="serial";
        enable_hdf5_par_io="no";
     fi
