@@ -484,25 +484,27 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
          !
        else 
          !
-         !func = func*exp(sign(1._DP,real(f_coeff(2,1,1,1,iw),DP))*sqrt(  &
-!&               (f_coeff(2,1,1,1,iw)*(a(1,1)/alat(1)*qr(1,i1)+a(1,2)/alat(2)*qr(2,i1)   &
-!&                + a(1,3)/alat(3)*qr(3,i1)))**2 +                                       &
-!&               (f_coeff(3,1,1,1,iw)*(a(2,2)/alat(2)*qr(2,i1)+a(2,1)/alat(1)*qr(1,i1)   &
-!&                + a(2,3)/alat(3)*qr(3,i1)))**2 +                                       &
-!&               (f_coeff(4,1,1,1,iw)*(a(3,3)/alat(3)*qr(3,i1)+a(3,1)/alat(1)*qr(1,i1)   &
-!&                + a(3,2)/alat(2)*qr(2,i1)))**2))  
-          func =  func+f_coeff(5,1,1,1,iw)*(a(1,1)/alat(1)*qr(1,i1) +       &
-&                 a(1,2)/alat(2)*qr(2,i1) + a(1,3)/alat(3)*qr(3,i1))**2    & 
-&               + f_coeff(6,1,1,1,iw)*(a(2,1)/alat(1)*qr(1,i1) +       &
-&                 a(2,2)/alat(2)*qr(2,i1) + a(2,3)/alat(3)*qr(3,i1))**2    &
-&               + f_coeff(7,1,1,1,iw)*(a(3,1)/alat(1)*qr(1,i1) +       &
-&                 a(3,2)/alat(2)*qr(2,i1) + a(3,3)/alat(3)*qr(3,i1))**2    &
-&               + f_coeff(8,1,1,1,iw)*(a(1,1)/alat(1)*qr(1,i1) +       &
-&                 a(1,2)/alat(2)*qr(2,i1) + a(1,3)/alat(3)*qr(3,i1))**3    & 
-&               + f_coeff(9,1,1,1,iw)*(a(2,1)/alat(1)*qr(1,i1) +       &
-&                 a(2,2)/alat(2)*qr(2,i1) + a(2,3)/alat(3)*qr(3,i1))**3    &
-&               + f_coeff(10,1,1,1,iw)*(a(3,1)/alat(1)*qr(1,i1) +      &
-&                 a(3,2)/alat(2)*qr(2,i1) + a(3,3)/alat(3)*qr(3,i1))**3 
+         func = (func+f_coeff(5,1,1,1,iw)*abs(a(1,1)/alat(1)*qr(1,i1)+a(1,2)/alat(2)*qr(2,i1)    &
+&                +a(1,3)/alat(3)*qr(3,i1)) + f_coeff(6,1,1,1,iw)*abs(qr(1,i1)*a(1,2)/alat(2)     &
+&               +qr(2,i1)*a(2,2)/alat(2)+a(2,3)/alat(3)*qr(3,i1)) +f_coeff(7,1,1,1,iw)*          &
+&               abs(qr(1,i1) *a(1,3)/alat(3) +qr(2,i1)*a(2,3)/alat(2)+ a(3,3)/alat(3)*qr(3,i1))) &
+&               *exp(sign(1._DP,real(f_coeff(3,1,1,1,iw),DP))*sqrt((f_coeff(2,1,1,1,iw)*         &
+&               (a(1,1)/alat(1)*qr(1,i1)+a(1,2)/alat(2)*qr(2,i1)+a(1,3)/alat(3)*qr(3,i1)))**2+   &
+&               (f_coeff(3,1,1,1,iw)*(qr(1,i1)*a(1,2)/alat(2)+qr(2,i1) *a(2,2)/alat(2)+a(2,3)    &
+&               /alat(3)*qr(3,i1)))**2 + (f_coeff(4,1,1,1,iw)*(qr(1,i1)*a(1,3)/alat(3)          &
+&               +qr(2,i1)*a(2,3)/alat(2)+ a(3,3)/alat(3)*qr(3,i1)))**2))             
+!          func =  func+f_coeff(5,1,1,1,iw)*(a(1,1)/alat(1)*qr(1,i1) +       &
+!&                 a(1,2)/alat(2)*qr(2,i1) + a(1,3)/alat(3)*qr(3,i1))**2    & 
+!&               + f_coeff(6,1,1,1,iw)*(a(2,1)/alat(1)*qr(1,i1) +       &
+!&                 a(2,2)/alat(2)*qr(2,i1) + a(2,3)/alat(3)*qr(3,i1))**2    &
+!&               + f_coeff(7,1,1,1,iw)*(a(3,1)/alat(1)*qr(1,i1) +       &
+!&                 a(3,2)/alat(2)*qr(2,i1) + a(3,3)/alat(3)*qr(3,i1))**2    &
+!&               + f_coeff(8,1,1,1,iw)*(a(1,1)/alat(1)*qr(1,i1) +       &
+!&                 a(1,2)/alat(2)*qr(2,i1) + a(1,3)/alat(3)*qr(3,i1))**3    & 
+!&               + f_coeff(9,1,1,1,iw)*(a(2,1)/alat(1)*qr(1,i1) +       &
+!&                 a(2,2)/alat(2)*qr(2,i1) + a(2,3)/alat(3)*qr(3,i1))**3    &
+!&               + f_coeff(10,1,1,1,iw)*(a(3,1)/alat(1)*qr(1,i1) +      &
+!&                 a(3,2)/alat(2)*qr(2,i1) + a(3,3)/alat(3)*qr(3,i1))**3 
          !
        end if
        !
