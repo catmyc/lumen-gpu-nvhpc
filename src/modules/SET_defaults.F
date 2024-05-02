@@ -22,7 +22,7 @@ subroutine SET_defaults(INSTR,IND,OD,COM_DIR)
 &                     Vnl_commutator_warning,use_shifted_grids_approach,use_g_space_approach,&
 &                     compute_P2_dipoles,compute_Spin_dipoles,compute_Orb_dipoles
  use QP_m,       ONLY:QP_dSc_steps,QP_n_W_freqs,QP_G_Zoom_treshold,&
-&                     QP_dSc_test,QP_solver,QP_G_damp,QP_dSc_delta,&
+&                     QP_dSc_test,QP_solver,QP_G_damp,QP_G_mprop,QP_dSc_delta,&
 &                     QP_cg_percent,QP_n_states,SC_E_threshold, &
 &                     QP_Sc_steps,QP_G_er,QP_G_ir,QP_G_dr,SC_band_mixing,QP_G_solver,&
 &                     COHSEX_use_empties,On_Mass_Shell_approx,&
@@ -386,6 +386,7 @@ subroutine SET_defaults(INSTR,IND,OD,COM_DIR)
  QP_dSc_test=.FALSE.
  QP_solver=' '
  QP_G_damp=0.1/HA2EV
+ QP_G_mprop=1
  QP_dSc_delta=0.1/HA2EV
  QP_G_solver='ra'
  QP_G_er=(/-10._SP/HA2EV,10._SP/HA2EV/)
