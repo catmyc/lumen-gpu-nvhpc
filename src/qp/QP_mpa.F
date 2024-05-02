@@ -45,7 +45,7 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
  use IO_m,          ONLY:manage_action,OP_RD_CL,OP_WR_CL,OP_APP_CL,REP,VERIFY,NONE,RD_CL,OP_RD,RD_CL_IF_END,&
  &                       io_RESPONSE,io_MULTIPOLE,deliver_IO_error_message
  use QP_m,          ONLY:QP_t,QP_n_G_bands,QP_Sc_steps,QP_dSc_steps,QP_solver,&
-&                        QP_Sc,QP_n_states,QP_G_damp,QP_table,QP_dSc_delta
+&                        QP_Sc,QP_n_states,QP_G_damp,QP_table,QP_dSc_delta,QP_G_mprop
  use X_m,           ONLY:X_ALLOC_elemental,X_mat,X_t
  use wave_func,     ONLY:WF
  use R_lattice,     ONLY:qindx_S,bz_samp,G_m_G,RIM_W_ng,RIM_W,RIM_qpg
@@ -73,7 +73,7 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
  !
  integer          :: i_qp,i_w,iqbz,iqibz,ib,ig1,ig2,alloc_err,iqs,iscs_save(2,4),&
 &                    i_qp_to_start,iq_to_start,is,iq_mem,X_range(2),io_err,ID,IO_ACT,timing_steps,&
-&                    cond_g, cond_b
+&                    cond_g, cond_b, m_idx, QP_G_mprop_temp
  !
  complex(SP), allocatable :: W_(:),dc(:),eet_factor(:,:)
  type(elemental_collision):: isc,iscp
@@ -83,7 +83,7 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
  logical          :: X_is_TR_rotated,l_X_alloc,l_RIM_W_g
  real(SP)         :: eet_cutoff0(n_sp_pol),E_kmq,f_kmq,eet_cutoff1(n_sp_pol)
  complex(SP)      :: local_rhotw(X%ng),pre_factor
- complex(DP)      :: dp_dummy,ctmp
+ complex(DP)      :: dp_dummy,ctmp,dmp_tmp
  !
  ! MPA variables
  !
@@ -376,7 +376,8 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
      iscp%qs=isc%qs
      !
      ! DALV: here the grid is center in E0
-     forall (i_w=1:QP_dSc_steps) W_(i_w)=Sc_W(i_qp)%p(i_w)+cI*QP_G_damp
+     !forall (i_w=1:QP_dSc_steps) W_(i_w)=Sc_W(i_qp)%p(i_w)+cI*QP_G_damp
+     forall (i_w=1:QP_dSc_steps) W_(i_w)=Sc_W(i_qp)%p(i_w)
      !
      do ib=QP_n_G_bands(1),QP_n_G_bands(2)
        !
@@ -397,6 +398,10 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
        E_kmq=E%E(isc%os(1),isc%os(2),isc%os(4))
        f_kmq=E%f(isc%os(1),isc%os(2),isc%os(4))
        !
+       QP_G_mprop_temp=1
+       if ((QP_G_mprop>1) .and. (abs(E_kmq) >= abs(cos(pi/(2._DP*QP_G_mprop))*QP_G_damp))) then
+          QP_G_mprop_temp=QP_G_mprop
+       end if
        do i_w=1,QP_dSc_steps
          !
          dp_dummy = 0.0_SP
@@ -425,15 +430,24 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
                endif
                !
                ! DALV: the factor isc%gamp(ig1,ig2) is included here
-               ctmp = -4._DP/spin_occ*pi*isc%rhotw(ig1)*conjg(iscp%rhotw(ig2))*& !*isc%gamp(ig1,ig2) *&
-&                                 (sign(1._SP,aimag(MPA_E_mat(ig1,ig2,i_np))) *MPA_R_mat(ig1,ig2,i_np))*&
-&                     ( (spin_occ-f_kmq+bose_PPA_E)/(W_(i_w)-E_kmq &
-&                                             +sign(1._SP,aimag(MPA_E_mat(ig1,ig2,i_np)))*MPA_E_mat(ig1,ig2,i_np))+&
-&                       (f_kmq+bose_PPA_E)/(conjg(W_(i_w))-E_kmq   &
-&                                             -sign(1._SP,aimag(MPA_E_mat(ig1,ig2,i_np)))*MPA_E_mat(ig1,ig2,i_np)) )
-               !
-               dp_dummy=dp_dummy+ctmp
-               !
+               !              
+                ctmp=0._DP
+                !
+                ! GS : Loop for the higher order propagator. The higher order propagator is implemented as from Ferretti et al. Phys. Rev. Res. 4, 013242
+                !      The poles with energy close to zero need special attention, hence the previous IF clause. 
+                !
+                do m_idx=0,QP_G_mprop_temp-1
+                 ctmp = ctmp-4._DP*sin(pi/2._DP/QP_G_mprop_temp)/spin_occ*pi*isc%rhotw(ig1)*conjg(iscp%rhotw(ig2))*  & !*isc%gamp(ig1,ig2) * &
+&                                 (sign(1._SP,aimag(MPA_E_mat(ig1,ig2,i_np)))*MPA_R_mat(ig1,ig2,i_np))*              &
+&                       exp(cI*pi*(1._DP+2._DP*m_idx-QP_G_mprop_temp)/(2._DP*QP_G_mprop_temp))*((spin_occ            &
+&                       -f_kmq+bose_PPA_E)/(W_(i_w)+exp(cI*pi*(1._DP+2._DP*m_idx)/(2._DP*QP_G_mprop_temp))*          & 
+&                       QP_G_damp-E_kmq+sign(1._SP,aimag(MPA_E_mat(ig1,ig2,i_np)))*MPA_E_mat(ig1,ig2,i_np))+         &
+&                       (f_kmq+bose_PPA_E)/(conjg(W_(i_w))-exp(cI*pi*(1._DP+2._DP*m_idx)/(2._DP*QP_G_mprop_temp))    &
+&                       *QP_G_damp-E_kmq-sign(1._SP,aimag(MPA_E_mat(ig1,ig2,i_np)))*MPA_E_mat(ig1,ig2,i_np)) )
+                enddo
+                !
+                dp_dummy=dp_dummy+ctmp
+                !
              enddo
            enddo
          enddo

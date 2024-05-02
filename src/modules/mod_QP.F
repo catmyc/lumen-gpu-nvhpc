@@ -62,6 +62,7 @@ module QP_m
  real(SP)          :: QP_G_Zoom_treshold
  real(SP)          :: QP_time_order_sign=-1 ! T-ordered. Set to +1 (causal) in QP_SET_temperature_pre_factor
  real(SP)          :: QP_G_damp
+ integer           :: QP_G_mprop  !GS: order of G[W] propagator
  character(2)      :: QP_G_solver !DALV: for G&Sigma_mpa
  real(SP)          :: QP_G_er(2)
  real(SP)          :: QP_G_ir(2) !DALV: for G&Sigma_mpa
