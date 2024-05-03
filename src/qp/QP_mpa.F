@@ -62,10 +62,6 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
  !
  complex(SP), allocatable          :: W_(:),dc(:)
  type(elemental_collision), target :: isc,iscp
- !
- type(w_samp)     :: Sc_W(qp%n_states)
- character(schlen):: ch,SECTION_name
- !
  integer          :: X_mpa_npoles,X_ng
  logical          :: X_is_TR_rotated,l_RIM_W_g
  real(SP)         :: E_kmq,f_kmq
@@ -299,10 +295,9 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
          l_RIM_W_g=(l_RIM_W.and.ig1<=RIM_W_ng.and.ig2<=RIM_W_ng)
          if(l_RIM_W_g) then
            !MPA_Xo(1:Xw%n_freqs)=RIM_W(1:Xw%n_freqs,iqibz,ig1,ig2)/RIM_qpg(iqibz,ig1,ig2)   
-           MPA_Xo(1:Xw%n_freqs)=RIM_W(1:Xw%n_freqs,iqibz,ig1,ig2)/2._SP                             
+           MPA_Xo(1:Xw%n_freqs)=RIM_W(1:Xw%n_freqs,iqibz,ig1,ig2)/2._SP                              
          else
-           !DALV: the multiplication by isc%gamp(ig1,ig2) is performed later
-           MPA_Xo(1:Xw%n_freqs)=X_mat(ig1,ig2,1:Xw%n_freqs)
+           MPA_Xo(1:Xw%n_freqs)=X_mat(ig1,ig2,1:Xw%n_freqs)*isc%gamp(ig1,ig2) ! GS the multiplication by isc%gamp(ig1,ig2) was moved later when not doing rimw
          endif
          MPred=.false.
          PPcond_rate=0._SP
@@ -403,7 +398,8 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
      iscp%qs=isc%qs
      !
      ! DALV: here the grid is center in E0
-     !forall (i_w=1:QP_dSc_steps) W_(i_w)=Sc_W(i_qp)%p(i_w)+cI*QP_G_damp
+     ! GS: Damping of G moved later directly when computing the self-energy
+     !forall (i_w=1:QP_dSc_steps) W_(i_w)=Sc_W(i_qp)%p(i_w)+cI*QP_G_damp  
      forall (i_w=1:QP_dSc_steps) W_(i_w)=Sc_W(i_qp)%p(i_w)
      !
      do ib=QP_n_G_bands(1),QP_n_G_bands(2)
@@ -428,6 +424,7 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
        E_kmq=E%E(isc%os(1),isc%os(2),isc%os(4))
        f_kmq=E%f(isc%os(1),isc%os(2),isc%os(4))
        !
+       ! order of the Lorentzian propagator, default is 1
        QP_G_mprop_temp=1
        if ((QP_G_mprop>1) .and. (abs(E_kmq) >= abs(cos(pi/(2._DP*QP_G_mprop))*QP_G_damp))) then
           QP_G_mprop_temp=QP_G_mprop
@@ -467,12 +464,12 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
                  endif
                endif
                !
-               ! DALV: the factor isc%gamp(ig1,ig2) is included here
+               ! DALV: the factor isc%gamp(ig1,ig2) was included here
                !              
                 ctmp=0._DP
                 !
                 ! GS : Loop for the higher order propagator. The higher order propagator is implemented as from Ferretti et al. Phys. Rev. Res. 4, 013242
-                !      The poles with energy close to zero need special attention, hence the previous IF clause. 
+                !      The poles with energy close to zero are always treated with a first order propagator 
                 !
                 do m_idx=0,QP_G_mprop_temp-1
                  ctmp = ctmp-4._DP*sin(pi/2._DP/QP_G_mprop_temp)/spin_occ*pi*isc%rhotw(ig1)*conjg(iscp%rhotw(ig2))*  & !*isc%gamp(ig1,ig2) * &

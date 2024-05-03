@@ -11,7 +11,7 @@ subroutine K_driver(Xen,Ken,Xk,q,X_static_pp,Xw,Dip)
  use com,            ONLY:msg
  use stderr,         ONLY:intc,STRING_match
  use electrons,      ONLY:levels,n_sp_pol
- use frequency,      ONLY:w_samp,W_reset
+ use frequency,      ONLY:w_samp,W_reset,Mauri_damp
  use X_m,            ONLY:X_t,X_duplicate,X_reset,X_OUTPUT_driver
  use DIPOLES,        ONLY:DIPOLE_t
  use IO_int,         ONLY:io_control

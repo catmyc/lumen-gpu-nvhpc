@@ -177,7 +177,9 @@ subroutine rim(mode,Xw)
    if (mode == "x") then
      call rim_integrate_v(iq,qr,em1_anis,N_out,N_out_G,G_radii,G_circ)
    else
+     !
      call rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
+     !
    endif
    call live_timing(steps=1)
    !

@@ -413,8 +413,16 @@ subroutine INIT_activate()
    if (l_phel_corr) then
      call initactivate(1,'ElecTemp BoseTemp PH_SE_mode GphBRnge GDamping PHELQpts ElPhModes PHDbGdsize DbGdQsize GDamping')
      call initactivate(1,'ExtendOut OnMassShell')
+<<<<<<< HEAD
      if (      l_gw0) call initactivate(1,'DysSolver GEnSteps GEnRnge PHEL_QPH_En')
      if (.not. l_gw0) call initactivate(1,'GDamping PHELTrans') 
+=======
+     if (      l_gw0) then
+       call initactivate(1,'DysSolver GEnSteps GEnRnge PHEL_QPH_En')
+       if (trim(QP_solver)=="g") call initactivate(1,'GEnSteps GEnRnge')
+     else
+       call initactivate(1,'GDamping PHELTrans') 
+>>>>>>> 6a459148bf39885179b270fe51db3df50cf093aa
    endif
    !
 #endif
