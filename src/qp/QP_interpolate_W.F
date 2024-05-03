@@ -92,6 +92,13 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
    endif
  enddo
  !
+ ! GS needed later for if clause, apparently idir not defined unless a cutoff is there?
+ if  (.not.  cut_is_slab) then 
+  idir(1)=1
+  idir(2)=2
+  idir(3)=3
+ end if
+ !
  !Get q_grid_b in iku and cc
  do idm=1,3
    call c2a(v_in=q_grid_b_rlu(:,idm),v_out=q_grid_b_iku(:,idm),mode='ka2i')
@@ -266,7 +273,7 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
       do iq1=1,q%nibz
         q0_neihgbour=.false.
         q0_snd_neihgbour=.false.
-        !
+        !cut_is_slab
         ! Evaluate f_func nearest neighbour
         !
         do nn=1,7
