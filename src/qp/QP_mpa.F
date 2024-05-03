@@ -62,6 +62,9 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
  !
  complex(SP), allocatable          :: W_(:),dc(:)
  type(elemental_collision), target :: isc,iscp
+ type(w_samp)     ::Sc_W(qp%n_states) !DALV: for G & Sigma
+ character(schlen):: ch,SECTION_name
+
  integer          :: X_mpa_npoles,X_ng
  logical          :: X_is_TR_rotated,l_RIM_W_g
  real(SP)         :: E_kmq,f_kmq

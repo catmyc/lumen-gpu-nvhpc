@@ -332,7 +332,6 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
         !call msg('r','igr',igr)
         !call msg('r','igc',igc)
         !call msg('r','test',test)
-<<<<<<< HEAD
         !
         ! Coefficients calculated from Taylor expansion
         ! Coefficients in rlu
@@ -433,109 +432,6 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
         end if
         !
         if (iq1==1)   then 
-          call find_q_nnns(q,q_grid_b_iku,idx_q_2,idx_is_2,idx_G_2,iomega)
-=======
-        !
-        ! Coefficients calculated from Taylor expansion
-        ! Coefficients in rlu
-        !
-        dp_dummy(:) = 0
-        dp_dummy(1) = f_func(1)                                                          !f0
-        dp_dummy(2) = (f_func(2)-f_func(5))/(2._DP*q_grid_b_rlu(1,1))                    !f1
-        dp_dummy(3) = (f_func(3)-f_func(6))/(2._DP*q_grid_b_rlu(2,2))                    !f2
-        dp_dummy(4) = (f_func(4)-f_func(7))/(2._DP*q_grid_b_rlu(3,3))                    !f3
-        dp_dummy(5) = (f_func(2)-2._DP*f_func(1)+f_func(5))/(2._DP*q_grid_b_rlu(1,1)**2) !f11
-        dp_dummy(6) = (f_func(3)-2._DP*f_func(1)+f_func(6))/(2._DP*q_grid_b_rlu(2,2)**2) !f22
-        dp_dummy(7) = (f_func(4)-2._DP*f_func(1)+f_func(7))/(2._DP*q_grid_b_rlu(3,3)**2) !f33
-        !
-        ! for 3D
-        ! if nearest neighbour is q=0 along a certain direction, use cubic expansion of the f functions
-        ! when the lowest order is quadratic
-        !
-        if (q0_neihgbour) then
-            dp_dummy(2:4)=0
-            !dp_dummy(8) = (f_func(2)-f_func(5))/(2._DP*q_grid_b_rlu(1,1)**3) !f1
-            !dp_dummy(9) = (f_func(3)-f_func(6))/(2._DP*q_grid_b_rlu(2,2)**3) !f2
-            !dp_dummy(10) = (f_func(4)-f_func(7))/(2._DP*q_grid_b_rlu(3,3)**3) !f3
-         if (iq0>=5) then
-            i1=iq0-3
-            dp_temp(1)= 0
-            dp_temp(2)= (8*f_func(1)-f_func(i1))/(4*q_grid_b_rlu(i1-1,i1-1)**2)   
-            dp_temp(3)= (f_func(i1)-4*f_func(1))/(4*q_grid_b_rlu(i1-1,i1-1)**3)  
-            dp_dummy(1) = dp_temp(1)*q_grid_b_rlu(i1-1,i1-1)+dp_temp(2)*q_grid_b_rlu(i1-1,i1-1)**2 +  &
-&                         dp_temp(3)*q_grid_b_rlu(i1-1,i1-1)**3                                   
-            dp_dummy(i1) = dp_temp(1)+2*dp_temp(2)*q_grid_b_rlu(i1-1,i1-1) +  &
-&                          3*dp_temp(3)*q_grid_b_rlu(i1-1,i1-1)**2 
-            dp_dummy(i1+3) = dp_temp(2)+3*dp_temp(3)*q_grid_b_rlu(i1-1,i1-1)                        
-            dp_dummy(i1+6) = dp_temp(3)  
-            if (i1==2) then
-              dp_dummy(11) = (f_func(3)-f_func(6))/(2._DP*q_grid_b_rlu(1,1)*q_grid_b_rlu(2,2))
-              dp_dummy(12) = (f_func(4)-f_func(7))/(2._DP*q_grid_b_rlu(1,1)*q_grid_b_rlu(3,3))
-              dp_dummy(3) = dp_dummy(11)*q_grid_b_rlu(1,1)
-              dp_dummy(4) = dp_dummy(12)*q_grid_b_rlu(1,1)         
-            else if (i1==3) then
-              dp_dummy(11) = (f_func(2)-f_func(5))/(2._DP*q_grid_b_rlu(2,2)*q_grid_b_rlu(1,1))
-              dp_dummy(13) = (f_func(4)-f_func(7))/(2._DP*q_grid_b_rlu(2,2)*q_grid_b_rlu(3,3))
-              dp_dummy(2) = dp_dummy(11)*q_grid_b_rlu(2,2)
-              dp_dummy(4) = dp_dummy(13)*q_grid_b_rlu(2,2) 
-            else if (i1==4) then
-              dp_dummy(12) = (f_func(2)-f_func(5))/(2._DP*q_grid_b_rlu(3,3)*q_grid_b_rlu(1,1))
-              dp_dummy(13) = (f_func(3)-f_func(6))/(2._DP*q_grid_b_rlu(3,3)*q_grid_b_rlu(2,2))
-              dp_dummy(2) = dp_dummy(12)*q_grid_b_rlu(3,3)
-              dp_dummy(3) = dp_dummy(13)*q_grid_b_rlu(3,3) 
-            end if
-         else 
-            i1=iq0
-            dp_temp(1)=0
-            dp_temp(2)=  (8*f_func(1)-f_func(iq0+3))/(4*q_grid_b_rlu(i1-1,i1-1)**2)   
-            dp_temp(3)= -(f_func(iq0+3)-4*f_func(1))/(4*q_grid_b_rlu(i1-1,i1-1)**3)  
-            dp_dummy(1) = -dp_temp(1)*q_grid_b_rlu(i1-1,i1-1)+dp_temp(2)*q_grid_b_rlu(i1-1,i1-1)**2 -  &
-&                      dp_temp(3)*q_grid_b_rlu(i1-1,i1-1)**3                                    
-            dp_dummy(i1) = dp_temp(1)-2*dp_temp(2)*q_grid_b_rlu(i1-1,i1-1) +  &
-&                          3*dp_temp(3)*q_grid_b_rlu(i1-1,i1-1)**2 
-            dp_dummy(i1+3) = dp_temp(2)-3*dp_temp(3)*q_grid_b_rlu(i1-1,i1-1)                        
-            dp_dummy(i1+6) = dp_temp(3) 
-            if (i1==2) then
-              dp_dummy(11) = (f_func(3)-f_func(6))/(2._DP*q_grid_b_rlu(1,1)*q_grid_b_rlu(2,2))
-              dp_dummy(12) = (f_func(4)-f_func(7))/(2._DP*q_grid_b_rlu(1,1)*q_grid_b_rlu(3,3))
-              dp_dummy(3) = -dp_dummy(11)*q_grid_b_rlu(1,1)
-              dp_dummy(4) = -dp_dummy(12)*q_grid_b_rlu(1,1)          
-            else if (i1==3) then
-              dp_dummy(11) = (f_func(2)-f_func(5))/(2._DP*q_grid_b_rlu(2,2)*q_grid_b_rlu(1,1))
-              dp_dummy(13) = (f_func(4)-f_func(7))/(2._DP*q_grid_b_rlu(2,2)*q_grid_b_rlu(3,3))
-              dp_dummy(2) = -dp_dummy(11)*q_grid_b_rlu(2,2)
-              dp_dummy(4) = -dp_dummy(13)*q_grid_b_rlu(2,2)  
-            else if (i1==4) then
-              dp_dummy(12) = (f_func(2)-f_func(5))/(2._DP*q_grid_b_rlu(3,3)*q_grid_b_rlu(1,1))
-              dp_dummy(13) = (f_func(3)-f_func(6))/(2._DP*q_grid_b_rlu(3,3)*q_grid_b_rlu(2,2))
-              dp_dummy(2) = -dp_dummy(12)*q_grid_b_rlu(3,3)
-              dp_dummy(3) = -dp_dummy(13)*q_grid_b_rlu(3,3)  
-            end if
-         end if
-        end if
-        if (q0_snd_neihgbour) then
-            dp_dummy(2:4)=0
-            dp_dummy(5) = (f_func(2)-2._DP*f_func(1)+f_func(5))/(2._DP*q_grid_b_rlu(1,1)**2) !f11
-            dp_dummy(6) = (f_func(3)-2._DP*f_func(1)+f_func(6))/(2._DP*q_grid_b_rlu(2,2)**2) !f22
-            dp_dummy(7) = (f_func(4)-2._DP*f_func(1)+f_func(7))/(2._DP*q_grid_b_rlu(3,3)**2) !f33
-            dp_dummy(8) = (f_func(2)-f_func(5))/(2._DP*q_grid_b_rlu(1,1)**3) !f111
-            dp_dummy(9) = (f_func(3)-f_func(6))/(2._DP*q_grid_b_rlu(2,2)**3) !f222
-            dp_dummy(10) = (f_func(4)-f_func(7))/(2._DP*q_grid_b_rlu(3,3)**3) !f333
-         if (iq0 >=5) then
-            i1=iq0-3
-            dp_dummy(i1) = (-6*f_func(iq0)+3._DP*f_func(1)+2*f_func(i1))/(6._DP*q_grid_b_rlu(i1-1,i1-1)) 
-            dp_dummy(i1+3)=  (f_func(iq0)-2._DP*f_func(1)+f_func(i1))/(2._DP*q_grid_b_rlu(i1-1,i1-1)**2)  
-            dp_dummy(i1+6)=  (3*f_func(iq0)-3._DP*f_func(1)+f_func(i1))/(6._DP*q_grid_b_rlu(i1-1,i1-1)**3)                               
-         else 
-            i1=iq0
-            dp_dummy(i1) = (-6*f_func(iq0)+3._DP*f_func(1)+2*f_func(i1+3))/(6._DP*q_grid_b_rlu(i1-1,i1-1)) 
-            dp_dummy(i1+3)=  (f_func(iq0)-2._DP*f_func(1)+f_func(i1+3))/(2._DP*q_grid_b_rlu(i1-1,i1-1)**2)  
-            dp_dummy(i1+6)=  (3*f_func(iq0)-3._DP*f_func(1)+f_func(i1+3))/(6._DP*q_grid_b_rlu(i1-1,i1-1)**3) 
-         end if
-        end if
-        !
-        if (iq1==1)   then 
->>>>>>> 6a459148bf39885179b270fe51db3df50cf093aa
           !
           ! Head
           !======
@@ -543,7 +439,6 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
 
           if ((igr==1.and.igc==1) .or. ( (igr==1) .and. (cut_is_slab) .and. (g_vec(igc,idir(2))==g_vec(igc,idir(3))) &
 &             .and. (g_vec(igc,idir(2))==0) )) then
-<<<<<<< HEAD
           !
           ! Special treatment of the q-->0 term
           !=====================================
@@ -565,31 +460,6 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
           !
           !Calculate qpG and qpG nearest neighbour
           !qpG(:,1) = q%pt(iq1,:)+g_vec(ig1,:)
-          !
-=======
-          !
-          ! Special treatment of the q-->0 term
-          !=====================================
-          ! Evaluation of f_func of q-->0 term uses next nearest neighbour
-          ! Index ordering of NEXT nearest-neighbour maps
-          !
-          !       6     7
-          !       ^    /
-          !       |   /
-          !       3  4
-          !       ^ /
-          !       |/
-          !       1 --> 2 --> 5
-          !
-          !
-          idx_q_2 (igc,iq1,1) = iq1
-          idx_is_2(igc,iq1,1) = 1
-          idx_G_2 (igc,iq1,1) = igc
-          !
-          !Calculate qpG and qpG nearest neighbour
-          !qpG(:,1) = q%pt(iq1,:)+g_vec(ig1,:)
-          !
->>>>>>> 6a459148bf39885179b270fe51db3df50cf093aa
           !
           ! Find nearest 1 --> 2
           !
@@ -1226,15 +1096,9 @@ subroutine find_q_nns(q,q_grid_b_iku,idx_q,idx_is,idx_G)
  integer     :: idx_q (RIM_W_ng,q%nibz,7) !q    index irreduc. BZ
  integer     :: idx_is(RIM_W_ng,q%nibz,7) !Symm index
  integer     :: idx_G (RIM_W_ng,q%nibz,7) !G    index
-<<<<<<< HEAD
  !
  ! Index ordering of nearest-neighbour maps
  !
-=======
- !
- ! Index ordering of nearest-neighbour maps
- !
->>>>>>> 6a459148bf39885179b270fe51db3df50cf093aa
  !       3  4
  !       ^ /
  !       |/
