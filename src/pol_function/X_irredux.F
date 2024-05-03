@@ -23,14 +23,14 @@ subroutine X_irredux(iq,what,X_par,Xen,Xk,Xw,X,Dip)
  ! 
  use drivers,       ONLY:l_life
  use IO_m,          ONLY:io_RESPONSE,io_DIP
- use pars,          ONLY:SP,cZERO,schlen
+ use pars,          ONLY:SP,cZERO,schlen,pi
  use wrapper,       ONLY:V_plus_alpha_V,vv_caxpy
  use LIVE_t,        ONLY:live_timing
  use com,           ONLY:msg
  use matrix,        ONLY:PAR_matrix
  use stderr,        ONLY:intc
  use wave_func,     ONLY:WF
- use parallel_m,    ONLY:PAR_COM_X_WORLD,PAR_COM_RL_INDEX,myid,PAR_COM_X_WORLD_RL_resolved
+ use parallel_m,    ONLY:PAR_COM_X_WORLD,PAR_COM_RL_INDEX,myid,PAR_COM_X_WORLD_RL_resolved,master_cpu
  use parallel_int,  ONLY:PP_redux_wait
  use openmp,        ONLY:OPENMP_update,n_threads_X,master_thread,OPENMP_set_threads,n_threads_X,&
 &                        n_out_threads,n_inn_threads,OPENMP_locks_reset,n_threads_FFT
@@ -40,13 +40,8 @@ subroutine X_irredux(iq,what,X_par,Xen,Xk,Xw,X,Dip)
  use frequency,     ONLY:w_samp,bare_grid_N,coarse_grid_N,coarse_grid_Pt
  use interfaces,    ONLY:WF_load
  use electrons,     ONLY:levels
-<<<<<<< HEAD
- use R_lattice,     ONLY:qindx_X,bz_samp,G_m_G
- use D_lattice,     ONLY:i_space_inv
-=======
  use R_lattice,     ONLY:qindx_X,bz_samp,G_m_G,q_norm,idir,l_graph,l_graph_dop,graph_v_f,graph_e_f
  use D_lattice,     ONLY:i_space_inv,alat
->>>>>>> Implemented interpolation check. Start implementing different head functions interpolations. Please note the code at this point is not working
  use collision_el,  ONLY:elemental_collision,elemental_collision_free,elemental_collision_alloc
  use DIPOLES,       ONLY:DIPOLE_t,DIP_alloc
  use X_m,           ONLY:X_t,X_poles,X_Ein_poles,current_iq,X_poles_tab,X_lower_triangle_matrix_in_use,&
@@ -79,13 +74,8 @@ subroutine X_irredux(iq,what,X_par,Xen,Xk,Xw,X,Dip)
  integer                  :: ig1,ig_row,ig_col,ig_row_transp,ig_col_transp,iw,n_poles,i_cg,i_bg,mutexid,ngrho,&
 &                            X_cols_transp(2),X_rows1,X_rows2,X_cols1,X_cols2,X_rows1_l,X_rows2_l,X_nrows_l,io_err
  logical                  :: force_bare_X_G,Drude_pole,skip_WF_load
-<<<<<<< HEAD
- real(SP)                 :: minmax_ehe(2,PAR_COM_X_WORLD%n_CPU),cutoff
- complex(SP)              :: GreenF(Xw%n_freqs),drude_GreenF(Xw%n_freqs),ctmp
-=======
  real(SP)                 :: minmax_ehe(2,PAR_COM_X_WORLD%n_CPU),cutoff,lcut,graph_v_f_au
  complex(SP)              :: GreenF(Xw%n_freqs),drude_GreenF(Xw%n_freqs),ctmp,X_Dirac
->>>>>>> Implemented interpolation check. Start implementing different head functions interpolations. Please note the code at this point is not working
  complex(SP),allocatable  :: Xo_res(:,:)
  !
  complex(SP),allocatable DEV_ATTR :: Xo_res_d(:,:)
@@ -275,8 +265,6 @@ subroutine X_irredux(iq,what,X_par,Xen,Xk,Xw,X,Dip)
    enddo
  endif
  !
-<<<<<<< HEAD
-=======
  !Graphene intraband term
  !
  if (iq==1.and.master_thread.and.(l_graph.or.l_graph_dop)) then
@@ -320,7 +308,6 @@ subroutine X_irredux(iq,what,X_par,Xen,Xk,Xw,X,Dip)
  endif
  !
  !
->>>>>>> Tmp savings to change pc. Now RIM-W is not working.
  ! MAIN LOOP
  !===========
  !
