@@ -320,8 +320,7 @@ integer function INIT(en,q,k,X,Xw,Dip,instr,lnstr,CLOSE_Gs,FINALIZE)
        l_life=runlevel_is_on('life')
        l_rim=runlevel_is_on('rim_cut')
        l_rim_w=runlevel_is_on('rim_w')
-       l_col_cut=runlevel_is_on('rim_cut')
-       l_col_cut=runlevel_is_on('rim_w')
+       l_col_cut=l_rim.or.l_rim_w
        l_acfdt=runlevel_is_on('acfdt')
 #if defined _SCALAPACK
        l_slk_test =runlevel_is_on('slktest')

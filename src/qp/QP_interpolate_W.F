@@ -1951,7 +1951,8 @@ subroutine trans_f_coeff(f_func,f_func_loc,symi)
  !
  ! Routine to perform the computation of f_coeff in BZ from iBZ
  !
- complex(SP) :: f_func(20),f_func_loc(20)
+ complex(DP) :: f_func(20)
+ complex(SP) :: f_func_loc(20)
  real(SP)    :: symi(3,3)
  integer :: i1,i2,i3,i4,i5,nn
  !
