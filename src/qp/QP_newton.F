@@ -61,36 +61,36 @@ subroutine QP_newton(X,Xen,Xk,en,k,q,qp,Xw,Dip)
    !
    ! AF,DALV: use of RIM_W implemented for PPA and MPA
    !
-     if (l_ppa) then       
-       !
-       if (l_rim_w) call QP_interpolate_W(X,Xw,q,'PPA')
-       call QP_ppa_cohsex(X,Xk,en,k,q,qp,Xw,(/0._SP,QP_dSc_delta/),iter)
-       !
-     else if (l_mpa) then
-       !
-       if (l_rim_w) call QP_interpolate_W(X,Xw,q,'MPA')
-       call QP_mpa(X,Xk,en,k,q,qp,Xw,iter) 
-       !
-     else if (l_cohsex) then
-       !
-       call QP_ppa_cohsex(X,Xk,en,k,q,qp,Xw,(/0._SP,QP_dSc_delta/),iter)
-       !
-     else 
-       !
-       call QP_real_axis(X,Xen,Xk,en,k,q,qp,Xw,Dip,iter)
-       !
-     endif
-   else
-     QP_Sc=cZERO
+   if (l_ppa) then       
+     !
+     if (l_rim_w) call QP_interpolate_W(X,Xw,q,'PPA')
+     call QP_ppa_cohsex(X,Xk,en,k,q,qp,Xw,(/0._SP,QP_dSc_delta/),iter)
+     !
+   else if (l_mpa) then
+     !
+     if (l_rim_w) call QP_interpolate_W(X,Xw,q,'MPA')
+     call QP_mpa(X,Xk,en,k,q,qp,Xw,iter) 
+     !
+   else if (l_cohsex) then
+     !
+     call QP_ppa_cohsex(X,Xk,en,k,q,qp,Xw,(/0._SP,QP_dSc_delta/),iter)
+     !
+   else 
+     !
+     call QP_real_axis(X,Xen,Xk,en,k,q,qp,Xw,Dip,iter)
+     !
    endif
+ else
+   QP_Sc=cZERO
+ endif
  !
-#if defined _ELPH 
+# if defined _ELPH 
  !
  if (l_elph_corr)     call ELPH_Sigma_c(en,k,q,qp)
  !
 #endif
  !
-#if defined _QED 
+# if defined _QED 
  !
  if (l_elphoton_corr) then
    !
@@ -106,7 +106,7 @@ subroutine QP_newton(X,Xen,Xk,en,k,q,qp,Xw,Dip)
    !
    if(.not.l_cohsex) then
      !     
-#if defined _QED 
+# if defined _QED 
      !
      ! In the e-gamma case the derivative is calculated analitically
      !     
