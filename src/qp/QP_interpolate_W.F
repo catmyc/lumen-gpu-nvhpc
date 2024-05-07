@@ -1945,7 +1945,7 @@ subroutine check_W_interpolation(q,Xw,f_coeff,delta_q,vX,idx_q,idx_is,idx_G)
 end subroutine
 !
 subroutine trans_f_coeff(f_func,f_func_loc,symi)
- use pars,          ONLY:SP
+ use pars,          ONLY:SP,DP
  !
 #include<memory.h>
  !
