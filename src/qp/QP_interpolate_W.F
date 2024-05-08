@@ -1303,7 +1303,7 @@ subroutine check_W_interpolation(q,Xw,f_coeff,delta_q,vX,idx_q,idx_is,idx_G)
  type(w_samp)  :: Xw
  complex(DP)   :: f_coeff(20,RIM_W_ng,RIM_W_ng,q%nibz,Xw%n_freqs)
  real(SP)      :: delta_q(3,3)
- complex(SP)   :: vX(7,q%nibz,RIM_W_ng,RIM_W_ng,Xw%n_freqs)
+ complex(DP)   :: vX(7,q%nibz,RIM_W_ng,RIM_W_ng,Xw%n_freqs)
  integer       :: idx_q(RIM_W_ng,q%nibz,7),idx_G(RIM_W_ng,q%nibz,7),idx_is(RIM_W_ng,q%nibz,7)
  !
  ! Work Space
