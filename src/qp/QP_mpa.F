@@ -16,7 +16,7 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
  use electrons,     ONLY:levels,spin_occ,spin
  use LIVE_t,        ONLY:live_timing
  use com,           ONLY:msg
- use drivers,       ONLY:l_sc_run,l_RIM_W
+ use drivers,       ONLY:l_sc_run,l_rim_w
  use parallel_int,  ONLY:PP_wait,PP_redux_wait,PARALLEL_global_indexes,PARALLEL_WF_index,&
 &                        PARALLEL_WF_distribute
  use parser_m,      ONLY:parser
@@ -66,7 +66,7 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
  character(schlen):: ch,SECTION_name
 
  integer          :: X_mpa_npoles,X_ng
- logical          :: X_is_TR_rotated,l_RIM_W_g
+ logical          :: X_is_TR_rotated,l_rim_w_g
  real(SP)         :: E_kmq,f_kmq
  real(DP)         :: dp_dummy_r,dp_dummy_i
  complex(DP)      :: dp_dummy,ctmp,W_1,W_i
@@ -295,8 +295,8 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
      do ig2=1,X%ng
        do ig1=1,X%ng
          !
-         l_RIM_W_g=(l_RIM_W.and.ig1<=RIM_W_ng.and.ig2<=RIM_W_ng)
-         if(l_RIM_W_g) then
+         l_rim_w_g=(l_rim_w.and.ig1<=RIM_W_ng.and.ig2<=RIM_W_ng)
+         if(l_rim_w_g) then
            !MPA_Xo(1:Xw%n_freqs)=RIM_W(1:Xw%n_freqs,iqibz,ig1,ig2)/RIM_qpg(iqibz,ig1,ig2)   
            MPA_Xo(1:Xw%n_freqs)=RIM_W(1:Xw%n_freqs,iqibz,ig1,ig2)/2._SP                              
          else
