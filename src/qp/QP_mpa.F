@@ -279,6 +279,8 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
      !
      ! Poles and Residues
      !
+     call timing('GW(mpa)_poles',OPR='start')
+     !
      MPred_rate=0._SP
      PPcond_Qrate=0._SP
      MP_Qerr=0._SP
