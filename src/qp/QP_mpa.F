@@ -348,7 +348,6 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
      !
      call timing('GW(mpa)_poles_io',OPR='stop')
      !
-    endif
    endif
    !
    ! This additional rotation of the PP residuals arised from the particular
