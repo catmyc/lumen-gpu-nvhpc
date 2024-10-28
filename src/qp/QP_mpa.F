@@ -68,8 +68,9 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
  integer          :: X_mpa_npoles,X_ng
  logical          :: X_is_TR_rotated,l_rim_w_g
  real(SP)         :: E_kmq,f_kmq
- real(DP)         :: dp_dummy_r,dp_dummy_i
- complex(DP)      :: dp_dummy,ctmp,W_1,W_i
+ real(DP) :: dp_dummy_r,dp_dummy_i
+ complex(DP) :: dp_dummy,ctmp
+ complex(DP)      :: W_1,W_i
  !
  complex(SP), pointer DEV_ATTR :: isc_rhotw_p(:)
  complex(SP), pointer DEV_ATTR :: iscp_rhotw_p(:)
@@ -400,7 +401,7 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
      !
      ! DALV: here the grid is center in E0
      ! GS: Damping of G moved later directly when computing the self-energy
-     !forall (i_w=1:QP_dSc_steps) W_(i_w)=Sc_W(i_qp)%p(i_w)+cI*QP_G_damp  
+     ! forall (i_w=1:QP_dSc_steps) W_(i_w)=Sc_W(i_qp)%p(i_w)+cI*QP_G_damp  
      forall (i_w=1:QP_dSc_steps) W_(i_w)=Sc_W(i_qp)%p(i_w)
      !
      do ib=QP_n_G_bands(1),QP_n_G_bands(2)
@@ -430,13 +431,11 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
        if ((QP_G_mprop>1) .and. (abs(E_kmq) >= abs(cos(pi/(2._DP*QP_G_mprop))*QP_G_damp))) then
           QP_G_mprop_temp=QP_G_mprop
        end if
-       do i_w=1,QP_dSc_steps
+       do i_w=1,QP_dSc_steps        
          !
          dp_dummy_r = 0.0_DP
          dp_dummy_i = 0.0_DP
-         dp_dummy = 0.0_DP
-         !
-         W_1=W_(1)
+         dp_dummy= 0.0_SP
          W_i=W_(i_w)
          !
          !DEV_OMP parallel do default(shared), private(i_np,ig1,ig2,bose_PPA_E,ctmp), &
@@ -464,30 +463,31 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
                    bose_PPA_E=spin_occ*Bose_Temp/epsilon(1._SP)
                  endif
                endif
-               !
-               ! DALV: the factor isc%gamp(ig1,ig2) was included here
-               !              
-                ctmp=0._DP
+                !
+                ! DALV: the factor isc%gamp(ig1,ig2) was included here
+                !
+                ctmp=0._DP              
                 !
                 ! GS : Loop for the higher order propagator. The higher order propagator is implemented as from Ferretti et al. Phys. Rev. Res. 4, 013242
                 !      The poles with energy close to zero are always treated with a first order propagator 
                 !
-                do m_idx=0,QP_G_mprop_temp-1
-                 ctmp = ctmp-4._DP*sin(pi/2._DP/QP_G_mprop_temp)/spin_occ*pi*isc%rhotw(ig1)*conjg(iscp%rhotw(ig2))*  & !*isc%gamp(ig1,ig2) * &
-&                                 (sign(1._SP,aimag(MPA_E_mat(ig1,ig2,i_np)))*MPA_R_mat(ig1,ig2,i_np))*              &
-&                       exp(cI*pi*(1._DP+2._DP*m_idx-QP_G_mprop_temp)/(2._DP*QP_G_mprop_temp))*((spin_occ            &
-&                       -f_kmq+bose_PPA_E)/(W_(i_w)+exp(cI*pi*(1._DP+2._DP*m_idx)/(2._DP*QP_G_mprop_temp))*          & 
-&                       QP_G_damp-E_kmq+sign(1._SP,aimag(MPA_E_mat(ig1,ig2,i_np)))*MPA_E_mat(ig1,ig2,i_np))+         &
-&                       (f_kmq+bose_PPA_E)/(conjg(W_(i_w))-exp(cI*pi*(1._DP+2._DP*m_idx)/(2._DP*QP_G_mprop_temp))    &
-&                       *QP_G_damp-E_kmq-sign(1._SP,aimag(MPA_E_mat(ig1,ig2,i_np)))*MPA_E_mat(ig1,ig2,i_np)) )
-                enddo
-                !
+               do m_idx=0,QP_G_mprop_temp-1
+                 ctmp = ctmp-4._DP*sin(pi/2._DP/QP_G_mprop_temp)/spin_occ*pi*isc_rhotw_p(ig1)*conjg(iscp_rhotw_p(ig2))*  & 
+&                                 (sign(1._SP,aimag(MPA_E_mat_p(ig1,ig2,i_np)))*MPA_R_mat_p(ig1,ig2,i_np))*              &
+&                       exp(cI*pi*(1._DP+2._DP*m_idx-QP_G_mprop_temp)/(2._DP*QP_G_mprop_temp))*((spin_occ                &
+&                       -f_kmq+bose_PPA_E)/(W_i+exp(cI*pi*(1._DP+2._DP*m_idx)/(2._DP*QP_G_mprop_temp))*              & 
+&                       QP_G_damp-E_kmq+sign(1._SP,aimag(MPA_E_mat_p(ig1,ig2,i_np)))*MPA_E_mat_p(ig1,ig2,i_np))+         &
+&                       (f_kmq+bose_PPA_E)/(conjg(W_i)-exp(cI*pi*(1._DP+2._DP*m_idx)/(2._DP*QP_G_mprop_temp))        &
+&                       *QP_G_damp-E_kmq-sign(1._SP,aimag(MPA_E_mat_p(ig1,ig2,i_np)))*MPA_E_mat_p(ig1,ig2,i_np)) )
+               end do 
+               !
 #ifdef _CUDA
                dp_dummy_r=dp_dummy_r+real(ctmp,DP)
-               dp_dummy_i=dp_dummy_i+imag(ctmp)
+               dp_dummy_i=dp_dummy_i+aimag(ctmp)
 #else
                dp_dummy=dp_dummy+ctmp
-#endif
+#endif                
+                !
                 !
              enddo
            enddo
@@ -497,6 +497,7 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
          !
          if (have_cuda) dp_dummy=cmplx(dp_dummy_r,dp_dummy_i,kind=DP)
          !
+         ! dc(i_w) = cmplx(dp_dummy,KIND=SP)
          dc(i_w) = cmplx(dp_dummy,KIND=SP)
          !
        enddo
@@ -520,6 +521,8 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
  !
  YAMBO_FREE(dc)
  YAMBO_FREE(W_)
+ !
+ !
  call X_ALLOC_elemental('X')
  call MPA_free()
  !
