@@ -463,7 +463,7 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
        !
        func =  f_coeff(1,1,1,1,iw)
        if (r1 < 1.e-5) then
-         !do j=1,2
+         !do j=1,3 (loop in case it is used the expansion and not the exponential at zero)
           ! Load q_grid_b in iku
          ! qtmp(:)=q_grid_b_iku(idir(1+j),:)
 !          func = (f_coeff(idir(2)+4,1,1,1,iw)*(a(idir(2),idir(2))/alat(idir(2))     &

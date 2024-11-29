@@ -34,14 +34,14 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
  !
  ! Work Space
  !
- integer           :: iq1,ig1,iq2,ig2,iq,ig,i1,i2,iq0,iq3
+ integer           :: iq1,ig1,iq2,ig2,iq,ig,i1,i2,iq0,iq3,iqn1,iqn2
  integer           :: ig1_tmp,iq2_tmp,ig2_tmp
  integer           :: nn,idm,igr,igc,ig2max,iomega
  integer           :: idx_q(RIM_W_ng,q%nibz,7),idx_G(RIM_W_ng,q%nibz,7),idx_is(RIM_W_ng,q%nibz,7)
- integer           :: idx_q_2(RIM_W_ng,q%nibz,7),idx_G_2(RIM_W_ng,q%nibz,7),idx_is_2(RIM_W_ng,q%nibz,7)
+ integer           :: idx_q_2(RIM_W_ng,q%nibz,13),idx_G_2(RIM_W_ng,q%nibz,13),idx_is_2(RIM_W_ng,q%nibz,13)
  real(SP)          :: dummy(2),anis_factor,em1_anis(3)
  complex(SP)       :: f_func(10),dp_dummy(13),dp_temp(3)
- complex(DP)       :: vX_nn(7,q%nibz,RIM_W_ng,RIM_W_ng,Xw%n_freqs),vX_nnn(7,q%nibz,RIM_W_ng,RIM_W_ng,Xw%n_freqs)
+ complex(DP)       :: vX_nn(7,q%nibz,RIM_W_ng,RIM_W_ng,Xw%n_freqs),vX_nnn(13,q%nibz,RIM_W_ng,RIM_W_ng,Xw%n_freqs)
  real(SP)          :: v1(3),r_dum(2)
  real(SP)          :: q_grid_b_rlu(3,3),q_grid_b_iku(3,3),q_grid_b_cc(3,3)
  integer           :: ID, IO_ACT,io_err, ng_save,G_max_ibz(q%nibz), G_max
@@ -182,11 +182,6 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
    !
    !call msg("rs","shape X_mat",shape(X_mat))
    !
-   !Calculation of next nearest neighbours indexes only for first term
-   !if (iq ==1) then
-   !  call find_q_nnns(iq,q_grid_b_iku,idx_q_2,idx_is_2,idx_G_2,iomega)
-   !end if
-   !
    !Assign X
    do iomega=1,Xw%n_freqs
    do ig1=1,RIM_W_ng
@@ -202,14 +197,16 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
            vX_nn(nn,iq1,ig1,ig2,iomega) = X_mat(idx_G(ig1,iq1,nn),idx_G(ig2,iq1,nn),iomega)
          endif
          !
-         !Calculation of next nearest neighbours vX only for the q=0 term
-         if (iq1 ==1) then
-           if (idx_q_2(ig1,iq1,nn) == iq) then
-              vX_nnn(nn,iq1,ig1,ig2,iomega) = X_mat(idx_G_2(ig1,iq1,nn),idx_G_2(ig2,iq1,nn),iomega)
-           end if
-         endif
-         !
        enddo
+         ! 
+         !Calculation of next nearest neighbours vX needed only for the q=0 term and its neighbours
+         ! 
+       do nn=1,13
+         if (iq1 <20) then
+            if (idx_q_2(ig1,iq1,nn) == iq) then
+               vX_nnn(nn,iq1,ig1,ig2,iomega) = X_mat(idx_G_2(ig1,iq1,nn),idx_G_2(ig2,iq1,nn),iomega)
+            end if
+         endif
        !
      enddo
      enddo
@@ -351,36 +348,42 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
         !
         if (q0_neihgbour) then
             dp_dummy(2:4)=0
-            !dp_dummy(8) = (f_func(2)-f_func(5))/(2._DP*q_grid_b_rlu(1,1)**3) !f1
-            !dp_dummy(9) = (f_func(3)-f_func(6))/(2._DP*q_grid_b_rlu(2,2)**3) !f2
-            !dp_dummy(10) = (f_func(4)-f_func(7))/(2._DP*q_grid_b_rlu(3,3)**3) !f3
          if (iq0>=5) then
             i1=iq0-3
             dp_temp(1)= 0
             dp_temp(2)= (8*f_func(1)-f_func(i1))/(4*q_grid_b_rlu(i1-1,i1-1)**2)   
             dp_temp(3)= (f_func(i1)-4*f_func(1))/(4*q_grid_b_rlu(i1-1,i1-1)**3)  
+            ! 
             dp_dummy(1) = dp_temp(1)*q_grid_b_rlu(i1-1,i1-1)+dp_temp(2)*q_grid_b_rlu(i1-1,i1-1)**2 +  &
 &                         dp_temp(3)*q_grid_b_rlu(i1-1,i1-1)**3                                   
             dp_dummy(i1) = dp_temp(1)+2*dp_temp(2)*q_grid_b_rlu(i1-1,i1-1) +  &
 &                          3*dp_temp(3)*q_grid_b_rlu(i1-1,i1-1)**2 
             dp_dummy(i1+3) = dp_temp(2)+3*dp_temp(3)*q_grid_b_rlu(i1-1,i1-1)                        
-            dp_dummy(i1+6) = dp_temp(3)  
-            if (i1==2) then
-              dp_dummy(11) = (f_func(3)-f_func(6))/(2._DP*q_grid_b_rlu(1,1)*q_grid_b_rlu(2,2))
-              dp_dummy(12) = (f_func(4)-f_func(7))/(2._DP*q_grid_b_rlu(1,1)*q_grid_b_rlu(3,3))
-              dp_dummy(3) = dp_dummy(11)*q_grid_b_rlu(1,1)
-              dp_dummy(4) = dp_dummy(12)*q_grid_b_rlu(1,1)         
-            else if (i1==3) then
-              dp_dummy(11) = (f_func(2)-f_func(5))/(2._DP*q_grid_b_rlu(2,2)*q_grid_b_rlu(1,1))
-              dp_dummy(13) = (f_func(4)-f_func(7))/(2._DP*q_grid_b_rlu(2,2)*q_grid_b_rlu(3,3))
-              dp_dummy(2) = dp_dummy(11)*q_grid_b_rlu(2,2)
-              dp_dummy(4) = dp_dummy(13)*q_grid_b_rlu(2,2) 
-            else if (i1==4) then
-              dp_dummy(12) = (f_func(2)-f_func(5))/(2._DP*q_grid_b_rlu(3,3)*q_grid_b_rlu(1,1))
-              dp_dummy(13) = (f_func(3)-f_func(6))/(2._DP*q_grid_b_rlu(3,3)*q_grid_b_rlu(2,2))
-              dp_dummy(2) = dp_dummy(12)*q_grid_b_rlu(3,3)
-              dp_dummy(3) = dp_dummy(13)*q_grid_b_rlu(3,3) 
-            end if
+            dp_dummy(i1+6) = dp_temp(3)
+            !   
+            ! in case the i1 direction is not orthogonal to the other two directions, a mixing term is needed
+            do idm=i1-1,i1
+                dp_dummy(8+i1+mod(idm,3)) = (f_func(2+mod(idm,3))-f_func(5+mod(idm,3)))/   &                  
+&                                           (4._DP*(q_grid_b_rlu(i1-1,i1-1)*q_grid_b_rlu(1+mod(idm,3),1+mod(idm,3))))
+                dp_dummy(2+mod(idm,3)) = 2.0*dp_dummy(8+i1+mod(idm,3))*q_grid_b_rlu(i1-1,i1-1)
+             end do 
+             ! in case the i1 direction is orthogonal to the other two directions, but the other two directions  &              are not between each other a mixing term is needed
+             if ( (q_grid_b_rlu(i1-1,1+mod(i1-1,3))==0) .and. (q_grid_b_rlu(1+mod(i1-1,3),i1-1)==0) .and.  &
+&               (q_grid_b_rlu(i1-1,1+mod(i1,3))==0) .and. (q_grid_b_rlu(1+mod(i1,3),i1-1)==0) .and. &
+&               (q_grid_b_rlu(1+mod(i1-1,3),1+mod(i1,3)) .ne. 0) .or. (q_grid_b_rlu(1+mod(i1,3),1+mod(i1-1,3)) .ne. 0)) then 
+               !  
+               iqn1 = idx_q_2(1,iq1,12-i1)
+               ! 
+               f_func(5+mod(i1-1,3))= real(bare_qpg(iqn1,1)*bare_qpg(iqn1,1),kind=DP)/(4._DP*pi)*&
+&                      vX_nnn(12-i1,iq1,1,1,iomega)/(vX_nnn(12-i1,iq1,1,1,iomega)+1._DP)
+               ! 
+               iqn2 = idx_q_2(1,iq1,15-i1)
+               ! 
+               f_func(5+mod(i1,3))= real(bare_qpg(iqn2,1)*bare_qpg(iqn2,1),kind=DP)/(4._DP*pi)*&
+&                      vX_nnn(15-i1,iq1,1,1,iomega)/(vX_nnn(15-i1,iq1,1,1,iomega)+1._DP)
+               ! 
+               dp_dummy(15-i1) = (f_func(5+mod(i1-1,3))-f_func(5+mod(i1,3)))/
+&                                (4._DP*(q_grid_b_rlu(1+mod(i1,3),1+mod(i1,3))*q_grid_b_rlu(1+mod(i1-1,3),1+mod(i1-1,3))))
          else 
             i1=iq0
             dp_temp(1)=0
@@ -392,24 +395,33 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
 &                          3*dp_temp(3)*q_grid_b_rlu(i1-1,i1-1)**2 
             dp_dummy(i1+3) = dp_temp(2)-3*dp_temp(3)*q_grid_b_rlu(i1-1,i1-1)                        
             dp_dummy(i1+6) = dp_temp(3) 
-            if (i1==2) then
-              dp_dummy(11) = (f_func(3)-f_func(6))/(2._DP*q_grid_b_rlu(1,1)*q_grid_b_rlu(2,2))
-              dp_dummy(12) = (f_func(4)-f_func(7))/(2._DP*q_grid_b_rlu(1,1)*q_grid_b_rlu(3,3))
-              dp_dummy(3) = -dp_dummy(11)*q_grid_b_rlu(1,1)
-              dp_dummy(4) = -dp_dummy(12)*q_grid_b_rlu(1,1)          
-            else if (i1==3) then
-              dp_dummy(11) = (f_func(2)-f_func(5))/(2._DP*q_grid_b_rlu(2,2)*q_grid_b_rlu(1,1))
-              dp_dummy(13) = (f_func(4)-f_func(7))/(2._DP*q_grid_b_rlu(2,2)*q_grid_b_rlu(3,3))
-              dp_dummy(2) = -dp_dummy(11)*q_grid_b_rlu(2,2)
-              dp_dummy(4) = -dp_dummy(13)*q_grid_b_rlu(2,2)  
-            else if (i1==4) then
-              dp_dummy(12) = (f_func(2)-f_func(5))/(2._DP*q_grid_b_rlu(3,3)*q_grid_b_rlu(1,1))
-              dp_dummy(13) = (f_func(3)-f_func(6))/(2._DP*q_grid_b_rlu(3,3)*q_grid_b_rlu(2,2))
-              dp_dummy(2) = -dp_dummy(12)*q_grid_b_rlu(3,3)
-              dp_dummy(3) = -dp_dummy(13)*q_grid_b_rlu(3,3)  
-            end if
+            !   
+            ! in case the i1 direction is not orthogonal to the other two directions, a mixing term is needed
+            do idm=i1-1,i1
+                dp_dummy(8+i1+mod(idm,3)) = (f_func(2+mod(idm,3))-f_func(5+mod(idm,3)))/   &                  
+&                                           (4._DP*(q_grid_b_rlu(i1-1,i1-1)*q_grid_b_rlu(1+mod(idm,3),1+mod(idm,3))))
+                dp_dummy(2+mod(idm,3)) = -2.0*dp_dummy(8+i1+mod(idm,3))*q_grid_b_rlu(i1-1,i1-1)
+             end do 
+             ! in case the i1 direction is orthogonal to the other two directions, but the other two directions  &              are not between each other a mixing term is needed
+             if ( (q_grid_b_rlu(i1-1,1+mod(i1-1,3))==0) .and. (q_grid_b_rlu(1+mod(i1-1,3),i1-1)==0) .and.  &
+&               (q_grid_b_rlu(i1-1,1+mod(i1,3))==0) .and. (q_grid_b_rlu(1+mod(i1,3),i1-1)==0) .and. &
+&               (q_grid_b_rlu(1+mod(i1-1,3),1+mod(i1,3)) .ne. 0) .or. (q_grid_b_rlu(1+mod(i1,3),1+mod(i1-1,3)) .ne. 0)) then 
+               !  
+               iqn1 = idx_q_2(1,iq1,12-i1)
+               ! 
+               f_func(5+mod(i1-1,3))= real(bare_qpg(iqn1,1)*bare_qpg(iqn1,1),kind=DP)/(4._DP*pi)*&
+&                      vX_nnn(12-i1,iq1,1,1,iomega)/(vX_nnn(12-i1,iq1,1,1,iomega)+1._DP)
+               ! 
+               iqn2 = idx_q_2(1,iq1,15-i1)
+               ! 
+               f_func(5+mod(i1,3))= real(bare_qpg(iqn2,1)*bare_qpg(iqn2,1),kind=DP)/(4._DP*pi)*&
+&                      vX_nnn(15-i1,iq1,1,1,iomega)/(vX_nnn(15-i1,iq1,1,1,iomega)+1._DP)
+               ! 
+               dp_dummy(15-i1) = (f_func(5+mod(i1-1,3))-f_func(5+mod(i1,3)))/
+&                                (4._DP*(q_grid_b_rlu(1+mod(i1,3),1+mod(i1,3))*q_grid_b_rlu(1+mod(i1-1,3),1+mod(i1-1,3))))
          end if
         end if
+        ! 
         if (q0_snd_neihgbour) then
             dp_dummy(2:4)=0
             dp_dummy(5) = (f_func(2)-2._DP*f_func(1)+f_func(5))/(2._DP*q_grid_b_rlu(1,1)**2) !f11
@@ -741,8 +753,9 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
 &                                       + (8._DP*f_func(4)-f_func(7))/(12._DP*v_norm(q_grid_b_cc(:,3))**2) 
                 end if    
 
-               ! f_coeff(5,1,1,1,iomega)=  (8._DP*f_func(2)-f_func(5))/(4._DP*v_norm(q_grid_b_rlu(:,1))**2) 
-               !f_coeff(6,1,1,1,iomega)=  (8._DP*f_func(3)-f_func(6))/(4._DP*v_norm(q_grid_b_rlu(:,2))**2) 
+                ! Alternative expansion through third order, easier for inclusion of anistropy but more difficult to use
+                ! f_coeff(5,1,1,1,iomega)=  (8._DP*f_func(2)-f_func(5))/(4._DP*v_norm(q_grid_b_rlu(:,1))**2) 
+                !f_coeff(6,1,1,1,iomega)=  (8._DP*f_func(3)-f_func(6))/(4._DP*v_norm(q_grid_b_rlu(:,2))**2) 
                 !f_coeff(7,1,1,1,iomega)=  (8._DP*f_func(4)-f_func(7))/(4._DP*v_norm(q_grid_b_rlu(:,3))**2) 
                 !f_coeff(8,1,1,1,iomega)=  (f_func(5)-4._DP*f_func(2))/(4._DP*v_norm(q_grid_b_rlu(:,1))**3) 
                 !f_coeff(9,1,1,1,iomega)=  (f_func(6)-4._DP*f_func(3))/(4._DP*v_norm(q_grid_b_rlu(:,2))**3) 
@@ -750,8 +763,6 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
                 do nn=2,4
                  !
                    idm=nn-1
-                   !f_coeff(nn,1,1,1,iomega)=1._DP/q_grid_b_rlu(idm,idm)*log(f_func(nn)/                               &
-!&                                         (v_norm(q_grid_b_cc(:,idm))**2*f_coeff(1,1,1,1,iomega)))
                    f_coeff(nn,1,1,1,iomega)= 1.0/q_grid_b_rlu(idm,idm)*log((2*f_func(nn)-sqrt(4*f_func(nn)**2          &   
 &                                            -v_norm(q_grid_b_cc(:,idm))**2*f_coeff(1,1,1,1,iomega)* f_func(nn+3)))    &
 &                                            /(2._DP*v_norm(q_grid_b_cc(:,idm))**2*f_coeff(1,1,1,1,iomega)))
@@ -1186,25 +1197,25 @@ subroutine find_q_nnns(q,q_grid_b_iku,idx_q,idx_is,idx_G)
  !
  !The following variables map the n.n.n
  !
- integer     :: idx_q (RIM_W_ng,q%nibz,7) !q    index irreduc. BZ
- integer     :: idx_is(RIM_W_ng,q%nibz,7) !Symm index
- integer     :: idx_G (RIM_W_ng,q%nibz,7) !G    index
+ integer     :: idx_q (RIM_W_ng,q%nibz,13) !q    index irreduc. BZ
+ integer     :: idx_is(RIM_W_ng,q%nibz,13) !Symm index
+ integer     :: idx_G (RIM_W_ng,q%nibz,13) !G    index
  !
  ! Special treatment of the q-->0 term (only needed at zero frequency)
  !=====================================
  ! 
  ! Index ordering of NEXT nearest-neighbour along the three main directions
  !
- !             6     7
- !             ^    /
- !             |   /
- !                
- !             ^ /
- !             |/
- !  2 <--  <-- 1 -->  --> 5
- !            /^     
- !           / |     
- !                
+ !             6     7                      10
+ !             ^    /                      /
+ !             |   /                      /
+ !                                        --> 8  9
+ !             ^ /                       ^      /
+ !             |/                        |     /
+ !  2 <--  <-- 1 -->  --> 5         13   1 -->     (mixed direction terms)
+ !            /^                    ^  / ^   /
+ !           / |                    | /  |  12   
+ !                                         --> 11
  !         /   ^ 
  !        /    | 
  !       4     3
@@ -1218,7 +1229,7 @@ subroutine find_q_nnns(q,q_grid_b_iku,idx_q,idx_is,idx_G)
  !
  !Cycles over qpG points
  !NNN found only for Gamma
- do iq=1,1
+ do iq=1,q%nibz
    !
    do ig=1,RIM_W_ng
      !
@@ -1238,6 +1249,12 @@ subroutine find_q_nnns(q,q_grid_b_iku,idx_q,idx_is,idx_G)
      qpG(:,5) = qpG(:,1) + 2.0*q_grid_b_iku(:,1)
      qpG(:,6) = qpG(:,1) + 2.0*q_grid_b_iku(:,2)
      qpG(:,7) = qpG(:,1) + 2.0*q_grid_b_iku(:,3)
+     qpG(:,8) = qpG(:,1) + q_grid_b_iku(:,1) + q_grid_b_iku(:,2)
+     qpG(:,9) = qpG(:,1) + q_grid_b_iku(:,1) + q_grid_b_iku(:,3)
+     qpG(:,10) = qpG(:,1) + q_grid_b_iku(:,2) + q_grid_b_iku(:,3)
+     qpG(:,11) = qpG(:,1) - q_grid_b_iku(:,1) + q_grid_b_iku(:,2)
+     qpG(:,12) = qpG(:,1) - q_grid_b_iku(:,1) + q_grid_b_iku(:,3)
+     qpG(:,13) = qpG(:,1) - q_grid_b_iku(:,2) + q_grid_b_iku(:,3)
      !Find indexes
      do i_dummy=1,ng_vec
        !
@@ -1257,7 +1274,7 @@ subroutine find_q_nnns(q,q_grid_b_iku,idx_q,idx_is,idx_G)
          !
          ! nnn along positive suffice
          !
-         do nnn=2,7
+         do nnn=2,13
            if (v_is_zero(qpG_trial-qpG(:,nnn))) then
              idx_q (ig,iq,nnn) = iq_trial_ibz
              idx_is(ig,iq,nnn) = is_trial
@@ -1266,15 +1283,15 @@ subroutine find_q_nnns(q,q_grid_b_iku,idx_q,idx_is,idx_G)
            endif
          enddo
          !
-         if (nnn_find == 6) exit
+         if (nnn_find == 12) exit
          !
        enddo
        !
-       if (nnn_find == 6) exit
+       if (nnn_find == 12) exit
        !
      enddo
      !
-     if(nnn_find < 6) call error('Next nearest neighbours searching failed in the W interpolation')
+     if(nnn_find < 12) call error('Next nearest neighbours searching failed in the W interpolation')
      !
    enddo
    !

@@ -400,7 +400,7 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
      iscp%qs=isc%qs
      !
      ! DALV: here the grid is center in E0
-     ! GS: Damping of G moved later directly when computing the self-energy
+     ! GS: Damping of G used later directly when computing the self-energy
      ! forall (i_w=1:QP_dSc_steps) W_(i_w)=Sc_W(i_qp)%p(i_w)+cI*QP_G_damp  
      forall (i_w=1:QP_dSc_steps) W_(i_w)=Sc_W(i_qp)%p(i_w)
      !
