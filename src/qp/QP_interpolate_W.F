@@ -202,11 +202,10 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
          !Calculation of next nearest neighbours vX needed only for the q=0 term and its neighbours
          ! 
        do nn=1,13
-         if (iq1 <20) then
             if (idx_q_2(ig1,iq1,nn) == iq) then
                vX_nnn(nn,iq1,ig1,ig2,iomega) = X_mat(idx_G_2(ig1,iq1,nn),idx_G_2(ig2,iq1,nn),iomega)
             end if
-         endif
+       end do
        !
      enddo
      enddo
@@ -361,29 +360,33 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
             dp_dummy(i1+3) = dp_temp(2)+3*dp_temp(3)*q_grid_b_rlu(i1-1,i1-1)                        
             dp_dummy(i1+6) = dp_temp(3)
             !   
-            ! in case the i1 direction is not orthogonal to the other two directions, a mixing term is needed
+            ! a mixing quadratic term qi1*qi2 is needed in case the i1 direction is not orthogonal to the other directions
             do idm=i1-1,i1
                 dp_dummy(8+i1+mod(idm,3)) = (f_func(2+mod(idm,3))-f_func(5+mod(idm,3)))/   &                  
 &                                           (4._DP*(q_grid_b_rlu(i1-1,i1-1)*q_grid_b_rlu(1+mod(idm,3),1+mod(idm,3))))
                 dp_dummy(2+mod(idm,3)) = 2.0*dp_dummy(8+i1+mod(idm,3))*q_grid_b_rlu(i1-1,i1-1)
-             end do 
-             ! in case the i1 direction is orthogonal to the other two directions, but the other two directions  &              are not between each other a mixing term is needed
-             if ( (q_grid_b_rlu(i1-1,1+mod(i1-1,3))==0) .and. (q_grid_b_rlu(1+mod(i1-1,3),i1-1)==0) .and.  &
-&               (q_grid_b_rlu(i1-1,1+mod(i1,3))==0) .and. (q_grid_b_rlu(1+mod(i1,3),i1-1)==0) .and. &
-&               (q_grid_b_rlu(1+mod(i1-1,3),1+mod(i1,3)) .ne. 0) .or. (q_grid_b_rlu(1+mod(i1,3),1+mod(i1-1,3)) .ne. 0)) then 
+            end do
+            !
+            ! in case the i1 direction orthogonal to the other two directions, but the direction i2 and i3 are not between 
+            ! each other a mixing quadratic term of the kind qi2*qi3 is needed
+            !           
+            if ( (q_grid_b_rlu(i1-1,1+mod(i1-1,3))==0) .and. (q_grid_b_rlu(1+mod(i1-1,3),i1-1)==0) .and.  &
+&                (q_grid_b_rlu(i1-1,1+mod(i1,3))==0) .and. (q_grid_b_rlu(1+mod(i1,3),i1-1)==0) .and.      &
+&                (q_grid_b_rlu(1+mod(i1-1,3),1+mod(i1,3)) .ne. 0) .or. (q_grid_b_rlu(1+mod(i1,3),1+mod(i1-1,3)) .ne. 0)) then 
                !  
                iqn1 = idx_q_2(1,iq1,12-i1)
                ! 
-               f_func(5+mod(i1-1,3))= real(bare_qpg(iqn1,1)*bare_qpg(iqn1,1),kind=DP)/(4._DP*pi)*&
+               f_func(5+mod(i1-1,3))= real(bare_qpg(iqn1,1)*bare_qpg(iqn1,1),kind=DP)/(4._DP*pi)* &
 &                      vX_nnn(12-i1,iq1,1,1,iomega)/(vX_nnn(12-i1,iq1,1,1,iomega)+1._DP)
                ! 
                iqn2 = idx_q_2(1,iq1,15-i1)
                ! 
-               f_func(5+mod(i1,3))= real(bare_qpg(iqn2,1)*bare_qpg(iqn2,1),kind=DP)/(4._DP*pi)*&
+               f_func(5+mod(i1,3))= real(bare_qpg(iqn2,1)*bare_qpg(iqn2,1),kind=DP)/(4._DP*pi)* &
 &                      vX_nnn(15-i1,iq1,1,1,iomega)/(vX_nnn(15-i1,iq1,1,1,iomega)+1._DP)
                ! 
-               dp_dummy(15-i1) = (f_func(5+mod(i1-1,3))-f_func(5+mod(i1,3)))/
+               dp_dummy(15-i1) = (f_func(5+mod(i1-1,3))-f_func(5+mod(i1,3)))/ &
 &                                (4._DP*(q_grid_b_rlu(1+mod(i1,3),1+mod(i1,3))*q_grid_b_rlu(1+mod(i1-1,3),1+mod(i1-1,3))))
+            end if
          else 
             i1=iq0
             dp_temp(1)=0
@@ -401,24 +404,28 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
                 dp_dummy(8+i1+mod(idm,3)) = (f_func(2+mod(idm,3))-f_func(5+mod(idm,3)))/   &                  
 &                                           (4._DP*(q_grid_b_rlu(i1-1,i1-1)*q_grid_b_rlu(1+mod(idm,3),1+mod(idm,3))))
                 dp_dummy(2+mod(idm,3)) = -2.0*dp_dummy(8+i1+mod(idm,3))*q_grid_b_rlu(i1-1,i1-1)
-             end do 
-             ! in case the i1 direction is orthogonal to the other two directions, but the other two directions  &              are not between each other a mixing term is needed
-             if ( (q_grid_b_rlu(i1-1,1+mod(i1-1,3))==0) .and. (q_grid_b_rlu(1+mod(i1-1,3),i1-1)==0) .and.  &
-&               (q_grid_b_rlu(i1-1,1+mod(i1,3))==0) .and. (q_grid_b_rlu(1+mod(i1,3),i1-1)==0) .and. &
-&               (q_grid_b_rlu(1+mod(i1-1,3),1+mod(i1,3)) .ne. 0) .or. (q_grid_b_rlu(1+mod(i1,3),1+mod(i1-1,3)) .ne. 0)) then 
+            end do 
+            !
+            ! in case the i1 direction orthogonal to the other two directions, but the direction i2 and i3 are not between 
+            ! each other a mixing quadratic term of the kind qi2*qi3 is needed
+            !
+            if ( (q_grid_b_rlu(i1-1,1+mod(i1-1,3))==0) .and. (q_grid_b_rlu(1+mod(i1-1,3),i1-1)==0) .and. &
+&                (q_grid_b_rlu(i1-1,1+mod(i1,3))==0) .and. (q_grid_b_rlu(1+mod(i1,3),i1-1)==0)  .and.    &
+&                (q_grid_b_rlu(1+mod(i1-1,3),1+mod(i1,3)) .ne. 0) .or. (q_grid_b_rlu(1+mod(i1,3),1+mod(i1-1,3)) .ne. 0)) then
                !  
                iqn1 = idx_q_2(1,iq1,12-i1)
                ! 
-               f_func(5+mod(i1-1,3))= real(bare_qpg(iqn1,1)*bare_qpg(iqn1,1),kind=DP)/(4._DP*pi)*&
+               f_func(5+mod(i1-1,3))= real(bare_qpg(iqn1,1)*bare_qpg(iqn1,1),kind=DP)/(4._DP*pi)* &
 &                      vX_nnn(12-i1,iq1,1,1,iomega)/(vX_nnn(12-i1,iq1,1,1,iomega)+1._DP)
                ! 
                iqn2 = idx_q_2(1,iq1,15-i1)
                ! 
-               f_func(5+mod(i1,3))= real(bare_qpg(iqn2,1)*bare_qpg(iqn2,1),kind=DP)/(4._DP*pi)*&
+               f_func(5+mod(i1,3))= real(bare_qpg(iqn2,1)*bare_qpg(iqn2,1),kind=DP)/(4._DP*pi)* &
 &                      vX_nnn(15-i1,iq1,1,1,iomega)/(vX_nnn(15-i1,iq1,1,1,iomega)+1._DP)
                ! 
-               dp_dummy(15-i1) = (f_func(5+mod(i1-1,3))-f_func(5+mod(i1,3)))/
+               dp_dummy(15-i1) = (f_func(5+mod(i1-1,3))-f_func(5+mod(i1,3)))/ &
 &                                (4._DP*(q_grid_b_rlu(1+mod(i1,3),1+mod(i1,3))*q_grid_b_rlu(1+mod(i1-1,3),1+mod(i1-1,3))))
+            end if
          end if
         end if
         ! 
@@ -1820,8 +1827,9 @@ subroutine check_W_interpolation(q,Xw,f_coeff,delta_q,vX,idx_q,idx_is,idx_G)
               !
               case ("metal")
               !
-              if (iomega ==1 .and. cut_is_slab ) then
-              func = ( f_coeff(2,ig1,ig2,iq,iomega)*abs(q_sampl(1)*a(1,1)/alat(1)+q_sampl(2)*a(1,2)/alat(2)+q_sampl(3)      & 
+              if (cut_is_slab) then
+               if (iomega ==1) then
+                func = ( f_coeff(2,ig1,ig2,iq,iomega)*abs(q_sampl(1)*a(1,1)/alat(1)+q_sampl(2)*a(1,2)/alat(2)+q_sampl(3)    & 
 &                    * a(1,3)/alat(3)) + f_coeff(3,ig1,ig2,iq,iomega)*abs(q_sampl(1)*a(2,1)/alat(1)+q_sampl(2)*a(2,2)       & 
 &                    / alat(2)+q_sampl(3)*a(2,3)/alat(3)) + f_coeff(4,ig1,ig2,iq,iomega)*abs(q_sampl(1)*a(3,1)/alat(1)      &
 &                    + q_sampl(2)*a(3,2)/alat(2)+q_sampl(3)*a(3,3)/alat(3)) + f_coeff(5,ig1,ig2,iq,iomega)*(q_sampl(1)      & 
@@ -1835,6 +1843,17 @@ subroutine check_W_interpolation(q,Xw,f_coeff,delta_q,vX,idx_q,idx_is,idx_G)
 &                    / alat(2)+q_sampl(3)*a(2,3)/alat(3))) + f_coeff(10,ig1,ig2,iq,iomega)*sign((q_sampl(1)*a(3,1)/alat(1)  &
 &                    + q_sampl(2)*a(3,2)/alat(2)+q_sampl(3)*a(3,3)/alat(3))**2,(q_sampl(1)*a(3,1)/alat(1)+q_sampl(2)        &  
 &                    *a(3,2)/alat(2)+q_sampl(3)*a(3,3)/alat(3))) )
+               else if ((iomega ==1) .and. (mod(abs(int(g_vec(ig2,idir(1)))),2) == 1)) then
+                func =   f_coeff(5,ig1,ig2,iq,iomega)*(q_sampl(1)*a(1,1)/alat(1)+q_sampl(2)*a(1,2)/alat(2)    & 
+&                      + q_sampl(3)*a(1,3)/alat(3))**2 + f_coeff(6,ig1,ig2,iq,iomega)*(q_sampl(1)*a(2,1)      & 
+&                      /alat(1)+q_sampl(2)*a(2,2)/alat(2)+q_sampl(3)*a(2,3)/alat(3))**2                       & 
+&                      + f_coeff(7,ig1,ig2,iq,iomega)*(q_sampl(1)*a(3,1)/alat(1)+q_sampl(2)*a(3,2)/alat(2)    &
+&                      + q_sampl(3)*a(3,3)/alat(3))**2 + f_coeff(8,ig1,ig2,iq,iomega)*abs(q_sampl(1)*a(1,1)   &
+&                      /alat(1)+q_sampl(2)*a(1,2)/alat(2)+q_sampl(3)*a(1,3)/alat(3))**3                       & 
+&                      + f_coeff(9,ig1,ig2,iq,iomega)*abs(q_sampl(1)*a(2,1)/alat(1)+q_sampl(2)*a(2,2)/alat(2) & 
+&                      + q_sampl(3)*a(2,3)/alat(3))**3 + f_coeff(10,ig1,ig2,iq,iomega)*abs(q_sampl(1)*a(3,1)  &
+&                      /alat(1)+q_sampl(2)*a(3,2)/alat(2)+q_sampl(3)*a(3,3)/alat(3))**3 
+               end if
               end if
               !
               if (iku_v_norm(q_sampl) < q0_def_norm) then
