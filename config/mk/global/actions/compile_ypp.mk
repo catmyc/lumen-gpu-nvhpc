@@ -20,8 +20,8 @@ ifneq (,$(findstring ypp_sc,$(MAKECMDGOALS)))
  YPP_SRC_LIBS=$(YPPSC_LIBS)
  YPP_EXE_LIBS=$(YPPSC_LIBS_LD)
 else ifneq (,$(findstring ypp_rt,$(MAKECMDGOALS)))
- Y_PRECMP=-D_RT -D_YPP_RT -D_ELPH 
- YPP_PRECMP=-D_YPP_RT -D_ELPH -D_YPP_ELPH
+ Y_PRECMP=-D_RT -D_YPP_RT
+ YPP_PRECMP=-D_YPP_RT
  Y_SRC_LIBS=$(YPPRT_MAIN_LIBS)
  Y_EXE_LIBS=$(YPPRT_MAIN_LIBS_LD)
  YPP_SRC_LIBS=$(YPPRT_LIBS)
@@ -52,8 +52,7 @@ ypp ypp_ph ypp_sc ypp_rt_gpl ypp_rt ypp_nl:
 	@$(MAKE) $(MAKEFLAGS) dependencies
 	@$(MAKE) $(MAKEFLAGS) ext-libs
 	@$(MAKE) $(MAKEFLAGS) int-libs
-	@+LIBS="$(YLIBDRIVER)";LAB="$@_Ydriver_";BASE="lib/yambo/Ydriver/src";ADF="$(YPP_PRECMP) -D_ypp";$(todo_lib);$(mk_lib)
-	@+LIBS="$(Y_SRC_LIBS)";BASE="src";ADF="$(Y_PRECMP)";$(todo_lib);$(mk_lib)
-	@+LIBS="$(YPP_SRC_LIBS)";LAB="_ypp_";BASE="ypp";ADF="$(YPP_PRECMP)";$(todo_lib);$(mk_lib)
+	@+LIBS="$(Y_SRC_LIBS)";LAB="_Y_";BASE="src";ADF="$(Y_PRECMP) -D_ypp";$(todo_lib);$(mk_lib)
+	@+LIBS="$(YPP_SRC_LIBS)";LAB="_YPP_";BASE="ypp";ADF="$(YPP_PRECMP)";$(todo_lib);$(mk_lib)
 	@+X2DO="$@";BASE="driver";XLIBS="$(Y_EXE_LIBS)";X_ypp_LIBS="$(YPP_EXE_LIBS)";ADF="$(YPP_PRECMP)";$(todo_driver)
 	@+X2DO="$@";BASE="driver";XLIBS="$(Y_EXE_LIBS)";X_ypp_LIBS="$(YPP_EXE_LIBS)";ADF="$(YPP_PRECMP)";$(mk_exe)
