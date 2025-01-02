@@ -31,7 +31,8 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
  &                       io_RESPONSE,io_MULTIPOLE,deliver_IO_error_message
  use QP_m,          ONLY:QP_t,QP_n_G_bands,QP_Sc_steps,QP_dSc_steps,QP_solver,&
 &                        QP_Sc,QP_n_states,QP_G_damp,QP_table,QP_dSc_delta,QP_G_mprop
- use X_m,           ONLY:X_ALLOC_elemental,X_t,X_par
+ use ALLOC,         ONLY:X_ALLOC_elemental
+ use X_m,           ONLY:X_t,X_par
  use wave_func,     ONLY:WF
  use R_lattice,     ONLY:qindx_S,bz_samp,G_m_G,RIM_W_ng,RIM_W,RIM_qpg
  use D_lattice,     ONLY:nsym,i_time_rev,i_space_inv,mag_syms
@@ -67,7 +68,7 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
  character(schlen):: ch,SECTION_name
 
  integer          :: X_mpa_npoles,X_ng
- logical          :: X_is_TR_rotated,l_rim_w_g
+ logical          :: X_is_TR_rotated,l_rim_w_g,l_X_ALLOC_elemental
  real(SP)         :: E_kmq,f_kmq
  real(DP) :: dp_dummy_r,dp_dummy_i
  complex(DP) :: dp_dummy,ctmp
@@ -322,7 +323,7 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
            !MPA_Xo(1:Xw%n_freqs)=RIM_W(1:Xw%n_freqs,iqibz,ig1,ig2)/RIM_qpg(iqibz,ig1,ig2)   
            MPA_Xo(1:Xw%n_freqs)=RIM_W(1:Xw%n_freqs,iqibz,ig1,ig2)/2._SP                              
          else
-           MPA_Xo(1:Xw%n_freqs)=X_mat(ig1,ig2,1:Xw%n_freqs)*isc%gamp(ig1,ig2) ! GS the multiplication by isc%gamp(ig1,ig2) was moved later when not doing rimw
+           MPA_Xo(1:Xw%n_freqs)=X_par(iq_mem)%blc(ig1,ig2,1:Xw%n_freqs)*isc%gamp(ig1,ig2) ! GS the multiplication by isc%gamp(ig1,ig2) was moved later when not doing rimw
          endif
          !
          MPred=.false.
@@ -508,12 +509,12 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
                 !
                do m_idx=0,QP_G_mprop_temp-1
                  ctmp = ctmp-4._DP*sin(pi/2._DP/QP_G_mprop_temp)/spin_occ*pi*isc_rhotw_p(ig1)*conjg(iscp_rhotw_p(ig2))*  & 
-&                                 (sign(1._SP,aimag(MPA_E_mat_p(ig1,ig2,i_np)))*MPA_R_mat_p(ig1,ig2,i_np))*              &
+&                                 (sign(1._SP,aimag(MPA_E_par_p(ig1,ig2,i_np)))*MPA_R_par_p(ig1,ig2,i_np))*              &
 &                       exp(cI*pi*(1._DP+2._DP*m_idx-QP_G_mprop_temp)/(2._DP*QP_G_mprop_temp))*((spin_occ                &
 &                       -f_kmq+bose_PPA_E)/(W_i+exp(cI*pi*(1._DP+2._DP*m_idx)/(2._DP*QP_G_mprop_temp))*              & 
-&                       QP_G_damp-E_kmq+sign(1._SP,aimag(MPA_E_mat_p(ig1,ig2,i_np)))*MPA_E_mat_p(ig1,ig2,i_np))+         &
+&                       QP_G_damp-E_kmq+sign(1._SP,aimag(MPA_E_par_p(ig1,ig2,i_np)))*MPA_E_par_p(ig1,ig2,i_np))+         &
 &                       (f_kmq+bose_PPA_E)/(conjg(W_i)-exp(cI*pi*(1._DP+2._DP*m_idx)/(2._DP*QP_G_mprop_temp))        &
-&                       *QP_G_damp-E_kmq-sign(1._SP,aimag(MPA_E_mat_p(ig1,ig2,i_np)))*MPA_E_mat_p(ig1,ig2,i_np)) )
+&                       *QP_G_damp-E_kmq-sign(1._SP,aimag(MPA_E_par_p(ig1,ig2,i_np)))*MPA_E_par_p(ig1,ig2,i_np)) )
                end do 
                !
 #ifdef _GPU
