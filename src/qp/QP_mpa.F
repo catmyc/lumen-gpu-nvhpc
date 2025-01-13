@@ -362,14 +362,14 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
      ! I/O MPA
      !
      if (io_MULTIPOLE) then
-      !
-      call io_control(ACTION=OP_APP_CL,COM=REP,SEC=(/2*iqibz,2*iqibz+1/),ID=ID2)
-      io_err=io_MPA(X,Xw,ID2)
-      call msg('r',' :: PP cond fix/tot      ',PPcond_Qrate)
-      call msg('r',' :: Mean np reduction    ',MPred_rate)
-      call msg('r',' :: Mean Xm rel dev      ',MP_Qerr)
-      if(Xw%mpa_solver=='LA') call msg('r',' :: Condition numbers    ',cond_numQ)
-      !
+       !
+       call io_control(ACTION=OP_APP_CL,COM=REP,SEC=(/2*iqibz,2*iqibz+1/),ID=ID2)
+       io_err=io_MPA(X,Xw,ID2)
+       call msg('r',' :: PP cond fix/tot      ',PPcond_Qrate)
+       call msg('r',' :: Mean np reduction    ',MPred_rate)
+       call msg('r',' :: Mean Xm rel dev      ',MP_Qerr)
+       if(Xw%mpa_solver=='LA') call msg('r',' :: Condition numbers    ',cond_numQ)
+       !
      endif
      !
      call timing('GW(mpa)_poles_io',OPR='stop')
@@ -465,18 +465,18 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
          !
          dp_dummy_r = 0.0_DP
          dp_dummy_i = 0.0_DP
-         dp_dummy= 0.0_SP
+         dp_dummy= 0.0_DP
          W_i=W_(i_w)
          !
-         !DEV_ACC_DEBUG data present(MPA_E_par_p,MPA_R_par_p,isc_rhotw_p,iscp_rhotw_p,isc_gamp_p)
-         !DEV_ACC parallel loop collapse(3) private(i_np,ig1,ig2,bose_PPA_E,ctmp,l_RIM_W_g) &
+         !DEV_ACC_DEBUG data present(MPA_E_par_p,MPA_R_par_p,isc_rhotw_p,iscp_rhotw_p)
+         !DEV_ACC parallel loop collapse(3) private(i_np,ig1,ig2,bose_PPA_E,ctmp) &
          !DEV_ACC               reduction(+:dp_dummy_r,dp_dummy_i)
          !DEV_CUF kernel do(3)
-         !DEV_OMPGPU target map(present,alloc:MPA_E_par_p,MPA_R_par_p,isc_gamp_p,isc_rhotw_p,iscp_rhotw_p) &
+         !DEV_OMPGPU target map(present,alloc:MPA_E_par_p,MPA_R_par_p,isc_rhotw_p,iscp_rhotw_p) &
          !DEV_OMPGPU &      map(tofrom:dp_dummy_r,dp_dummy_i)
-         !DEV_OMPGPU teams loop collapse(3) private(i_np,ig1,ig2,bose_PPA_E,ctmp,l_RIM_W_g) &
+         !DEV_OMPGPU teams loop collapse(3) private(i_np,ig1,ig2,bose_PPA_E,ctmp) &
          !DEV_OMPGPU &        reduction(+:dp_dummy_r,dp_dummy_i)
-         !DEV_OMP parallel do default(shared), private(i_np,ig1,ig2,bose_PPA_E,ctmp,l_RIM_W_g), &
+         !DEV_OMP parallel do default(shared), private(i_np,ig1,ig2,bose_PPA_E,ctmp), &
          !DEV_OMP &           reduction(+:dp_dummy), collapse(3)
          !
          do i_np=1,X_mpa_npoles
@@ -511,9 +511,9 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
                  ctmp = ctmp-4._DP*sin(pi/2._DP/QP_G_mprop_temp)/spin_occ*pi*isc_rhotw_p(ig1)*conjg(iscp_rhotw_p(ig2))*  & 
 &                                 (sign(1._SP,aimag(MPA_E_par_p(ig1,ig2,i_np)))*MPA_R_par_p(ig1,ig2,i_np))*              &
 &                       exp(cI*pi*(1._DP+2._DP*m_idx-QP_G_mprop_temp)/(2._DP*QP_G_mprop_temp))*((spin_occ                &
-&                       -f_kmq+bose_PPA_E)/(W_i+exp(cI*pi*(1._DP+2._DP*m_idx)/(2._DP*QP_G_mprop_temp))*              & 
+&                       -f_kmq+bose_PPA_E)/(W_i+exp(cI*pi*(1._DP+2._DP*m_idx)/(2._DP*QP_G_mprop_temp))*                  & 
 &                       QP_G_damp-E_kmq+sign(1._SP,aimag(MPA_E_par_p(ig1,ig2,i_np)))*MPA_E_par_p(ig1,ig2,i_np))+         &
-&                       (f_kmq+bose_PPA_E)/(conjg(W_i)-exp(cI*pi*(1._DP+2._DP*m_idx)/(2._DP*QP_G_mprop_temp))        &
+&                       (f_kmq+bose_PPA_E)/(conjg(W_i)-exp(cI*pi*(1._DP+2._DP*m_idx)/(2._DP*QP_G_mprop_temp))            &
 &                       *QP_G_damp-E_kmq-sign(1._SP,aimag(MPA_E_par_p(ig1,ig2,i_np)))*MPA_E_par_p(ig1,ig2,i_np)) )
                end do 
                !
@@ -535,7 +535,6 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
          !
          if (have_gpu) dp_dummy=cmplx(dp_dummy_r,dp_dummy_i,kind=DP)
          !
-         ! dc(i_w) = cmplx(dp_dummy,KIND=SP)
          dc(i_w) = cmplx(dp_dummy,KIND=SP)
          !
        enddo

@@ -19,7 +19,7 @@
 !
 #include<dev_defs.h>
 !
-subroutine QP_ppa_cohsex(X,Xk,E,k,q,qp,Xw,W,GW_iter)
+subroutine QP_ppa_cohsex(X,Xk,E,k,q,qp,Xw,GW_iter)
  !
  ! Plasmon Pole & COHSEX Correlation Self-Energy
  !
@@ -75,11 +75,6 @@ subroutine QP_ppa_cohsex(X,Xk,E,k,q,qp,Xw,W,GW_iter)
  type(QP_t)   ::qp
  type(w_samp) ::Xw
  integer      ::GW_iter
- !
- ! DALV: this is the frequency grid for Sc,
- !       now set in the solvers('n','s','g')
- !
- real(SP),intent(in) ::W(QP_dSc_steps)
  !
  ! Work Space
  !
