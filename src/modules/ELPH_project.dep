@@ -1,8 +1,3 @@
  SET_defaults.o
+ mod_ALLOC.o
  mod_ELPH.o
- mod_ELPH_intfcs.o
- mod_PHEL.o
- mod_RT_lifetimes.o
- mod_RT_occupations.o
- mod_real_time.o
-
