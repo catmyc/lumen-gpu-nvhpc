@@ -17,7 +17,6 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
 &                        RIM_W,f_coeff,cut_is_slab,RIM_id_epsm1_reference,rimw_type
  use D_lattice,     ONLY:alat,a
  use frequency,     ONLY:w_samp
- use cuda_m,        ONLY:have_cuda
  !
  implicit none
  integer  :: iq,N_out,i_dir
@@ -83,7 +82,7 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
  !
  i1min=1
  if (iq==1) i1min=2
- !$DEV_OMP parallel do default(shared), private(i2,slab_vz1,slab_vplane1,pre_factor)
+ !DEV_OMP parallel do default(shared), private(i2,slab_vz1,slab_vplane1,pre_factor)
  do i1=i1min,RIM_W_ng
    !
    do i2=1,RIM_n_rand_pts
@@ -121,7 +120,7 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
    enddo
    !
  enddo
- !$DEV_OMP end parallel do
+ !DEV_OMP end parallel do
  !
  ! q /= 0 all terms
  !
@@ -166,7 +165,7 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
    enddo
  enddo
 #else
- !$DEV_OMP parallel do default(shared), private(i1,i2,i3,func,RIM_acc)
+ !DEV_OMP parallel do default(shared), private(i1,i2,i3,func,RIM_acc)
  do iw=1,Xw%n_freqs
    do i1=i1min,RIM_W_ng
      i2max=RIM_W_ng
@@ -205,7 +204,7 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
      enddo
    enddo
  enddo
- !$DEV_OMP end parallel do
+ !DEV_OMP end parallel do
 #endif
  if (iq>1) return
  !
@@ -618,7 +617,7 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
 &                          slab_vplane1**2+slab_vz1**2)/2.0/q0_def_norm
                  !
                 else
-                 if ((g_vec(ig2,idir(2))==g_vec(ig2,idir(3))) .and. (g_vec(ig2,idir(2))==0)) then
+                 if ((g_vec(i2,idir(2))==g_vec(i2,idir(3))) .and. (g_vec(i2,idir(2))==0)) then
                   func = (qtmp(1)*(qtmp(1)*f_coeff(5,1,i2,iq,iw) + 2_SP*qtmp(2)*         &
 &                       f_coeff(6,1,i2,iq,iw)) + qtmp(2)*(qtmp(2)*f_coeff(8,1,i2,iq,iw)  &
 &                       + 2_SP*qtmp(3)*f_coeff(9,1,i2,iq,iw))+qtmp(3)*(qtmp(3)*          &
@@ -751,6 +750,7 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
 &                  *a(2,3)/alat(3)))+f_coeff(10,1,i2,iq,iw)*sign((qr(1,i3)*a(3,1)/alat(1) &
 &                  +qr(2,i3)*a(3,2)/alat(2)+qr(3,i3)*a(3,3)/alat(3))**2,a(3,1)/alat(1)    & 
 &                  + qr(2,i3)*a(3,2)/alat(2)+qr(3,i3)*a(3,3)/alat(3))
+          end if
          end if
          end select
          !

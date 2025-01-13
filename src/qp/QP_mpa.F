@@ -509,17 +509,17 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
                 !
                do m_idx=0,QP_G_mprop_temp-1
                  ctmp = ctmp-4._DP*sin(pi/2._DP/QP_G_mprop_temp)/spin_occ*pi*isc_rhotw_p(ig1)*conjg(iscp_rhotw_p(ig2))*  & 
-&                                 (sign(1._SP,aimag(MPA_E_mat_p(ig1,ig2,i_np)))*MPA_R_mat_p(ig1,ig2,i_np))*              &
+&                                 (sign(1._SP,aimag(MPA_E_par_p(ig1,ig2,i_np)))*MPA_R_par_p(ig1,ig2,i_np))*              &
 &                       exp(cI*pi*(1._DP+2._DP*m_idx-QP_G_mprop_temp)/(2._DP*QP_G_mprop_temp))*((spin_occ                &
 &                       -f_kmq+bose_PPA_E)/(W_i+exp(cI*pi*(1._DP+2._DP*m_idx)/(2._DP*QP_G_mprop_temp))*              & 
-&                       QP_G_damp-E_kmq+sign(1._SP,aimag(MPA_E_mat_p(ig1,ig2,i_np)))*MPA_E_mat_p(ig1,ig2,i_np))+         &
+&                       QP_G_damp-E_kmq+sign(1._SP,aimag(MPA_E_par_p(ig1,ig2,i_np)))*MPA_E_par_p(ig1,ig2,i_np))+         &
 &                       (f_kmq+bose_PPA_E)/(conjg(W_i)-exp(cI*pi*(1._DP+2._DP*m_idx)/(2._DP*QP_G_mprop_temp))        &
-&                       *QP_G_damp-E_kmq-sign(1._SP,aimag(MPA_E_mat_p(ig1,ig2,i_np)))*MPA_E_mat_p(ig1,ig2,i_np)) )
+&                       *QP_G_damp-E_kmq-sign(1._SP,aimag(MPA_E_par_p(ig1,ig2,i_np)))*MPA_E_par_p(ig1,ig2,i_np)) )
                end do 
                !
 #ifdef _GPU
                dp_dummy_r=dp_dummy_r+real(ctmp,DP)
-               dp_dummy_i=dp_dummy_i+aimag(ctmp)
+               dp_dummy_i=dp_dummy_i+imag(ctmp)
 #else
                dp_dummy=dp_dummy+ctmp
 #endif                
