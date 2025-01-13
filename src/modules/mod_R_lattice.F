@@ -154,6 +154,7 @@ module R_lattice
  complex(SP),allocatable          :: RIM_W  (:,:,:,:)
  complex(SP),allocatable DEV_ATTR :: RIM_W_d(:,:,:,:)
  complex(DP),allocatable :: f_coeff(:,:,:,:,:)
+ character(schlen)  :: rimw_type
  !
  ! System-dependent screening terms
  logical :: l_graph, l_graph_dop
