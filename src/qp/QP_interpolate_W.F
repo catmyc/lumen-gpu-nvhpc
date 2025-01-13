@@ -653,12 +653,12 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
                 ! 
                 !
                 ! quadratic dispersion to the neighbours
-                f_coeff(2,igr,igc,iq1,iomega) = (4._DP*f_func(2)-f_func(5)-3._DP*f_coeff(1,1,1,1,1))/(2.0*q_grid_b_rlu(1,1))  ! f1
-                f_coeff(3,igr,igc,iq1,iomega) = (4._DP*f_func(3)-f_func(6)-3._DP*f_coeff(1,1,1,1,1))/(2.0*q_grid_b_rlu(2,2))  ! f2
-                f_coeff(4,igr,igc,iq1,iomega) = (4._DP*f_func(4)-f_func(7)-3._DP*f_coeff(1,1,1,1,1))/(2.0*q_grid_b_rlu(3,3))  ! f3
-                f_coeff(5,igr,igc,iq1,iomega) = (f_func(5)-2._DP*f_func(2)+f_coeff(1,1,1,1,1))/(2.0*q_grid_b_rlu(1,1)**2)     ! f11
-                f_coeff(6,igr,igc,iq1,iomega) = (f_func(6)-2._DP*f_func(3)+f_coeff(1,1,1,1,1))/(2.0*q_grid_b_rlu(2,2)**2)     ! f22
-                f_coeff(7,igr,igc,iq1,iomega) = (f_func(7)-2._DP*f_func(4)+f_coeff(1,1,1,1,1))/(2.0*q_grid_b_rlu(3,3)**2)     ! f33
+                f_coeff(2,igr,igc,iq1,iomega) = (4._DP*f_func(2)-f_func(5)-3._DP*f_coeff(1,1,1,1,1))/(2.0*q_grid_b_rlu(1,1))   ! f1
+                f_coeff(3,igr,igc,iq1,iomega) = (4._DP*f_func(3)-f_func(6)-3._DP*f_coeff(1,1,1,1,1))/(2.0*q_grid_b_rlu(2,2))   ! f2
+                f_coeff(4,igr,igc,iq1,iomega) = (4._DP*f_func(4)-f_func(7)-3._DP*f_coeff(1,1,1,1,1))/(2.0*q_grid_b_rlu(3,3))   ! f3
+                f_coeff(5,igr,igc,iq1,iomega) = (f_func(5)-2._DP*f_func(2)+f_coeff(1,1,1,1,1))/(2.0*q_grid_b_rlu(1,1)**2)      ! f11
+                f_coeff(6,igr,igc,iq1,iomega) = (f_func(6)-2._DP*f_func(3)+f_coeff(1,1,1,1,1))/(2.0*q_grid_b_rlu(2,2)**2)      ! f22
+                f_coeff(7,igr,igc,iq1,iomega) = (f_func(7)-2._DP*f_func(4)+f_coeff(1,1,1,1,1))/(2.0*q_grid_b_rlu(3,3)**2)      ! f33
                 !              
               !~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
               case ("graphene")
@@ -921,56 +921,54 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
         !
         ! Coefficients in iku
         !  
-        f_coeff(1,igr,igc,iq1,iomega) = dp_dummy(1)                                                                       !f  (iku)
-        f_coeff(2,igr,igc,iq1,iomega) = dp_dummy(2)*a(1,1)/alat(1)+dp_dummy(3)*a(2,1)/alat(1)+dp_dummy(4)*a(3,1)/alat(1)  !fx (iku)
-        f_coeff(3,igr,igc,iq1,iomega) = dp_dummy(3)*a(2,2)/alat(2)+dp_dummy(2)*a(1,2)/alat(2)+dp_dummy(4)*a(3,2)/alat(2)  !fy (iku)
-        f_coeff(4,igr,igc,iq1,iomega) = dp_dummy(4)*a(3,3)/alat(3)+dp_dummy(2)*a(1,3)/alat(3)+dp_dummy(3)*a(2,3)/alat(3)  !fz (iku)
-        !fxx(iku)
-        f_coeff(5,igr,igc,iq1,iomega) = dp_dummy(5)*(a(1,1)/alat(1))**2+dp_dummy(6)*(a(2,1)/alat(1))**2 + dp_dummy(7)* &
-&                                       (a(3,1)/alat(1))**2+2*dp_dummy(11)*(a(1,1)/alat(1))*(a(2,1)/alat(1)) + 2*dp_dummy(12)  & 
-&                                      *(a(1,1)/alat(1))*(a(3,1)/alat(1))+ 2*dp_dummy(13)*(a(2,1)/alat(1))*(a(3,1)/alat(1)) 
-        !fxy(iku)
-        f_coeff(6,igr,igc,iq1,iomega) = dp_dummy(5)*a(1,1)/alat(1)*a(1,2)/alat(2)+dp_dummy(6)*a(2,2)/alat(2)*a(2,1)/alat(1)    &
-&                                      +dp_dummy(7)*a(3,1)/alat(1)*a(3,2)/alat(2)+dp_dummy(11)*(a(1,1)/alat(1)*a(2,2)/alat(2)  &
-&                                      +a(1,2)/alat(2)*a(2,1)/alat(1)) + dp_dummy(12)*(a(1,1)/alat(1)*a(3,2)/alat(2)           &
-&                                      +a(1,2)/alat(2)*a(3,1)/alat(1)) + dp_dummy(13)*(a(3,1)/alat(1)*a(2,2)/alat(2)           &
-&                                      +a(3,2)/alat(2)*a(2,1)/alat(1))                                                    
-        !fxz(iku)
-        f_coeff(7,igr,igc,iq1,iomega) = dp_dummy(5)*a(1,1)/alat(1)*a(1,3)/alat(3)+dp_dummy(7)*a(3,3)/alat(3) *a(3,1)/alat(1)   &
-&                                      +dp_dummy(6)*a(2,1)/alat(1)*a(2,3)/alat(3)+dp_dummy(11)*(a(1,1)/alat(1)*a(2,3)/alat(3)  &
-&                                      +a(1,3)/alat(3)*a(2,1)/alat(1)) + dp_dummy(12)*(a(1,1)/alat(1)*a(3,3)/alat(3)           &
-&                                      +a(1,3)/alat(3)*a(3,1)/alat(1)) + dp_dummy(13)*(a(2,1)/alat(1)*a(3,3)/alat(3)           &
-&                                      +a(2,3)/alat(3)*a(3,1)/alat(1))                                                    
-        !fyy(iku)
-        f_coeff(8,igr,igc,iq1,iomega) = dp_dummy(6)*(a(2,2)/alat(2))**2+dp_dummy(5)*(a(1,2)/alat(2))**2 + dp_dummy(7)*         &
-&                                       (a(3,2)/alat(2))**2+2*dp_dummy(11)*(a(1,2)/alat(2))*(a(2,2)/alat(2)) + 2*dp_dummy(12)  & 
-&                                      *(a(1,2)/alat(2))*(a(3,2)/alat(2))+ 2*dp_dummy(13)*(a(2,2)/alat(2))*(a(3,2)/alat(2)) 
-        !fyz(iku)
-        f_coeff(9,igr,igc,iq1,iomega) = dp_dummy(6)*a(2,2)/alat(2)*a(2,3)/alat(3)+dp_dummy(7)*a(3,3)/alat(3) *a(3,2)/alat(2)  &
-&                                      +dp_dummy(5)*a(1,2)/alat(2)*a(1,3)/alat(3)+dp_dummy(11)*(a(1,3)/alat(3)*a(2,2)/alat(2) &
-&                                      +a(1,2)/alat(2)*a(2,3)/alat(3)) + dp_dummy(12)*(a(1,2)/alat(2)*a(3,3)/alat(3)          &
-&                                      +a(1,3)/alat(3)*a(3,2)/alat(2)) + dp_dummy(13)*(a(2,2)/alat(2)*a(3,3)/alat(3)          &
-&                                      +a(2,3)/alat(3)*a(3,2)/alat(2))                                                    
-        !fzz(iku)
-        f_coeff(10,igr,igc,iq1,iomega)= dp_dummy(7)*(a(3,3)/alat(3))**2+dp_dummy(5)*(a(1,3)/alat(3))**2 + dp_dummy(6)*        &
-&                                       (a(2,3)/alat(3))**2+2*dp_dummy(11)*(a(1,3)/alat(3))*(a(2,3)/alat(3)) + 2*dp_dummy(12) & 
-&                                      *(a(1,3)/alat(3))*(a(3,3)/alat(3))+ 2*dp_dummy(13)*(a(2,3)/alat(3))*(a(3,3)/alat(3)) 
+        f_coeff(1,igr,igc,iq1,iomega) =  dp_dummy(1)                                                                       !f  (iku)
+        f_coeff(2,igr,igc,iq1,iomega) =  dp_dummy(2)*a(1,1)/alat(1)+dp_dummy(3)*a(2,1)/alat(1)+dp_dummy(4)*a(3,1)/alat(1)  !fx (iku)
+        f_coeff(3,igr,igc,iq1,iomega) =  dp_dummy(3)*a(2,2)/alat(2)+dp_dummy(2)*a(1,2)/alat(2)+dp_dummy(4)*a(3,2)/alat(2)  !fy (iku)
+        f_coeff(4,igr,igc,iq1,iomega) =  dp_dummy(4)*a(3,3)/alat(3)+dp_dummy(2)*a(1,3)/alat(3)+dp_dummy(3)*a(2,3)/alat(3)  !fz (iku)
+        !
+        f_coeff(5,igr,igc,iq1,iomega) =  dp_dummy(5)*(a(1,1)/alat(1))**2+dp_dummy(6)*(a(2,1)/alat(1))**2 + dp_dummy(7)* &
+&                                        (a(3,1)/alat(1))**2+2*dp_dummy(11)*(a(1,1)/alat(1))*(a(2,1)/alat(1)) + 2*dp_dummy(12)  & 
+&                                       *(a(1,1)/alat(1))*(a(3,1)/alat(1))+ 2*dp_dummy(13)*(a(2,1)/alat(1))*(a(3,1)/alat(1)) !fxx(iku)
+        !
+        f_coeff(6,igr,igc,iq1,iomega) =  dp_dummy(5)*a(1,1)/alat(1)*a(1,2)/alat(2)+dp_dummy(6)*a(2,2)/alat(2)*a(2,1)/alat(1)      &
+&                                        + dp_dummy(7)*a(3,1)/alat(1)*a(3,2)/alat(2)+dp_dummy(11)*(a(1,1)/alat(1)*a(2,2)/alat(2)  &
+&                                        + a(1,2)/alat(2)*a(2,1)/alat(1)) + dp_dummy(12)*(a(1,1)/alat(1)*a(3,2)/alat(2)           &
+&                                        + a(1,2)/alat(2)*a(3,1)/alat(1)) + dp_dummy(13)*(a(3,1)/alat(1)*a(2,2)/alat(2)           &
+&                                        + a(3,2)/alat(2)*a(2,1)/alat(1))                                                    !fxy(iku)
+        !
+        f_coeff(7,igr,igc,iq1,iomega) =  dp_dummy(5)*a(1,1)/alat(1)*a(1,3)/alat(3)+dp_dummy(7)*a(3,3)/alat(3) *a(3,1)/alat(1)     &
+&                                         + dp_dummy(6)*a(2,1)/alat(1)*a(2,3)/alat(3)+dp_dummy(11)*(a(1,1)/alat(1)*a(2,3)/alat(3) &
+&                                        + a(1,3)/alat(3)*a(2,1)/alat(1)) + dp_dummy(12)*(a(1,1)/alat(1)*a(3,3)/alat(3)           &
+&                                        + a(1,3)/alat(3)*a(3,1)/alat(1)) + dp_dummy(13)*(a(2,1)/alat(1)*a(3,3)/alat(3)           &
+&                                        + a(2,3)/alat(3)*a(3,1)/alat(1))                                                    !fxz(iku)
+        !
+        f_coeff(8,igr,igc,iq1,iomega) =  dp_dummy(6)*(a(2,2)/alat(2))**2+dp_dummy(5)*(a(1,2)/alat(2))**2 + dp_dummy(7)*         &
+&                                        (a(3,2)/alat(2))**2+2*dp_dummy(11)*(a(1,2)/alat(2))*(a(2,2)/alat(2)) + 2*dp_dummy(12)  & 
+&                                       *(a(1,2)/alat(2))*(a(3,2)/alat(2))+ 2*dp_dummy(13)*(a(2,2)/alat(2))*(a(3,2)/alat(2)) !fyy(iku)
+        !
+        f_coeff(9,igr,igc,iq1,iomega) = dp_dummy(6)*a(2,2)/alat(2)*a(2,3)/alat(3)+dp_dummy(7)*a(3,3)/alat(3) *a(3,2)/alat(2)     &
+&                                        + dp_dummy(5)*a(1,2)/alat(2)*a(1,3)/alat(3)+dp_dummy(11)*(a(1,3)/alat(3)*a(2,2)/alat(2) &
+&                                        + a(1,2)/alat(2)*a(2,3)/alat(3)) + dp_dummy(12)*(a(1,2)/alat(2)*a(3,3)/alat(3)          &
+&                                        + a(1,3)/alat(3)*a(3,2)/alat(2)) + dp_dummy(13)*(a(2,2)/alat(2)*a(3,3)/alat(3)          &
+&                                        + a(2,3)/alat(3)*a(3,2)/alat(2))                                                    !fyz(iku)
+        !
+        f_coeff(10,igr,igc,iq1,iomega)=  dp_dummy(7)*(a(3,3)/alat(3))**2+dp_dummy(5)*(a(1,3)/alat(3))**2 + dp_dummy(6)*  &
+&                                        (a(2,3)/alat(3))**2+2*dp_dummy(11)*(a(1,3)/alat(3))*(a(2,3)/alat(3)) + 2*dp_dummy(12)  & 
+&                                       *(a(1,3)/alat(3))*(a(3,3)/alat(3))+ 2*dp_dummy(13)*(a(2,3)/alat(3))*(a(3,3)/alat(3)) !fzz(iku)
         !third order terms
         f_coeff(11:20,igr,igc,iq1,iomega)=0
         !
         do i1=1,3 !i
           do i2=1,3 !j            
             do nn=8,10
-              !fiij(iku)
               f_coeff(7+3*i1+i2,igr,igc,iq1,iomega) = f_coeff(7+3*i1+i2,igr,igc,iq1,iomega) +  &
-&                                                 dp_dummy(nn)*a(nn-7,i1)/alat(i1)*a(nn-7,i1)/alat(i1)*a(nn-7,i2)/alat(i2)  
+&                                                 dp_dummy(nn)*a(nn-7,i1)/alat(i1)*a(nn-7,i1)/alat(i1)*a(nn-7,i2)/alat(i2)  !fiij(iku)
             end do
           end do
         end do           
-        !fxyz(iku)
         do nn=8,10
            f_coeff(20,igr,igc,iq1,iomega) = f_coeff(20,igr,igc,iq1,iomega) + dp_dummy(nn)*a(nn-7,1)/alat(1)* &
-&                                            a(nn-7,2)/alat(2)*a(nn-7,3)/alat(3) 
+&                                            a(nn-7,2)/alat(2)*a(nn-7,3)/alat(3) !fxyz(iku)
         end do
         ! 
         f_coeff(:,igc,igr,iq1,iomega) = f_coeff(:,igr,igc,iq1,iomega)
@@ -1206,7 +1204,7 @@ subroutine find_q_nnns(q,q_grid_b_iku,idx_q,idx_is,idx_G)
  use R_lattice,     ONLY:bz_samp,RIM_W_ng,g_vec,ng_vec,rl_sop
  use vec_operate,   ONLY:v_is_zero
  !
-#include<y_memory.h>
+#include<memory.h>
  !
  type(bz_samp):: q
  real(SP)     :: q_grid_b_iku(3,3)
@@ -1324,6 +1322,7 @@ subroutine check_W_interpolation(q,Xw,f_coeff,delta_q,vX,idx_q,idx_is,idx_G)
  use com,           ONLY:msg
  use R_lattice,     ONLY:bz_samp,RIM_W_ng,g_vec,b,k_grid_b,ng_vec,rl_sop,bare_qpg,&
 &                        RIM_W,q0_def_norm,cut_is_slab,idir,k_grid,RIM_id_epsm1_reference,RIM_epsm1,rimw_type
+ use memory,        ONLY:MEM_err
  use vec_operate,   ONLY:c2a,v_is_zero,v_norm,iku_v_norm
  use X_m,           ONLY:X_mat,X_t
  use frequency,     ONLY:w_samp
@@ -1701,10 +1700,10 @@ subroutine check_W_interpolation(q,Xw,f_coeff,delta_q,vX,idx_q,idx_is,idx_G)
                 else
                 !
                 func =  f_coeff(1,1,1,1,iomega)
-!             func = (f_coeff(5,1,1,1,iomega)*(q_sampl(1)*a(1,1)/alat(1)+q_sampl(2)*a(1,2)/alat(2)+q_sampl(3)*a(1,3)/alat(3))**2  & 
-!&                  + f_coeff(6,1,1,1,iomega)*(q_sampl(1)*a(2,1)/alat(1)+q_sampl(2)*a(2,2)/alat(2)+q_sampl(3)*a(2,3)/alat(3))**2  & 
-!&                  + f_coeff(7,1,1,1,iomega)*(q_sampl(1)*a(3,1)/alat(1)+q_sampl(2)*a(3,2)/alat(2)+q_sampl(3)*a(3,3)/alat(3))**2) &
-!&                  /iku_v_norm(q_sampl)**2
+!                func = (f_coeff(5,1,1,1,iomega)*(q_sampl(1)*a(1,1)/alat(1)+q_sampl(2)*a(1,2)/alat(2)+q_sampl(3)*a(1,3)/alat(3))**2  & 
+!&                     + f_coeff(6,1,1,1,iomega)*(q_sampl(1)*a(2,1)/alat(1)+q_sampl(2)*a(2,2)/alat(2)+q_sampl(3)*a(2,3)/alat(3))**2  & 
+!&                     + f_coeff(7,1,1,1,iomega)*(q_sampl(1)*a(3,1)/alat(1)+q_sampl(2)*a(3,2)/alat(2)+q_sampl(3)*a(3,3)/alat(3))**2) &
+!&                     /iku_v_norm(q_sampl)**2
                 !
                  if (iku_v_norm(q_sampl) < q0_def_norm) then
                    !
@@ -1719,16 +1718,16 @@ subroutine check_W_interpolation(q,Xw,f_coeff,delta_q,vX,idx_q,idx_is,idx_G)
                    cycle
                  end if       
                  ! 
-!              func =  func*exp(sign(1._DP,real(f_coeff(2,1,1,1,iomega),DP))*sqrt(                &
-!&            f_coeff(2,1,1,1,iomega)**2*(a(1,1)/alat(1)*q_sampl(1)+a(1,2)/alat(2)*q_sampl(2)+a(1,3)/alat(3)*q_sampl(3))**2  &
-!&            +  f_coeff(3,1,1,1,iomega)**2*(a(2,1)/alat(1)*q_sampl(1)+a(2,2)/alat(2)*q_sampl(2)+a(2,3)/alat(3)*q_sampl(3))**2  &
-!&            +  f_coeff(4,1,1,1,iomega)**2*(a(3,1)/alat(1)*q_sampl(1)+a(3,2)/alat(2)*q_sampl(2)+a(3,3)/alat(3)*q_sampl(3))**2 ))
-!              func = f_coeff(5,1,1,1,iomega)*(q_sampl(1)*a(1,1)/alat(1)+q_sampl(2)*a(1,2)/alat(2)+q_sampl(3)*a(1,3)/alat(3))**2 & 
-!&             + f_coeff(6,1,1,1,iomega)*(q_sampl(1)*a(2,1)/alat(1)+q_sampl(2)*a(2,2)/alat(2)+q_sampl(3)*a(2,3)/alat(3))**2 & 
-!&             + f_coeff(7,1,1,1,iomega)*(q_sampl(1)*a(3,1)/alat(1)+q_sampl(2)*a(3,2)/alat(2)+q_sampl(3)*a(3,3)/alat(3))**2 &
-!&             + f_coeff(8,1,1,1,iomega)*abs(q_sampl(1)*a(1,1)/alat(1)+q_sampl(2)*a(1,2)/alat(2)+q_sampl(3)*a(1,3)/alat(3))**3 & 
-!&             + f_coeff(9,1,1,1,iomega)*abs(q_sampl(1)*a(2,1)/alat(1)+q_sampl(2)*a(2,2)/alat(2)+q_sampl(3)*a(2,3)/alat(3))**3 & 
-!&             + f_coeff(10,1,1,1,iomega)*abs(q_sampl(1)*a(3,1)/alat(1)+q_sampl(2)*a(3,2)/alat(2)+q_sampl(3)*a(3,3)/alat(3))**3
+!                 func =  func*exp(sign(1._DP,real(f_coeff(2,1,1,1,iomega),DP))*sqrt(                &
+!&                        f_coeff(2,1,1,1,iomega)**2*(a(1,1)/alat(1)*q_sampl(1)+a(1,2)/alat(2)*q_sampl(2)+a(1,3)/alat(3)*q_sampl(3))**2  &
+!&                     +  f_coeff(3,1,1,1,iomega)**2*(a(2,1)/alat(1)*q_sampl(1)+a(2,2)/alat(2)*q_sampl(2)+a(2,3)/alat(3)*q_sampl(3))**2  &
+!&                     +  f_coeff(4,1,1,1,iomega)**2*(a(3,1)/alat(1)*q_sampl(1)+a(3,2)/alat(2)*q_sampl(2)+a(3,3)/alat(3)*q_sampl(3))**2 ))
+!                 func = f_coeff(5,1,1,1,iomega)*(q_sampl(1)*a(1,1)/alat(1)+q_sampl(2)*a(1,2)/alat(2)+q_sampl(3)*a(1,3)/alat(3))**2 & 
+!&                     + f_coeff(6,1,1,1,iomega)*(q_sampl(1)*a(2,1)/alat(1)+q_sampl(2)*a(2,2)/alat(2)+q_sampl(3)*a(2,3)/alat(3))**2 & 
+!&                     + f_coeff(7,1,1,1,iomega)*(q_sampl(1)*a(3,1)/alat(1)+q_sampl(2)*a(3,2)/alat(2)+q_sampl(3)*a(3,3)/alat(3))**2 &
+!&                     + f_coeff(8,1,1,1,iomega)*abs(q_sampl(1)*a(1,1)/alat(1)+q_sampl(2)*a(1,2)/alat(2)+q_sampl(3)*a(1,3)/alat(3))**3 & 
+!&                     + f_coeff(9,1,1,1,iomega)*abs(q_sampl(1)*a(2,1)/alat(1)+q_sampl(2)*a(2,2)/alat(2)+q_sampl(3)*a(2,3)/alat(3))**3 & 
+!&                     + f_coeff(10,1,1,1,iomega)*abs(q_sampl(1)*a(3,1)/alat(1)+q_sampl(2)*a(3,2)/alat(2)+q_sampl(3)*a(3,3)/alat(3))**3
                  func = (func+f_coeff(5,1,1,1,iomega)*abs(a(1,1)/alat(1)*q_sampl(1)+a(1,2)/alat(2)*q_sampl(2)+a(1,3)/alat(3)  &
 &                     *  q_sampl(3)) + f_coeff(6,1,1,1,iomega)*abs(a(2,1)/alat(1)*q_sampl(1)+  a(2,2)/alat(2)*q_sampl(2)      &
 &                     +  a(2,3)/alat(3)*q_sampl(3)) +  f_coeff(7,1,1,1,iomega)* abs(a(3,1)/alat(1)*q_sampl(1)+a(3,2)/alat(2)  &
@@ -1840,7 +1839,7 @@ subroutine check_W_interpolation(q,Xw,f_coeff,delta_q,vX,idx_q,idx_is,idx_G)
               !
               if (cut_is_slab) then
                if (iomega ==1) then
-                func = f_coeff(2,1,ig2,iq,iomega)*abs(q_sampl(1)*a(1,1)/alat(1)+q_sampl(2)*a(1,2)/alat(2)+q_sampl(3)        &                
+                func = ( f_coeff(2,1,ig2,iq,iomega)*abs(q_sampl(1)*a(1,1)/alat(1)+q_sampl(2)*a(1,2)/alat(2)+q_sampl(3)      & 
 &                    * a(1,3)/alat(3)) + f_coeff(3,1,ig2,iq,iomega)*abs(q_sampl(1)*a(2,1)/alat(1)+q_sampl(2)*a(2,2)         & 
 &                    / alat(2)+q_sampl(3)*a(2,3)/alat(3)) + f_coeff(4,1,ig2,iq,iomega)*abs(q_sampl(1)*a(3,1)/alat(1)        &
 &                    + q_sampl(2)*a(3,2)/alat(2)+q_sampl(3)*a(3,3)/alat(3)) + f_coeff(5,1,ig2,iq,iomega)*(q_sampl(1)        & 
@@ -1853,7 +1852,7 @@ subroutine check_W_interpolation(q,Xw,f_coeff,delta_q,vX,idx_q,idx_is,idx_G)
 &                    + q_sampl(2)*a(2,2)/alat(2)+q_sampl(3)*a(2,3)/alat(3))**2,(q_sampl(1)*a(2,1)/alat(1)+q_sampl(2)*a(2,2) & 
 &                    / alat(2)+q_sampl(3)*a(2,3)/alat(3))) + f_coeff(10,1,ig2,iq,iomega)*sign((q_sampl(1)*a(3,1)/alat(1)    &
 &                    + q_sampl(2)*a(3,2)/alat(2)+q_sampl(3)*a(3,3)/alat(3))**2,(q_sampl(1)*a(3,1)/alat(1)+q_sampl(2)        &  
-&                    *a(3,2)/alat(2)+q_sampl(3)*a(3,3)/alat(3))) 
+&                    *a(3,2)/alat(2)+q_sampl(3)*a(3,3)/alat(3))) )
                end if
               end if
               !
@@ -1984,7 +1983,7 @@ end subroutine
 subroutine trans_f_coeff(f_func,f_func_loc,symi)
  use pars,          ONLY:SP,zero_dfl,schlen,DP
  !
-#include<y_memory.h>
+#include<memory.h>
  !
  ! Routine to perform the computation of f_coeff in BZ from iBZ
  !

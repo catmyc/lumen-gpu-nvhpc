@@ -17,6 +17,7 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
 &                        RIM_W,f_coeff,cut_is_slab,RIM_id_epsm1_reference,rimw_type
  use D_lattice,     ONLY:alat,a
  use frequency,     ONLY:w_samp
+ use cuda_m,        ONLY:have_cuda
  !
  implicit none
  integer  :: iq,N_out,i_dir
@@ -31,6 +32,14 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
  real(DP)   :: r1,rfac
  complex(DP):: RIM_acc,RIM_acc_anis,func
  real(SP)   :: slab_vz1,slab_vplane1,lcut,pre_factor,anis_fact,vslab2
+ !
+ ! define pointers to enable CUF kernels
+ ! when compiling using CUDA-Fortran
+ !
+#ifdef _CUDA_LOC
+ complex(DP), pointer DEV_ATTR :: f_coeff_c(:,:,:,:,:)
+ f_coeff_c => DEV_VAR(f_coeff)  
+#endif
  !
  call msg("r","start rimw integration")
  call msg("r", trim(rimw_type))
@@ -74,7 +83,7 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
  !
  i1min=1
  if (iq==1) i1min=2
- !DEV_OMP parallel do default(shared), private(i2,slab_vz1,slab_vplane1,pre_factor)
+ !$DEV_OMP parallel do default(shared), private(i2,slab_vz1,slab_vplane1,pre_factor)
  do i1=i1min,RIM_W_ng
    !
    do i2=1,RIM_n_rand_pts
@@ -112,11 +121,52 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
    enddo
    !
  enddo
- !DEV_OMP end parallel do
+ !$DEV_OMP end parallel do
  !
  ! q /= 0 all terms
  !
- !DEV_OMP parallel do default(shared), private(i1,i2,i3,func,RIM_acc)
+#ifdef _CUDA_LOC
+   !$cuf kernel do(2) <<<*,*>>>
+ do iw=1,Xw%n_freqs
+   do i1=i1min,RIM_W_ng
+     i2max=RIM_W_ng
+     if (RIM_W_is_diagonal) i2max=i1
+     do i2=i1,i2max
+       !
+       RIM_acc=0._DP
+       !
+       do i3=1,RIM_n_rand_pts
+         !
+         func = f_coeff_c(1,i1,i2,iq,iw)                                              &
+&             + qr(1,i3)*(f_coeff_c(2,i1,i2,iq,iw)+qr(1,i3)*f_coeff_c(5,i1,i2,iq,iw)  &
+&             + 2._DP*qr(2,i3)*f_coeff_c(6,i1,i2,iq,iw))                              &
+&             + qr(2,i3)*(f_coeff_c(3,i1,i2,iq,iw)+qr(2,i3)*f_coeff_c(8,i1,i2,iq,iw)  &
+&             + 2._DP*qr(3,i3)*f_coeff_c(9,i1,i2,iq,iw))                              &
+&             + qr(3,i3)*(f_coeff_c(4,i1,i2,iq,iw)+qr(3,i3)*f_coeff_c(10,i1,i2,iq,iw) &
+&             + 2._DP*qr(1,i3)*f_coeff_c(7,i1,i2,iq,iw))                              &
+&             +qr(1,i3)**2*(qr(1,i3)*f_coeff_c(11,i1,i2,iq,iw)+3_DP*qr(2,i3)*         &
+&              f_coeff_c(12,i1,i2,iq,iw)+3_DP*qr(3,i3)*f_coeff_c(13,i1,i2,iq,iw))     &
+&             +qr(2,i3)**2*(qr(2,i3)*f_coeff_c(15,i1,i2,iq,iw)+3_DP*qr(3,i3)*         &
+&              f_coeff_c(16,i1,i2,iq,iw)+3_DP*qr(1,i3)*f_coeff_c(14,i1,i2,iq,iw))     &
+&             +qr(3,i3)**2*(qr(3,i3)*f_coeff_c(19,i1,i2,iq,iw)+3_DP*qr(1,i3)*         &
+&              f_coeff_c(17,i1,i2,iq,iw)+3_DP*qr(2,i3)*f_coeff_c(18,i1,i2,iq,iw))     &
+&             +6*qr(1,i3)*qr(2,i3)*qr(3,i3)*f_coeff_c(20,i1,i2,iq,iw)
+         !
+         ! Accumulate Wc
+         !
+         RIM_acc = RIM_acc + rfac*vslab(i3,i1)**2*func*vslab(i3,i2)**2/(1._DP-    &
+&                  vslab(i3,i1)*func*vslab(i3,i2))
+         !
+       enddo
+       !
+       RIM_W(iw,iq,i1,i2)=RIM_acc
+       RIM_W(iw,iq,i2,i1)=RIM_W(iw,iq,i1,i2)
+       !
+     enddo
+   enddo
+ enddo
+#else
+ !$DEV_OMP parallel do default(shared), private(i1,i2,i3,func,RIM_acc)
  do iw=1,Xw%n_freqs
    do i1=i1min,RIM_W_ng
      i2max=RIM_W_ng
@@ -155,7 +205,8 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
      enddo
    enddo
  enddo
- !DEV_OMP end parallel do
+ !$DEV_OMP end parallel do
+#endif
  if (iq>1) return
  !
  ! head q == 0
@@ -567,7 +618,7 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
 &                          slab_vplane1**2+slab_vz1**2)/2.0/q0_def_norm
                  !
                 else
-                 if ((g_vec(i2,idir(2))==g_vec(i2,idir(3))) .and. (g_vec(i2,idir(2))==0)) then
+                 if ((g_vec(ig2,idir(2))==g_vec(ig2,idir(3))) .and. (g_vec(ig2,idir(2))==0)) then
                   func = (qtmp(1)*(qtmp(1)*f_coeff(5,1,i2,iq,iw) + 2_SP*qtmp(2)*         &
 &                       f_coeff(6,1,i2,iq,iw)) + qtmp(2)*(qtmp(2)*f_coeff(8,1,i2,iq,iw)  &
 &                       + 2_SP*qtmp(3)*f_coeff(9,1,i2,iq,iw))+qtmp(3)*(qtmp(3)*          &
@@ -700,7 +751,6 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
 &                  *a(2,3)/alat(3)))+f_coeff(10,1,i2,iq,iw)*sign((qr(1,i3)*a(3,1)/alat(1) &
 &                  +qr(2,i3)*a(3,2)/alat(2)+qr(3,i3)*a(3,3)/alat(3))**2,a(3,1)/alat(1)    & 
 &                  + qr(2,i3)*a(3,2)/alat(2)+qr(3,i3)*a(3,3)/alat(3))
-          end if
          end if
          end select
          !

@@ -317,7 +317,7 @@ subroutine X_irredux(iq,what,X_par,Xen,Xk,Xw,X,Dip)
        !
        X_par%blc(1,1,1)=X_par%blc(1,1,1)+X_Dirac
        !
-       if (have_gpu) X_par%blc_d(1,1,1)=X_par%blc(1,1,1)
+       if (have_cuda) X_par%blc_d(1,1,1)=X_par%blc(1,1,1)
        !
      endif
      !
