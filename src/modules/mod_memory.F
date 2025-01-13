@@ -5,14 +5,12 @@
 !
 ! Authors (see AUTHORS file for details): AM
 !
-module y_memory
+module memory
  !
- use pars,          ONLY:SP,schlen,IP,IPL,DP,LP,SP6,N_MEM_max,N_MEM_SAVE_max,&
+ use pars,          ONLY:SP,schlen,IP,IPL,DP,LP,N_MEM_max,N_MEM_SAVE_max,&
 &                        N_MEM_shelf_max,N_MEM_LIBs_max,N_MEM_max_element_components
  use openmp,        ONLY:master_thread
  use iso_c_binding, ONLY:c_int
- !
-#include<dev_defs.h>
  !
  implicit none
  !
@@ -81,13 +79,13 @@ module y_memory
  !
  interface MEM_count
    module procedure &
-#ifdef _CUDAF
+#ifdef _CUDA
 &                             MEM_i1_d, MEM_i2_d, MEM_i3_d, MEM_i4_d, MEM_i5_d,             &
 &                             MEM_r1_d, MEM_r2_d, MEM_r3_d, MEM_r4_d, MEM_r5_d,             &
 &                             MEM_c1_d, MEM_c2_d, MEM_c3_d, MEM_c4_d, MEM_c5_d, MEM_c6_d,   &
-#  ifndef _DOUBLE
+#ifndef _DOUBLE
 &                             MEM_cd1_d,MEM_cd2_d,MEM_cd3_d,MEM_cd4_d,MEM_cd5_d,MEM_cd6_d,  &
-#  endif
+#endif
 #endif
 &                             MEM_i1,  MEM_i2,  MEM_i3,  MEM_i4,  MEM_i5,  MEM_i6,  MEM_i7, &
 &                             MEM_r1,  MEM_r2,  MEM_r3,  MEM_r4,  MEM_r5,                   &
@@ -95,23 +93,11 @@ module y_memory
 #ifndef _DOUBLE
 &                             MEM_rd1, MEM_rd2, MEM_rd3, MEM_rd4, MEM_rd5,                  &
 &                             MEM_cd1, MEM_cd2, MEM_cd3, MEM_cd4, MEM_cd5, MEM_cd6,         &
-#else
-                              MEM_c1_s,                                                     &
 #endif
 &                             MEM_l1,  MEM_l2,  MEM_l3,  MEM_l4,  MEM_l5,  MEM_l6,          &
 &                             MEM_lp1,          MEM_lp3,                                    &
 &                             MEM_ch1,          MEM_ch3
  end interface MEM_count
- !
- interface MEM_count_d
-   module procedure &
-#  ifndef _DOUBLE
-&                             MEM_cd1_d,MEM_cd2_d,MEM_cd3_d,MEM_cd4_d,MEM_cd5_d,MEM_cd6_d,  &
-#  endif
-&                             MEM_i1_d, MEM_i2_d, MEM_i3_d, MEM_i4_d, MEM_i5_d,             &
-&                             MEM_r1_d, MEM_r2_d, MEM_r3_d, MEM_r4_d, MEM_r5_d,             &
-&                             MEM_c1_d, MEM_c2_d, MEM_c3_d, MEM_c4_d, MEM_c5_d, MEM_c6_d
- end interface MEM_count_d
  !
  contains
    !
@@ -243,35 +229,33 @@ module y_memory
      integer     ::i(:,:,:,:,:,:,:)
      call MEM_manager_alloc(name,size(i,KIND=IPL),kind(i(1,1,1,1,1,1,1)),HOST_)
    end subroutine
-   !
-   ! GPU routines
+#ifdef _CUDA
    subroutine MEM_i1_d(name,i)
      character(*)::name
-     integer DEV_ATTR ::i(:)
+     integer, device ::i(:)
      call MEM_manager_alloc(name,size(i,KIND=IPL),kind(i(1)),DEV_)
    end subroutine
    subroutine MEM_i2_d(name,i)
      character(*)::name
-     integer DEV_ATTR ::i(:,:)
+     integer, device ::i(:,:)
      call MEM_manager_alloc(name,size(i,KIND=IPL),kind(i(1,1)),DEV_)
    end subroutine
    subroutine MEM_i3_d(name,i)
      character(*)::name
-     integer DEV_ATTR ::i(:,:,:)
+     integer, device ::i(:,:,:)
      call MEM_manager_alloc(name,size(i,KIND=IPL),kind(i(1,1,1)),DEV_)
    end subroutine
    subroutine MEM_i4_d(name,i)
      character(*)::name
-     integer DEV_ATTR ::i(:,:,:,:)
+     integer, device ::i(:,:,:,:)
      call MEM_manager_alloc(name,size(i,KIND=IPL),kind(i(1,1,1,1)),DEV_)
    end subroutine
    subroutine MEM_i5_d(name,i)
      character(*)::name
-     integer DEV_ATTR ::i(:,:,:,:,:)
+     integer, device ::i(:,:,:,:,:)
      call MEM_manager_alloc(name,size(i,KIND=IPL),kind(i(1,1,1,1,1)),DEV_)
    end subroutine
-   ! end of GPU subroutines
-   !
+#endif
    subroutine MEM_r1(name,r)
      character(*)::name
      real(SP)    ::r(:)
@@ -324,35 +308,33 @@ module y_memory
      call MEM_manager_alloc(name,size(r,KIND=IPL),kind(r(1,1,1,1,1)),HOST_)
    end subroutine
 #endif
-   !
-   ! more GPU subroutines
+#ifdef _CUDA
    subroutine MEM_r1_d(name,r)
      character(*)::name
-     real(SP) DEV_ATTR ::r(:)
+     real(SP), device ::r(:)
      call MEM_manager_alloc(name,size(r,KIND=IPL),kind(r),DEV_)
    end subroutine
    subroutine MEM_r2_d(name,r)
      character(*)::name
-     real(SP) DEV_ATTR ::r(:,:)
+     real(SP), device ::r(:,:)
      call MEM_manager_alloc(name,size(r,KIND=IPL),kind(r(1,1)),DEV_)
    end subroutine
    subroutine MEM_r3_d(name,r)
      character(*)::name
-     real(SP) DEV_ATTR ::r(:,:,:)
+     real(SP), device ::r(:,:,:)
      call MEM_manager_alloc(name,size(r,KIND=IPL),kind(r(1,1,1)),DEV_)
    end subroutine
    subroutine MEM_r4_d(name,r)
      character(*)::name
-     real(SP) DEV_ATTR ::r(:,:,:,:)
+     real(SP), device ::r(:,:,:,:)
      call MEM_manager_alloc(name,size(r,KIND=IPL),kind(r(1,1,1,1)),DEV_)
    end subroutine
    subroutine MEM_r5_d(name,r)
      character(*)::name
-     real(SP) DEV_ATTR ::r(:,:,:,:,:)
+     real(SP), device ::r(:,:,:,:,:)
      call MEM_manager_alloc(name,size(r,KIND=IPL),kind(r(1,1,1,1,1)),DEV_)
    end subroutine
-   ! end of GPU subroutines
-   !
+#endif
    subroutine MEM_c1(name,c)
      character(*)::name
      complex(SP) ::c(:)
@@ -366,9 +348,7 @@ module y_memory
    subroutine MEM_c3(name,c)
      character(*)::name
      complex(SP) ::c(:,:,:)
-     integer(IPL) ::Sz 
-     Sz = size(c,1,KIND=IPL)*size(c,2,KIND=IPL)*size(c,3,KIND=IPL)
-     call MEM_manager_alloc(name,Sz,2*kind(c(1,1,1)),HOST_)
+     call MEM_manager_alloc(name,size(c,KIND=IPL),2*kind(c(1,1,1)),HOST_)
    end subroutine
    subroutine MEM_c4(name,c)
      character(*)::name
@@ -385,13 +365,6 @@ module y_memory
      complex(SP) ::c(:,:,:,:,:,:)
      call MEM_manager_alloc(name,size(c,KIND=IPL),2*kind(c(1,1,1,1,1,1)),HOST_)
    end subroutine
-#ifdef _DOUBLE
-   subroutine MEM_c1_s(name,c)
-     character(*)::name
-     complex(SP6) ::c(:)
-     call MEM_manager_alloc(name,size(c,KIND=IPL),2*kind(c(1)),HOST_)
-   end subroutine
-#endif
 #ifndef _DOUBLE
    subroutine MEM_cd1(name,c)
      character(*)::name
@@ -424,72 +397,70 @@ module y_memory
      call MEM_manager_alloc(name,size(c,KIND=IPL),2*kind(c(1,1,1,1,1,1)),HOST_)
    end subroutine
 #endif
-   !
-   ! GPU subroutines
+#ifdef _CUDA
    subroutine MEM_c1_d(name,c)
      character(*)::name
-     complex(SP) DEV_ATTR ::c(:)
+     complex(SP), device ::c(:)
      call MEM_manager_alloc(name,size(c,KIND=IPL),2*kind(c(1)),DEV_)
    end subroutine
    subroutine MEM_c2_d(name,c)
      character(*)::name
-     complex(SP) DEV_ATTR ::c(:,:)
+     complex(SP), device ::c(:,:)
      call MEM_manager_alloc(name,size(c,KIND=IPL),2*kind(c(1,1)),DEV_)
    end subroutine
    subroutine MEM_c3_d(name,c)
      character(*)::name
-     complex(SP) DEV_ATTR ::c(:,:,:)
+     complex(SP), device ::c(:,:,:)
      call MEM_manager_alloc(name,size(c,KIND=IPL),2*kind(c(1,1,1)),DEV_)
    end subroutine
    subroutine MEM_c4_d(name,c)
      character(*)::name
-     complex(SP) DEV_ATTR ::c(:,:,:,:)
+     complex(SP), device ::c(:,:,:,:)
      call MEM_manager_alloc(name,size(c,KIND=IPL),2*kind(c(1,1,1,1)),DEV_)
    end subroutine
    subroutine MEM_c5_d(name,c)
      character(*)::name
-     complex(SP) DEV_ATTR ::c(:,:,:,:,:)
+     complex(SP), device ::c(:,:,:,:,:)
      call MEM_manager_alloc(name,size(c,KIND=IPL),2*kind(c(1,1,1,1,1)),DEV_)
    end subroutine
    subroutine MEM_c6_d(name,c)
      character(*)::name
-     complex(SP) DEV_ATTR ::c(:,:,:,:,:,:)
+     complex(SP), device ::c(:,:,:,:,:,:)
      call MEM_manager_alloc(name,size(c,KIND=IPL),2*kind(c(1,1,1,1,1,1)),DEV_)
    end subroutine
 #ifndef _DOUBLE
    subroutine MEM_cd1_d(name,c)
      character(*)::name
-     complex(DP) DEV_ATTR ::c(:)
+     complex(DP), device ::c(:)
      call MEM_manager_alloc(name,size(c,KIND=IPL),2*kind(c(1)),DEV_)
    end subroutine
    subroutine MEM_cd2_d(name,c)
      character(*)::name
-     complex(DP) DEV_ATTR ::c(:,:)
+     complex(DP), device ::c(:,:)
      call MEM_manager_alloc(name,size(c,KIND=IPL),2*kind(c(1,1)),DEV_)
    end subroutine
    subroutine MEM_cd3_d(name,c)
      character(*)::name
-     complex(DP) DEV_ATTR ::c(:,:,:)
+     complex(DP), device ::c(:,:,:)
      call MEM_manager_alloc(name,size(c,KIND=IPL),2*kind(c(1,1,1)),DEV_)
    end subroutine
    subroutine MEM_cd4_d(name,c)
      character(*)::name
-     complex(DP) DEV_ATTR ::c(:,:,:,:)
+     complex(DP), device ::c(:,:,:,:)
      call MEM_manager_alloc(name,size(c,KIND=IPL),2*kind(c(1,1,1,1)),DEV_)
    end subroutine
    subroutine MEM_cd5_d(name,c)
      character(*)::name
-     complex(DP) DEV_ATTR ::c(:,:,:,:,:)
+     complex(DP), device ::c(:,:,:,:,:)
      call MEM_manager_alloc(name,size(c,KIND=IPL),2*kind(c(1,1,1,1,1)),DEV_)
    end subroutine
    subroutine MEM_cd6_d(name,c)
      character(*)::name
-     complex(DP) DEV_ATTR ::c(:,:,:,:,:,:)
+     complex(DP), device ::c(:,:,:,:,:,:)
      call MEM_manager_alloc(name,size(c,KIND=IPL),2*kind(c(1,1,1,1,1,1)),DEV_)
    end subroutine
 #endif
-   ! end of GPU subroutines
-   !
+#endif
    subroutine MEM_l1(name,l)
      character(*)::name
      logical     ::l(:)
@@ -520,4 +491,4 @@ module y_memory
      logical     ::l(:,:,:,:,:,:)
      call MEM_manager_alloc(name,size(l,KIND=IPL),kind(l(1,1,1,1,1,1)),HOST_)
    end subroutine
-end module y_memory
+end module memory

@@ -12,7 +12,7 @@ subroutine SERIAL_SVD_inversion(n,M,SVD_digits)
  use linear_algebra, ONLY:LINEAR_ALGEBRA_error,SV_decomposition,&
 &                         LINEAR_ALGEBRA_WS_reset,LALGEBRA_WS
  use timing_m,       ONLY:timing
-#include<y_memory.h>
+#include<memory.h>
  !
  integer     :: n
  complex(SP) :: M(n,n)

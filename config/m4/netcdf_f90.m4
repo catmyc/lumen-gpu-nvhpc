@@ -249,11 +249,9 @@ if test x"$enable_hdf5" = "xyes"; then
     NETCDF_HDF5_PATH="${extlibs_path}/${FCKIND}/${FC}/${NETCDF_VER}/${IO_LIB_VER}" ;
     NETCDF_HDF5_PAR_PATH="${extlibs_path}/${FCKIND}/${FC}/${NETCDF_VER}/parallel" ;
     #
-    #NETCDF_LIBS="${NETCDF_HDF5_PATH}/lib/libnetcdf.a" ;
-    NETCDF_LIBS="-L${NETCDF_HDF5_PATH}/lib/ -lnetcdf" ;
+    NETCDF_LIBS="${NETCDF_HDF5_PATH}/lib/libnetcdf.a" ;
     NETCDF_INCS="${IFLAG}${NETCDF_HDF5_PATH}/include" ;
-    #NETCDFF_LIBS="${NETCDF_HDF5_PATH}/lib/libnetcdff.a" ;
-    NETCDFF_LIBS="-L${NETCDF_HDF5_PATH}/lib/ -lnetcdff" ;
+    NETCDFF_LIBS="${NETCDF_HDF5_PATH}/lib/libnetcdff.a" ;
     NETCDFF_INCS="${IFLAG}${NETCDF_HDF5_PATH}/include" ;
     #
     netcdf=yes ;
@@ -267,11 +265,9 @@ if test x"$enable_hdf5" = "xyes"; then
       #
       compile_netcdf="no" ;
       IO_LIB_VER="parallel";
-      #NETCDF_LIBS="${NETCDF_HDF5_PAR_PATH}/lib/libnetcdf.a" ;
-      NETCDF_LIBS="-L${NETCDF_HDF5_PAR_PATH}/lib/ -lnetcdf" ;
+      NETCDF_LIBS="${NETCDF_HDF5_PAR_PATH}/lib/libnetcdf.a" ;
       NETCDF_INCS="${IFLAG}${NETCDF_HDF5_PAR_PATH}/include" ;
-      #NETCDFF_LIBS="${NETCDF_HDF5_PAR_PATH}/lib/libnetcdff.a" ;
-      NETCDFF_LIBS="-L${NETCDF_HDF5_PAR_PATH}/lib/ -lnetcdff" ;
+      NETCDFF_LIBS="${NETCDF_HDF5_PAR_PATH}/lib/libnetcdff.a" ;
       NETCDFF_INCS="${IFLAG}${NETCDF_HDF5_PAR_PATH}/include" ;
       AC_MSG_RESULT([already compiled (using parallel version)]) ;
       #

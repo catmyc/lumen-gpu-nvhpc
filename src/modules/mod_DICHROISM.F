@@ -10,7 +10,7 @@ module DICHROISM
  use pars,    ONLY:SP
  use BS,      ONLY:l_BS_dichroism
  !
-#include<y_memory.h>
+#include<memory.h>
  !
  complex(SP), allocatable :: BSS_dipoles_dich(:,:)
  !

@@ -16,12 +16,13 @@ integer function yambo(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_d
  !
  use drivers,       ONLY:l_HF_and_locXC,l_sc_run,l_eval_collisions,l_real_time,&
 &                        l_optics,l_chi,l_em1s,l_ppa,l_mpa,l_bss,l_bse,l_em1d,l_X,&
-&                        l_gw0,l_life,l_acfdt,l_dipoles,l_nl_optics,l_elel_corr,l_gpu_test,&
-&                        l_slk_test
+&                        l_gw0,l_life,l_acfdt,l_dipoles,l_nl_optics,l_elel_corr,l_phel_corr
+#if defined _SCALAPACK
+ use drivers,       ONLY:l_slk_test
+#endif
 #if defined _ELPH
  use drivers,       ONLY:l_elph_Hamiltonian
 #endif
- use gpu_m,         ONLY:GPU_test_dim
  use X_m,           ONLY:X_t,i_X_kind_existing_DB
  use DIPOLES,       ONLY:DIPOLE_t
  use parallel_m,    ONLY:myid,ncpu
@@ -87,7 +88,7 @@ integer function yambo(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_d
  !
  ! not resetted in INIT call
  !
- call bz_samp_reset(Xk) 
+ call bz_samp_reset(Xk)  
  call E_reset(Xen) 
  call E_reset(Ken) 
  call E_reset(DIPen) 
@@ -114,47 +115,33 @@ integer function yambo(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_d
  !
  ! Basical 
  !
- launch_me= .not.(l_slk_test.or.l_gpu_test)
- if(launch_me) call setup(en,Xen,Ken,k,Xk)
+ call setup(en,Xen,Ken,k,Xk)
  !
  ! Update the default variables
  !
- if(launch_me) i_err=INIT(en,q,k,X,Xw,Dip,instr,lnstr,.true.,.false.)
+ i_err=INIT(en,q,k,X,Xw,Dip,instr,lnstr,.true.,.false.)
  !
  ! BZ sampling
  !==============
  !
- if(launch_me) call bz_samp_indexes(en,k,Xk,q) 
+ call bz_samp_indexes(en,k,Xk,q) 
  !
  ! COLOUMB DRIVER
  !================
  ! In non-linear optics we do not need bare_qpg
  ! it will be loaded only if required
  !
- launch_me= .not.(l_slk_test.or.l_gpu_test.or.l_nl_optics)
- if(launch_me) call col_driver(maxval((/wf_ng,QP_ng_Sx,QP_ng_SH/)),q)
- !
- ! MAGN and DEN
- !=============
- !
- !launch_me= .not.(l_slk_test.or.l_gpu_test)
- !if(launch_me) call eval_Mtot(en,k,q)
+ if(.not.l_nl_optics) call col_driver(maxval((/wf_ng,QP_ng_Sx,QP_ng_SH/)),q)
  !
  ! reset the section numbering
  !=============================
  !
  call section('*','') 
  !
- ! Check USER band selection degeneracy breaking
- !===============================================
- !
- call LEVELS_respect_degenerations(en,Dip,X)
- !
  ! QP and RT CORRECTIONS
  !=======================
  !
- launch_me= .not.(l_slk_test.or.l_gpu_test)
- if(launch_me) call External_corrections(en,Xen,Ken,DIPen,Xk,k,X)
+ call External_corrections(en,Xen,Ken,DIPen,Xk,k,X)
  !
  ! DIPOLES
  !=========
@@ -189,10 +176,11 @@ integer function yambo(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_d
  endif
  !
  launch_me=l_em1s.or.(l_em1d.and..not.l_life).or.l_ppa.or.l_X.or.l_mpa
+
  !
  if (l_nl_optics.and.launch_me) call error('Please run the calculation of em1s/d/x in a separate run')
  !
- if (launch_me) i_err=X_dielectric_matrix(Xen,Xk,q,X(i_X_kind),Xw(i_X_kind),Dip,.FALSE.,.FALSE.)
+ if (launch_me) i_err=X_dielectric_matrix(Xen,Xk,q,X(i_X_kind),Xw(i_X_kind),Dip,.false.)
  if (launch_me) call mem_manager_report
  !
  ! HARTREE-FOCK AND VXC
@@ -214,8 +202,12 @@ integer function yambo(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_d
  ! SELF-ENERGIES
  !===============
  !
- launch_me=l_gw0.or.l_life
+ launch_me=(l_gw0.or.l_life).and..not.l_phel_corr
  if (launch_me) call QP_driver(X(i_X_kind),Xen,Xk,en,k,q,Xw(i_X_kind),Dip)
+#if defined _PHEL
+ launch_me=(l_gw0.or.l_life).and.     l_phel_corr
+ if (launch_me) call PHEL_driver(en,k,q)
+#endif
  if (launch_me) call mem_manager_report
  !
  ! BETHE-SALPETER
@@ -254,10 +246,10 @@ integer function yambo(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_d
  !
 #if defined _NL
  !
- ! NL
+ ! RT
  !====
  !
- if (l_nl_optics) call NL_driver(en,X(:2),Xw(:2),k,q,Dip)
+ if (l_nl_optics) call NL_driver(en,X(:2),k,q,Dip)
  if (l_nl_optics) call mem_manager_report
  !
 #endif
@@ -281,13 +273,6 @@ integer function yambo(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_d
  if (l_slk_test) call mem_manager_report
  !
 #endif
- !
- ! GPU TESTER
- !============
- !
- !if (l_gpu_test) call GPU_test(GPU_test_dim)
- if (l_gpu_test) call mem_manager_report
- !
  ! 
  ! CLOSING
  !=========

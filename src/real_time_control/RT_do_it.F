@@ -10,6 +10,8 @@ logical function RT_do_it(what)
  use RT_control,     ONLY:OBS_RT_IO_t,Gless_RESTART_RT_IO_t,CARR_RT_IO_t,CACHE_OBS_INTERVAL_time,&
 &                         CACHE_OBS_last_point,OUTPUT_RT_IO_t,NE_i_start_time,STOP_the_dynamics_NOW
  use real_time,      ONLY:NE_i_time,RT_step,NE_time_step_update_jump,NE_time_step_update_last_point
+ use parser_m,       ONLY:parser
+ use it_tools,       ONLY:it_reset
  !
  implicit none
  !
@@ -18,7 +20,7 @@ logical function RT_do_it(what)
  ! Work Space
  !
  integer :: INTERVAL_steps,i_grp,last_point
- logical, external :: RT_Dynamics_is_over,STOP_now
+ logical, external :: RT_Dynamics_is_over
  !
  RT_do_it=.FALSE.
  !
@@ -59,7 +61,8 @@ logical function RT_do_it(what)
  ! Do we STOP now ?
  !==================
  if (what=="G".and.RT_do_it) then
-   STOP_the_dynamics_NOW=STOP_now(.FALSE.)
+   call it_reset(0)
+   call parser('STOP_NOW',STOP_the_dynamics_NOW)
  endif
  !
  ! Is the Dynamics over ?

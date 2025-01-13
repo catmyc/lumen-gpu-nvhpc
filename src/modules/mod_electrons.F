@@ -9,7 +9,7 @@ module electrons
  !
  use pars,  ONLY:SP,rZERO
  !
-#include<y_memory.h>
+#include<memory.h>
  !
  real(SP) :: nel
  real(SP) :: default_nel

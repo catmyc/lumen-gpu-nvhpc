@@ -5,7 +5,7 @@
 !
 ! Authors (see AUTHORS file for details): DS
 !
-subroutine DIPOLE_kb_init(Xen,Dip,io_err,ID)
+subroutine Dipole_kb_init(Xen,Dip,io_err,ID)
  !
  use pars,                ONLY:SP,pi
  use stderr,              ONLY:intc
@@ -18,7 +18,7 @@ subroutine DIPOLE_kb_init(Xen,Dip,io_err,ID)
  use pseudo,              ONLY:pp_kbv_dim,pp_n_l_times_proj_max,pp_table, &
 &                              pp_factor,pp_n_l_max
  !
-#include<y_memory.h>
+#include<memory.h>
  !
  type(levels),  intent(in)    :: Xen
  type(DIPOLE_t),intent(inout) :: Dip
@@ -159,5 +159,5 @@ subroutine DIPOLE_kb_init(Xen,Dip,io_err,ID)
      !
    end function
    !
-end subroutine DIPOLE_kb_init
+end subroutine
 

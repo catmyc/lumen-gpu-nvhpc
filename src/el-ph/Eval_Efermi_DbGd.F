@@ -20,7 +20,7 @@ function Eval_Efermi_DbGd(k,q,en)
  use interfaces,    ONLY:OCCUPATIONS_Fermi
  use com,           ONLY:msg
  !
-#include<y_memory.h>
+#include<memory.h>
  !
  type(bz_samp), intent(in)  :: q,k
  type(levels) :: en

@@ -18,7 +18,7 @@ subroutine PARALLEL_lin_system(A,B,n,nrhs)
 &                         LINEAR_ALGEBRA_WS_reset
  use matrix,         ONLY:PAR_matrix
  use timing_m,       ONLY:timing
-#include<y_memory.h>
+#include<memory.h>
  !
  integer           :: n,nrhs
  type(PAR_matrix)  :: A, B

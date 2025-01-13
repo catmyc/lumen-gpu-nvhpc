@@ -35,7 +35,7 @@ subroutine electrons_WFs(Xen)
  use R_lattice,      ONLY:nkibz
 #endif
  !
-#include<y_memory.h>
+#include<memory.h>
  !
  type(levels)  ::Xen
  !

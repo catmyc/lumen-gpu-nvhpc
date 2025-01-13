@@ -17,7 +17,7 @@ subroutine PARALLEL_Transitions_grouping()
  use R_lattice,     ONLY:nXkibz
  use vec_operate,   ONLY:sort
  !
-#include<y_memory.h>
+#include<memory.h>
  !
  ! Work Space
  !

@@ -33,7 +33,7 @@ subroutine electrons_bands(Xk,Xen)
  use SC,             ONLY:SC_neq_kind
 #endif
  !
-#include<y_memory.h>
+#include<memory.h>
  !
  type(bz_samp), intent(inout) :: Xk
  type(levels),  intent(inout) :: Xen

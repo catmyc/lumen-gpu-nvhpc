@@ -26,13 +26,6 @@ SLK_FC_FLAGS=""
 case "${host}" in
 i?86*linux*)
   case "${FC}" in
-  *ftn* )
-    SYSFLAGS="-O1 -g -emf -eZ"
-    FUFLAGS="-O0 -g -emf  -eZ"
-    FCMFLAG=""
-    OMPFLAGS="-fopenmp"
-    DEBUG_FLAGS="-g "
-  ;;
   *pgf9* | *ftn* | *pgfortran* )
     SYSFLAGS="-O1 -gopt -Mnoframe -Mdalign -Mbackslash -cpp"
     FUFLAGS="-O0 -Mbackslash"
@@ -70,7 +63,7 @@ i?86*linux*)
     DEBUG_FLAGS="-Wall -pedantic -fbounds-check -ftrace=full"
     ;;
   *gfortran*)
-    SYSFLAGS="-O3 -g -mtune=native -fno-lto"
+    SYSFLAGS="-O3 -g -mtune=native"
     FUFLAGS="-O0 -mtune=native"
     SLK_FC_FLAGS="-fallow-argument-mismatch"
     FCMFLAG=""
@@ -78,7 +71,7 @@ i?86*linux*)
     NETCDFFLAGS="-DgFortran"
     DEBUG_FLAGS="-Og -g -Wall -pedantic -fbounds-check -ffpe-trap=invalid,zero,overflow"
     ;;
-  *ifort* | *ifx* )
+  *ifort*)
     OMPFLAGS="-openmp"
     NETCDFFLAGS="-DpgiFortran"
     CPU_FLAG=""
@@ -88,7 +81,7 @@ i?86*linux*)
        CPU_FLAG="-xHost"
        #CPU_FLAG=" "
        ;;
-      *2021* | *2022* | *2023* | *2024* | *2025* )
+      *2021* )
        CPU_FLAG=" "
        OMPFLAGS="-qopenmp -parallel"
        FCMFLAG="-nofor-main"
@@ -104,7 +97,7 @@ i?86*linux*)
        CPU_FLAG=" "
        ;;
     esac
-    SYSFLAGS="-assume bscc -O2 -g $CPU_FLAG"
+    SYSFLAGS="-assume bscc -O3 -g -ip $CPU_FLAG"
     FUFLAGS="-assume bscc -O0 $CPU_FLAG"
     DEBUG_FLAGS="-check all -CB -traceback -check bound"
   ;;
@@ -122,7 +115,7 @@ i?86*linux*)
     NETCDFFLAGS="-Df2cFortran"
   esac
  ;;
-*86*apple* | aarch*apple* | arm*apple* )
+*86*apple* )
   case "${FC}" in
   *pgf9* | *ftn* | *pgfortran* )
     SYSFLAGS="-O1 -gopt -Mnoframe -Mdalign -Mbackslash -cpp"
@@ -166,7 +159,7 @@ i?86*linux*)
        CPU_FLAG="-mtune=pentium4"
        ;;
     esac
-    SYSFLAGS="-assume bscc -O3 -g ${CPU_FLAG}"
+    SYSFLAGS="-assume bscc -O3 -g -ip ${CPU_FLAG}"
     FUFLAGS="-assume bscc -O0 -g ${CPU_FLAG}"
     FCMFLAG="-nofor_main"
     OMPFLAGS="-openmp"
@@ -182,13 +175,6 @@ i?86*linux*)
   ;;
 ia64*linux* )
   case "${FC}" in
-  *ftn* )
-    SYSFLAGS="-O1 -g -emf -eZ"
-    FUFLAGS="-O0 -g -emf  -eZ"
-    FCMFLAG=""
-    OMPFLAGS="-fopenmp"
-    DEBUG_FLAGS="-g "
-  ;;
   *pgf9* | *ftn* | *pgfortran* )
     SYSFLAGS="-O1 -gopt -Mnoframe -Mdalign -Mbackslash -cpp"
     #SYSFLAGS="-O2 -g -fast -Munroll -Mnoframe -Mdalign -Mbackslash"
@@ -209,7 +195,7 @@ ia64*linux* )
     DEBUG_FLAGS="-g -Minform=inform -Mbounds -Mchkptr -Mchkstk -Meh_frame"
     ;;
   *gfortran*)
-    SYSFLAGS="-O3 -g -mtune=native -fno-lto"
+    SYSFLAGS="-O3 -g -mtune=native"
     FUFLAGS="-O0 -g -mtune=native"
     SLK_FC_FLAGS="-fallow-argument-mismatch"
     FCMFLAG=""
@@ -243,7 +229,7 @@ ia64*linux* )
        CPU_FLAG=""
        ;;
     esac
-    SYSFLAGS="-assume bscc -O2 -g ${CPU_FLAG}"
+    SYSFLAGS="-assume bscc -O2 -g -ip ${CPU_FLAG}"
     FUFLAGS="-assume bscc -O0 -g ${CPU_FLAG}"
     FCMFLAG="-nofor_main"
     OMPFLAGS="-openmp"
@@ -269,32 +255,8 @@ ia64*linux* )
     NETCDFFLAGS="-Df2cFortran"
   esac
   ;;
-aarch*linux* | arm*linux* )
-  case "${FC}" in
-  *gfortran*)
-    SYSFLAGS="-O3 -g -mtune=native -fno-lto"
-    FUFLAGS="-O0 -g -mtune=native"
-    SLK_FC_FLAGS="-fallow-argument-mismatch"
-    FCMFLAG=""
-    OMPFLAGS="-fopenmp"
-    NETCDFFLAGS="-DgFortran"
-    DEBUG_FLAGS="-Og -g -Wall -pedantic -fbounds-check -ffpe-trap=invalid,zero,overflow"
-    ;;
-  *)
-    SYSFLAGS="-g -O"
-    FUFLAGS="-O0"
-    NETCDFFLAGS="-Df2cFortran"
-  esac
-  ;;
 *x86*64* )
   case "${FC}" in
-  *ftn* )
-    SYSFLAGS="-O1 -g -emf -eZ"
-    FUFLAGS="-O0 -g -emf  -eZ"
-    FCMFLAG=""
-    OMPFLAGS="-fopenmp"
-    DEBUG_FLAGS="-g "
-  ;;
   *pgf9* | *ftn* | *pgfortran* | *nvfortran* )
     SYSFLAGS="-O1 -gopt -Mnoframe -Mdalign -Mbackslash -cpp"
     #SYSFLAGS="-O2 -g -Munroll -Mnoframe -Mdalign -Mbackslash -cpp"
@@ -306,7 +268,7 @@ aarch*linux* | arm*linux* )
     DEBUG_FLAGS="-g -Minform=inform -Mbounds -Mchkptr -Mchkstk -Meh_frame  -Mbackslash -cpp"
     ;;
   *gfortran*)
-    SYSFLAGS="-O3 -g -mtune=native -fno-lto"
+    SYSFLAGS="-O3 -g -mtune=native"
     FUFLAGS="-O0 -g -mtune=native"
     SLK_FC_FLAGS="-fallow-argument-mismatch"
     FCMFLAG=""
@@ -329,7 +291,7 @@ aarch*linux* | arm*linux* )
     OMPFLAGS="-openmp"
     NETCDFFLAGS="-DpgiFortran"
     ;;
-  *ifort* | *ifx* )
+  *ifort*)
     OMPFLAGS="-openmp"
     CPU_FLAG=""
     FCMFLAG="-nofor_main"
@@ -338,7 +300,7 @@ aarch*linux* | arm*linux* )
        #CPU_FLAG="-xHost"
        CPU_FLAG=" "
        ;;
-      *2020* | *2021* | *2022* | *2023* | *2024* | *2025* )
+      *2020* | *2021* )
        CPU_FLAG=" "
        OMPFLAGS="-qopenmp -parallel"
        FCMFLAG="-nofor-main"
@@ -361,18 +323,9 @@ aarch*linux* | arm*linux* )
        CPU_FLAG=" "
        ;;
     esac
-    SYSFLAGS="-assume bscc -O2 -g ${CPU_FLAG}"
+    SYSFLAGS="-assume bscc -O3 -g -ip ${CPU_FLAG}"
     FUFLAGS="-assume bscc -O0 -g ${CPU_FLAG}"
     NETCDFFLAGS="-DpgiFortran"
-    DEBUG_FLAGS="-CB -traceback -debug full"
-    ;;
-  *ifx*)
-    OMPFLAGS="-qopenmp"
-    CPU_FLAG=""
-    FCMFLAG="-nofor-main"
-    CFLAGS="-O2 -std=gnu99"
-    SYSFLAGS="-O3 -g"
-    FUFLAGS="-O0 -g"
     DEBUG_FLAGS="-CB -traceback -debug full"
     ;;
   *openf9*)

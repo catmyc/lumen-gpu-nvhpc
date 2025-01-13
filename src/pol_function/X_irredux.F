@@ -43,21 +43,21 @@ subroutine X_irredux(iq,what,X_par,Xen,Xk,Xw,X,Dip)
  use R_lattice,     ONLY:qindx_X,bz_samp,G_m_G,q_norm,idir,l_graph,l_graph_dop,graph_v_f,graph_e_f
  use D_lattice,     ONLY:i_space_inv,alat
  use collision_el,  ONLY:elemental_collision,elemental_collision_free,elemental_collision_alloc
- use DIPOLES,       ONLY:DIPOLE_t
+ use DIPOLES,       ONLY:DIPOLE_t,DIP_alloc
  use X_m,           ONLY:X_t,X_poles,X_Ein_poles,current_iq,X_poles_tab,X_lower_triangle_matrix_in_use,&
 &                        self_detect_E_range,X_FILL_UP_matrix_only,use_X_DbGd,&
 &                        l_X_terminator,X_terminator_E,X_term_E,X_par_lower_triangle,drude_n_states
+ use X_m,           ONLY:rhotw_save_d
+ use cuda_m,        ONLY:have_cuda
 #if defined _SC 
  use drivers,       ONLY:l_sc_run,l_eval_collisions
  use SC,            ONLY:it_now
 #endif
- use gpu_m,         ONLY:have_gpu
- use devxlib,       ONLY:devxlib_memcpy_d2d,devxlib_memcpy_d2h,devxlib_memcpy_h2d
  use timing_m,      ONLY:timing
  use units,     ONLY:HA2EV
  !
 #include<dev_defs.h>
-#include<y_memory.h>
+#include<memory.h>
  !
  type(PAR_matrix), target :: X_par
  type(levels)         :: Xen
@@ -75,18 +75,17 @@ subroutine X_irredux(iq,what,X_par,Xen,Xk,Xw,X,Dip)
 &                            X_cols_transp(2),X_rows1,X_rows2,X_cols1,X_cols2,X_rows1_l,X_rows2_l,X_nrows_l,io_err
  logical                  :: force_bare_X_G,Drude_pole,skip_WF_load
  real(SP)                 :: minmax_ehe(2,PAR_COM_X_WORLD%n_CPU),cutoff,lcut,graph_v_f_au
- complex(SP)          :: GreenF(Xw%n_freqs),drude_GreenF(Xw%n_freqs),ctmp(1,1),X_Dirac
-
- complex(SP),allocatable, target          :: Xo_res(:,:)
- complex(SP),allocatable, target DEV_ATTR :: Xo_res_d(:,:)
- complex(SP),allocatable DEV_ATTR :: work(:)
- complex(SP),pointer     DEV_ATTR :: Xo_res_p(:,:)
- complex(SP),pointer     DEV_ATTR :: X_par_p(:,:,:)
- complex(SP),pointer     DEV_ATTR :: X_par_lowtri_p(:,:,:)
- complex(SP)          :: GreenF_iw
- integer              :: lda,lwork,PAR_COM_RL_INDEX_n_CPU
+ complex(SP)              :: GreenF(Xw%n_freqs),drude_GreenF(Xw%n_freqs),ctmp,X_Dirac
+ complex(SP),allocatable  :: Xo_res(:,:)
  !
- integer, external    :: X_eh_setup
+ complex(SP),allocatable DEV_ATTR :: Xo_res_d(:,:)
+ complex(SP),pointer     DEV_ATTR :: X_par_blc_d(:,:,:)
+ complex(SP),pointer     DEV_ATTR :: X_par_lowtri_blc_d(:,:,:)
+ complex(SP)              :: GreenF_iw
+ integer                  :: PAR_COM_RL_INDEX_n_CPU
+ integer                  :: lda
+ !
+ integer,    external     :: X_eh_setup
  type(elemental_collision), target :: Xo_scatt
  !
  ! Defaults & Setups
@@ -100,8 +99,6 @@ subroutine X_irredux(iq,what,X_par,Xen,Xk,Xw,X,Dip)
  X_cols2=X_par%cols(2)
  PAR_COM_RL_INDEX_n_CPU=PAR_COM_RL_INDEX%n_CPU
  !
- if (PAR_COM_RL_INDEX_n_CPU> 1) lda=size(X_par_lower_triangle%blc(:,1,1))
- if (PAR_COM_RL_INDEX_n_CPU==1) lda=size(X_par%blc(:,1,1))
  !
  ! Logicals to use bare or Double Grid GF (no poles accumulation)
  !=======================================================
@@ -138,7 +135,7 @@ subroutine X_irredux(iq,what,X_par,Xen,Xk,Xw,X,Dip)
  !
  if (iq/=current_iq) then
    !
-   n_poles=X_eh_setup(-iq,X,Xen,Xk,minmax_ehe(:,PAR_COM_X_WORLD%CPU_id+1))
+   n_poles=X_eh_setup(-iq,X,Xen,Xk,minmax_ehe)
    !
    if (n_poles==0) call warning(' [CPU '//trim(intc(myid))//'] has no poles')
    !
@@ -186,7 +183,7 @@ subroutine X_irredux(iq,what,X_par,Xen,Xk,Xw,X,Dip)
  ! omp settings and workspace
  !=================================
  !
- if (have_gpu) then
+ if (have_cuda) then
    n_threads_FFT=1
    n_threads_X=1
    call OPENMP_set_threads(n_threads_in=n_threads_X, use_nested=.false.)
@@ -214,43 +211,32 @@ subroutine X_irredux(iq,what,X_par,Xen,Xk,Xw,X,Dip)
  !
  if (coarse_grid_N>=n_out_threads) call live_timing(trim(live_t_string),coarse_grid_N/n_out_threads)
  !
- X_par_p => DEV_VAR(X_par%blc)
- if (X_lower_triangle_matrix_in_use)  X_par_lowtri_p => DEV_VAR(X_par_lower_triangle%blc)
-
- !
  ! OpenMP setup
  !==============
- ! AF: note that DEV_OMP is switched off by the precompiler when _GPU is defined
  !
- !DEV_OMP parallel num_threads(n_out_threads) default(shared), &
- !DEV_OMP &        private(i_cg,Drude_pole,GreenF,i_bg,Xo_res,Xo_res_p,Xo_scatt,ig_col,&
- !DEV_OMP &        ig1,ig_row_transp,iw,mutexid,work,lwork,&
- !DEV_OMP &        X_rows1_l,X_rows2_l,X_nrows_l,X_cols_transp)
+#if !defined _CUDA
+ !$omp parallel num_threads(n_out_threads) default(shared), &
+ !$omp &        private(i_cg,Drude_pole,GreenF,i_bg,Xo_res,Xo_scatt,ig_col,&
+ !$omp &        ig1,ig_row_transp,iw,mutexid,&
+ !$omp &        X_rows1_l,X_rows2_l,X_nrows_l,X_cols_transp)
+#endif
  !
  call OPENMP_update(master_thread)
  !
  ! memory estimate and local alloc
  !=================================
- !
  YAMBO_ALLOC(Xo_res,(X_par%rows(1):X_par%rows(2),X_par%cols(1):X_par%cols(2)))
- if (have_gpu) then
-   YAMBO_ALLOC_GPU(DEV_VAR(Xo_res),(X_par%rows(1):X_par%rows(2),X_par%cols(1):X_par%cols(2)))
+ if (have_cuda) then
+   YAMBO_ALLOC(Xo_res_d,(X_par%rows(1):X_par%rows(2),X_par%cols(1):X_par%cols(2)))
+   YAMBO_ALLOC(rhotw_save_d,(ngrho))
  endif
- !
- Xo_res_p => DEV_VAR(Xo_res)
-
- !
- ! workspace used in X_irredux_residuals
- ! (rhotw_save and rhotw_save2, the latter just used only with X_term)
- !
- lwork=ngrho
- if (l_X_terminator) lwork=2*ngrho
- !
- YAMBO_ALLOC_GPU(work,(lwork))
- !
  call elemental_collision_free(Xo_scatt)
  call elemental_collision_alloc(Xo_scatt,NG=ngrho,TITLE="Xo") 
-
+ !
+ if (have_cuda) then
+   X_par_blc_d => X_par%blc_d
+   if (X_lower_triangle_matrix_in_use)  X_par_lowtri_blc_d => X_par_lower_triangle%blc_d
+ endif
  !
  ! Drude term
  !
@@ -260,21 +246,18 @@ subroutine X_irredux(iq,what,X_par,Xen,Xk,Xw,X,Dip)
      if(.not.Drude_pole) cycle
      if(.not.(X_par%rows(1)==1.and.X_par%cols(1)==1)) cycle
      !
-     call X_irredux_residuals(Xen,Xk,X,Dip,i_cg,iq,Xo_res_p,Xo_scatt,work,lwork)
+     call X_irredux_residuals(Xen,Xk,X,Dip,i_cg,iq,DEV_VAR(Xo_res),Xo_scatt)
      !
-     ! AF:
-     ! ctmp is allocated as ctmp(1,1) to be compliant with devxlib interfaces
-     !
-     call devxlib_memcpy_d2h(ctmp,Xo_res_p,range1=[1,1],range2=[1,1])
+     ctmp = DEV_VAR(Xo_res)(1,1)
      !
      ! DALV: we must guarantee that ctmp is always 1 and that we enter the loop just
      !       once to avoid an inconsistency with the Drude frequency given by input
      !
-     X_par%blc(1,1,:)=X_par%blc(1,1,:)+ctmp(1,1)*drude_GreenF(:)
+     X_par%blc(1,1,:)=X_par%blc(1,1,:)+ctmp*drude_GreenF(:)
      !
-     if (have_gpu) then
+     if (have_cuda) then
        do iw=1,Xw%n_freqs
-         call devxlib_memcpy_h2d(DEV_VAR(X_par%blc)(1:1,1,iw),X_par%blc(1:1,1,iw))
+         X_par%blc_d(1,1,iw)=X_par%blc(1,1,iw)
        enddo
      endif
      !
@@ -328,8 +311,9 @@ subroutine X_irredux(iq,what,X_par,Xen,Xk,Xw,X,Dip)
  ! MAIN LOOP
  !===========
  !
- !DEV_OMP do
- !
+#if !defined _CUDA
+ !$omp do
+#endif
  do i_cg = 1,coarse_grid_N
    !
    i_bg=sum(bare_grid_N(1:i_cg-1))+1
@@ -344,7 +328,7 @@ subroutine X_irredux(iq,what,X_par,Xen,Xk,Xw,X,Dip)
    !
    ! 1) First compute the residuals
    !================================
-   call X_irredux_residuals(Xen,Xk,X,Dip,i_cg,iq,Xo_res_p,Xo_scatt,work,lwork)
+   call X_irredux_residuals(Xen,Xk,X,Dip,i_cg,iq,DEV_VAR(Xo_res),Xo_scatt)
    !
    ! 2) Then the frequency dependent term
    !=======================================
@@ -361,7 +345,6 @@ subroutine X_irredux(iq,what,X_par,Xen,Xk,Xw,X,Dip)
    !
    ! 3) Finally multiply residual and frequency dependent term
    !===========================================================
-   !DEV_ACC_DEBUG data present(X_par_p,Xo_res_p,X_par_lowtri_p)
    freq_loop:&
    do iw=1,Xw%n_freqs
      !
@@ -370,20 +353,16 @@ subroutine X_irredux(iq,what,X_par,Xen,Xk,Xw,X,Dip)
      ! ---- => ----
      ! ----    ----
      !
-#ifdef _GPU
+#ifdef _CUDA
      !
      GreenF_iw=GreenF(iw)
      !
-     !DEV_ACC parallel loop collapse(2)
-     !DEV_CUF kernel do(2) <<<*,*>>>
-     !DEV_OMPGPU target map(present,alloc:X_par_p,Xo_res_p)
-     !DEV_OMPGPU teams loop collapse(2)
+     !$cuf kernel do(2) <<<*,*>>>
      do ig_col=X_cols1,X_cols2
        do ig1=X_rows1,X_rows2
-         if (ig1 <= ig_col) X_par_p(ig1,ig_col,iw)=X_par_p(ig1,ig_col,iw)+GreenF_iw*Xo_res_p(ig1,ig_col)
+         if (ig1 <= ig_col) X_par_blc_d(ig1,ig_col,iw)=X_par_blc_d(ig1,ig_col,iw)+GreenF_iw*Xo_res_d(ig1,ig_col)
        enddo
      enddo
-     !DEV_OMPGPU end target
      !
 #else
      !
@@ -416,44 +395,36 @@ subroutine X_irredux(iq,what,X_par,Xen,Xk,Xw,X,Dip)
        ! ---- => -x--
        ! ----    -x--
        !
-#ifdef _GPU
+#ifdef _CUDA
        !
        if (PAR_COM_RL_INDEX_n_CPU>1) then
          !
-         !DEV_ACC parallel loop collapse(2) 
-         !DEV_CUF kernel do(2)
-         !DEV_OMPGPU target map(present,alloc:X_par_lowtri_p,Xo_res_p)
-         !DEV_OMPGPU teams loop collapse(2)
+         !$cuf kernel do(2)
          do ig_col=X_cols1,X_cols2
          do ig1=X_rows1,X_rows2
            !
            if (ig1 < ig_col) then
              ig_row_transp = ig_col
-             X_par_lowtri_p(ig_row_transp,ig1,iw)=X_par_lowtri_p(ig_row_transp,ig1,iw) + &
-&                                                     GreenF_iw*conjg(Xo_res_p(ig1,ig_col))
+             X_par_lowtri_blc_d(ig_row_transp,ig1,iw)=X_par_lowtri_blc_d(ig_row_transp,ig1,iw) + &
+&                                                     GreenF_iw*conjg(Xo_res_d(ig1,ig_col))
            endif
            !
          enddo
          enddo
-         !DEV_OMPGPU end target
          !
        else
          !
-         !DEV_ACC parallel loop collapse(2) 
-         !DEV_CUF kernel do(2)
-         !DEV_OMPGPU target map(present,alloc:X_par_p,Xo_res_p)
-         !DEV_OMPGPU teams loop collapse(2)
+         !$cuf kernel do(2)
          do ig_col=X_cols1,X_cols2
          do ig1=X_rows1,X_rows2
            !
            if (ig1 < ig_col) then
              ig_row_transp = ig_col
-             X_par_p(ig_row_transp,ig1,iw)=X_par_p(ig_row_transp,ig1,iw)+GreenF_iw*conjg(Xo_res_p(ig1,ig_col))
+             X_par_blc_d(ig_row_transp,ig1,iw)=X_par_blc_d(ig_row_transp,ig1,iw)+GreenF_iw*conjg(Xo_res_d(ig1,ig_col))
            endif
            !
          enddo
          enddo
-         !DEV_OMPGPU end target
          !
        endif
 #else
@@ -475,9 +446,11 @@ subroutine X_irredux(iq,what,X_par,Xen,Xk,Xw,X,Dip)
          X_cols_transp = (/X_rows1_l,X_rows2_l/)
          !
          if (PAR_COM_RL_INDEX_n_CPU>1) then
+           lda=size(X_par_lower_triangle%blc(:,1,1))
            call vv_caxpy(X_nrows_l,GreenF(iw),conjg(Xo_res(X_rows1_l:X_rows2_l,ig_col)),1, & 
 &                        X_par_lower_triangle%blc(ig_row_transp,X_cols_transp(1),iw),lda)
          else
+           lda=size(X_par%blc(:,1,1))
            call vv_caxpy(X_nrows_l,GreenF(iw),conjg(Xo_res(X_rows1_l:X_rows2_l,ig_col)),1, &
 &                        X_par%blc(ig_row_transp,X_cols_transp(1),iw),lda)
          endif
@@ -492,26 +465,35 @@ subroutine X_irredux(iq,what,X_par,Xen,Xk,Xw,X,Dip)
      endif
      !
    enddo freq_loop
-   !DEV_ACC_DEBUG end data
    !
    if (master_thread) call live_timing(steps=1)
    !
  enddo 
  !
- !DEV_OMP end do
+#if !defined _CUDA
+ !$omp end do
+#endif
  !
  ! CLEAN
  !=======
- YAMBO_FREE_GPU(DEV_VAR(Xo_res))
  YAMBO_FREE(Xo_res)
- YAMBO_FREE_GPU(work)
- YAMBO_FREE(work)
+ YAMBO_FREE(Xo_res_d)
+ YAMBO_FREE(rhotw_save_d)
  call elemental_collision_free(Xo_scatt)
  !
- !DEV_OMP end parallel
+#if !defined _CUDA
+!$omp end parallel
+#endif
  !
- !
- if (iq==1.and.io_DIP) call DIPOLE_ALLOC_global()
+ if (iq==1.and.io_DIP) then
+   call DIP_alloc('DIP_iR')
+   call DIP_alloc('DIP_P')
+   call DIP_alloc('DIP_v')
+   call DIP_alloc('DIP_spin')
+   call DIP_alloc('DIP_orbital')
+   call DIP_alloc('P_square') 
+   call DIP_alloc('DIP_P_spinor')
+ endif
  !
  if (coarse_grid_N>=n_out_threads) call live_timing( )
  !
@@ -524,11 +506,11 @@ subroutine X_irredux(iq,what,X_par,Xen,Xk,Xw,X,Dip)
  call timing(what//' (procedure)',OPR='stop')
  call timing(what//' (REDUX)',OPR='start')
  !
- if (have_gpu) then
-   call devxlib_memcpy_d2h(X_par%blc,DEV_VAR(X_par%blc))
-   if (X_lower_triangle_matrix_in_use) call devxlib_memcpy_d2h(X_par_lower_triangle%blc,DEV_VAR(X_par_lower_triangle%blc))
-   YAMBO_FREE_GPU(DEV_VAR(X_par%blc))
-   YAMBO_FREE_GPU(DEV_VAR(X_par_lower_triangle%blc))
+ if (have_cuda) then
+   X_par%blc=X_par%blc_d
+   if (X_lower_triangle_matrix_in_use) X_par_lower_triangle%blc=X_par_lower_triangle%blc_d
+   YAMBO_FREE(X_par%blc_d)
+   YAMBO_FREE(X_par_lower_triangle%blc_d)
  endif
  !
  do iw=1,Xw%n_freqs

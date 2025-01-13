@@ -19,7 +19,7 @@ subroutine io_RT_components_Reference(ID)
  use ELPH,           ONLY:elph_branches
 #endif
  !
-#include<y_memory.h>
+#include<memory.h>
  !
  integer, intent(in)  :: ID
  !

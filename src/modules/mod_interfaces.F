@@ -55,15 +55,8 @@ module interfaces
      use matrix,         ONLY:PAR_matrix
      character(*)               :: operation
      type(PAR_matrix), optional :: M_in
+     type(PAR_matrix)           :: M_out
      integer         , optional :: INDEX_in
-     type(PAR_matrix)           :: M_out
-   end subroutine
-   !
-   subroutine MATRIX_transpose( operation, M_in, M_out )
-     use matrix,         ONLY:PAR_matrix,MATRIX_reset
-     character(*)               :: operation
-     type(PAR_matrix), optional :: M_in
-     type(PAR_matrix)           :: M_out
    end subroutine
    !
    subroutine MATRIX_transfer( M_in, M_bse, M, M_out, INDEX_in, INDEX_out, SND, RCV, COMM, COMM_name)
@@ -174,31 +167,29 @@ module interfaces
    integer function eval_G_minus_G(iG,iGo,force_recompute,COMM)
      use parallel_m,      ONLY:yMPI_comm
      integer :: iG,iGo
-     logical,         optional :: force_recompute
+     logical,        optional :: force_recompute
      type(yMPI_comm), optional :: COMM
    end function
    !
-   subroutine WF_load(WF,iG_in,iGo_max_in,bands_to_load,kpts_to_load,sp_pol_to_load,&
-&                     k_extrema_only,space,title,impose_free_and_alloc,&
+   subroutine WF_load(WF,iG_max,iGo_max,bands_to_load,kpts_to_load,&
+&                     sp_pol_to_load,space,title,impose_free_and_alloc,&
 &                     force_WFo,keep_states_to_load,quiet)
      use wave_func,       ONLY:WAVEs
-     integer :: iG_in,iGo_max_in,bands_to_load(2),kpts_to_load(2)
+     integer :: iG_max,iGo_max,bands_to_load(2),kpts_to_load(2)
      type(WAVEs)           :: WF
      integer,     optional :: sp_pol_to_load(2)
      character(*),optional :: space
      character(*),optional :: title
-     logical     ,optional :: k_extrema_only
      logical     ,optional :: impose_free_and_alloc
      logical     ,optional :: force_WFo
      logical     ,optional :: keep_states_to_load
      logical,     optional, intent(in) :: quiet
    end subroutine
    !
-   subroutine WF_free(WF,keep_fft,keep_states_to_load)
+   subroutine WF_free(WF,keep_fft)
      use wave_func,       ONLY:WAVEs
      type(WAVEs)           :: WF
      logical     ,optional :: keep_fft
-     logical     ,optional :: keep_states_to_load
    end subroutine
    !
    subroutine OCCUPATIONS_Gaps(E,E_g_dir,E_g_ind,N_f,N_m,I_dir,E_k_dir,E_k_ind)
@@ -214,43 +205,20 @@ module interfaces
      integer , optional :: E_k_ind(n_sp_pol,2)  ! k->k'   of the indirect gap
    end subroutine 
    !
-   subroutine K_diago_response_functions(iq,i_BS_mat,W,BS_E,BS_R_left_abs,BS_R_right_abs,BS_E_SOC_corr,&
-     &                                  BS_R_left_magn,BS_R_right_magn,BS_R_left_kerr,BS_R_right_kerr,BS_R_right_dich,BS_R_PL)
+   subroutine K_diago_response_functions(iq,i_BS_mat,W,BS_E,BS_R_left,BS_R_right,BS_E_SOC_corr,&
+     &                                  BS_R_left_magn,BS_R_right_magn,BS_R_right_kerr,BS_R_PL)
      use BS_solvers,    ONLY:BSS_n_eig
      use pars,          ONLY:SP
      use frequency,     ONLY:w_samp
      type(w_samp),intent(in)  :: W
      integer,     intent(in)  :: iq,i_BS_mat
      complex(SP), intent(in)  :: BS_E(BSS_n_eig)
-     complex(SP), pointer, intent(in) :: BS_R_left_abs(:),BS_R_right_abs(:)
+     complex(SP), pointer, intent(in) :: BS_R_left(:),BS_R_right(:)
      real(SP),    pointer, intent(in) :: BS_E_SOC_corr(:,:)
      complex(SP), pointer, intent(in) :: BS_R_left_magn(:,:),BS_R_right_magn(:,:)
-     complex(SP), pointer, intent(in) :: BS_R_left_kerr(:),BS_R_right_kerr(:),BS_R_right_dich(:,:)
+     complex(SP), pointer, intent(in) :: BS_R_right_kerr(:)
      real(SP),    pointer, intent(in) :: BS_R_PL(:,:)
    end subroutine
-   !
-   subroutine K_diago_right_residuals(mode,i_BS_mat,BS_E,BS_R_right,BS_V_right)
-     use BS_solvers,    ONLY:BSS_n_eig
-     use pars,          ONLY:SP
-     implicit none
-     character(*),intent(in)  :: mode
-     integer,     intent(in)  :: i_BS_mat
-     complex(SP), intent(in)  :: BS_E(BSS_n_eig)
-     complex(SP), intent(out) :: BS_R_right(BSS_n_eig)
-     complex(SP), intent(in)  :: BS_V_right(:,:)
-   end subroutine K_diago_right_residuals
-   !
-   subroutine K_diago_left_residuals(mode,i_BS_mat,BS_E,BS_R_left,BS_V_left,BS_overlap)
-     use BS_solvers,    ONLY:BSS_n_eig
-     use pars,          ONLY:SP
-     implicit none
-     character(*),intent(in)  :: mode
-     integer,     intent(in)  :: i_BS_mat
-     complex(SP), intent(in)  :: BS_E(BSS_n_eig)
-     complex(SP),target,  intent(out) :: BS_R_left(BSS_n_eig)
-     complex(SP),         intent(in)  :: BS_V_left(:,:)
-     complex(SP),optional,intent(in)  :: BS_overlap(BSS_n_eig,BSS_n_eig)
-   end subroutine K_diago_left_residuals
    !
    subroutine PL_diago_residual(BS_V_left,BS_V_right,BS_R_PL,K_is_not_hermitian,BS_overlap) 
      use pars,           ONLY:SP
@@ -290,62 +258,78 @@ module interfaces
      type(QP_t),optional ::qp              
    end subroutine
    !
-   function TDDFT_ALDA_eh_space_R_kernel(is,os,isp,osp,tddft_wf,mode) result(H_x)
+   function TDDFT_ALDA_R_space(is,os,isp,osp,tddft_wf,mode)
      use pars,           ONLY:SP
      use TDDFT,          ONLY:tddft_wf_t
-     complex(SP) :: H_x
+     complex(SP) :: TDDFT_ALDA_R_space
      integer,          intent(in)  :: is(4),os(4),isp(4),osp(4)
      character(3),     intent(in)  :: mode
      type(tddft_wf_t), target, intent(inout) :: tddft_wf
-   end function TDDFT_ALDA_eh_space_R_kernel
+   end function TDDFT_ALDA_R_space
    !
-   subroutine WF_shift_kpoint_gpu(b_to_shift,nb_to_shift,ikbz,i_sp_pol,wf_shift,Xk,WF_k_in,WF_k_out)
+ end interface
+ !
+ interface WF_shift_kpoint
+   !
+   subroutine DEV_SUB_ALT(WF_shift_kpoint)(b_to_shift,ikbz,wf_shift,Xk,WF_k_in,WF_k_out)
      use pars,          ONLY:SP
-     use electrons,     ONLY:n_spinor
+     use electrons,     ONLY:n_spinor,n_sp_pol
      use wave_func,     ONLY:wf_ng_1st_BZ,wf_ng_overlaps
      use R_lattice,     ONLY:bz_samp
-     integer,       intent(in) :: wf_shift(3),ikbz,i_sp_pol,b_to_shift(2),nb_to_shift
+     integer,       intent(in) :: wf_shift(3),ikbz,b_to_shift(2)
      type(bz_samp), intent(in) :: Xk
-     complex(SP),   intent(in)  DEV_ATTR :: WF_k_in (wf_ng_1st_BZ,n_spinor,nb_to_shift)
-     complex(SP),   intent(out) DEV_ATTR :: WF_k_out(wf_ng_overlaps,n_spinor,nb_to_shift)
-   end subroutine WF_shift_kpoint_gpu
+     complex(SP), intent(in)  DEV_ATTR :: &
+&         WF_k_in (wf_ng_1st_BZ,  n_spinor,b_to_shift(1):b_to_shift(2),n_sp_pol)
+     complex(SP), intent(out) DEV_ATTR :: &
+&         WF_k_out(wf_ng_overlaps,n_spinor,b_to_shift(1):b_to_shift(2),n_sp_pol)
+   end subroutine
+ end interface 
+ !
+ interface WF_symm_kpoint
    !
-   subroutine WF_symm_kpoint(b_to_load,ikbz,i_sp_pol,Xk,WF_k_out)
+   subroutine WF_symm_kpoint_cpu(b_to_load,ikbz,Xk,WF_k_out)
      use pars,          ONLY:SP 
      use R_lattice,     ONLY:bz_samp
      use wave_func,     ONLY:wf_ng_1st_BZ
-     use electrons,     ONLY:n_spinor
-     integer,       intent(in)  :: ikbz,i_sp_pol,b_to_load(2)
+     use electrons,     ONLY:n_spinor,n_sp_pol
+     integer,       intent(in)  :: ikbz,b_to_load(2)
      type(bz_samp), intent(in)  :: Xk
-     complex(SP),   intent(out) :: WF_k_out(wf_ng_1st_BZ,n_spinor,b_to_load(2)-b_to_load(1)+1)
-   end subroutine WF_symm_kpoint
+     complex(SP),   intent(out) :: WF_k_out(wf_ng_1st_BZ,n_spinor,b_to_load(1):b_to_load(2),n_sp_pol)
+   end subroutine WF_symm_kpoint_cpu
    !
-   subroutine WF_symm_kpoint_gpu(b_to_load,ikbz,i_sp_pol,Xk,WF_k_out)
+#ifdef _CUDA
+   subroutine WF_symm_kpoint_gpu(b_to_load,ikbz,Xk,WF_k_out)
      use pars,          ONLY:SP 
      use R_lattice,     ONLY:bz_samp
      use wave_func,     ONLY:wf_ng_1st_BZ
-     use electrons,     ONLY:n_spinor
-     integer,       intent(in)  :: ikbz,i_sp_pol,b_to_load(2)
+     use electrons,     ONLY:n_spinor,n_sp_pol
+     integer,       intent(in)  :: ikbz,b_to_load(2)
      type(bz_samp), intent(in)  :: Xk
-     complex(SP),   intent(out) DEV_ATTR :: WF_k_out(wf_ng_1st_BZ,n_spinor,b_to_load(2)-b_to_load(1)+1)
+     complex(SP),   intent(out) DEV_ATTR :: &
+&       WF_k_out(wf_ng_1st_BZ,n_spinor,b_to_load(1):b_to_load(2),n_sp_pol)
    end subroutine WF_symm_kpoint_gpu
+#endif
+ end interface
+ !
+ interface WF_apply_symm
    !
-   subroutine WF_apply_symm(isc,WF_symm)
+   subroutine WF_apply_symm_cpu(isc,WF_symm)
      use pars,          ONLY:SP
      use FFT_m,         ONLY:fft_size
      use electrons,     ONLY:n_spinor
      integer,     intent(in)  :: isc(4)
      complex(SP), intent(out) :: WF_symm(fft_size,n_spinor)
-   end subroutine WF_apply_symm
+   end subroutine WF_apply_symm_cpu
    !
-   subroutine WF_apply_symm_gpu(isc,WF_symm)
+#ifdef _CUDA
+   subroutine WF_apply_symm_gpu(isc,WF_symm_d)
      use pars,          ONLY:SP
      use FFT_m,         ONLY:fft_size
      use electrons,     ONLY:n_spinor
      integer,     intent(in)  :: isc(4)
-     complex(SP), intent(out) DEV_ATTR :: WF_symm(fft_size,n_spinor)
+     complex(SP), intent(out) DEV_ATTR :: WF_symm_d(fft_size,n_spinor)
    end subroutine WF_apply_symm_gpu
-   !
+#endif
  end interface
  !
 end module interfaces

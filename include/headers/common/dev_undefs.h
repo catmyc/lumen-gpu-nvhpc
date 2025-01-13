@@ -19,7 +19,6 @@
 #undef DEV_ATTR
 #undef DEV_PIN
 
-#undef DEV_CUF
-#undef DEV_ACC
-#undef DEV_OMP
-#undef DEV_OMPGPU
+!#undef YAMBO_CUDA_OR_OMP
+!#undef YAMBO_CUDA_OR_OMP_END
+

@@ -11,7 +11,7 @@ module ELPH
  use electrons,      ONLY:levels,E_reset
  use descriptors,    ONLY:IO_desc
  !
-#include<y_memory.h>
+#include<memory.h>
  !
  ! Dumensions
  integer   :: ph_modes=0
