@@ -71,7 +71,7 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
  logical          :: X_is_TR_rotated,l_X_ALLOC_elemental,l_rim_w_g
  real(SP)         :: E_kmq,f_kmq
  real(DP) :: dp_dummy_r,dp_dummy_i
- complex(DP) :: dp_dummy,ctmp
+ complex(DP) :: dp_dummy,ctmp,cmplx_phase,prefac,poles,fract_sum
  complex(DP)      :: W_1,W_i
  !
  complex(SP), pointer DEV_ATTR :: isc_rhotw_p(:)
@@ -469,14 +469,14 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
          W_i=W_(i_w)
          !
          !DEV_ACC_DEBUG data present(MPA_E_par_p,MPA_R_par_p,isc_rhotw_p,iscp_rhotw_p)
-         !DEV_ACC parallel loop collapse(3) private(i_np,ig1,ig2,bose_PPA_E,ctmp) &
+         !DEV_ACC parallel loop collapse(3) private(i_np,ig1,ig2,bose_PPA_E,ctmp,cmplx_phase,prefac,poles,fract_sum,m_idx) &
          !DEV_ACC               reduction(+:dp_dummy_r,dp_dummy_i)
          !DEV_CUF kernel do(3)
          !DEV_OMPGPU target map(present,alloc:MPA_E_par_p,MPA_R_par_p,isc_rhotw_p,iscp_rhotw_p) &
          !DEV_OMPGPU &      map(tofrom:dp_dummy_r,dp_dummy_i)
-         !DEV_OMPGPU teams loop collapse(3) private(i_np,ig1,ig2,bose_PPA_E,ctmp) &
+         !DEV_OMPGPU teams loop collapse(3) private(i_np,ig1,ig2,bose_PPA_E,ctmp,cmplx_phase,prefac,poles,fract_sum,m_idx) &
          !DEV_OMPGPU &        reduction(+:dp_dummy_r,dp_dummy_i)
-         !DEV_OMP parallel do default(shared), private(i_np,ig1,ig2,bose_PPA_E,ctmp), &
+         !DEV_OMP parallel do default(shared), private(i_np,ig1,ig2,bose_PPA_E,ctmp,cmplx_phase,prefac,poles,fract_sum,m_idx), &
          !DEV_OMP &           reduction(+:dp_dummy), collapse(3)
          !
          do i_np=1,X_mpa_npoles
@@ -508,13 +508,13 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
                 !      The poles with energy close to zero are always treated with a first order propagator 
                 !
                do m_idx=0,QP_G_mprop_temp-1
-                 ctmp = ctmp-4._DP*sin(pi/2._DP/QP_G_mprop_temp)/spin_occ*pi*isc_rhotw_p(ig1)*conjg(iscp_rhotw_p(ig2))*  & 
-&                                 (sign(1._SP,aimag(MPA_E_par_p(ig1,ig2,i_np)))*MPA_R_par_p(ig1,ig2,i_np))*              &
-&                       exp(cI*pi*(1._DP+2._DP*m_idx-QP_G_mprop_temp)/(2._DP*QP_G_mprop_temp))*((spin_occ                &
-&                       -f_kmq+bose_PPA_E)/(W_i+exp(cI*pi*(1._DP+2._DP*m_idx)/(2._DP*QP_G_mprop_temp))*                  & 
-&                       QP_G_damp-E_kmq+sign(1._SP,aimag(MPA_E_par_p(ig1,ig2,i_np)))*MPA_E_par_p(ig1,ig2,i_np))+         &
-&                       (f_kmq+bose_PPA_E)/(conjg(W_i)-exp(cI*pi*(1._DP+2._DP*m_idx)/(2._DP*QP_G_mprop_temp))            &
-&                       *QP_G_damp-E_kmq-sign(1._SP,aimag(MPA_E_par_p(ig1,ig2,i_np)))*MPA_E_par_p(ig1,ig2,i_np)) )
+                 cmplx_phase=exp(cI*pi*(1._SP+2._SP*m_idx)/(2._SP*QP_G_mprop_temp))  
+                 prefac=-cI*pi*4._DP/spin_occ*cmplx_phase*sin(pi/2._SP*QP_G_mprop_temp)                             
+                 poles= W_i+cmplx_phase*QP_G_damp-E_kmq
+                 fract_sum=(spin_occ-f_kmq+bose_PPA_E)/(poles+sign(1._SP,imag(MPA_E_par_p(ig1,ig2,i_np)))*MPA_E_par_p(ig1,ig2,i_np))  &
+&                         +(f_kmq+bose_PPA_E)/(conjg(poles)-sign(1._SP,imag(MPA_E_par_p(ig1,ig2,i_np)))*MPA_E_par_p(ig1,ig2,i_np)) 
+                 ctmp = ctmp-prefac*isc_rhotw_p(ig1)*conjg(iscp_rhotw_p(ig2))*  &
+&                                   (sign(1._SP,imag(MPA_E_par_p(ig1,ig2,i_np)))*MPA_R_par_p(ig1,ig2,i_np))*fract_sum
                end do 
                !
 #ifdef _GPU
