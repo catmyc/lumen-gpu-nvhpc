@@ -17,6 +17,7 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
  use frequency,     ONLY:w_samp,W_reset
  use electrons,     ONLY:levels,spin_occ,spin
  use LIVE_t,        ONLY:live_timing
+ use vec_operate,   ONLY:v_norm
  use com,           ONLY:msg
  use drivers,       ONLY:l_sc_run,l_rim_w
  use parallel_int,  ONLY:PP_wait,PP_redux_wait,PARALLEL_global_indexes,PARALLEL_WF_index,&
@@ -318,10 +319,11 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
      do ig2=X_par(iq_mem)%cols(1),X_par(iq_mem)%cols(2)
       do ig1=X_par(iq_mem)%rows(1),X_par(iq_mem)%rows(2)
          !
+!         l_rim_w_g=(l_rim_w.and.ig1<=RIM_W_ng.and.ig2<=RIM_W_ng .and. v_norm(q%pt(iqibz,:))<0.2 )
          l_rim_w_g=(l_rim_w.and.ig1<=RIM_W_ng.and.ig2<=RIM_W_ng)
          if(l_rim_w_g) then
-           !MPA_Xo(1:Xw%n_freqs)=RIM_W(1:Xw%n_freqs,iqibz,ig1,ig2)/RIM_qpg(iqibz,ig1,ig2)   
-           MPA_Xo(1:Xw%n_freqs)=RIM_W(1:Xw%n_freqs,iqibz,ig1,ig2)/2._SP                              
+           !MPA_Xo(1:Xw%n_freqs)=RIM_W(1:Xw%n_freqs,iqibz,ig1,ig2)/RIM_qpg(iqibz,ig1,ig2)  
+           MPA_Xo(1:Xw%n_freqs)=RIM_W(1:Xw%n_freqs,iqibz,ig1,ig2)/2._SP   
          else
            MPA_Xo(1:Xw%n_freqs)=X_par(iq_mem)%blc(ig1,ig2,1:Xw%n_freqs)*isc%gamp(ig1,ig2) ! GS the multiplication by isc%gamp(ig1,ig2) was moved later when not doing rimw
          endif
@@ -509,7 +511,7 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
                 !
                do m_idx=0,QP_G_mprop_temp-1
                  cmplx_phase=exp(cI*pi*(1._SP+2._SP*m_idx)/(2._SP*QP_G_mprop_temp))  
-                 prefac=-cI*pi*4._DP/spin_occ*cmplx_phase*sin(pi/2._SP*QP_G_mprop_temp)                             
+                 prefac=-cI*pi*4._DP/spin_occ*cmplx_phase*sin(pi/2._SP/QP_G_mprop_temp)                             
                  poles= W_i+cmplx_phase*QP_G_damp-E_kmq
                  fract_sum=(spin_occ-f_kmq+bose_PPA_E)/(poles+sign(1._SP,imag(MPA_E_par_p(ig1,ig2,i_np)))*MPA_E_par_p(ig1,ig2,i_np))  &
 &                         +(f_kmq+bose_PPA_E)/(conjg(poles)-sign(1._SP,imag(MPA_E_par_p(ig1,ig2,i_np)))*MPA_E_par_p(ig1,ig2,i_np)) 
