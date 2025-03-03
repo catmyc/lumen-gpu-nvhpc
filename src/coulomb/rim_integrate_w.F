@@ -619,34 +619,31 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
 &                       qtmp(2)*a(3,2)/alat(2)+qtmp(3)*a(3,3)/alat(3)))    &
 &                       /iku_v_norm(qtmp(:))
                  !       
-                 RIM_acc = RIM_acc + rfac*vslab2**2*func/(1.-vslab2*func/(   &
-&                          slab_vplane1**2+slab_vz1**2)**0.5)/(              &
-&                          slab_vplane1**2+slab_vz1**2)/2.0/q0_def_norm
+                 RIM_acc = RIM_acc + rfac*vslab2**2*func/(slab_vplane1**2+slab_vz1**2)/2.0/q0_def_norm
                  !
                 else
                  if ((g_vec(i2,idir(2))==g_vec(i2,idir(3))) .and. (g_vec(i2,idir(2))==0)) then
-                 func = ( (f_coeff(2,1,i2,iq,iw)+f_coeff(5,1,i2,iq,iw))*(qtmp(1)*a(1,1)/alat(1)  &
-&                       + qtmp(2)*a(1,2)/alat(2)+qtmp(3)*a(1,3)/alat(3))**2   +                  & 
-&                        (f_coeff(3,1,i2,iq,iw)+f_coeff(6,1,i2,iq,iw))*(qtmp(1)*a(2,1)/alat(1)   & 
-&                       + qtmp(2)*a(2,2)/alat(2)+qtmp(3)*a(2,3)/alat(3))**2   +                  &
-&                        (f_coeff(4,1,i2,iq,iw)+f_coeff(7,1,i2,iq,iw))*(qtmp(1)*a(3,1)/alat(1)   & 
-&                       + qtmp(2)*a(3,2)/alat(2)+qtmp(3)*a(3,3)/alat(3))**2 )                    &
-&                       /iku_v_norm(qtmp(:))**2
+                  func = ( (f_coeff(2,1,i2,iq,iw)-f_coeff(5,1,i2,iq,iw))*abs(qtmp(1)*a(1,1) &
+&                        /alat(1) + qtmp(2)*a(1,2)/alat(2)+qtmp(3)*a(1,3)/alat(3))**2   +   & 
+&                        (f_coeff(3,1,i2,iq,iw)-f_coeff(6,1,i2,iq,iw))*abs(qtmp(1)*a(2,1)   & 
+&                        /alat(1) + qtmp(2)*a(2,2)/alat(2)+qtmp(3)*a(2,3)/alat(3))**2   +   &
+&                        (f_coeff(4,1,i2,iq,iw)-f_coeff(7,1,i2,iq,iw))*abs(qtmp(1)*a(3,1)   & 
+&                        /alat(1)+ qtmp(2)*a(3,2)/alat(2)+qtmp(3)*a(3,3)/alat(3))**2 )      &
+&                        /iku_v_norm(qtmp(:))**2/2.0/q0_def_norm
                   !
-                  RIM_acc = RIM_acc + rfac*vslab2**2*func/(slab_vplane1**2+slab_vz1**2) & 
-&                           /2.0
+                  RIM_acc = RIM_acc 
                   !
                  else
-                 func = ( (f_coeff(2,1,i2,iq,iw)+f_coeff(5,1,i2,iq,iw))*(qtmp(1)*a(1,1)/alat(1)  &
-&                       + qtmp(2)*a(1,2)/alat(2)+qtmp(3)*a(1,3)/alat(3))      +                  & 
-&                        (f_coeff(3,1,i2,iq,iw)+f_coeff(6,1,i2,iq,iw))*(qtmp(1)*a(2,1)/alat(1)   & 
-&                       + qtmp(2)*a(2,2)/alat(2)+qtmp(3)*a(2,3)/alat(3))      +                  &
-&                        (f_coeff(4,1,i2,iq,iw)+f_coeff(7,1,i2,iq,iw))*(qtmp(1)*a(3,1)/alat(1)   & 
-&                       + qtmp(2)*a(3,2)/alat(2)+qtmp(3)*a(3,3)/alat(3))    )                    &
-&                       /iku_v_norm(qtmp(:))
+                  func = ( (f_coeff(2,1,i2,iq,iw)-f_coeff(5,1,i2,iq,iw))*abs(qtmp(1)*a(1,1) &
+&                        /alat(1) + qtmp(2)*a(1,2)/alat(2)+qtmp(3)*a(1,3)/alat(3))   +      & 
+&                        (f_coeff(3,1,i2,iq,iw)-f_coeff(6,1,i2,iq,iw))*abs(qtmp(1)*a(2,1)   & 
+&                        /alat(1) + qtmp(2)*a(2,2)/alat(2)+qtmp(3)*a(2,3)/alat(3))   +      &
+&                        (f_coeff(4,1,i2,iq,iw)-f_coeff(7,1,i2,iq,iw))*abs(qtmp(1)*a(3,1)   & 
+&                        /alat(1)+ qtmp(2)*a(3,2)/alat(2)+qtmp(3)*a(3,3)/alat(3)) )         &
+&                        /iku_v_norm(qtmp(:))**2/2.0/q0_def_norm
                   !
                   RIM_acc = RIM_acc + rfac*vslab2**2*func/(slab_vplane1**2+slab_vz1**2) & 
-&                           /2.0
+&                           /2.0/q0_def_norm
                  end if
                 end if
               end do
@@ -769,21 +766,21 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
 &                  iw))*sign(1._DP,qr(1,i3)*a(1,1)/alat(1)+qr(2,i3)*a(1,2)/alat(2) + qr(3,i3)*a(1,3)/alat(3)))* &
 &                  (qr(1,i3)*a(1,1)/alat(1)+qr(2,i3)*a(1,2)/alat(2)+qr(3,i3)*a(1,3)/alat(3))**2 +               & 
 &                  (f_coeff(3,1,i2,iq,iw)+f_coeff(6,1,i2,iq,iw)+ (f_coeff(3,1,i2,iq,iw)- f_coeff(6,1,i2,iq,     &  
-&                  iw))*sign(1._DP,qr(1,i3)*a(2,1)/alat(1)+qr(2,i3)*a(2,2)/alat(2) + qr(3,i3)*a(1,3)/alat(3)))* &
-&                  (qr(1,i3)*a(1,1)/alat(1)+qr(2,i3)*a(1,2)/alat(2)+qr(3,i3)*a(1,3)/alat(3))**2 +               &  
+&                  iw))*sign(1._DP,qr(1,i3)*a(2,1)/alat(1)+qr(2,i3)*a(2,2)/alat(2) + qr(3,i3)*a(2,3)/alat(3)))* &
+&                  (qr(1,i3)*a(2,1)/alat(1)+qr(2,i3)*a(2,2)/alat(2)+qr(3,i3)*a(2,3)/alat(3))**2 +               &  
 &                  (f_coeff(4,1,i2,iq,iw)+f_coeff(7,1,i2,iq,iw)+ (f_coeff(4,1,i2,iq,iw)- f_coeff(7,1,i2,iq,     & 
 &                  iw))*sign(1._DP,qr(1,i3)*a(3,1)/alat(1)+qr(2,i3)*a(3,2)/alat(2) + qr(3,i3)*a(3,3)/alat(3)))* &
-&                  (qr(1,i3)*a(1,1)/alat(1)+qr(2,i3)*a(1,2)/alat(2)+qr(3,i3)*a(1,3)/alat(3))**2 )/2.0                                    
+&                  (qr(1,i3)*a(3,1)/alat(1)+qr(2,i3)*a(3,2)/alat(2)+qr(3,i3)*a(3,3)/alat(3))**2 )/2.0                                    
            else 
             func = ((f_coeff(2,1,i2,iq,iw)+f_coeff(5,1,i2,iq,iw)+(f_coeff(2,1,i2,iq,iw)- f_coeff(5,1,i2,iq,     & 
 &                  iw))*sign(1._DP,qr(1,i3)*a(1,1)/alat(1)+qr(2,i3)*a(1,2)/alat(2) + qr(3,i3)*a(1,3)/alat(3)))* &
 &                  (qr(1,i3)*a(1,1)/alat(1)+qr(2,i3)*a(1,2)/alat(2)+qr(3,i3)*a(1,3)/alat(3)) +                  & 
 &                  (f_coeff(3,1,i2,iq,iw)+f_coeff(6,1,i2,iq,iw)+ (f_coeff(3,1,i2,iq,iw)- f_coeff(6,1,i2,iq,     & 
-&                  iw))*sign(1._DP,qr(1,i3)*a(2,1)/alat(1)+qr(2,i3)*a(2,2)/alat(2) + qr(3,i3)*a(1,3)/alat(3)))* &
-&                  (qr(1,i3)*a(1,1)/alat(1)+qr(2,i3)*a(1,2)/alat(2)+qr(3,i3)*a(1,3)/alat(3)) +                  &  
+&                  iw))*sign(1._DP,qr(1,i3)*a(2,1)/alat(1)+qr(2,i3)*a(2,2)/alat(2) + qr(3,i3)*a(2,3)/alat(3)))* &
+&                  (qr(1,i3)*a(2,1)/alat(1)+qr(2,i3)*a(2,2)/alat(2)+qr(3,i3)*a(2,3)/alat(3)) +                  &  
 &                  (f_coeff(4,1,i2,iq,iw)+f_coeff(7,1,i2,iq,iw)+ (f_coeff(4,1,i2,iq,iw)- f_coeff(7,1,i2,iq,     & 
 &                  iw))*sign(1._DP,qr(1,i3)*a(3,1)/alat(1)+qr(2,i3)*a(3,2)/alat(2) + qr(3,i3)*a(3,3)/alat(3)))* &
-&                  (qr(1,i3)*a(1,1)/alat(1)+qr(2,i3)*a(1,2)/alat(2)+qr(3,i3)*a(1,3)/alat(3)) )/2.0                   
+&                  (qr(1,i3)*a(3,1)/alat(1)+qr(2,i3)*a(3,2)/alat(2)+qr(3,i3)*a(3,3)/alat(3)) )/2.0                   
            end if
           end if
          end if
@@ -863,9 +860,7 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
 &                       qtmp(2)*a(3,2)/alat(2)+qtmp(3)*a(3,3)/alat(3)))    &
 &                       /iku_v_norm(qtmp(:))
                  !       
-                 RIM_acc = RIM_acc + rfac*vslab2**2*func/(1.-vslab2*func/(   &
-&                          slab_vplane1**2+slab_vz1**2)**0.5)/(              &
-&                          slab_vplane1**2+slab_vz1**2)/2.0/q0_def_norm
+                 RIM_acc = RIM_acc + rfac*vslab2**2*func/(slab_vplane1**2+slab_vz1**2)/2.0/q0_def_norm
                  !
                 else
                  if ((g_vec(i2,idir(2))==g_vec(i2,idir(3))) .and. (g_vec(i2,idir(2))==0)) then
@@ -875,11 +870,9 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
 &                       + qtmp(2)*a(2,2)/alat(2)+qtmp(3)*a(2,3)/alat(3))**2   +                  &
 &                        (f_coeff(4,i2,1,iq,iw)+f_coeff(7,i2,1,iq,iw))*(qtmp(1)*a(3,1)/alat(1)   & 
 &                       + qtmp(2)*a(3,2)/alat(2)+qtmp(3)*a(3,3)/alat(3))**2 )                    &
-&                       /iku_v_norm(qtmp(:))**2
+&                       /iku_v_norm(qtmp(:))**2/2.0
                   !
-                  RIM_acc = RIM_acc + rfac*vslab2**2*func/(slab_vplane1**2+slab_vz1**2) & 
-&                           /2.0
-                  !
+                  RIM_acc = RIM_acc                   !
                  else
                  func = ( (f_coeff(2,i2,1,iq,iw)+f_coeff(5,i2,1,iq,iw))*(qtmp(1)*a(1,1)/alat(1)  &
 &                       + qtmp(2)*a(1,2)/alat(2)+qtmp(3)*a(1,3)/alat(3))      +                  & 
@@ -887,10 +880,10 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
 &                       + qtmp(2)*a(2,2)/alat(2)+qtmp(3)*a(2,3)/alat(3))      +                  &
 &                         (f_coeff(4,i2,1,iq,iw)+f_coeff(7,i2,1,iq,iw))*(qtmp(1)*a(3,1)/alat(1)   & 
 &                       + qtmp(2)*a(3,2)/alat(2)+qtmp(3)*a(3,3)/alat(3))    )                    &
-&                       /iku_v_norm(qtmp(:))
+&                       /iku_v_norm(qtmp(:))/2.0
                   !
                   RIM_acc = RIM_acc + rfac*vslab2**2*func/(slab_vplane1**2+slab_vz1**2) & 
-&                           /2.0
+&                           /2.0/q0_def_norm
                  end if
                 end if
               end do
