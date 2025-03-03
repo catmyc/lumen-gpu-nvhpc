@@ -1002,23 +1002,23 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
 &                  + qr(2,i3)*a(3,2)/alat(2)+qr(3,i3)*a(3,3)/alat(3))
           else
            if ( (g_vec(i2,idir(2))==g_vec(i2,idir(3))) .and. (g_vec(i2,idir(2))==0)) then
-            func = ((f_coeff(2,i2,1,iq,iw)+f_coeff(5,i2,1,iq,iw)+ (f_coeff(2,1,i2,iq,iw)- f_coeff(5,1,i2,iq,     & 
+            func = ((f_coeff(2,i2,1,iq,iw)+f_coeff(5,i2,1,iq,iw)+ (f_coeff(2,i2,1,iq,iw)- f_coeff(5,i2,1,iq,     & 
 &                  iw))*sign(1._DP,qr(1,i3)*a(1,1)/alat(1)+qr(2,i3)*a(1,2)/alat(2) + qr(3,i3)*a(1,3)/alat(3)))*  &
 &                  (qr(1,i3)*a(1,1)/alat(1)+qr(2,i3)*a(1,2)/alat(2)+qr(3,i3)*a(1,3)/alat(3))**2 +                & 
-&                  (f_coeff(3,i2,1,iq,iw)+f_coeff(6,i2,1,iq,iw)+ (f_coeff(3,1,i2,iq,iw)- f_coeff(6,1,i2,iq,      & 
+&                  (f_coeff(3,i2,1,iq,iw)+f_coeff(6,i2,1,iq,iw)+ (f_coeff(3,i2,1,iq,iw)- f_coeff(6,i2,1,iq,      & 
 &                  iw))*sign(1._DP,qr(1,i3)*a(2,1)/alat(1)+qr(2,i3)*a(2,2)/alat(2) + qr(3,i3)*a(1,3)/alat(3)))*  &
 &                  (qr(1,i3)*a(1,1)/alat(1)+qr(2,i3)*a(1,2)/alat(2)+qr(3,i3)*a(1,3)/alat(3))**2 +                &  
-&                  (f_coeff(4,i2,1,iq,iw)+f_coeff(7,i2,1,iq,iw)+ (f_coeff(4,1,i2,iq,iw)- f_coeff(7,1,i2,iq,      & 
+&                  (f_coeff(4,i2,1,iq,iw)+f_coeff(7,i2,1,iq,iw)+ (f_coeff(4,i2,1,iq,iw)- f_coeff(7,i2,1,iq,      & 
 &                  iw))*sign(1._DP,qr(1,i3)*a(3,1)/alat(1)+qr(2,i3)*a(3,2)/alat(2) + qr(3,i3)*a(3,3)/alat(3)))*  &
 &                  (qr(1,i3)*a(1,1)/alat(1)+qr(2,i3)*a(1,2)/alat(2)+qr(3,i3)*a(1,3)/alat(3))**2 )/2.0                                   
            else 
-            func = ((f_coeff(2,i2,1,iq,iw)+f_coeff(5,i2,1,iq,iw)+ (f_coeff(2,1,i2,iq,iw)- f_coeff(5,1,i2,iq,     & 
+            func = ((f_coeff(2,i2,1,iq,iw)+f_coeff(5,i2,1,iq,iw)+ (f_coeff(2,i2,1,iq,iw)- f_coeff(5,i2,1,iq,     & 
 &                  iw))*sign(1._DP,qr(1,i3)*a(1,1)/alat(1)+qr(2,i3)*a(1,2)/alat(2) + qr(3,i3)*a(1,3)/alat(3)))*  &
 &                  (qr(1,i3)*a(1,1)/alat(1)+qr(2,i3)*a(1,2)/alat(2)+qr(3,i3)*a(1,3)/alat(3)) +                   & 
-&                  (f_coeff(3,i2,1,iq,iw)+f_coeff(6,i2,1,iq,iw)+ (f_coeff(3,1,i2,iq,iw)- f_coeff(6,1,i2,iq,      & 
+&                  (f_coeff(3,i2,1,iq,iw)+f_coeff(6,i2,1,iq,iw)+ (f_coeff(3,i2,1,iq,iw)- f_coeff(6,i2,1,iq,      & 
 &                  iw))*sign(1._DP,qr(1,i3)*a(2,1)/alat(1)+qr(2,i3)*a(2,2)/alat(2) + qr(3,i3)*a(1,3)/alat(3)))*  &
 &                  (qr(1,i3)*a(1,1)/alat(1)+qr(2,i3)*a(1,2)/alat(2)+qr(3,i3)*a(1,3)/alat(3)) +                   &  
-&                  (f_coeff(4,i2,1,iq,iw)+f_coeff(7,i2,1,iq,iw)+ (f_coeff(4,1,i2,iq,iw)- f_coeff(7,1,i2,iq,      & 
+&                  (f_coeff(4,i2,1,iq,iw)+f_coeff(7,i2,1,iq,iw)+ (f_coeff(4,i2,1,iq,iw)- f_coeff(7,i2,1,iq,      & 
 &                  iw))*sign(1._DP,qr(1,i3)*a(3,1)/alat(1)+qr(2,i3)*a(3,2)/alat(2) + qr(3,i3)*a(3,3)/alat(3)))*  &
 &                  (qr(1,i3)*a(1,1)/alat(1)+qr(2,i3)*a(1,2)/alat(2)+qr(3,i3)*a(1,3)/alat(3)) )/2.0                   
            end if
@@ -1051,7 +1051,7 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
 &                  vslab(i3,1)*func*vslab(i3,i2))
          !
      enddo
-     RIM_W(iw,iq,1,i2)=RIM_acc
+     RIM_W(iw,iq,i2,1)=RIM_acc
      ! old version symmetrization RIM_W(iw,iq,i2,1)=RIM_W(iw,iq,1,i2)
    enddo
  enddo
