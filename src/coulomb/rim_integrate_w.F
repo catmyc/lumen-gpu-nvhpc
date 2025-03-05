@@ -7,7 +7,7 @@
 !
 #include<dev_defs.h>
 !
-! Authors (see AUTHORS file for details): AM AG GS
+! Authors (see AUTHORS file for details): AM AG GS AF
 !
 subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
  !
@@ -16,20 +16,25 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
  use vec_operate,   ONLY:c2a,iku_v_norm
  use R_lattice,     ONLY:g_vec,RIM_n_rand_pts,k_grid_b,k_grid_uc_vol,q0_def_norm,&
 &                        RIM_W_ng,q_pt,b,RIM_W_is_diagonal,idir,&
-&                        RIM_W,f_coeff,cut_is_slab,RIM_id_epsm1_reference,rimw_type
+&                        RIM_W,DEV_VAR(RIM_W),f_coeff,DEV_VAR(f_coeff),cut_is_slab,RIM_id_epsm1_reference,rimw_type
  use D_lattice,     ONLY:alat,a
  use frequency,     ONLY:w_samp
+ use gpu_m,         ONLY:have_gpu
+ use devxlib,       ONLY:devxlib_memcpy_d2h
  !
- implicit none
- integer  :: iq,N_out,i_dir
- real(SP) :: qr(3,RIM_n_rand_pts),em1_anis(3),qtmp(3)
- real(SP) :: v1(3),q_grid_b_rlu(3,3),q_grid_b_iku(3,3)
+#include<y_memory.h>
+ !
+ integer      :: iq,N_out,i_dir
+ real(SP)     :: em1_anis(3),qtmp(3)
+ real(SP) DEV_ATTR :: qr(3,RIM_n_rand_pts)
+ real(SP)     :: v1(3),q_grid_b_rlu(3,3),q_grid_b_iku(3,3)
  type(w_samp) :: Xw
  !
  ! Work Space
  !
  integer    :: i1,i1min,i2,i2max,i3,iw,j
- real(DP)   :: vslab(RIM_n_rand_pts,RIM_W_ng)
+ real(DP), allocatable :: vslab(:,:)
+ real(DP), allocatable DEV_ATTR :: DEV_VAR(vslab)(:,:)
  real(DP)   :: r1,rfac
  complex(DP):: RIM_acc,RIM_acc_anis,func
  real(SP)   :: slab_vz1,slab_vplane1,lcut,pre_factor,anis_fact,vslab2
@@ -37,10 +42,10 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
  ! define pointers to enable CUF kernels
  ! when compiling using CUDA-Fortran
  !
-!#ifdef _CUDA_LOC
-! complex(DP), pointer DEV_ATTR :: f_coeff_c(:,:,:,:,:)
-! f_coeff_c => DEV_VAR(f_coeff)  
-!#endif
+ complex(DP), pointer DEV_ATTR :: f_coeff_p(:,:,:,:,:)
+ !
+ ! AF: DEV_VAR(f_coeff) needs to be present on GPU memory
+ f_coeff_p => DEV_VAR(f_coeff)  
  !
  call msg("r","start rimw integration")
  call msg("r", trim(rimw_type))
@@ -83,8 +88,17 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
  ! Evaluate V (we take into account whether truncation applied or not)
  !
  i1min=1
- if (iq==1) i1min=2
- !$omp parallel do default(shared), private(i2,slab_vz1,slab_vplane1,pre_factor)
+ YAMBO_ALLOC(vslab,(RIM_n_rand_pts,RIM_W_ng))
+ !
+ if (have_gpu) then
+  !
+  YAMBO_ALLOC_GPU(DEV_VAR(vslab),(RIM_n_rand_pts,RIM_W_ng))
+  !
+ end if 
+ !
+ !$omp parallel do default(shared), private(i1,i2,slab_vz1,slab_vplane1,pre_factor), &
+ !$omp &           collapse(2)
+ !
  do i1=i1min,RIM_W_ng
    !
    do i2=1,RIM_n_rand_pts
@@ -124,95 +138,52 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
  enddo
  !$omp end parallel do
  !
- ! q /= 0 all terms
  !
-!#ifdef _CUDA_LOC
-! !
-! !DEV_CUF kernel do(2)
-! !
-! do iw=1,Xw%n_freqs
-!   do i1=i1min,RIM_W_ng
-!     i2max=RIM_W_ng
-!     if (RIM_W_is_diagonal) i2max=i1
-!     do i2=i1,i2max
-!       !
-!       RIM_acc=0._DP
-!       !
-!       do i3=1,RIM_n_rand_pts
-!         !
-!         func = f_coeff_c(1,i1,i2,iq,iw)                                              &
-!&             + qr(1,i3)*(f_coeff_c(2,i1,i2,iq,iw)+qr(1,i3)*f_coeff_c(5,i1,i2,iq,iw)  &
-!&             + 2._DP*qr(2,i3)*f_coeff_c(6,i1,i2,iq,iw))                              &
-!&             + qr(2,i3)*(f_coeff_c(3,i1,i2,iq,iw)+qr(2,i3)*f_coeff_c(8,i1,i2,iq,iw)  &
-!&             + 2._DP*qr(3,i3)*f_coeff_c(9,i1,i2,iq,iw))                              &
-!&             + qr(3,i3)*(f_coeff_c(4,i1,i2,iq,iw)+qr(3,i3)*f_coeff_c(10,i1,i2,iq,iw) &
-!&             + 2._DP*qr(1,i3)*f_coeff_c(7,i1,i2,iq,iw))                              &
-!&             +qr(1,i3)**2*(qr(1,i3)*f_coeff_c(11,i1,i2,iq,iw)+3_DP*qr(2,i3)*         &
-!&              f_coeff_c(12,i1,i2,iq,iw)+3_DP*qr(3,i3)*f_coeff_c(13,i1,i2,iq,iw))     &
-!&             +qr(2,i3)**2*(qr(2,i3)*f_coeff_c(15,i1,i2,iq,iw)+3_DP*qr(3,i3)*         &
-!&              f_coeff_c(16,i1,i2,iq,iw)+3_DP*qr(1,i3)*f_coeff_c(14,i1,i2,iq,iw))     &
-!&             +qr(3,i3)**2*(qr(3,i3)*f_coeff_c(19,i1,i2,iq,iw)+3_DP*qr(1,i3)*         &
-!&              f_coeff_c(17,i1,i2,iq,iw)+3_DP*qr(2,i3)*f_coeff_c(18,i1,i2,iq,iw))     &
-!&             +6*qr(1,i3)*qr(2,i3)*qr(3,i3)*f_coeff_c(20,i1,i2,iq,iw)
-!         !
-!         ! Accumulate Wc
-!         !
-!         RIM_acc = RIM_acc + rfac*vslab(i3,i1)**2*func*vslab(i3,i2)**2/(1._DP-    &
-!&                  vslab(i3,i1)*func*vslab(i3,i2))
-!         !
-!       enddo
-!       !
-!       RIM_W(iw,iq,i1,i2)=RIM_acc
-!       RIM_W(iw,iq,i2,i1)=RIM_W(iw,iq,i1,i2)
-!       !
-!     enddo
-!   enddo
-! enddo
-! !
-! !DEV_OMPGPU end target
-! !DEV_OMP end parallel do
-! !
-!#else
-!$omp parallel do default(shared), private(i2,i3,func,RIM_acc), collapse(2)
+ !DEV_CUF kernel do(2) <<<*,*>>> 
+ !DEV_OMP parallel do default(shared), private(i1,i2,i3,func,RIM_acc)
+ !
  do iw=1,Xw%n_freqs
    do i1=i1min,RIM_W_ng
      i2max=RIM_W_ng
      if (RIM_W_is_diagonal) i2max=i1
      do i2=i1min,i2max
        !
-       RIM_acc=0._DP
+       !RIM_acc=0._DP
        !
        do i3=1,RIM_n_rand_pts
          !
-         func = f_coeff(1,i1,i2,iq,iw)                                            &
-&             + qr(1,i3)*(f_coeff(2,i1,i2,iq,iw)+qr(1,i3)*f_coeff(5,i1,i2,iq,iw)  &
-&             + 2._DP*qr(2,i3)*f_coeff(6,i1,i2,iq,iw))                            &
-&             + qr(2,i3)*(f_coeff(3,i1,i2,iq,iw)+qr(2,i3)*f_coeff(8,i1,i2,iq,iw)  &
-&             + 2._DP*qr(3,i3)*f_coeff(9,i1,i2,iq,iw))                            &
-&             + qr(3,i3)*(f_coeff(4,i1,i2,iq,iw)+qr(3,i3)*f_coeff(10,i1,i2,iq,iw) &
-&             + 2._DP*qr(1,i3)*f_coeff(7,i1,i2,iq,iw))                            &
-&             +qr(1,i3)**2*(qr(1,i3)*f_coeff(11,i1,i2,iq,iw)+3_DP*qr(2,i3)*       &
-&              f_coeff(12,i1,i2,iq,iw)+3_DP*qr(3,i3)*f_coeff(13,i1,i2,iq,iw))     &
-&             +qr(2,i3)**2*(qr(2,i3)*f_coeff(15,i1,i2,iq,iw)+3_DP*qr(3,i3)*       &
-&              f_coeff(16,i1,i2,iq,iw)+3_DP*qr(1,i3)*f_coeff(14,i1,i2,iq,iw))     &
-&             +qr(3,i3)**2*(qr(3,i3)*f_coeff(19,i1,i2,iq,iw)+3_DP*qr(1,i3)*       &
-&              f_coeff(17,i1,i2,iq,iw)+3_DP*qr(2,i3)*f_coeff(18,i1,i2,iq,iw))     &
-&             +6*qr(1,i3)*qr(2,i3)*qr(3,i3)*f_coeff(20,i1,i2,iq,iw) 
+         func = f_coeff_p(1,i1,i2,iq,iw)                                              &
+&             + qr(1,i3)*(f_coeff_p(2,i1,i2,iq,iw)+qr(1,i3)*f_coeff_p(5,i1,i2,iq,iw)  &
+&             + 2._DP*qr(2,i3)*f_coeff_p(6,i1,i2,iq,iw))                              &
+&             + qr(2,i3)*(f_coeff_p(3,i1,i2,iq,iw)+qr(2,i3)*f_coeff_p(8,i1,i2,iq,iw)  &
+&             + 2._DP*qr(3,i3)*f_coeff_p(9,i1,i2,iq,iw))                              &
+&             + qr(3,i3)*(f_coeff_p(4,i1,i2,iq,iw)+qr(3,i3)*f_coeff_p(10,i1,i2,iq,iw) &
+&             + 2._DP*qr(1,i3)*f_coeff_p(7,i1,i2,iq,iw))                              &
+&             +qr(1,i3)**2*(qr(1,i3)*f_coeff_p(11,i1,i2,iq,iw)+3_DP*qr(2,i3)*         &
+&              f_coeff_p(12,i1,i2,iq,iw)+3_DP*qr(3,i3)*f_coeff_p(13,i1,i2,iq,iw))     &
+&             +qr(2,i3)**2*(qr(2,i3)*f_coeff_p(15,i1,i2,iq,iw)+3_DP*qr(3,i3)*         &
+&              f_coeff_p(16,i1,i2,iq,iw)+3_DP*qr(1,i3)*f_coeff_p(14,i1,i2,iq,iw))     &
+&             +qr(3,i3)**2*(qr(3,i3)*f_coeff_p(19,i1,i2,iq,iw)+3_DP*qr(1,i3)*         &
+&              f_coeff_p(17,i1,i2,iq,iw)+3_DP*qr(2,i3)*f_coeff_p(18,i1,i2,iq,iw))     &
+&             +6*qr(1,i3)*qr(2,i3)*qr(3,i3)*f_coeff_p(20,i1,i2,iq,iw) 
          !
          ! Accumulate Wc
          !
-         RIM_acc = RIM_acc + rfac*vslab(i3,i1)**2*func*vslab(i3,i2)**2/(1._DP-    &
-&                  vslab(i3,i1)*func*vslab(i3,i2))
+         RIM_acc = RIM_acc + rfac*DEV_VAR(vslab)(i3,i1)**2*func*DEV_VAR(vslab)(i3,i2)**2/(1._DP-    &
+&                  DEV_VAR(vslab)(i3,i1)*func*DEV_VAR(vslab)(i3,i2))
          !
        enddo
        !
-       RIM_W(iw,iq,i1,i2)=RIM_acc
-       ! old version symmetrization RIM_W(iw,iq,i2,i1)=RIM_W(iw,iq,i1,i2)
+       DEV_VAR(RIM_W)(iw,iq,i1,i2)=RIM_acc
+       DEV_VAR(RIM_W)(iw,iq,i2,i1)=DEV_VAR(RIM_W)(iw,iq,i1,i2)
        !
      enddo
    enddo
  enddo
- !$omp end parallel do
+ ! 
+ if (have_gpu) call devxlib_memcpy_d2h(RIM_W,DEV_VAR(RIM_W))
+ YAMBO_FREE_GPU(DEV_VAR(vslab)) 
+ !
  if (iq>1) return
  !
  ! head q == 0
@@ -762,24 +733,24 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
 &                  + qr(2,i3)*a(3,2)/alat(2)+qr(3,i3)*a(3,3)/alat(3))
           else
            if ( (g_vec(i2,idir(2))==g_vec(i2,idir(3))) .and. (g_vec(i2,idir(2))==0)) then
-            func = ((f_coeff(2,1,i2,iq,iw)+f_coeff(5,1,i2,iq,iw)+(f_coeff(2,1,i2,iq,iw)- f_coeff(5,1,i2,iq,     & 
-&                  iw))*sign(1._DP,qr(1,i3)*a(1,1)/alat(1)+qr(2,i3)*a(1,2)/alat(2) + qr(3,i3)*a(1,3)/alat(3)))* &
+            func = ((f_coeff(2,1,i2,iq,iw)+f_coeff(5,1,i2,iq,iw)+(f_coeff(2,1,i2,iq,iw)- f_coeff(5,1,i2,iq,iw)) & 
+&                  *sign(1._SP,qr(1,i3)*a(1,1)/alat(1)+qr(2,i3)*a(1,2)/alat(2) + qr(3,i3)*a(1,3)/alat(3)))*     &
 &                  (qr(1,i3)*a(1,1)/alat(1)+qr(2,i3)*a(1,2)/alat(2)+qr(3,i3)*a(1,3)/alat(3))**2 +               & 
-&                  (f_coeff(3,1,i2,iq,iw)+f_coeff(6,1,i2,iq,iw)+ (f_coeff(3,1,i2,iq,iw)- f_coeff(6,1,i2,iq,     &  
-&                  iw))*sign(1._DP,qr(1,i3)*a(2,1)/alat(1)+qr(2,i3)*a(2,2)/alat(2) + qr(3,i3)*a(2,3)/alat(3)))* &
+&                  (f_coeff(3,1,i2,iq,iw)+f_coeff(6,1,i2,iq,iw)+ (f_coeff(3,1,i2,iq,iw)- f_coeff(6,1,i2,iq,iw)) &  
+&                  *sign(1._SP,qr(1,i3)*a(2,1)/alat(1)+qr(2,i3)*a(2,2)/alat(2) + qr(3,i3)*a(2,3)/alat(3)))*     &
 &                  (qr(1,i3)*a(2,1)/alat(1)+qr(2,i3)*a(2,2)/alat(2)+qr(3,i3)*a(2,3)/alat(3))**2 +               &  
-&                  (f_coeff(4,1,i2,iq,iw)+f_coeff(7,1,i2,iq,iw)+ (f_coeff(4,1,i2,iq,iw)- f_coeff(7,1,i2,iq,     & 
-&                  iw))*sign(1._DP,qr(1,i3)*a(3,1)/alat(1)+qr(2,i3)*a(3,2)/alat(2) + qr(3,i3)*a(3,3)/alat(3)))* &
+&                  (f_coeff(4,1,i2,iq,iw)+f_coeff(7,1,i2,iq,iw)+ (f_coeff(4,1,i2,iq,iw)- f_coeff(7,1,i2,iq,iw)) & 
+&                  *sign(1._SP,qr(1,i3)*a(3,1)/alat(1)+qr(2,i3)*a(3,2)/alat(2) + qr(3,i3)*a(3,3)/alat(3)))*     &
 &                  (qr(1,i3)*a(3,1)/alat(1)+qr(2,i3)*a(3,2)/alat(2)+qr(3,i3)*a(3,3)/alat(3))**2 )/2.0                                    
            else 
-            func = ((f_coeff(2,1,i2,iq,iw)+f_coeff(5,1,i2,iq,iw)+(f_coeff(2,1,i2,iq,iw)- f_coeff(5,1,i2,iq,     & 
-&                  iw))*sign(1._DP,qr(1,i3)*a(1,1)/alat(1)+qr(2,i3)*a(1,2)/alat(2) + qr(3,i3)*a(1,3)/alat(3)))* &
+            func = ((f_coeff(2,1,i2,iq,iw)+f_coeff(5,1,i2,iq,iw)+(f_coeff(2,1,i2,iq,iw)- f_coeff(5,1,i2,iq,iw)) & 
+&                  *sign(1._SP,qr(1,i3)*a(1,1)/alat(1)+qr(2,i3)*a(1,2)/alat(2) + qr(3,i3)*a(1,3)/alat(3)))*     &
 &                  (qr(1,i3)*a(1,1)/alat(1)+qr(2,i3)*a(1,2)/alat(2)+qr(3,i3)*a(1,3)/alat(3)) +                  & 
-&                  (f_coeff(3,1,i2,iq,iw)+f_coeff(6,1,i2,iq,iw)+ (f_coeff(3,1,i2,iq,iw)- f_coeff(6,1,i2,iq,     & 
-&                  iw))*sign(1._DP,qr(1,i3)*a(2,1)/alat(1)+qr(2,i3)*a(2,2)/alat(2) + qr(3,i3)*a(2,3)/alat(3)))* &
+&                  (f_coeff(3,1,i2,iq,iw)+f_coeff(6,1,i2,iq,iw)+ (f_coeff(3,1,i2,iq,iw)- f_coeff(6,1,i2,iq,iw)) & 
+&                  *sign(1._SP,qr(1,i3)*a(2,1)/alat(1)+qr(2,i3)*a(2,2)/alat(2) + qr(3,i3)*a(2,3)/alat(3)))*     &
 &                  (qr(1,i3)*a(2,1)/alat(1)+qr(2,i3)*a(2,2)/alat(2)+qr(3,i3)*a(2,3)/alat(3)) +                  &  
-&                  (f_coeff(4,1,i2,iq,iw)+f_coeff(7,1,i2,iq,iw)+ (f_coeff(4,1,i2,iq,iw)- f_coeff(7,1,i2,iq,     & 
-&                  iw))*sign(1._DP,qr(1,i3)*a(3,1)/alat(1)+qr(2,i3)*a(3,2)/alat(2) + qr(3,i3)*a(3,3)/alat(3)))* &
+&                  (f_coeff(4,1,i2,iq,iw)+f_coeff(7,1,i2,iq,iw)+ (f_coeff(4,1,i2,iq,iw)- f_coeff(7,1,i2,iq,iw)) & 
+&                  *sign(1._SP,qr(1,i3)*a(3,1)/alat(1)+qr(2,i3)*a(3,2)/alat(2) + qr(3,i3)*a(3,3)/alat(3)))*     &
 &                  (qr(1,i3)*a(3,1)/alat(1)+qr(2,i3)*a(3,2)/alat(2)+qr(3,i3)*a(3,3)/alat(3)) )/2.0                   
            end if
           end if
@@ -1002,24 +973,24 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
 &                  + qr(2,i3)*a(3,2)/alat(2)+qr(3,i3)*a(3,3)/alat(3))
           else
            if ( (g_vec(i2,idir(2))==g_vec(i2,idir(3))) .and. (g_vec(i2,idir(2))==0)) then
-            func = ((f_coeff(2,i2,1,iq,iw)+f_coeff(5,i2,1,iq,iw)+ (f_coeff(2,i2,1,iq,iw)- f_coeff(5,i2,1,iq,     & 
-&                  iw))*sign(1._DP,qr(1,i3)*a(1,1)/alat(1)+qr(2,i3)*a(1,2)/alat(2) + qr(3,i3)*a(1,3)/alat(3)))*  &
+            func = ((f_coeff(2,i2,1,iq,iw)+f_coeff(5,i2,1,iq,iw)+ (f_coeff(2,i2,1,iq,iw)- f_coeff(5,i2,1,iq,iw)) & 
+&                  *sign(1._SP,qr(1,i3)*a(1,1)/alat(1)+qr(2,i3)*a(1,2)/alat(2) + qr(3,i3)*a(1,3)/alat(3)))*      &
 &                  (qr(1,i3)*a(1,1)/alat(1)+qr(2,i3)*a(1,2)/alat(2)+qr(3,i3)*a(1,3)/alat(3))**2 +                & 
-&                  (f_coeff(3,i2,1,iq,iw)+f_coeff(6,i2,1,iq,iw)+ (f_coeff(3,i2,1,iq,iw)- f_coeff(6,i2,1,iq,      & 
-&                  iw))*sign(1._DP,qr(1,i3)*a(2,1)/alat(1)+qr(2,i3)*a(2,2)/alat(2) + qr(3,i3)*a(2,3)/alat(3)))*  &
+&                  (f_coeff(3,i2,1,iq,iw)+f_coeff(6,i2,1,iq,iw)+ (f_coeff(3,i2,1,iq,iw)- f_coeff(6,i2,1,iq,iw))  & 
+&                  *sign(1._SP,qr(1,i3)*a(2,1)/alat(1)+qr(2,i3)*a(2,2)/alat(2) + qr(3,i3)*a(2,3)/alat(3)))*      &
 &                  (qr(1,i3)*a(2,1)/alat(1)+qr(2,i3)*a(2,2)/alat(2)+qr(3,i3)*a(2,3)/alat(3))**2 +                &  
-&                  (f_coeff(4,i2,1,iq,iw)+f_coeff(7,i2,1,iq,iw)+ (f_coeff(4,i2,1,iq,iw)- f_coeff(7,i2,1,iq,      & 
-&                  iw))*sign(1._DP,qr(1,i3)*a(3,1)/alat(1)+qr(2,i3)*a(3,2)/alat(2) + qr(3,i3)*a(3,3)/alat(3)))*  &
+&                  (f_coeff(4,i2,1,iq,iw)+f_coeff(7,i2,1,iq,iw)+ (f_coeff(4,i2,1,iq,iw)- f_coeff(7,i2,1,iq,iw))  & 
+&                  *sign(1._SP,qr(1,i3)*a(3,1)/alat(1)+qr(2,i3)*a(3,2)/alat(2) + qr(3,i3)*a(3,3)/alat(3)))*      &
 &                  (qr(1,i3)*a(3,1)/alat(1)+qr(2,i3)*a(3,2)/alat(2)+qr(3,i3)*a(3,3)/alat(3))**2 )/2.0                                   
            else 
-            func = ((f_coeff(2,i2,1,iq,iw)+f_coeff(5,i2,1,iq,iw)+ (f_coeff(2,i2,1,iq,iw)- f_coeff(5,i2,1,iq,     & 
-&                  iw))*sign(1._DP,qr(1,i3)*a(1,1)/alat(1)+qr(2,i3)*a(1,2)/alat(2) + qr(3,i3)*a(1,3)/alat(3)))*  &
+            func = ((f_coeff(2,i2,1,iq,iw)+f_coeff(5,i2,1,iq,iw)+ (f_coeff(2,i2,1,iq,iw)- f_coeff(5,i2,1,iq,iw)) & 
+&                  *sign(1._SP,qr(1,i3)*a(1,1)/alat(1)+qr(2,i3)*a(1,2)/alat(2) + qr(3,i3)*a(1,3)/alat(3)))*      &
 &                  (qr(1,i3)*a(1,1)/alat(1)+qr(2,i3)*a(1,2)/alat(2)+qr(3,i3)*a(1,3)/alat(3)) +                   & 
-&                  (f_coeff(3,i2,1,iq,iw)+f_coeff(6,i2,1,iq,iw)+ (f_coeff(3,i2,1,iq,iw)- f_coeff(6,i2,1,iq,      & 
-&                  iw))*sign(1._DP,qr(1,i3)*a(2,1)/alat(1)+qr(2,i3)*a(2,2)/alat(2) + qr(3,i3)*a(2,3)/alat(3)))*  &
+&                  (f_coeff(3,i2,1,iq,iw)+f_coeff(6,i2,1,iq,iw)+ (f_coeff(3,i2,1,iq,iw)- f_coeff(6,i2,1,iq,iw))  & 
+&                  *sign(1._SP,qr(1,i3)*a(2,1)/alat(1)+qr(2,i3)*a(2,2)/alat(2) + qr(3,i3)*a(2,3)/alat(3)))*      &
 &                  (qr(1,i3)*a(2,1)/alat(1)+qr(2,i3)*a(2,2)/alat(2)+qr(3,i3)*a(2,3)/alat(3)) +                   &  
-&                  (f_coeff(4,i2,1,iq,iw)+f_coeff(7,i2,1,iq,iw)+ (f_coeff(4,i2,1,iq,iw)- f_coeff(7,i2,1,iq,      & 
-&                  iw))*sign(1._DP,qr(1,i3)*a(3,1)/alat(1)+qr(2,i3)*a(3,2)/alat(2) + qr(3,i3)*a(3,3)/alat(3)))*  &
+&                  (f_coeff(4,i2,1,iq,iw)+f_coeff(7,i2,1,iq,iw)+ (f_coeff(4,i2,1,iq,iw)- f_coeff(7,i2,1,iq,iw))  & 
+&                  *sign(1._SP,qr(1,i3)*a(3,1)/alat(1)+qr(2,i3)*a(3,2)/alat(2) + qr(3,i3)*a(3,3)/alat(3)))*      &
 &                  (qr(1,i3)*a(3,1)/alat(1)+qr(2,i3)*a(3,2)/alat(2)+qr(3,i3)*a(3,3)/alat(3)) )/2.0                   
            end if
           end if

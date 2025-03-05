@@ -154,7 +154,8 @@ module R_lattice
  real(SP),   allocatable, target          :: RIM_W_E(:,:)
  complex(SP),allocatable, target          :: RIM_W  (:,:,:,:)
  complex(SP),allocatable, target DEV_ATTR :: RIM_W_d(:,:,:,:)
- complex(DP),allocatable :: f_coeff(:,:,:,:,:)
+ complex(DP),allocatable, target          :: f_coeff(:,:,:,:,:)
+ complex(DP),allocatable, target DEV_ATTR :: f_coeff_d(:,:,:,:,:)
  character(schlen)  :: rimw_type
  !
  ! System-dependent screening terms

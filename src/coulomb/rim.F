@@ -5,6 +5,8 @@
 !
 ! Authors (see AUTHORS file for details): AM
 !
+#include<dev_defs.h>
+!
 subroutine rim(mode,Xw)
  !
  use pars,          ONLY:SP,pi,DP
@@ -18,9 +20,11 @@ subroutine rim(mode,Xw)
 &                        nqibz,RIM_epsm1,RIM_is_diagonal,RIM_RL_vol,&
 &                        RIM_n_rand_pts,RIM_ng,RIM_W_ng,RIM_qpg,RIM_W_is_diagonal,&
 &                        RIM_id_epsm1_reference,RIM_anisotropy,RIM_W,&
-&                        cut_is_slab,idir
+&                        cut_is_slab,idir,f_coeff,f_coeff_d
  use timing_m,      ONLY:timing
  use frequency,     ONLY:w_samp
+ use gpu_m,         ONLY:have_gpu 
+ use devxlib,       ONLY:devxlib_memcpy_h2d
  !
 #include<y_memory.h>
  !
@@ -39,6 +43,7 @@ subroutine rim(mode,Xw)
  integer   :: N_out,N_in,N_out_G,rep_factor,inn1,inn2,inn3,ic
  real(SP)  :: v1(3),v2(3),v1_norm(2)
  real(SP), allocatable  :: qr(:,:)
+ real(SP), allocatable DEV_ATTR :: qr_d(:,:)
  integer            :: iseed(8)
  real(DP), external :: dlaran
  ! 
@@ -53,6 +58,9 @@ subroutine rim(mode,Xw)
  ! the bare part is embodied in the exchange.
  !
  YAMBO_ALLOC(qr,(3,RIM_n_rand_pts))
+ if (have_gpu) then
+   YAMBO_ALLOC_GPU(DEV_VAR(qr),(3,RIM_n_rand_pts))
+ endif
  !
  em1_anis=RIM_epsm1(:)-1.
  !
@@ -146,6 +154,10 @@ subroutine rim(mode,Xw)
  !Only the 2D-BZ is sampled for 2D systems
  if (cut_is_slab) qr(idir(1),:) = 0._SP
  !
+ ! init on GPU mem
+ !
+ if (have_gpu) call devxlib_memcpy_h2d(DEV_VAR(qr),qr)
+ !
  call live_timing()
  call msg('r','Points outside the sBZ  ',N_out)
  !  
@@ -166,6 +178,11 @@ subroutine rim(mode,Xw)
  else if (mode == "c") then
    YAMBO_ALLOC(RIM_W,(Xw%n_freqs,nqibz,RIM_W_ng,RIM_W_ng))
    RIM_W=0._SP
+   !
+   ! AF: need to cp f_coeff on GPU mem before calling rim_integrate_w
+#ifdef _GPU
+      YAMBO_ALLOC_GPU_SOURCE(DEV_VAR(f_coeff),f_coeff)
+#endif
  end if
  !
  call PARALLEL_index(px,(/nqibz/))
@@ -178,7 +195,7 @@ subroutine rim(mode,Xw)
      call rim_integrate_v(iq,qr,em1_anis,N_out,N_out_G,G_radii,G_circ)
    else
      !
-     call rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
+     call rim_integrate_w(iq,DEV_VAR(qr),N_out,em1_anis,Xw)
      !
    endif
    call live_timing(steps=1)
@@ -212,6 +229,8 @@ subroutine rim(mode,Xw)
  ! CLEAN
  !
  call PP_indexes_reset(px)
+ YAMBO_FREE_GPU(DEV_VAR(f_coeff))
+ YAMBO_FREE_GPU(DEV_VAR(qr))
  YAMBO_FREE(qr)
  !
  if (mode == "x") call timing('RIM',OPR='stop')
