@@ -7,9 +7,9 @@
 !
 #include<dev_defs.h>
 !
-! Authors (see AUTHORS file for details): AM AG GS AF
+! Authors (see AUTHORS file for details): AM AG GS AF NS
 !
-subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
+subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
  !
  use pars,          ONLY:SP,DP,pi,zero_dfl
  use com,           ONLY:msg
@@ -20,13 +20,18 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
  use D_lattice,     ONLY:alat,a
  use frequency,     ONLY:w_samp
  use gpu_m,         ONLY:have_gpu
- use devxlib,       ONLY:devxlib_memcpy_d2h
+ use devxlib,       ONLY:devxlib_memcpy_d2h,devxlib_memcpy_h2d
+ use mpi
+ !use iso_fortran_env, ONLY:error_unit
  !
 #include<y_memory.h>
  !
  integer      :: iq,N_out,i_dir
+ integer      :: ierr, rank
+ integer      :: error_unit=1000
  real(SP)     :: em1_anis(3),qtmp(3)
- real(SP) DEV_ATTR :: qr(3,RIM_n_rand_pts)
+ real(SP)  :: qr(3,RIM_n_rand_pts)
+ real(SP) DEV_ATTR :: qr_d(3,RIM_n_rand_pts)
  real(SP)     :: v1(3),q_grid_b_rlu(3,3),q_grid_b_iku(3,3)
  type(w_samp) :: Xw
  !
@@ -34,7 +39,7 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
  !
  integer    :: i1,i1min,i2,i2max,i3,iw,j
  real(DP), allocatable :: vslab(:,:)
- real(DP), allocatable DEV_ATTR :: DEV_VAR(vslab)(:,:)
+ real(DP), allocatable DEV_ATTR :: vslab_d(:,:)
  real(DP)   :: r1,rfac
  complex(DP):: RIM_acc,RIM_acc_anis,func
  real(SP)   :: slab_vz1,slab_vplane1,lcut,pre_factor,anis_fact,vslab2
@@ -44,11 +49,15 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
  !
  complex(DP), pointer DEV_ATTR :: f_coeff_p(:,:,:,:,:)
  !
- ! AF: DEV_VAR(f_coeff) needs to be present on GPU memory
- f_coeff_p => DEV_VAR(f_coeff)  
+ ! AF: f_coeff_p needs to be present on GPU memory
+ f_coeff_p => DEV_VAR(f_coeff)
+ !
+ call MPI_COMM_RANK(MPI_COMM_WORLD, rank, ierr)
  !
  call msg("r","start rimw integration")
+ call flush(error_unit+rank)
  call msg("r", trim(rimw_type))
+ call flush(error_unit+rank)
  !
  rfac=8._SP*k_grid_uc_vol/real(N_out)/(2._SP*pi)**4
  !
@@ -80,12 +89,19 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
     endif
   enddo
  !
+ write(error_unit+rank,*) 'Position 0'
+ call flush(error_unit+rank)
+ !
  !Get q_grid_b in iku 
   do j=1,3
      call c2a(v_in=q_grid_b_rlu(:,j),v_out=q_grid_b_iku(:,j),mode='ka2i')
   enddo
  !
  ! Evaluate V (we take into account whether truncation applied or not)
+ !
+ !
+ write(error_unit+rank,*) 'Position 1'
+ call flush(error_unit+rank)
  !
  i1min=1
  YAMBO_ALLOC(vslab,(RIM_n_rand_pts,RIM_W_ng))
@@ -95,6 +111,10 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
   YAMBO_ALLOC_GPU(DEV_VAR(vslab),(RIM_n_rand_pts,RIM_W_ng))
   !
  end if 
+ !
+ !
+ write(error_unit+rank,*) 'Position 2'
+ call flush(error_unit+rank)
  !
  !$omp parallel do default(shared), private(i1,i2,slab_vz1,slab_vplane1,pre_factor), &
  !$omp &           collapse(2)
@@ -137,9 +157,16 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
    !
  enddo
  !$omp end parallel do
+ write(error_unit+rank,*) 'Position 3'
+ call flush(error_unit+rank)
+ !
+ if (have_gpu) call devxlib_memcpy_h2d(DEV_VAR(vslab),vslab)
+ !
+ write(error_unit+rank,*) 'Position 4'
+ call flush(error_unit+rank)
  !
  !
- !DEV_CUF kernel do(2) <<<*,*>>> 
+ !DEV_CUF kernel do(1) <<<*,*>>>
  !DEV_OMP parallel do default(shared), private(i1,i2,i3,func,RIM_acc)
  !
  do iw=1,Xw%n_freqs
@@ -153,19 +180,19 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
        do i3=1,RIM_n_rand_pts
          !
          func = f_coeff_p(1,i1,i2,iq,iw)                                              &
-&             + qr(1,i3)*(f_coeff_p(2,i1,i2,iq,iw)+qr(1,i3)*f_coeff_p(5,i1,i2,iq,iw)  &
-&             + 2._DP*qr(2,i3)*f_coeff_p(6,i1,i2,iq,iw))                              &
-&             + qr(2,i3)*(f_coeff_p(3,i1,i2,iq,iw)+qr(2,i3)*f_coeff_p(8,i1,i2,iq,iw)  &
-&             + 2._DP*qr(3,i3)*f_coeff_p(9,i1,i2,iq,iw))                              &
-&             + qr(3,i3)*(f_coeff_p(4,i1,i2,iq,iw)+qr(3,i3)*f_coeff_p(10,i1,i2,iq,iw) &
-&             + 2._DP*qr(1,i3)*f_coeff_p(7,i1,i2,iq,iw))                              &
-&             +qr(1,i3)**2*(qr(1,i3)*f_coeff_p(11,i1,i2,iq,iw)+3_DP*qr(2,i3)*         &
-&              f_coeff_p(12,i1,i2,iq,iw)+3_DP*qr(3,i3)*f_coeff_p(13,i1,i2,iq,iw))     &
-&             +qr(2,i3)**2*(qr(2,i3)*f_coeff_p(15,i1,i2,iq,iw)+3_DP*qr(3,i3)*         &
-&              f_coeff_p(16,i1,i2,iq,iw)+3_DP*qr(1,i3)*f_coeff_p(14,i1,i2,iq,iw))     &
-&             +qr(3,i3)**2*(qr(3,i3)*f_coeff_p(19,i1,i2,iq,iw)+3_DP*qr(1,i3)*         &
-&              f_coeff_p(17,i1,i2,iq,iw)+3_DP*qr(2,i3)*f_coeff_p(18,i1,i2,iq,iw))     &
-&             +6*qr(1,i3)*qr(2,i3)*qr(3,i3)*f_coeff_p(20,i1,i2,iq,iw) 
+&             + DEV_VAR(qr)(1,i3)*(f_coeff_p(2,i1,i2,iq,iw)+DEV_VAR(qr)(1,i3)*f_coeff_p(5,i1,i2,iq,iw)  &
+&             + 2._DP*DEV_VAR(qr)(2,i3)*f_coeff_p(6,i1,i2,iq,iw))                              &
+&             + DEV_VAR(qr)(2,i3)*(f_coeff_p(3,i1,i2,iq,iw)+DEV_VAR(qr)(2,i3)*f_coeff_p(8,i1,i2,iq,iw)  &
+&             + 2._DP*DEV_VAR(qr)(3,i3)*f_coeff_p(9,i1,i2,iq,iw))                              &
+&             + DEV_VAR(qr)(3,i3)*(f_coeff_p(4,i1,i2,iq,iw)+DEV_VAR(qr)(3,i3)*f_coeff_p(10,i1,i2,iq,iw) &
+&             + 2._DP*DEV_VAR(qr)(1,i3)*f_coeff_p(7,i1,i2,iq,iw))                              &
+&             +DEV_VAR(qr)(1,i3)**2*(DEV_VAR(qr)(1,i3)*f_coeff_p(11,i1,i2,iq,iw)+3_DP*DEV_VAR(qr)(2,i3)*         &
+&              f_coeff_p(12,i1,i2,iq,iw)+3_DP*DEV_VAR(qr)(3,i3)*f_coeff_p(13,i1,i2,iq,iw))     &
+&             +DEV_VAR(qr)(2,i3)**2*(DEV_VAR(qr)(2,i3)*f_coeff_p(15,i1,i2,iq,iw)+3_DP*DEV_VAR(qr)(3,i3)*         &
+&              f_coeff_p(16,i1,i2,iq,iw)+3_DP*DEV_VAR(qr)(1,i3)*f_coeff_p(14,i1,i2,iq,iw))     &
+&             +DEV_VAR(qr)(3,i3)**2*(DEV_VAR(qr)(3,i3)*f_coeff_p(19,i1,i2,iq,iw)+3_DP*DEV_VAR(qr)(1,i3)*         &
+&              f_coeff_p(17,i1,i2,iq,iw)+3_DP*DEV_VAR(qr)(2,i3)*f_coeff_p(18,i1,i2,iq,iw))     &
+&             +6*DEV_VAR(qr)(1,i3)*DEV_VAR(qr)(2,i3)*DEV_VAR(qr)(3,i3)*f_coeff_p(20,i1,i2,iq,iw) 
          !
          ! Accumulate Wc
          !
@@ -180,6 +207,10 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
      enddo
    enddo
  enddo
+ !
+ write(error_unit+rank,*) 'Position 4'
+ call flush(error_unit+rank)
+ !
  ! 
  if (have_gpu) call devxlib_memcpy_d2h(RIM_W,DEV_VAR(RIM_W))
  YAMBO_FREE_GPU(DEV_VAR(vslab)) 
@@ -1027,5 +1058,4 @@ subroutine rim_integrate_w(iq,qr,N_out,em1_anis,Xw)
    enddo
  enddo
  !
-
 end subroutine

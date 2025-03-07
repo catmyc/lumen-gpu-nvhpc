@@ -10,7 +10,7 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
  use pars,          ONLY:SP,pi,zero_dfl,schlen,DP,rZERO
  use com,           ONLY:msg
  use R_lattice,     ONLY:bz_samp,RIM_W_ng,g_vec,b,k_grid_b,bare_qpg,&
-&                        RIM_W_is_diagonal,RIM_W,RIM_W_d,f_coeff,idir,RIM_W_E,cut_is_slab,&
+&                        RIM_W_is_diagonal,RIM_W,f_coeff,idir,RIM_W_E,cut_is_slab,&
 &                        RIM_id_epsm1_reference,RIM_epsm1,l_graph,RIM_qpg,rimW_type
  use vec_operate,   ONLY:c2a,v_norm
  use ALLOC,         ONLY:X_ALLOC_elemental
@@ -111,9 +111,6 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
  if (io_err==0) then
    call timing('RIM-W-coeff',OPR='stop')
    YAMBO_FREE(f_coeff)
-#ifdef _GPU
-   YAMBO_ALLOC_GPU_SOURCE(DEV_VAR(RIM_W),RIM_W)
-#endif
    return
  endif
  !
@@ -1155,10 +1152,6 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
    call io_control(ACTION=OP_WR_CL,COM=REP,SEC=(/1,2/),ID=ID)
    io_err=io_RIM_W(ID,mode,Xw)
  endif
- !
-#ifdef _GPU
- YAMBO_ALLOC_GPU_SOURCE(DEV_VAR(RIM_W),RIM_W)
-#endif
  !
  YAMBO_FREE(f_coeff)
  !
