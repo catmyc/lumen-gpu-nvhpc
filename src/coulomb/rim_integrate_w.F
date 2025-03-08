@@ -15,29 +15,25 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
  use com,           ONLY:msg
  use vec_operate,   ONLY:c2a,iku_v_norm
  use R_lattice,     ONLY:g_vec,RIM_n_rand_pts,k_grid_b,k_grid_uc_vol,q0_def_norm,&
-&                        RIM_W_ng,q_pt,b,RIM_W_is_diagonal,idir,&
-&                        RIM_W,DEV_VAR(RIM_W),f_coeff,DEV_VAR(f_coeff),cut_is_slab,RIM_id_epsm1_reference,rimw_type
+&                        RIM_W_ng,q_pt,b,RIM_W_is_diagonal,idir,RIM_W, RIM_W_d,&
+&                        aux_RIM_W,aux_RIM_W_d,f_coeff,DEV_VAR(f_coeff),cut_is_slab,RIM_id_epsm1_reference,rimw_type
  use D_lattice,     ONLY:alat,a
  use frequency,     ONLY:w_samp
  use gpu_m,         ONLY:have_gpu
  use devxlib,       ONLY:devxlib_memcpy_d2h,devxlib_memcpy_h2d
- use mpi
- !use iso_fortran_env, ONLY:error_unit
  !
 #include<y_memory.h>
  !
  integer      :: iq,N_out,i_dir
- integer      :: ierr, rank
- integer      :: error_unit=1000
  real(SP)     :: em1_anis(3),qtmp(3)
- real(SP)  :: qr(3,RIM_n_rand_pts)
+ real(SP)     :: qr(3,RIM_n_rand_pts)
  real(SP) DEV_ATTR :: qr_d(3,RIM_n_rand_pts)
  real(SP)     :: v1(3),q_grid_b_rlu(3,3),q_grid_b_iku(3,3)
  type(w_samp) :: Xw
  !
  ! Work Space
  !
- integer    :: i1,i1min,i2,i2max,i3,iw,j
+ integer    :: i1,i1min,i2,i2min,i2max,i3,iw,j
  real(DP), allocatable :: vslab(:,:)
  real(DP), allocatable DEV_ATTR :: vslab_d(:,:)
  real(DP)   :: r1,rfac
@@ -52,12 +48,8 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
  ! AF: f_coeff_p needs to be present on GPU memory
  f_coeff_p => DEV_VAR(f_coeff)
  !
- call MPI_COMM_RANK(MPI_COMM_WORLD, rank, ierr)
- !
  call msg("r","start rimw integration")
- call flush(error_unit+rank)
  call msg("r", trim(rimw_type))
- call flush(error_unit+rank)
  !
  rfac=8._SP*k_grid_uc_vol/real(N_out)/(2._SP*pi)**4
  !
@@ -89,19 +81,12 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
     endif
   enddo
  !
- write(error_unit+rank,*) 'Position 0'
- call flush(error_unit+rank)
- !
  !Get q_grid_b in iku 
   do j=1,3
      call c2a(v_in=q_grid_b_rlu(:,j),v_out=q_grid_b_iku(:,j),mode='ka2i')
   enddo
  !
  ! Evaluate V (we take into account whether truncation applied or not)
- !
- !
- write(error_unit+rank,*) 'Position 1'
- call flush(error_unit+rank)
  !
  i1min=1
  YAMBO_ALLOC(vslab,(RIM_n_rand_pts,RIM_W_ng))
@@ -112,9 +97,6 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
   !
  end if 
  !
- !
- write(error_unit+rank,*) 'Position 2'
- call flush(error_unit+rank)
  !
  !$omp parallel do default(shared), private(i1,i2,slab_vz1,slab_vplane1,pre_factor), &
  !$omp &           collapse(2)
@@ -157,25 +139,25 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
    !
  enddo
  !$omp end parallel do
- write(error_unit+rank,*) 'Position 3'
- call flush(error_unit+rank)
  !
  if (have_gpu) call devxlib_memcpy_h2d(DEV_VAR(vslab),vslab)
  !
- write(error_unit+rank,*) 'Position 4'
- call flush(error_unit+rank)
+ if (RIM_W_is_diagonal) then
+  i2max=i1  
+  i2min=i1
+ else
+  i2min=i1min
+  i2max=RIM_W_ng
+ end if
  !
- !
- !DEV_CUF kernel do(1) <<<*,*>>>
- !DEV_OMP parallel do default(shared), private(i1,i2,i3,func,RIM_acc)
+ !DEV_CUF kernel do(2)
+ !DEV_OMP parallel do (2) default(shared), private(i2,i3,func,RIM_acc)
  !
  do iw=1,Xw%n_freqs
    do i1=i1min,RIM_W_ng
-     i2max=RIM_W_ng
-     if (RIM_W_is_diagonal) i2max=i1
-     do i2=i1min,i2max
+     do i2=i2min,i2max
        !
-       !RIM_acc=0._DP
+       RIM_acc=0._DP
        !
        do i3=1,RIM_n_rand_pts
          !
@@ -201,18 +183,21 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
          !
        enddo
        !
+#ifdef _GPU
+       DEV_VAR(aux_RIM_W)(iw,i1,i2)=RIM_acc
+#endif
        DEV_VAR(RIM_W)(iw,iq,i1,i2)=RIM_acc
-       DEV_VAR(RIM_W)(iw,iq,i2,i1)=DEV_VAR(RIM_W)(iw,iq,i1,i2)
+       !DEV_VAR(RIM_W)(iw,iq,i2,i1)=DEV_VAR(RIM_W)(iw,iq,i1,i2)
        !
      enddo
    enddo
  enddo
  !
- write(error_unit+rank,*) 'Position 4'
- call flush(error_unit+rank)
- !
+ !DEV_OMP end parallel do
  ! 
- if (have_gpu) call devxlib_memcpy_d2h(RIM_W,DEV_VAR(RIM_W))
+ if (have_gpu) call devxlib_memcpy_d2h(aux_RIM_W,DEV_VAR(aux_RIM_W))
+ if (have_gpu) RIM_W(:,iq,:,:)=aux_RIM_W(:,:,:)
+ !
  YAMBO_FREE_GPU(DEV_VAR(vslab)) 
  !
  if (iq>1) return

@@ -19,14 +19,12 @@ subroutine rim(mode,Xw)
  use R_lattice,     ONLY:RL_vol,k_grid_uc_vol,k_grid_b,nqbz,&
 &                        nqibz,RIM_epsm1,RIM_is_diagonal,RIM_RL_vol,&
 &                        RIM_n_rand_pts,RIM_ng,RIM_W_ng,RIM_qpg,RIM_W_is_diagonal,&
-&                        RIM_id_epsm1_reference,RIM_anisotropy,RIM_W,RIM_W_d, &
-&                        cut_is_slab,idir,f_coeff,f_coeff_d
+&                        RIM_id_epsm1_reference,RIM_anisotropy,RIM_W,RIM_W_d,aux_RIM_W, &
+&                        aux_RIM_W_d,cut_is_slab,idir,f_coeff,f_coeff_d
  use timing_m,      ONLY:timing
  use frequency,     ONLY:w_samp
  use gpu_m,         ONLY:have_gpu 
  use devxlib,       ONLY:devxlib_memcpy_h2d
- use mpi
- !use iso_fortran_env, ONLY:error_unit
  !
 #include<y_memory.h>
  !
@@ -37,8 +35,6 @@ subroutine rim(mode,Xw)
  !
  type(PP_indexes)      ::px
  integer               :: iq
- integer               :: error_unit=1000
-  integer      :: ierr, rank, size_proc
  real(SP)              :: em1_anis(3),G_radii,G_circ
  !
  ! Random generator
@@ -50,9 +46,6 @@ subroutine rim(mode,Xw)
  real(SP), allocatable DEV_ATTR :: qr_d(:,:)
  integer            :: iseed(8)
  real(DP), external :: dlaran
- !
- call MPI_COMM_SIZE(MPI_COMM_WORLD, size_proc, ierr)
- call MPI_COMM_RANK(MPI_COMM_WORLD, rank, ierr)
  !
  if (mode == "x") call timing('RIM',OPR='start')
  if (mode == "c") call timing('RIM-W',OPR='start')
@@ -69,9 +62,6 @@ subroutine rim(mode,Xw)
  YAMBO_ALLOC_GPU(DEV_VAR(qr),(3,RIM_n_rand_pts))
  endif
  !
- write(error_unit+rank,*) 'Hello from process', rank, 'of', size_proc
- write(error_unit+rank,*) 'rim pos start'
- call flush(error_unit+rank) 
  em1_anis=RIM_epsm1(:)-1.
  !
  if (RIM_id_epsm1_reference<0.or.RIM_id_epsm1_reference>3) RIM_id_epsm1_reference=0
@@ -178,10 +168,6 @@ subroutine rim(mode,Xw)
  call msg('rn','Integrated volume       ',RIM_RL_vol,"[a.u.]")
  !
  call section('=','RIM integrals')
- call flush(error_unit+rank)
- !
- write(error_unit+rank,*) 'rim pos 0'
- call flush(error_unit+rank)
  !
  if (mode == "x") then
    YAMBO_ALLOC(RIM_qpg,(nqibz,RIM_ng,RIM_ng))
@@ -195,13 +181,12 @@ subroutine rim(mode,Xw)
    ! 
    ! AF: need to cp f_coeff on GPU mem before calling rim_integrate_w
 #ifdef _GPU
+     YAMBO_ALLOC(aux_RIM_W,(Xw%n_freqs,RIM_W_ng,RIM_W_ng))
+     YAMBO_ALLOC_GPU_SOURCE(DEV_VAR(aux_RIM_W),aux_RIM_W)
      YAMBO_ALLOC_GPU_SOURCE(DEV_VAR(RIM_W),RIM_W)
      YAMBO_ALLOC_GPU_SOURCE(DEV_VAR(f_coeff),f_coeff)
 #endif
  end if
- !
- write(error_unit+rank,*) 'rim pos 1'
- call flush(error_unit+rank)
  !
  call PARALLEL_index(px,(/nqibz/))
  call live_timing('Momenta loop',px%n_of_elements(myid+1))
@@ -221,8 +206,6 @@ subroutine rim(mode,Xw)
  enddo
  !
  call live_timing()
- write(error_unit+rank,*) 'rim pos 2'
- call flush(error_unit+rank)
  !
  if (mode == "x") call PP_redux_wait(RIM_qpg)
  if (mode == "c") call PP_redux_wait(RIM_W)
@@ -245,15 +228,16 @@ subroutine rim(mode,Xw)
    endif
    !
  endif
- write(error_unit+rank,*) 'rim pos 3'
- call flush(error_unit+rank)
  !
  ! CLEAN
  !
  call PP_indexes_reset(px)
  YAMBO_FREE_GPU(DEV_VAR(f_coeff))
  YAMBO_FREE_GPU(DEV_VAR(qr))
- YAMBO_FREE_GPU(DEV_VAR(RIM_W))
+#ifdef _GPU
+ YAMBO_FREE_GPU(DEV_VAR(aux_RIM_W))
+ YAMBO_FREE_GPU(aux_RIM_W)
+#endif
  YAMBO_FREE(qr)
  !
  if (mode == "x") call timing('RIM',OPR='stop')
