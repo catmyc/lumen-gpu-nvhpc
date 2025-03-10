@@ -232,9 +232,9 @@ subroutine rim(mode,Xw)
  ! CLEAN
  !
  call PP_indexes_reset(px)
+#ifdef _GPU
  YAMBO_FREE_GPU(DEV_VAR(f_coeff))
  YAMBO_FREE_GPU(DEV_VAR(qr))
-#ifdef _GPU
  YAMBO_FREE_GPU(DEV_VAR(aux_RIM_W))
  YAMBO_FREE_GPU(aux_RIM_W)
 #endif
