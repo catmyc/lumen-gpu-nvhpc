@@ -236,7 +236,7 @@ subroutine rim(mode,Xw)
  YAMBO_FREE_GPU(DEV_VAR(f_coeff))
  YAMBO_FREE_GPU(DEV_VAR(qr))
  YAMBO_FREE_GPU(DEV_VAR(aux_RIM_W))
- YAMBO_FREE_GPU(aux_RIM_W)
+ YAMBO_FREE(aux_RIM_W)
 #endif
  YAMBO_FREE(qr)
  !

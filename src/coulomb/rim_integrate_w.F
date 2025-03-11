@@ -152,7 +152,8 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
  do iw=1,Xw%n_freqs
   !
   !DEV_CUF kernel do(2) <<<*,*>>>
-  !DEV_OMP parallel do (2) default(shared), private(i1,i2,i3,func,RIM_acc)
+  !DEV_OMP parallel do default(shared), private(i1,i2,i3,func,RIM_acc), &
+  !DEV_OMP & collapse(2) 
   !
   do i1=i1min,RIM_W_ng
    do i2=i2min,i2max
@@ -191,9 +192,9 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
        !
    enddo
   enddo
- !
- !DEV_OMP end parallel do
- ! 
+  !
+  !DEV_OMP end parallel do
+  ! 
  enddo
  if (have_gpu) call devxlib_memcpy_d2h(aux_RIM_W,DEV_VAR(aux_RIM_W))
  if (have_gpu) RIM_W(:,iq,:,:)=aux_RIM_W(:,:,:)
@@ -964,5 +965,7 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
      ! old version symmetrization RIM_W(iw,iq,i2,1)=RIM_W(iw,iq,1,i2)
    enddo
  enddo
+ !
+ YAMBO_FREE(vslab)
  !
 end subroutine
