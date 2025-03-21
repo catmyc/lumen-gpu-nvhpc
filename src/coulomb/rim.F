@@ -196,7 +196,7 @@ subroutine rim(mode,Xw)
    !
    if (mode == "x") then
      call rim_integrate_v(iq,qr,em1_anis,N_out,N_out_G,G_radii,G_circ)
-   else
+   else if (mode == "c") then
      !
      call rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
      !
@@ -232,6 +232,8 @@ subroutine rim(mode,Xw)
  ! CLEAN
  !
  call PP_indexes_reset(px)
+ !
+ if (mode == "c") then
 #ifdef _GPU
  YAMBO_FREE_GPU(DEV_VAR(f_coeff))
  YAMBO_FREE_GPU(DEV_VAR(qr))
@@ -239,6 +241,7 @@ subroutine rim(mode,Xw)
  YAMBO_FREE(aux_RIM_W)
 #endif
  YAMBO_FREE(qr)
+ end if
  !
  if (mode == "x") call timing('RIM',OPR='stop')
  if (mode == "c") call timing('RIM-W',OPR='stop')

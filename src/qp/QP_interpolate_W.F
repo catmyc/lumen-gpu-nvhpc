@@ -48,7 +48,7 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
  integer           :: ID, IO_ACT,io_err, ng_save,G_max_ibz(q%nibz), G_max
  integer, external :: io_X, io_RIM_W
  character(schlen) :: ch_dum,fmt_dum,msg_dum(2)
- logical           :: l_check,q0_neihgbour,q0_snd_neihgbour
+ logical           :: l_check,q0_neighbour,q0_snd_neighbour
  !
  call timing('RIM-W-coeff',OPR='start')
  !
@@ -192,6 +192,7 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
    call deliver_IO_error_message(io_err,'PP/Em1s',STOP_it=.TRUE.)
    !
    !call msg("rs","shape X_mat",shape(X_mat))
+   write(100,*) "shape X_mat",shape(X_mat)
    !
    !Assign X
    do iomega=1,Xw%n_freqs
@@ -217,12 +218,17 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
          ! 
          ! Calculation of next nearest neighbours vX needed only for the q=0 term and its neighbours
          ! in the head term
-       if (ig1==1 .and. ig2==1) then
-       do nn=8,13
-            if (idx_q_2(ig1,iq1,nn) == iq) then
-               vX_nnn(nn,iq1,ig1,ig2,iomega) = X_mat(idx_G_2(ig1,iq1,nn),idx_G_2(ig2,iq1,nn),iomega)
-            end if
-       end do
+       if (ig1==1 .and. ig2==1) then 
+        do iqn2=1,7
+          if (idx_q(1,iq,iqn2)==1) then
+            do nn=8,13
+              if (idx_q_2(ig1,iq1,nn) == iq) then
+                vX_nnn(nn,iq1,ig1,ig2,iomega) = X_mat(idx_G_2(ig1,iq1,nn),idx_G_2(ig2,iq1,nn),iomega)
+              end if
+            end do 
+            cycle         
+          end if         
+        end do  
        end if
      end do
      end do
@@ -292,8 +298,8 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
       !
       do iq1=1,q%nibz
 !      if (v_norm(q%pt(iq1,:))<0.2) then
-        q0_neihgbour=.false.
-        q0_snd_neihgbour=.false.
+        q0_neighbour=.false.
+        q0_snd_neighbour=.false.
         !cut_is_slab
         ! Evaluate f_func nearest neighbour
         !
@@ -321,7 +327,7 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
             !
             if ( (ig1==1) .and. (ig2==1)) then
              if  (.not.  cut_is_slab) then
-              q0_neihgbour=.true.
+              q0_neighbour=.true.
               iq0=nn
               f_func(nn)=vX_nn(1,1,1,1,iomega)/(4._DP*pi*(1._DP+vX_nn(1,1,1,1,iomega)))
              end if
@@ -334,7 +340,7 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
                    f_func(nn)=f_coeff(1,1,1,1,1)
                  else 
                    f_func(nn)=0
-                   q0_neihgbour=.true.
+                   q0_neighbour=.true.
                    iq0=nn
                  end if
               ! Wing
@@ -343,7 +349,7 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
                  if (iomega==1) then  
                     f_func(nn)=0
                     if  (.not.  cut_is_slab) then
-                     q0_neihgbour=.true.
+                     q0_neighbour=.true.
                      iq0=nn
                     end if
                  end if
@@ -355,7 +361,7 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
           if ((ig1==1) .and. (ig2==1)  .and. (iomega .ne. 1) .and. (iq2 .ne. 1) .and. (iq1 .ne. 1)) then
             iq3 = idx_q(ig1,iq2,nn)
             if (iq3==1) then
-              q0_snd_neihgbour=.true.
+              q0_snd_neighbour=.true.
               iq0=nn
             end if
           end if           
@@ -383,7 +389,7 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
         ! if nearest neighbour is q=0 along a certain direction, use cubic expansion of the f functions
         ! when the lowest order is quadratic
         !
-        if (q0_neihgbour) then
+        if (q0_neighbour) then
             dp_dummy(2:4)=0
          if (iq0>=5) then
             i1=iq0-3
@@ -467,7 +473,7 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
          end if
         end if
         ! 
-        if (q0_snd_neihgbour) then
+        if (q0_snd_neighbour) then
             dp_dummy(2:4)=0
             dp_dummy(5) = (f_func(2)-2._DP*f_func(1)+f_func(5))/(2._DP*q_grid_b_rlu(1,1)**2) !f11
             dp_dummy(6) = (f_func(3)-2._DP*f_func(1)+f_func(6))/(2._DP*q_grid_b_rlu(2,2)**2) !f22
