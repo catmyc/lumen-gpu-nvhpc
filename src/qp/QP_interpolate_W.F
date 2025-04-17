@@ -587,7 +587,7 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
           !Find next nearest 4 --> 7
           !
           iq2 = idx_q_2(igr,iq1,7)
-          ig1 = idx_G_2(igc,iq1,7)
+          ig1 = idx_G_2(igr,iq1,7)
           ig2 = idx_G_2(igc,iq1,7)
           !        
           !call msg('r','iq_nn  =',iq2_tmp)
@@ -894,15 +894,18 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
                      ! Wings f function, XV and W are anisotropic at finite frequency
                      ! Naive anisotropic expansion, split left and right neighbours
                      ! 
-                     ! We need second order neighbours along the left and right direction
-                     iq2 = idx_q_2(igr,iq1,7)
-                     ig1 = idx_G_2(igc,iq1,7)
-                     ig2 = idx_G_2(igc,iq1,7)
-                     do nn=1,3
-                     f_func(nn+7) = real(bare_qpg(iq2,igr)*bare_qpg(iq2,igc),kind=DP)/(4._DP*pi)*&
-&                                vX_nnn(nn+1,1,igr,igc,iomega)/(vX_nnn(nn+1,1,igr,igc,iomega)+1._DP)
-                     f_func(nn+10) = real(bare_qpg(iq2,igr)*bare_qpg(iq2,igc),kind=DP)/(4._DP*pi)*&
-&                                vX_nnn(nn+4,1,igr,igc,iomega)/(vX_nnn(nn+4,1,igr,igc,iomega)+1._DP)
+                     ! We need the second order neighbours along the left and right direction
+                     do nn=2,3
+                     iq2 = idx_q_2(igr,1,idir(nn)+1)
+                     ig1 = idx_G_2(igr,1,idir(nn)+1)
+                     ig2 = idx_G_2(igc,1,idir(nn)+1)
+                     f_func(idir(nn)+7) = real(bare_qpg(iq2,ig1)*bare_qpg(iq2,ig2),kind=DP)/(4._DP*pi)*&
+&                                vX_nnn(idir(nn)+1,1,igr,igc,iomega)/(vX_nnn(idir(nn)+1,1,igr,igc,iomega)+1._DP)
+                     iq2 = idx_q_2(igr,1,idir(nn)+4)
+                     ig1 = idx_G_2(igr,1,idir(nn)+4)
+                     ig2 = idx_G_2(igc,1,idir(nn)+4)
+                     f_func(idir(nn)+10) = real(bare_qpg(iq2,ig1)*bare_qpg(iq2,ig2),kind=DP)/(4._DP*pi)*&
+&                                vX_nnn(idir(nn)+4,1,igr,igc,iomega)/(vX_nnn(idir(nn)+4,1,igr,igc,iomega)+1._DP)
                      end do
                      !
                      if ( (igr==1 .and. (g_vec(igc,idir(2))==g_vec(igc,idir(3))) .and. (g_vec(igc,idir(2))==0)) .or.  &
@@ -1290,8 +1293,7 @@ subroutine find_q_nnns(q,q_grid_b_iku,idx_q,idx_is,idx_G)
  !                                         --> 11
  !         /   ^ 
  !        /    | 
- !       4     3
- !             
+ !       4     3          
  !
  ! Work Space
  !
