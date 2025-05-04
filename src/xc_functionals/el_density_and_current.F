@@ -178,7 +178,7 @@ subroutine el_density_and_current(E,k,rho,drho,J,occ_mode,bands,force_spatial_in
        !
        if (l_drho) then
          !
-         call eval_Gradient(WF%c(:,:,i_wf),WF_der,n_spinor,"wave")
+         call eval_Gradient_wf(WF%c(:,:,i_wf),WF_der)
          !
          do i_dir=1,3
            do i_spinor=1,n_spinor
@@ -193,7 +193,7 @@ subroutine el_density_and_current(E,k,rho,drho,J,occ_mode,bands,force_spatial_in
        !
        if (l_J) then
          !
-         call eval_Gradient(WF%c(:,:,i_wf),WF_der,n_spinor,"wave")
+         call eval_Gradient_wf(WF%c(:,:,i_wf),WF_der)
          !
          do i_dir=1,3
            do i_spinor=1,n_spinor
