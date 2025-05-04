@@ -1,0 +1,11 @@
+
+
+ INIT functions are duplicated.
+ They call
+   INIT_load* 5 times                         (not duplicated)
+   INIT_read_command_line*                    (    duplicated), INIT_read_command_line_corr_scatt to be checked
+   INIT_check_databases*                      (not duplicated)
+   INIT_activated*                            (not duplicated)
+   local sub LOCAL_from_runlevels_to_logicals (    duplicated)
+   local sub LOCAL_setup_before_inpt_IO       (    duplicated)
+   
