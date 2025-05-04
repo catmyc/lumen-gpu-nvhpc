@@ -83,7 +83,7 @@ subroutine INIT_load_rt(defs,en,q,k,X,Xw,Dip)
  ! Parallel Setup
  !
 #if defined _OPENMP
- call it(defs,'RT_Threads',      '[OPENMP/RT] Number of threads for real-time',n_threads_RT)
+ call it(defs,'RT_Threads',      '[OPENMP/RT] Number of threads for real-time',n_threads_RT,verb_level=V_parallel)
 #endif
  !
  ! S_xc

@@ -64,6 +64,3 @@ mod_atom_proj.o \
 mod_POL_FIT.o \
 mod_ACFDT.o \
 mod_QP_CTL.o
-       
-      
-       
