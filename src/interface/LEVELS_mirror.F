@@ -24,7 +24,7 @@ subroutine LEVELS_mirror(what,E,X,Dip,l_USER_field)
  type(X_t)      ::X(5) 
  logical        ::l_USER_field(16),dip_bands_defined
  !
- integer :: i1,SCATT_bands(2),DIP_bands(2)
+ integer :: i1,SCATT_bands(2),SCATT_hole_bands(2),SCATT_elec_bands(2),DIP_bands(2)
  !
  if (STRING_same(what,"USER_fields")) then
    !
@@ -68,6 +68,8 @@ subroutine LEVELS_mirror(what,E,X,Dip,l_USER_field)
    ! Bands (Electronic levels)
    !---------------------------
    SCATT_bands=-1
+   SCATT_hole_bands=-1
+   SCATT_elec_bands=-1
    do i1=8,12
      if(.not.(l_USER_field(i1))) cycle
      !
@@ -96,7 +98,7 @@ subroutine LEVELS_mirror(what,E,X,Dip,l_USER_field)
    call fix_me(SCATT_bands)
    call fix_me(DIP_bands)
    !
-   ! Now MIRROR in related bands ranges!
+   ! Now MIRROR in related bands ranges
    !------------------------------------
    Dip%ib=DIP_bands
    !

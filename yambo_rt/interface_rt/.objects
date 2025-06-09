@@ -7,6 +7,7 @@ INIT_rt.o \
 INIT_DephMatrix.o \
 INIT_RT_ctl_load.o \
 INIT_RT_ctl_switch.o \
+INIT_fields.o \
 LEVELS_respect_degenerations_rt.o \
 LEVELS_mirror_rt.o \
 PARALLEL_global_indexes_rt.o \

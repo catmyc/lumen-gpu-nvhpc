@@ -19,7 +19,8 @@ subroutine NL_X_LRR_real_field(en)
  use vec_operate,    ONLY:v_norm
  use RT_control,     ONLY:RT_output
  use real_time,      ONLY:l_RT_induced_field
- use fields,         ONLY:Efield,small_a_frequency,small_a
+ use fields,         ONLY:Efield
+ use fields_int,     ONLY:small_a_frequency,small_a
  use com,            ONLY:of_open_close,msg
  use functions,      ONLY:theta_function
  use parser_m,       ONLY:parser
@@ -86,8 +87,8 @@ subroutine NL_X_LRR_real_field(en)
  do i_t=1,RT_conf%T_n_steps
    !
    Field_time=RT_time(i_t)-Efield(i_Probe)%t_initial
-   A_of_t =small_a(Field_time,Efield(i_Probe),0)
-   E_of_t =small_a(Field_time,Efield(i_Probe),1)
+   A_of_t =small_a(Field_time,RT_conf%delta_T,Efield(i_Probe),0)
+   E_of_t =small_a(Field_time,RT_conf%delta_T,Efield(i_Probe),1)
    theta  =theta_function(Field_time,RT_time(2)-RT_time(1),0)
    delta  =theta_function(Field_time,RT_time(2)-RT_time(1),1)
    !

@@ -118,6 +118,8 @@ subroutine OCCUPATIONS_Fermi(E,K,OBJ,mode,n_bands,impose_balance,neq_mu,neq_occ,
  ! Start Loop
  ! 
  i_trials=1
+ ! Setting this to 1.E-4 is needed for CrI3,
+ ! however, it make Benzene tests fail
  nel_diff_zero=1.E-5
  Fermi_is_converged=.false.
  !

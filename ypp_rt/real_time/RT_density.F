@@ -34,14 +34,14 @@ subroutine RT_density(en,kpt,qpt)
  !
  ! Workspace
  !
- integer               :: ID,ik,ik_RT,ib,io_err,i_t,i_dir,IO_ACT
+ integer               :: ID,ik,ik_RT,i_sp_pol,ib,io_err,i_t,i_dir,IO_ACT
  character(schlen)     :: ch_ws(3)
  logical               :: load_G_history,include_eq_occ
  !
  ! Allocs
  !
  real(SP), allocatable    :: drho(:),delta_magn(:,:)
- complex(SP), allocatable :: G_loc(:,:,:)
+ complex(SP), allocatable :: G_loc(:,:,:,:)
  !
  integer, external     :: io_RT_components
  !
@@ -67,12 +67,12 @@ subroutine RT_density(en,kpt,qpt)
  !
  if(load_G_history) then
    ch_ws(1)="Computing the density from the G lesser"
-   YAMBO_ALLOC(G_loc,(RT_bands(1):RT_bands(2),RT_bands(1):RT_bands(2),RT_nk))
+   YAMBO_ALLOC(G_loc,(RT_bands(1):RT_bands(2),RT_bands(1):RT_bands(2),RT_nk,n_sp_pol))
    G_loc=cZERO
-   YAMBO_ALLOC(dG_lesser,(RT_bands(1):RT_bands(2),RT_bands(1):RT_bands(2),RT_nk,1))
+   YAMBO_ALLOC(dG_lesser,(RT_bands(1):RT_bands(2),RT_bands(1):RT_bands(2),RT_nk,n_sp_pol,1))
    dG_lesser=cZERO
    if(include_eq_occ) then
-     YAMBO_ALLOC(G_lesser_reference,(RT_bands(1):RT_bands(2),RT_bands(1):RT_bands(2),RT_nk))
+     YAMBO_ALLOC(G_lesser_reference,(RT_bands(1):RT_bands(2),RT_bands(1):RT_bands(2),RT_nk,n_sp_pol))
      G_lesser_reference=cZERO
      call io_control(ACTION=OP_RD_CL,COM=NONE,SEC=(/2/),ID=ID) 
      io_err=io_RT_components('REFERENCE',ID)
@@ -119,19 +119,11 @@ subroutine RT_density(en,kpt,qpt)
      !
      call gimme_a_G_Time_Point(i_T)
      !
-#if defined _PAR_IO
      call io_control(ACTION=OP_RD_CL,COM=NONE,SEC=(/3/),ID=ID)
      io_err=io_RT_components('G_lesser_K_section',ID)
-#else
-     do ik = 1, RT_nk 
-       IO_ACT=manage_action(OP_IF_START_RD_CL_IF_END,ik,1,RT_nk)
-       call io_control(ACTION=IO_ACT,COM=NONE,SEC=(/ik+2/),ID=ID)
-       io_err=io_RT_components('G_lesser_K_section',ID)
-     enddo
-#endif
      !
-     if(     include_eq_occ) G_loc=dG_lesser(:,:,:,1)+G_lesser_reference
-     if(.not.include_eq_occ) G_loc=dG_lesser(:,:,:,1)
+     if(     include_eq_occ) G_loc=dG_lesser(:,:,:,:,1)+G_lesser_reference
+     if(.not.include_eq_occ) G_loc=dG_lesser(:,:,:,:,1)
      !
      call el_density_matrix(G_loc,en,kpt,drho,RT_bands(1),"YPP_RT")
      !
@@ -144,16 +136,16 @@ subroutine RT_density(en,kpt,qpt)
      ! Transfer the occupations from RT_occ to f, and save previous occupations to fo
      allocate(en%fo(RT_bands(2),kpt%nibz,n_sp_pol))
      en%fo=en%f
-     !do i_sp_pol=1,n_sp_pol
+     do i_sp_pol=1,n_sp_pol
      do ik=1,kpt%nibz
        en%f(:,ik,1)=0._SP
        do ik_RT=RTibz%k_range(ik,1),RTibz%k_range(ik,2)
          do ib=RT_bands(1),RT_bands(2)
-           en%f(ib,ik,1)=en%f(ib,ik,1)+RT_el_occ%dN(ib,ik_RT)*RTibz%weights(ik_RT)
+           en%f(ib,ik,1)=en%f(ib,ik,1)+RT_el_occ%dN(ib,ik_RT,i_sp_pol)*RTibz%weights(ik_RT)
          enddo
        enddo
      enddo
-     !enddo
+     enddo
      !
      call el_density_and_current(en,kpt,rho=drho,bands=RT_bands)
      !
