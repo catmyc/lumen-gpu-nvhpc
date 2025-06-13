@@ -17,7 +17,6 @@ typedef struct tool_struct
     char *desc;
     char version_string[500];
     char hash[500];
-    char *pj;
     int version;
     int subversion;
     int patchlevel;

@@ -14,6 +14,9 @@
 #if defined _MPI
 #include <mpi.h>
 #endif
+
+const char *mytool = "a2y";
+const char *mytool_desc = "A(binit) 2 Y(ambo) interface";
 /*
   MAIN
 */
@@ -37,7 +40,7 @@ int main(int argc, char *argv[])
     /*
      TOOL & Version initialization
     */
-    tool = tool_init();
+    tool = tool_init(mytool, mytool_desc);
     /*
      Options "maker"
     */

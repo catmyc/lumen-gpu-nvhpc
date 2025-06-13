@@ -16,7 +16,6 @@ void usage(options_struct *options, struct tool_struct t, char *what,
            int n_options)
 {
     int i_opt, i, i_o, n_blanks, n_strings;
-    char *pj = running_project();
     char *tool = running_tool();
     char *libs = running_libraries();
     int max_long_desc = 20;
@@ -152,16 +151,8 @@ void usage(options_struct *options, struct tool_struct t, char *what,
     }
     else if (strcmp(what, "version") == 0)
     {
-        if (strlen(pj) > 0)
-        {
-            fprintf(stderr, "\nThis is %s(%s) - %s - Ver. %s \n\n", tool, pj,
-                    libs, t.version_string);
-        }
-        else
-        {
-            fprintf(stderr, "\nThis is %s - %s - Ver. %s \n\n", tool, libs,
-                    t.version_string);
-        }
+        fprintf(stderr, "\nThis is %s - %s - Ver. %s \n\n", tool, libs,
+                t.version_string);
     }
     else
     {

@@ -13,6 +13,10 @@
 #if defined _MPI 
  #include <mpi.h>
 #endif
+
+const char *mytool = "yambo_rt";
+const char *mytool_desc = "A shiny pot of fun and happiness [C.D.Hogan]";
+
 /* 
   MAIN
 */
@@ -31,10 +35,10 @@ int main(int argc, char *argv[])
  /* 
   TOOL & Version initialization
  */
- tool=tool_init();
+ tool=tool_init(mytool,mytool_desc);
  /*
   Options "maker"
- */ 
+ */
  options_maker(options,n_options);
  /*
   Command line parsing

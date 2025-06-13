@@ -15,25 +15,17 @@
 #include <wrapper.h>
 #include <editor.h>
 
-const char *tool = "e2y";
-const char *tool_desc = "E(TSF) 2 Y(ambo) interface (0.6)";
-
-struct tool_struct tool_init()
+struct tool_struct tool_init(const char *tool, const char *tool_desc)
 {
     tool_struct t;
     t = versions();
     t.editor = editor;
     t.tool = tool;
     t.desc = tool_desc;
-    /*
-      Projects
-    */
-    char *pj = NULL;
 
-        pj = " ";
-        t.bin = malloc(strlen(tool) + 1);
-        strcpy(t.bin, t.tool);
-        t.pj = pj;
+    t.bin = malloc(strlen(tool) + 1);
+    strcpy(t.bin, t.tool);
+
     sprintf(t.version_string, "%i.%i.%i Revision %i Hash %s", t.version,
             t.subversion, t.patchlevel, t.revision, t.hash);
     return (t);

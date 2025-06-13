@@ -33,10 +33,6 @@ module C_driver
      character(*), intent(out):: libraries
    end subroutine
    !
-   subroutine get_running_project(code_project)
-     character(*), intent(out):: code_project
-   end subroutine
-   !
    subroutine get_running_tool(code_tool)
      character(*), intent(out):: code_tool
    end subroutine

@@ -13,6 +13,9 @@
 #if defined _MPI 
  #include <mpi.h>
 #endif
+
+const char *mytool = "ypp_ph";
+const char *mytool_desc = "Y(ambo) P(ost)/(re) P(rocessor)";
 /* 
   MAIN
 */
@@ -31,7 +34,7 @@ int main(int argc, char *argv[])
  /* 
   TOOL & Version initialization
  */
- tool=tool_init();
+ tool = tool_init(mytool, mytool_desc);
  /*
   Options "maker"
  */ 

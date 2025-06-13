@@ -13,6 +13,9 @@
 #if defined _MPI 
  #include <mpi.h>
 #endif
+
+const char *mytool = "e2y";
+const char *mytool_desc = "E(TSF) 2 Y(ambo) interface (0.6)";
 /* 
   MAIN
 */
@@ -31,7 +34,7 @@ int main(int argc, char *argv[])
  /* 
   TOOL & Version initialization
  */
- tool=tool_init();
+ tool = tool_init(mytool, mytool_desc);
  /*
   Options "maker"
  */ 

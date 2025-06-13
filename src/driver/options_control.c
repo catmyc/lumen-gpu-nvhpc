@@ -23,7 +23,7 @@ void options_control(struct options_struct *options, int *i_opt)
     options[*i_opt].long_opt = "Input";
     options[*i_opt].char_var = 1;
     options[*i_opt].section = desc;
-    options[*i_opt].bin = "yambo ypp a2y e2y";
+    options[*i_opt].bin = "all";
     *i_opt = *i_opt + 1;
     options[*i_opt].short_desc = "Input file variables verbosity";
     strcpy(options[*i_opt].long_desc[0],
@@ -33,7 +33,7 @@ void options_control(struct options_struct *options, int *i_opt)
     options[*i_opt].char_var = 1;
     options[*i_opt].serial_var = 1;
     options[*i_opt].yambo_string = "infver";
-    options[*i_opt].bin = "yambo ypp";
+    options[*i_opt].bin = "all";
     options[*i_opt].section = desc;
     /*
      Utils
@@ -44,7 +44,7 @@ void options_control(struct options_struct *options, int *i_opt)
     options[*i_opt].short_opt = 'Q';
     options[*i_opt].long_opt = "Quiet";
     options[*i_opt].serial_var = 1;
-    options[*i_opt].bin = "yambo ypp";
+    options[*i_opt].bin = "all";
     options[*i_opt].section = desc;
     *i_opt = *i_opt + 1;
     options[*i_opt].short_desc = "Verbose (fatter) log(s)";
@@ -113,7 +113,7 @@ void options_control(struct options_struct *options, int *i_opt)
     options[*i_opt].short_opt = 'I';
     options[*i_opt].long_opt = "Idir";
     options[*i_opt].char_var = 1;
-    options[*i_opt].bin = "yambo ypp p2y";
+    options[*i_opt].bin = "all";
     options[*i_opt].section = desc;
     *i_opt = *i_opt + 1;
     options[*i_opt].short_desc = "I/O directory";
