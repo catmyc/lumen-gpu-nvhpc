@@ -99,6 +99,7 @@ subroutine INIT_load_rt(defs,en,q,k,X,Xw,Dip)
  !
  ! Real Time dynamics
  !
+ call it(defs,'RTBands',    '[RT] Bands',RT_bands)
  call it(defs,'RTHoleBands','[RT] Active Bands range in valence',RT_hole_bands,Verb_level=V_real_time)
  call it(defs,'RTElecBands','[RT] Active Bands range in conduct',RT_elec_bands,Verb_level=V_real_time)
  !
