@@ -101,7 +101,7 @@ subroutine Bare_Hamiltonian(E,Xk,k)
      ibp=QP_table(i1,2)
      ik =QP_table(i1,3)
      PAR_IND%element_2D(ib,ik)=PAR_IND_WF_k%element_1D(ik) .and. &
-     &  PAR_IND_B_mat_ordered%element_1D( UP_matrix_index(ib-H_ref_bands(1)+1,ibp-H_ref_bands(1)+1)-1 ) 
+     &  PAR_IND_B_mat_ordered%element_1D( UP_matrix_index(ib-H_ref_bands(1)+1,ibp-H_ref_bands(1)+1) ) 
    enddo
  else
    PAR_IND%element_2D=PAR_IND_WF_linear%element_2D
