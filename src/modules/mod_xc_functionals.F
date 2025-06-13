@@ -75,7 +75,7 @@ module xc_functionals
      real(SP),      intent(in),   optional :: magn(fft_size,3)
    end subroutine XC_potential_driver
    !
-   subroutine XC_libxc_driver(en,Xk,FUNCTIONAL,ORDER,EXX_FRACTION,EXX_SCREENING,rho,magn)
+   subroutine XC_libxc_driver(en,Xk,rho_in,magn,FUNCTIONAL,ORDER,EXX_FRACTION,EXX_SCREENING)
      use pars,          ONLY:SP
      use R_lattice,     ONLY:bz_samp
      use electrons,     ONLY:levels
@@ -83,10 +83,11 @@ module xc_functionals
      implicit none
      type(levels) ::en
      type(bz_samp)::Xk
-     integer      ::FUNCTIONAL,ORDER
-     real(SP), optional :: EXX_FRACTION,EXX_SCREENING
-     real(SP),      intent(in),   optional :: rho(fft_size)
-     real(SP),      intent(in),   optional :: magn(fft_size,3)
+     real(SP), intent(in) :: rho_in(fft_size)
+     real(SP), intent(in) :: magn(fft_size,3)
+     integer,  intent(in) :: ORDER
+     integer,  intent(inout) :: FUNCTIONAL
+     real(SP), optional   :: EXX_FRACTION,EXX_SCREENING
    end subroutine XC_libxc_driver
    !
  end interface

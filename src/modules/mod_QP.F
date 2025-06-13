@@ -114,15 +114,30 @@ module QP_m
  interface
    !
    subroutine XCo_Hartree_Fock(E,k,Xk,q,it_now,mode)
-     use pars,          ONLY:SP,schlen,DP,pi
-     use electrons,     ONLY:levels,spin_occ,spin
-     use R_lattice,     ONLY:qindx_S,bz_samp
+     use electrons,     ONLY:levels
+     use R_lattice,     ONLY:bz_samp
      implicit none
      type(levels) ::E       
      type(bz_samp)::k,Xk,q
      integer,   intent(in) ::it_now
      character(*),optional ::mode
    end subroutine XCo_Hartree_Fock
+   !
+   subroutine XCo_local(E,Xk,PAR_IND,l_herm,l_eval_en,rho,magn)
+     use pars,          ONLY:SP
+     use electrons,     ONLY:levels
+     use R_lattice,     ONLY:bz_samp
+     use parallel_m,    ONLY:PP_indexes
+     use FFT_m,         ONLY:fft_size
+     implicit none
+     type(levels) ::E       
+     type(bz_samp)::Xk
+     type(PP_indexes), intent(in) :: PAR_IND
+     logical, intent(in) :: l_eval_en
+     logical, intent(in) :: l_herm
+     real(SP), intent(in), optional :: rho(fft_size)
+     real(SP), intent(in), optional :: magn(fft_size,3)
+   end subroutine XCo_local
    !
    subroutine QP_states_simmetrize(en,what,V_real,V_complex,state_is_2do,warn_me)
      use pars,          ONLY:SP

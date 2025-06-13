@@ -144,10 +144,10 @@ module hamiltonian
      if (.not.l_real_space.or.fft_size==0) return
      !
      YAMBO_ALLOC(rho_n,(fft_size))
+     YAMBO_ALLOC(magn_n,(fft_size,3))
      !
      if(n_spin>1) then
        YAMBO_ALLOC(magn,(fft_size,3))
-       YAMBO_ALLOC(magn_n,(fft_size,3))
      endif
      !
      YAMBO_ALLOC(V_xc_sc,(fft_size,n_spin))

@@ -14,7 +14,7 @@ subroutine XCo_driver(E,k,Xk,q,l_Vxc,l_Vnl_xc,l_sc_mode,it_now)
  use R_lattice,     ONLY:bz_samp
  use IO_int,        ONLY:io_control
  use IO_m,          ONLY:OP_RD_CL,OP_WR_CL,VERIFY,REP
- use QP_m,          ONLY:XCo_Hartree_Fock,QP_t,Vxc_kind,Vnlxc_kind,&
+ use QP_m,          ONLY:XCo_Hartree_Fock,XCo_local,QP_t,Vxc_kind,Vnlxc_kind,&
 &                        QP_Vxc,QP_Vnl_xc,QP_Vnl_sex,QP_XCo_alloc,QP_XCo_free
  use interfaces,    ONLY:WF_free
  use wave_func,     ONLY:WF

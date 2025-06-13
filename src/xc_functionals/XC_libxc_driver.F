@@ -5,7 +5,7 @@
 !
 ! Authors (see AUTHORS file for details): MG DS DV
 !
-subroutine XC_libxc_driver(en,Xk,FUNCTIONAL,ORDER,EXX_FRACTION,EXX_SCREENING,rho_in,magn_in)
+subroutine XC_libxc_driver(en,Xk,rho_in,magn,FUNCTIONAL,ORDER,EXX_FRACTION,EXX_SCREENING)
  !
  ! This routine evaluates the xc functional in yambo 
  !   - 03/05/12: LDA OK, GGA OK => EXTENSIVE TESTS NEEDED) 
@@ -24,7 +24,7 @@ subroutine XC_libxc_driver(en,Xk,FUNCTIONAL,ORDER,EXX_FRACTION,EXX_SCREENING,rho
  use wrapper,        ONLY:V_dot_V
  use BS,             ONLY:l_BS_magnons
  use TDDFT,          ONLY:l_Fxc_from_Vxc
- use xc_functionals, ONLY:E_xc,E_xc_val,magn,F_xc,V_xc,xc_setup_hyb,&
+ use xc_functionals, ONLY:E_xc,E_xc_val,F_xc,V_xc,xc_setup_hyb,&
 &                         XC_LDA_C_KP,xc_fnctl_t,xc_setup_fnctl,xc_f03_func_end, &
 &                         xc_spin,xc_spin_map1, &
 &                         XC_HYB_GGA_XC_GAUPBE,XC_FACTOR,&
@@ -39,22 +39,24 @@ subroutine XC_libxc_driver(en,Xk,FUNCTIONAL,ORDER,EXX_FRACTION,EXX_SCREENING,rho
  !
  type(levels) ::en
  type(bz_samp)::Xk
- integer      ::FUNCTIONAL,FUNCTIONALTMP,ORDER
- real(SP), optional :: EXX_FRACTION, EXX_SCREENING
- real(SP), intent(in), optional ::rho_in(fft_size)
- real(SP), intent(in), optional ::magn_in(fft_size,3)
+ real(SP), intent(in) :: rho_in(fft_size)
+ real(SP), intent(in) :: magn(fft_size,3)
+ integer,  intent(in) :: ORDER
+ integer,  intent(inout) :: FUNCTIONAL
+ real(SP), optional   :: EXX_FRACTION, EXX_SCREENING
  !
  ! Work Space
  !
  integer  :: i1,i2,is_xc,is1,is2,ixc,ifft,ORDER_NOW
+ integer  :: FUNCTIONALTMP
  integer(IPL) :: size_IPL
- real(SP) :: mod_magn
+ real(SP) :: mod_magn,rho(fft_size)
  real(SP) :: local_exx_fraction 
  real(DP) :: exsr,PERT_FAC
  !
  ! XC routines arrays
  !
- real(SP) :: spin_rho_SP(fft_size,n_spin),rho(fft_size)
+ real(SP) :: spin_rho_SP(fft_size,n_spin)
  real(DP) :: spin_rho_DP(n_spin,fft_size),rspts(fft_size)
  real(SP),allocatable:: drho(:,:,:),drho_tmp(:,:),V_xc_pert(:,:)
  real(DP),allocatable:: sigma(:,:)
@@ -102,27 +104,10 @@ subroutine XC_libxc_driver(en,Xk,FUNCTIONAL,ORDER,EXX_FRACTION,EXX_SCREENING,rho
  !
  EvaluateDGradient = any((fnctl(:)%family==XC_FAMILY_GGA).or.any(fnctl(:)%family==XC_FAMILY_HYB_GGA))
  !
- !==========================
- ! Electronic/spin density 
- !==========================
- !
- if (present(rho_in)) then !.or.l_sc_run) then
-   rho=rho_in
- else
-   call el_density_and_current(en,Xk,rho=rho)
- endif
- !
- if(n_spin> 1) then
-   if (present(magn_in)) then
-     magn=magn_in
-   else
-     call el_magnetization(en,Xk,magn)
-   end if
- endif
- !
  ! non-linear core corrections (NLCC)
  ! to be improved for yambo_rt, otherwise this is done at each time step
  !
+ rho=rho_in
  call XC_nlcc_setup()
  if (pp_has_nlcc) rho(:)=rho(:)+real(pp_rho_nlcc(:),SP)
  call PP_nlcc_free()

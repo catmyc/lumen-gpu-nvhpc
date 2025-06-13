@@ -5,7 +5,7 @@
 !
 ! Authors (see AUTHORS file for details): AM DS
 !
-subroutine XCo_local(E,Xk,PAR_IND,l_herm,l_eval_en)
+subroutine XCo_local(E,Xk,PAR_IND,l_herm,l_eval_en,rho,magn)
  !
  ! Local V_xc
  !
@@ -15,7 +15,7 @@ subroutine XCo_local(E,Xk,PAR_IND,l_herm,l_eval_en)
  use R_lattice,     ONLY:bz_samp
  use FFT_m,         ONLY:fft_size
  use wave_func,     ONLY:WF
- use xc_functionals,ONLY:E_xc,V_xc,XC_potential_driver,magn,XC_potential_driver
+ use xc_functionals,ONLY:E_xc,V_xc,XC_potential_driver
  use global_XC,     ONLY:WF_xc_functional,WF_exx_fraction,WF_exx_screening,WF_kind
  use wrapper_omp,   ONLY:Vstar_dot_V_omp
  use parallel_m,    ONLY:PP_indexes
@@ -30,11 +30,13 @@ subroutine XCo_local(E,Xk,PAR_IND,l_herm,l_eval_en)
  type(PP_indexes), intent(in) :: PAR_IND
  logical, intent(in) :: l_eval_en
  logical, intent(in) :: l_herm
+ real(SP), intent(in), optional :: rho(fft_size)
+ real(SP), intent(in), optional :: magn(fft_size,3)
  !
  ! Work Space
  !
  integer     ::i1,ifft,iwf,iwfp,ib,ibp,ik,i_sp_pol
- logical     ::l_alloc_free_Vxc,l_alloc_free_Exc,l_alloc_free_magn
+ logical     ::l_alloc_free_Vxc,l_alloc_free_Exc
  complex(SP) ::c_ws(fft_size,n_spinor)
  !
  ! Spin support (collinear and not collinear)
@@ -47,16 +49,12 @@ subroutine XCo_local(E,Xk,PAR_IND,l_herm,l_eval_en)
  !
  l_alloc_free_Vxc = .not.allocated(V_xc)
  l_alloc_free_Exc =(.not.allocated(V_xc)) .and. l_eval_en
- l_alloc_free_magn=(.not.allocated(V_xc)) .and. n_spin==2
 
  if (l_alloc_free_Vxc) then
    YAMBO_ALLOC(V_xc,(fft_size,n_spin))
  endif
  if (l_alloc_free_Exc) then
    YAMBO_ALLOC(E_xc,(fft_size))
- endif
- if (l_alloc_free_magn) then
-   YAMBO_ALLOC(magn,(fft_size,3))
  endif
  !
  ! ...LDA (and more) Vxc
@@ -68,8 +66,13 @@ subroutine XCo_local(E,Xk,PAR_IND,l_herm,l_eval_en)
  endif
  !
  ! evaluate v_xc
- call XC_potential_driver(E,Xk,WF_kind,WF_xc_functional,1,&
- &                           exx_fraction=WF_exx_fraction,exx_screening=WF_exx_screening)
+ if (present(rho)) then
+   call XC_potential_driver(E,Xk,WF_kind,WF_xc_functional,1,rho=rho,magn=magn,&
+   &                        exx_fraction=WF_exx_fraction,exx_screening=WF_exx_screening)
+ else
+   call XC_potential_driver(E,Xk,WF_kind,WF_xc_functional,1,&
+   &                        exx_fraction=WF_exx_fraction,exx_screening=WF_exx_screening)
+ endif
  !
  if (n_spin==1) then
    ! 
@@ -164,9 +167,6 @@ subroutine XCo_local(E,Xk,PAR_IND,l_herm,l_eval_en)
  endif
  if (l_alloc_free_Exc) then
    YAMBO_FREE(E_xc)
- endif
- if (l_alloc_free_magn) then
-   YAMBO_FREE(magn)
  endif
  !
  call timing('XCo_local',OPR="stop")

@@ -30,6 +30,7 @@ subroutine XC_potential_driver(en,Xk,KIND,FUNCTIONAL,ORDER,EXX_FRACTION,EXX_SCRE
  use FFT_m,          ONLY:fft_size
  use com,            ONLY:msg
  use xc_f03_lib_m,   ONLY:XC_LDA_X, XC_LDA_C_PW
+ use interfaces,     ONLY:el_density_and_current,el_magnetization
  use xc_functionals, ONLY:XC_EXCHANGE_CORRELATION,xc_string,XC_libxc_driver,&
 &                         XC_NOT_AVAILABLE,XC_FACTOR,current_xc_string,LIBXC_message_done,XC_HYB_GGA_XC_GAUPBE
  use IO_int,         ONLY:IO_and_Messaging_switch
@@ -50,6 +51,9 @@ subroutine XC_potential_driver(en,Xk,KIND,FUNCTIONAL,ORDER,EXX_FRACTION,EXX_SCRE
  !
  real(SP)          :: local_exx_fraction, local_exx_screening
  logical           :: l_msg_off_
+ !
+ real(SP) :: rho_loc(fft_size)
+ real(SP) :: magn_loc(fft_size,3)
  !
  call timing('XC_potential_driver',OPR='start')
  !
@@ -83,15 +87,29 @@ subroutine XC_potential_driver(en,Xk,KIND,FUNCTIONAL,ORDER,EXX_FRACTION,EXX_SCRE
    LIBXC_message_done=.TRUE.
  endif
  !
- if (.not.present(rho)) then
-   call XC_libxc_driver(en,Xk,FUNCTIONAL,ORDER,&
-   &                   EXX_FRACTION=local_exx_fraction,EXX_SCREENING=local_exx_screening)
- else 
-   if (n_spin==1) call XC_libxc_driver(en,Xk,FUNCTIONAL,ORDER,&
-   & rho=rho,          EXX_FRACTION=local_exx_fraction,EXX_SCREENING=local_exx_screening)
-   if (n_spin==2) call XC_libxc_driver(en,Xk,FUNCTIONAL,ORDER,&
-   & rho=rho,magn=magn,EXX_FRACTION=local_exx_fraction,EXX_SCREENING=local_exx_screening)
+ !
+ !==========================
+ ! Electronic/spin density 
+ !==========================
+ !
+ if (present(rho)) then
+   rho_loc=rho
+ else
+   call el_density_and_current(en,Xk,rho=rho_loc)
  endif
+ !
+ if(n_spin> 1) then
+   if (present(magn)) then
+     magn_loc=magn
+   else
+     call el_magnetization(en,Xk,magn_loc)
+   end if
+ else
+   magn_loc=rZERO
+ endif
+ !
+ call XC_libxc_driver(en,Xk,rho_loc,magn_loc,FUNCTIONAL,ORDER,&
+ &    EXX_FRACTION=local_exx_fraction,EXX_SCREENING=local_exx_screening)
  !
  if (local_exx_fraction.gt.rZERO) then
    if (present(EXX_FRACTION)) EXX_FRACTION = local_exx_fraction 

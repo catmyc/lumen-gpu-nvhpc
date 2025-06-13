@@ -16,6 +16,7 @@ subroutine Bare_Hamiltonian(E,Xk,k)
  use parallel_m,     ONLY:PAR_IND_WF_k,PAR_IND_WF_linear
  use parallel_m,     ONLY:PAR_IND_B_mat_ordered,PAR_IND_WF_k 
  use matrix_operate, ONLY:UP_matrix_index,matrix_index
+ use QP_m,           ONLY:XCo_local
  use parallel_int,   ONLY:PP_redux_wait
  use wave_func,      ONLY:WF
  use R_lattice,      ONLY:bz_samp,nkibz
@@ -107,7 +108,7 @@ subroutine Bare_Hamiltonian(E,Xk,k)
    PAR_IND%element_2D=PAR_IND_WF_linear%element_2D
  endif
  !
- call XCo_local(E,k,PAR_IND,l_real_time,.false.)
+ call XCo_local(E,k,PAR_IND,l_real_time,.false.,rho=rho_n,magn=magn_n)
  !
  V_xc_sc=V_xc
  !
