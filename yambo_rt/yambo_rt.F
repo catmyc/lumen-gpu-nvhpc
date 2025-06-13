@@ -22,6 +22,8 @@ integer function yambo_rt(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,co
  use X_m,           ONLY:X_t,i_X_kind_existing_DB
  use DIPOLES,       ONLY:DIPOLE_t
  use parallel_m,    ONLY:myid,ncpu
+ use IO_m,          ONLY:OP_RD_CL,REP
+ use IO_int,        ONLY:io_control
  use it_tools,      ONLY:it_reset
  use it_m,          ONLY:infile
  use QP_m,          ONLY:QP_ng_Sx,QP_ng_SH
@@ -60,6 +62,7 @@ integer function yambo_rt(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,co
  ! Externals
  !
  integer, external ::X_dielectric_matrix,INIT_rt
+ integer, external :: io_DB1
  !
  ! Presets
  !
@@ -106,6 +109,12 @@ integer function yambo_rt(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,co
  !=======================
  !
  call PARALLEL_and_IO_Setup(en,k)
+ !
+ ! For some reason the I/O of DB1 is called after PARALLEL_and_IO_Setup
+ ! This was always done with the exception of the ypp_rt case
+ !
+ call io_control(ACTION=OP_RD_CL,SEC=(/1/),COM=REP,ID=ID)
+ i_err=io_DB1(en,k,ID)
  !
  ! SETUPS ...
  !============
