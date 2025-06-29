@@ -67,6 +67,13 @@ define F90_elemental_compilation
  $(PREFIX)(eval $(fc) -c $(fcflags) $(lf90include) $(lf90libinclude) $*$(f90suffix)  >> $(STDLOG) 2>&1)
  $(msg)
 endef
+define modmove
+ $(PREFIX)(MODS=`find $(compdir)/$(wdir) -name '*.mod'`;\
+ for modfile in $$MODS ; do \
+  modfname=`basename $$modfile` ;\
+  cp $$modfile $(compdir)/include/ ;\
+ done)
+endef
 define mk_lib
  $(PREFIX)(for object in $(objs); do if test -f $$object; then \
   echo "$(ar) $(arflags) $(target) $$object" >> $(STDLOG); \
