@@ -8,7 +8,6 @@
 exe: $(objs)
 	$(driver)
 	$(link)
-	$(modmove)
 	$(bindir)
 	$(PREFIX)(if test -f $(target); then mv $(target) $(exec_prefix);fi)
 #

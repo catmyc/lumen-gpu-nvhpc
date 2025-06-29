@@ -11,7 +11,7 @@ define clean_driver
  if [ "$(1)" = "archive"   ] ||                  [ "$(1)" = "all" ] ; then $(clean_archive); fi ;\
  if [ "$(1)" = "bin"       ] || [ -z "$(1)" ] || [ "$(1)" = "all" ] ; then $(clean_bins); fi;\
  if [ "$(1)" = "int-libs"  ] ||                  [ "$(1)" = "all" ] ; then \
-   EXTS="\.f90 \.o \.lock \.mk \.mod \.save \.tmp_source to_save";WDIR="$(libdir)";TARG="$(INT_LIBS)";$(clean_dir_driver); \
+   EXTS="\.f90 \.o \.lock \.mk \.mod \.tmp_source to_save";WDIR="$(libdir)";TARG="$(INT_LIBS)";$(clean_dir_driver); \
    WDIR="$(libdir)";TARG="$(INT_LIBS)";$(clean_lib_driver); \
    WDIR="$(libdir)";TARG="$(INT_LIBS)";$(clean_mod_driver); \
  fi;\
