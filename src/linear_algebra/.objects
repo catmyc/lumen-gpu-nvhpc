@@ -3,7 +3,7 @@ SLK_objs = SLK_test.o SLK_ORTHO_group.o SLK_ORTHO_init.o SLK_setup.o PARALLEL_in
            PARALLEL_HERMITIAN_diagonalization.o PARALLEL_lin_system.o PARALLEL_M_by_M.o PARALLEL_M_by_V.o \
            SLK_tools.o 
 #endif
-#if defined _SLEPC && !defined _NL
+#if defined _SLEPC
 SLEPC_objs = MATRIX_slepc.o 
 #endif
 #if defined _GPU && defined _PGI
