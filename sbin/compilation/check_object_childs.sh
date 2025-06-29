@@ -12,12 +12,7 @@
 #
 # Check for OBJ childs (non zero only if OBJ is a module)...
 #
-source ./sbin/compilation/verbosity.sh "check_object_childs.sh on $file_src: calling object_remove.sh remove $1"
-source ./sbin/compilation/object_remove.sh "remove" $1
-#
 if [ -z $file_o ] ; then return; fi
-#
-# Check for OBJ childs (non zero only if OBJ is a module)...
 #
 file_o_base=`basename $file_o`
 #
@@ -34,7 +29,5 @@ if grep -q "$file_o_base" $compdir/config/stamps_and_lists/global_modules_dep.li
  for first_dep_file in $first_level_dep
  do
   source ./sbin/compilation/name_me.sh $first_dep_file "search"
-  source ./sbin/compilation/verbosity.sh "check_object_childs.sh: on $file_o_src (child). calling object_remove.sh remove $1"
-  source ./sbin/compilation/object_remove.sh "remove" $1
  done
 fi

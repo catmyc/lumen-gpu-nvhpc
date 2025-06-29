@@ -57,14 +57,7 @@ if [ "$new" == "yes" ]  && [[ -f $compdir/config/stamps_and_lists/active_directo
    DIR_is_to_recompile=0
    source ./sbin/compilation/verbosity.sh "helper.sh: call check_update_sources.sh"
    source ./sbin/compilation/check_updated_sources.sh
-   if [ "$DIR_is_to_recompile" == 1 ] ; then
-     source ./sbin/compilation/verbosity.sh "helper.sh: locks force $dir to be recompiled"
-     source ./sbin/compilation/stamp_remove.sh "goal"
-     source ./sbin/compilation/stamp_remove.sh "target.a"
-     source ./sbin/compilation/stamp_remove.sh "exe"
-   else
-     source ./sbin/compilation/verbosity.sh "helper.sh: $dir must NOT to be recompiled"
-   fi
+   source ./sbin/compilation/verbosity.sh "helper.sh: $dir must NOT to be recompiled"
   fi
  done
  #
@@ -99,13 +92,6 @@ precomp_string=`echo $precomp_flags | sed "s/ /_/g" | sed "s/\-D_//g"`
 #
 # Libraries
 source ./sbin/compilation/libraries.sh
-#
-# Lock the current projects
-for flag in $precomp_flags
-do
- flag=`echo $flag | sed "s/\-D_//"`
- touch $cdir/${flag}.lock
-done
 #
 # Makefile (I): variables
 cat <<EOF > $cdir/dyn_variables.mk
@@ -148,26 +134,3 @@ EOF
 # Makefile (V): copy makefile
 cp config/mk/local/makefile $cdir/Makefile
 #
-# Makefile (VI): clean orphan _to_save files
-#
-# Some files scheduled to be moved can still be unmoved. This happens if the _to_save flag is added
-# to a file that has no explicit dependence on the projects (see for example ypp/dipoles/DIPOLES_ypp_driver).
-# In this case the file cannot be saved in a project dependent folder and needs to be removed.
-#
-# This will however introduce a bug in any subsequent compilation.
-# Let's consider for example a module which is project dependent.
-# The first time the project is compiled, the module is re-created, and all the files.o dependent on it are tagged
-# (i) to be saved, and (ii) to be re-compiled
-# If later the same project is re-compiled, the module is loaded, and all the files.o dependent on it are not tagged
-# (i) not to be saved, and (ii) not to be recompiled neither.
-# They will be left in a version, which might be the one of another projects (e.g. linked to another version of the module) 
-#
-if [ "$mode" == "x" ] ; then
- files_to_remove=`find $compdir -type f,l -name "*_to_save"`
- for file in $files_to_remove
- do
-   source ./sbin/compilation/verbosity.sh "helper.sh: rm $file"
-   rm -f $file
- done
-fi
-
