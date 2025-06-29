@@ -19,13 +19,8 @@ source ./sbin/compilation/helper.inc.sh
 # OPTIONS
 source ./sbin/compilation/options.sh
 #
-# Verbosity
-source ./sbin/compilation/verbosity.sh "init"
-#
 # Projects
 source ./sbin/compilation/projects.sh
-#
-source ./sbin/compilation/verbosity.sh "options"
 #
 if [ "$global" == "yes" ]  ; then
  source ./sbin/compilation/global_conf_check.sh
@@ -55,9 +50,7 @@ if [ "$new" == "yes" ]  && [[ -f $compdir/config/stamps_and_lists/active_directo
    DIR_saved=""
    DIR_restored=""
    DIR_is_to_recompile=0
-   source ./sbin/compilation/verbosity.sh "helper.sh: call check_update_sources.sh"
    source ./sbin/compilation/check_updated_sources.sh
-   source ./sbin/compilation/verbosity.sh "helper.sh: $dir must NOT to be recompiled"
   fi
  done
  #
@@ -78,23 +71,15 @@ if [ "$dep" == "yes" ] ; then
  exit 0
 fi
 #
-# CHECK
-if [ ! -f $cdir/$ofile ]; then 
- source ./sbin/compilation/verbosity.sh "WARNING helper.sh: $cdir/$ofile is not a file. Exiting"
- exit 0 
-fi
-#
-# CLEAN
-if [ -f $cdir/Makefile ] ; then rm -f $cdir/Makefile ;  fi
-#
 # Pre-compiler flags
 precomp_string=`echo $precomp_flags | sed "s/ /_/g" | sed "s/\-D_//g"`
 #
 # Libraries
 source ./sbin/compilation/libraries.sh
 #
+#
 # Makefile (I): variables
-cat <<EOF > $cdir/dyn_variables.mk
+cat <<EOF > $cdir/Makefile
 compdir =$compdir
 srcdir  =$srcdir
 target  =$target
@@ -102,10 +87,9 @@ wdir    =$cdir
 EOF
 #
 # Makefile (II): OBJECTS list
-source ./sbin/compilation/verbosity.sh "helper.sh. objects.mk=$cpp $cppflags $precomp_flags -D_$DTARG $cdir/objects.c"
 cp $cdir/.objects $cdir/objects.c
 DTARG=`echo $target | sed "s/\.a//" | sed "s/\-//"`
-$cpp $cppflags $precomp_flags -D_$DTARG $cdir/objects.c  > $cdir/objects.mk
+$cpp $cppflags $precomp_flags -D_$DTARG $cdir/objects.c  >> $cdir/Makefile
 rm -f $cdir/objects.c 
 #
 # Makefile (III): common vars
@@ -115,7 +99,7 @@ if [ "$KEEPSRC" == "yes" ]; then rm_command=" "; fi ;
 # Makefile creation: (IV) special sources 
 source ./sbin/compilation/special_sources.sh
 #
-cat <<EOF > $compdir/config/mk/local/static_variables.mk
+cat <<EOF >> $cdir/Makefile
 STDLOG         =$compdir/log/"compile_"$goal".log"
 libs           =$libs
 linclude       =$lf90include
@@ -132,5 +116,4 @@ FC_LOCAL_SRC   =$FC_LOCAL_SRC
 EOF
 #
 # Makefile (V): copy makefile
-cp config/mk/local/makefile $cdir/Makefile
-#
+cat config/mk/local/makefile >> $cdir/Makefile

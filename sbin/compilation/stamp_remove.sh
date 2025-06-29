@@ -17,5 +17,4 @@ if [ $1 == "lib" ] && [ ! -z $llib ] ; then
  fi
 fi
 if [ $1 == "exe" ] ; then stamp=`find $compdir/config/stamps_and_lists/ -name "compiling*"  | sed "s/compiling_//"`; fi
-source ./sbin/compilation/verbosity.sh "stamp_remove.sh (mode $1) running on $dir: remove $stamp"
 rm -f $stamp

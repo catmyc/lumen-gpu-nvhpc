@@ -48,7 +48,6 @@ if [ ! -z $file_F_src ]; then
  file_c_src=""
  file_f=""
  file_f_src=""
- source ./sbin/compilation/verbosity.sh "filename"
  return
 fi
 #
@@ -72,7 +71,6 @@ if [ ! -z $file_c_src ]; then
  file_f90_src=""
  file_f=""
  file_f_src=""
- source ./sbin/compilation/verbosity.sh "filename"
  return
 fi
 #
@@ -96,7 +94,6 @@ if [ ! -z $file_f_src ]; then
  file_f90_src=""
  file_c=""
  file_c_src=""
- source ./sbin/compilation/verbosity.sh "filename"
  return
 fi
 #
