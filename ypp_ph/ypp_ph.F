@@ -59,7 +59,7 @@ integer function ypp_ph(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_
  ! ... Internal Defaults
  !
  call SET_defaults(instr,ind,od,com_dir)
- call YPP_SET_defaults()
+ call YPP_PH_SET_defaults()
  !
  ! ... C_driver -> YPP information transfer
  !
