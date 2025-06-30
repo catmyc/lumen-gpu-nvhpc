@@ -39,7 +39,7 @@ if [ "$IO_dir" == "io_serial"   ] ; then IO_no_dir="io_parallel"; fi
 if [ "$IO_dir" == "io_parallel" ] ; then IO_no_dir="io_serial"; fi
 #
 # Check what has to be done
-if [ "$new" == "yes" ]  && [[ -f $compdir/config/stamps_and_lists/active_directories.list ]] ; then 
+if [ "$setup_action" == "yes" ]  && [[ -f $compdir/config/stamps_and_lists/active_directories.list ]] ; then 
  dirs_to_check=`cat $compdir/config/stamps_and_lists/active_directories.list`
  for dir in $dirs_to_check
  do
@@ -69,6 +69,11 @@ if [ "$dep" == "yes" ] ; then
  source ./sbin/compilation/dependencies.sh
  source ./sbin/compilation/configure_generated_files.sh
  exit 0
+fi
+#
+# CHECK
+if [ ! -f $cdir/$ofile ]; then 
+ exit 0 
 fi
 #
 # Pre-compiler flags

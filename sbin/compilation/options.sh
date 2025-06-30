@@ -18,7 +18,7 @@ while getopts ":d:t:o:m:nDGN:g:" opt; do
   ;;
   m) mode=${OPTARG}
   ;;
-  n) new="yes"
+  s) setup_action="yes"
   ;;
   N) NARG=${OPTARG}
   ;;

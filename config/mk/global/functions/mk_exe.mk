@@ -10,7 +10,7 @@ define mk_exe
  for lib in $$X_ypp_LIBS; do if test -f $(compdir)/lib/lib_YPP_$$lib.a; then LLIBS="$$LLIBS -l_YPP_$$lib" ; fi ; done ; \
  for exe in $$X2DO; do \
   if test ! -f $(compdir)/config/stamps_and_lists/$$exe.stamp && test ! -f  $(compdir)/config/stamps_and_lists/compilation_stop_$$exe.stamp; then \
-   ./sbin/compilation/helper.sh -d $$BASE -t $$exe -o .objects -m x -g $@ -- "$$LLIBS $(xcpp) $$ADF"; \
+   ./sbin/compilation/helper.sh -t $$exe -d $$BASE -o .objects -m x -g $@ -- "$$LLIBS $(xcpp) $$ADF"; \
    cd $$BASE ; $(MAKE) $(MAKEFLAGS) VPATH=$(srcdir)/$$BASE exe || { grep Error $(compdir)/log/compile_$@.log ; exit "$$?"; } ; cd $(compdir); \
   fi;\
   if test ! -f $(compdir)/config/stamps_and_lists/$$exe.stamp; then \
