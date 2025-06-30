@@ -33,7 +33,7 @@ if [ "$2" == "search" ]; then
 else
  file_F_src=$file_F
 fi
-if [ ! -z $file_F_src ]; then 
+if [[ ! -z $file_F_src ]]; then 
  file_src=$file_F_src
  file_o_src=`echo $file_F_src | sed 's/\.F/\.o/'`
  if [[ ! "$compdir" == "$srcdir" ]] ; then  
@@ -41,9 +41,9 @@ if [ ! -z $file_F_src ]; then
   file_o_src=`echo $file_o_src | sed "s/$s_string/$c_string/g"`
   file_o_src=`echo $file_o_src | sed 's/_SLASH_/\//g' | sed 's/_DOT_/\./g'`
  fi
- if [ -z $file_o_src ] ; then file_o=""; fi
+ if [[ -z $file_o_src ]] ; then file_o=""; fi
  file_f90_src=`echo $file_F_src | sed 's/.F/.f90/'`
- if [ -z $file_f90_src ] ; then file_f90=""; fi
+ if [[ -z $file_f90_src ]] ; then file_f90=""; fi
  file_c=""
  file_c_src=""
  file_f=""
@@ -56,7 +56,7 @@ if [ "$2" == "search" ]; then
 else
  file_c_src=$file_c
 fi
-if [ ! -z $file_c_src ]; then 
+if [[ ! -z $file_c_src ]]; then 
  file_src=$file_c_src
  file_o_src=`echo $file_c_src | sed 's/\.c/\.o/'`
  if [[ ! "$compdir" == "$srcdir" ]] ; then  
@@ -64,7 +64,7 @@ if [ ! -z $file_c_src ]; then
   file_o_src=`echo $file_o_src | sed "s/$s_string/$c_string/g"`
   file_o_src=`echo $file_o_src | sed 's/_SLASH_/\//g' | sed 's/_DOT_/\./g'`
  fi
- if [ -z $file_o_src ] ; then file_o=""; fi
+ if [[ -z $file_o_src ]] ; then file_o=""; fi
  file_F=""
  file_F_src=""
  file_f90=""
@@ -79,7 +79,7 @@ if [ "$2" == "search" ]; then
 else
  file_f_src=$file_f
 fi
-if [ ! -z $file_f_src ]; then 
+if [[ ! -z $file_f_src ]]; then 
  file_src=$file_f_src
  file_o_src=`echo $file_f_src | sed 's/\.f/\.o/'`
  if [[ ! "$compdir" == "$srcdir" ]] ; then  
@@ -87,7 +87,7 @@ if [ ! -z $file_f_src ]; then
   file_o_src=`echo $file_o_src | sed "s/$s_string/$c_string/g"`
   file_o_src=`echo $file_o_src | sed 's/_SLASH_/\//g' | sed 's/_DOT_/\./g'`
  fi
- if [ -z $file_o_src ] ; then file_o=""; fi
+ if [[ -z $file_o_src ]] ; then file_o=""; fi
  file_F=""
  file_F_src=""
  file_f90=""

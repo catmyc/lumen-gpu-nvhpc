@@ -6,7 +6,7 @@
 #
 # Authors (see AUTHORS file for details): AM
 #
-while getopts ":d:t:o:m:nDGN:g:" opt; do
+while getopts ":d:t:o:m:sDGN:g:" opt; do
  case $opt in
   d) cdir=${OPTARG}
   ;;
