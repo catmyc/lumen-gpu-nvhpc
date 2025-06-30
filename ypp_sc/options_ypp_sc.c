@@ -95,9 +95,6 @@ void options_ypp_sc(struct options_struct *options, int *i_opt)
     *i_opt = *i_opt + 1;
     options[*i_opt].short_desc = "Electronic properties";
     strcpy(options[*i_opt].long_desc[0],
-           "<string>=(h)artree,(f)ock,(coh),(sex),(cohsex),(exx),(exxc),(srpa),"
-           "(d)ef,(ip)");
-    strcpy(options[*i_opt].long_desc[0],
            "<string>=(w)ave,(d)ensity,(m)ag,do(s),(b)ands,(c)urrent,angu(l)ar,("
            "p)osition");
     options[*i_opt].long_opt = "electron";
