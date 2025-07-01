@@ -42,7 +42,7 @@ yambo_rt: yambo ham-libs
 	@+X2DO="yambo_rt";BASE=yambo_rt;XLIBS="$(PJ_RTLIBS_LD)";ADF="";$(todo_driver)
 	@+X2DO="yambo_rt";BASE=yambo_rt;XLIBS="$(PJ_RTLIBS_LD)";ADF="";$(mk_exe)
 
-yambo_nl: yambo ham-libs
+yambo_nl: yambo_rt
 	@rm -f ${compdir}/log/compile_yambo_nl.log
 	@rm -f ${compdir}/config/stamps_and_lists/compilation_stop_yambo_nl.stamp
 	@touch ${compdir}/config/stamps_and_lists/compiling_yambo_nl.stamp
