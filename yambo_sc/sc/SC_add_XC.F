@@ -15,7 +15,7 @@ subroutine SC_add_XC(X,Xw,Xk,E,k,q,iteration,V_xc_nm1,ELEC,HOLE,DELTA)
  use drivers,        ONLY:l_sc_exx,l_sc_srpa,l_sc_coh,l_sc_sex,l_sc_is_libDFT,&
 &                         l_use_Hxc_collisions,l_sc_fock,l_use_COH_collisions
  use R_lattice,      ONLY:bz_samp
- use QP_m,           ONLY:QP_t,QP_reset
+ use QP_m,           ONLY:QP_t,QP_reset,QP_Vnl_xc
  use parallel_m,     ONLY:master_cpu
  use electrons,      ONLY:levels,n_spin,spin_occ
  use frequency,      ONLY:w_samp
@@ -141,14 +141,21 @@ subroutine SC_add_XC(X,Xw,Xk,E,k,q,iteration,V_xc_nm1,ELEC,HOLE,DELTA)
      WF_kind_no_H=WF_kind
      if (WF_kind>H_SE_HARTREE) WF_kind_no_H=WF_kind-H_SE_HARTREE
      !
+     l_Vxc = .FALSE.
      if (WF_kind_no_H==H_SE_FOCK)         l_Vxc   =.FALSE.
      if (WF_kind_no_H==H_SE_COH)          l_Vxc   =.FALSE.
      if (WF_kind_no_H==H_SE_SEX)          l_Vxc   =.FALSE.
      if (WF_kind_no_H==H_SE_SEX+H_SE_COH) l_Vxc   =.FALSE.
      !
+     l_Vnl_xc = .TRUE.
      if (WF_kind_no_H==H_SE_FOCK)      l_Vnl_xc   =.FALSE.
      !
      if (l_sc_sex.or.l_sc_fock) call XCo_driver(E,k,k,q,l_Vxc,l_Vnl_xc,.TRUE.,it_now)
+     !if ( (l_sc_sex.or.l_sc_fock) .and. (l_Vxc.or.l_Vnl_xc) ) then
+     !  call XCo_driver(E,k,k,q,l_Vxc,l_Vnl_xc,.TRUE.,it_now)
+     !else
+     !  call QP_XCo_alloc(.false.,.false.,.false.)
+     !endif
      !
      ! Non-local part of SC xc must be subtracted from V_nlxc
      !========================================================

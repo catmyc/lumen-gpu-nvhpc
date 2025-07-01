@@ -44,11 +44,6 @@ subroutine XCo_driver(E,k,Xk,q,l_Vxc,l_Vnl_xc,l_sc_mode,it_now)
  ! AM, 22/4/2021: a tiny WF_exx_screening causes NaN in the call to scatter_ModScr
  l_screen_hyb=(WF_exx_screening > zero_dfl) 
  !
- if (.not.l_Vxc.and..not.l_Vnl_xc) then
-  if (l_sc_mode) call QP_XCo_alloc(l_Vxc,l_Vnl_xc,l_screen_hyb)
-  return
- endif
- !
  ! Section
  !
  sec_mode_and_message(1)='*'
