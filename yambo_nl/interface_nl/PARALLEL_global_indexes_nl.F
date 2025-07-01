@@ -8,8 +8,7 @@
 subroutine PARALLEL_global_indexes_nl(E,Xk,q,ENVIRONMENT,X,Dip,RESET,Dip_limits_pre_defined)
  !
  ! LOGICALS
- use parallel_m,    ONLY:l_par_X_T,l_par_RT,l_par_SE,l_par_X_G,l_par_X_G_finite_q,&
-&                        l_par_DIP,l_par_BZINDX,l_par_NL,l_par_SC,l_par_OSCLL
+ use parallel_m,    ONLY:l_par_NL,l_par_SC,l_par_OSCLL
  ! COMMUNICATORS
  use parallel_m,    ONLY:PAR_COM_CON_INDEX_X,PAR_COM_VAL_INDEX_X
  ! IND
@@ -55,11 +54,11 @@ subroutine PARALLEL_global_indexes_nl(E,Xk,q,ENVIRONMENT,X,Dip,RESET,Dip_limits_
  !========
  if (present(RESET)) then
    if (RESET) then
-     call PARALLEL_global_reset(ENVIRONMENT,X_type)
+     call PARALLEL_global_reset_ham(ENVIRONMENT,X_type)
      return
    endif
  else
-   call PARALLEL_global_reset(ENVIRONMENT,X_type)
+   call PARALLEL_global_reset_ham(ENVIRONMENT,X_type)
  endif
  !
  !========
@@ -72,7 +71,6 @@ subroutine PARALLEL_global_indexes_nl(E,Xk,q,ENVIRONMENT,X,Dip,RESET,Dip_limits_
  ! Logicals
  !==========
  !
- l_par_SE           =index(ENVIRONMENT,"Self_Energy")>0
  l_par_NL           =ENVIRONMENT=="Non_Linear"
  l_par_SC           =ENVIRONMENT=="Self_Energy"
  l_par_OSCLL        =ENVIRONMENT=="Oscillators"
@@ -116,25 +114,13 @@ subroutine PARALLEL_global_indexes_nl(E,Xk,q,ENVIRONMENT,X,Dip,RESET,Dip_limits_
    if (trim(Dip%approach)=="Shifted grids") MORE="_SHIFTED"
  endif
  !
- call PARALLEL_global_dimensions(E,Xk,q,ENVIRONMENT)
+ call PARALLEL_global_dimensions_nl(E,Xk,q,ENVIRONMENT)
  !
  !==========
  ! DEFAULTS
  !==========
  !
  CALL PARALLEL_global_defaults(ENVIRONMENT//trim(MORE))
- !
- !==============================
- ! ENVIRONMENT DEPENDENT SCHEMES
- !==============================
- !
- if (l_par_SE) then
-   MORE="ibz"
-   if (l_eval_collisions)              MORE="bz"
-   if ( index(ENVIRONMENT,"RIM")>0 ) MORE="RIM"
-   if ( index(ENVIRONMENT,"bz")>0 )  MORE="RIM"
-   call PARALLEL_global_Self_Energy_rt(E,Xk,q,MORE)
- endif
  !
  if (      ENVIRONMENT=="Non_Linear")          call PARALLEL_global_Non_Linear(E,Xk,q)
  if (      ENVIRONMENT=="Oscillators")         call PARALLEL_global_Oscillators(E,Xk,q)

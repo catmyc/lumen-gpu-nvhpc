@@ -59,7 +59,7 @@ integer function yambo_nl(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,co
  !
  integer           ::i_err,i_X_kind,ID,VB(2),CB(2)
  logical           ::launch_me
- logical           ::l_eval_polarization
+ logical           ::l_eval_polarization,l_X_scattering
  !
  ! Externals
  !
@@ -134,7 +134,8 @@ integer function yambo_nl(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,co
  !==============
  !
  ! The second true is needed for lsex collisions
- if(launch_me) call bz_samp_indexes(en,k,Xk,q,.false.,.false.,.true.) 
+ l_X_scattering=.not.l_nl_optics
+ if(launch_me) call bz_samp_indexes(en,k,Xk,q,.false.,l_X_scattering,.true.) 
  !
  ! COLOUMB DRIVER
  !================

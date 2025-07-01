@@ -46,7 +46,7 @@ PJ_RTLIBS_LD= $(MAIN_LIBS_LD) $(HAM_LIBS_LD) interface_rt \
                    real_time_initialize
 
 PJ_NLLIBS    = nloptics interface_nl collisions_nl
-PJ_NLLIBS_LD = $(PJ_RTLIBS_LD) collisions_nl nloptics interface_nl
+PJ_NLLIBS_LD = $(PJ_RTLIBS_LD) collisions_nl interface_nl nloptics
 #
 # Yambo folders needed by Interfaces
 #=====================================

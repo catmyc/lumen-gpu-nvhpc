@@ -35,7 +35,8 @@ subroutine NL_driver(E,X,Xw,k,q,Dip)
                           eval_DFT,eval_HARTREE,RT_P,RT_ind_J,l_velocity_gauge_diam
  use RT_control,     ONLY:RT_NAN_found
  use IO_m,           ONLY:io_COLLs
- use parallel_int,   ONLY:PARALLEL_global_indexes,PARALLEL_WF_distribute,PARALLEL_WF_index
+ use NL_interfaces,  ONLY:PARALLEL_global_indexes_nl
+ use parallel_int,   ONLY:PARALLEL_WF_distribute,PARALLEL_WF_index
  use parallel_m,     ONLY:PAR_IND_freqs,PAR_IND_freqs_ID,PAR_IND_Xk_ibz,PAR_Xk_ibz_index
  use collision_ext,  ONLY:COLLISIONS_have_HARTREE
  use collision_ext,  ONLY:ng_oscll,OSCLL,W
@@ -395,10 +396,10 @@ subroutine NL_driver(E,X,Xw,k,q,Dip)
    !
    X(1)%ib       =(/NL_bands(1),NL_bands(2)/)
    !
-   call PARALLEL_global_indexes(E,k,q," ",RESET=.TRUE.)
+   call PARALLEL_global_indexes_nl(E,k,q," ",RESET=.TRUE.)
    call PARALLEL_WF_distribute(CLEAN_UP=.TRUE.)
    !
-   call PARALLEL_global_indexes(E,k,q,"Oscillators",X=X(1))
+   call PARALLEL_global_indexes_nl(E,k,q,"Oscillators",X=X(1))
    !
  end subroutine setup_OSCLL_parallelization
  !
@@ -410,10 +411,10 @@ subroutine NL_driver(E,X,Xw,k,q,Dip)
    !
    X(1)%ib       =(/NL_bands(1),NL_bands(2)/)
    !
-   call PARALLEL_global_indexes(E,k,q," ",RESET=.TRUE.)
+   call PARALLEL_global_indexes_nl(E,k,q," ",RESET=.TRUE.)
    call PARALLEL_WF_distribute(CLEAN_UP=.TRUE.)
    ! 
-   call PARALLEL_global_indexes(E,k,q,"Non_Linear",Dip=Dip,X=X(1))
+   call PARALLEL_global_indexes_nl(E,k,q,"Non_Linear",Dip=Dip,X=X(1))
    call PARALLEL_WF_distribute(K_index=PAR_IND_Xk_ibz,CLEAN_UP=.TRUE.)
    !
  end subroutine setup_NL_parallelization

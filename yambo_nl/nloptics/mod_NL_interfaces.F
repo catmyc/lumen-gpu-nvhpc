@@ -37,7 +37,21 @@ module NL_interfaces
      complex(SP),     optional, intent(in) :: dG(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2),nXkibz)
      logical,         optional, intent(in) :: TRANS
      !
-   end subroutine
+   end subroutine NL_average_operator
+   !
+   subroutine PARALLEL_global_indexes_nl(E,Xk,q,ENVIRONMENT,X,Dip,RESET,Dip_limits_pre_defined)
+     use X_m,           ONLY:X_t
+     use DIPOLES,       ONLY:DIPOLE_t
+     use electrons,     ONLY:levels
+     use R_lattice,     ONLY:bz_samp
+     implicit none
+     type(levels)             ::E
+     type(bz_samp)            ::Xk,q
+     character(*)             ::ENVIRONMENT
+     type(X_t),       optional::X
+     type(DIPOLE_t),  optional::Dip
+     logical,         optional::RESET,Dip_limits_pre_defined
+   end subroutine PARALLEL_global_indexes_nl
    !
  end interface
  !

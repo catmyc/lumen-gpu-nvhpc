@@ -105,17 +105,6 @@ integer function INIT_nl(en,q,k,X,Xw,Dip,instr,lnstr,CLOSE_Gs,FINALIZE)
    Xw(4)%n_freqs=2
    call DIPOLES_reset(Dip)
    !
-   ! Force covariant in NL
-   !-----------------------
-   !      
-   ! In NL I always force the use of covariant dipoles
-   ! because they have a coerent phase, while normal dipole don't
-   ! this can be see in a districtive interference in the polarization
-   ! perpendicular to the field direction
-   ! I expect that dipole covariant decently reproduce non-linear response
-   !
-   Dip%approach="Covariant"
-   ! 
  endif
  !
  ! Presets (local)
@@ -342,13 +331,29 @@ integer function INIT_nl(en,q,k,X,Xw,Dip,instr,lnstr,CLOSE_Gs,FINALIZE)
    subroutine LOCAL_dipole_bands_ordering()
      !
      implicit none
-     logical :: all_bands,l_local
+     logical :: all_bands,l_local,l_dip_appr_from_user
      !
      call parser('DipBandsALL',all_bands)
      !
      Dip%bands_ordered=.not.all_bands
      l_local=l_sc_run.or.l_real_time.or.l_nl_optics 
      if (l_local)         Dip%bands_ordered=.false.
+     !
+     if (l_nl_optics) then
+       !      
+       ! In NL I always force the use of covariant dipoles
+       ! because they have a coerent phase, while normal dipole don't
+       ! this can be see in a districtive interference in the polarization
+       ! perpendicular to the field direction
+       ! I expect that dipole covariant decently reproduce non-linear response
+       !
+       l_dip_appr_from_user=.false.
+       call parser("DipApproach",l_dip_appr_from_user)
+       if (.not.l_dip_appr_from_user) then
+         Dip%approach="Covariant"
+         Dip%ib(1)   =1
+       endif
+     endif
      !
    end subroutine LOCAL_dipole_bands_ordering
    !

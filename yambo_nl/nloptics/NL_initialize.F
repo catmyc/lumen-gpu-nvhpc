@@ -21,7 +21,7 @@ subroutine NL_initialize(E,k)
  use QP_m,           ONLY:QP_ng_Sc,QP_ng_Sx,QP_ng_Sh
  use collision_ext,  ONLY:ng_oscll,COLLISIONS_cutoff
  use R_lattice,      ONLY:bz_samp,k_map
- use IO_m,           ONLY:io_GF
+ use IO_m,           ONLY:io_GF,io_V_bands,io_OBSERVABLES,io_CARRIERS
  use X_m,            ONLY:global_gauge
  use fields,         ONLY:Efield,Efield_strength,n_ext_fields,n_ext_fields_max,EtoT
  use real_time,      ONLY:RT_step,NE_steps,NE_tot_time,eval_HARTREE,eval_DFT,l_RT_induced_field,l_NE_with_fields, &
@@ -68,6 +68,11 @@ subroutine NL_initialize(E,k)
  !
  l_velocity_gauge_corr=.false.
  l_velocity_gauge_diam=.not.l_velocity_gauge_tmp
+ !
+ io_CARRIERs    =.FALSE.
+ io_GF          =.FALSE.
+ io_V_bands     =.TRUE.
+ io_OBSERVABLES =.TRUE.
  !
  if (SAVE_G_history) then
    io_GF=.true.
