@@ -77,7 +77,7 @@ subroutine COLLISIONS_compose_nl(G_in)
    do ip_sp=1,n_sp_pol
    do i_kmq=1,nXkibz
      !
-      do ibp=COLL_bands(1),COLL_bands(2)
+     do ibp=COLL_bands(1),COLL_bands(2)
        do ib=COLL_bands(1),COLL_bands(2)
          !
          if (HXC_COLL_element(i_coll_mem)%table(ib,ibp,i_kmq,ip_sp)=='f') cycle

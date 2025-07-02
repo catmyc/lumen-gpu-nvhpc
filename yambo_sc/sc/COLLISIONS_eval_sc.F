@@ -30,18 +30,21 @@ subroutine COLLISIONS_eval_sc(E,X,k,xk,q,Xw)
  use wave_func,      ONLY:WF
  use hamiltonian,    ONLY:H_potential,H_kind
  use global_XC,      ONLY:QP_SE_GW_NEQ,QP_SE_GW_QED
- use collision_ext,  ONLY:COLLISIONS_parallel_SC_structure,COLLISIONS_group,&
-&                        COH_collisions,HXC_collisions,P_collisions,GW_NEQ_collisions,COLLISIONS_naming
+ use collision_ext,  ONLY:COLLISIONS_parallel_SC_structure,COLLISIONS_group,COLLISIONS_from_BSE,&
+&                        COH_collisions,HXC_collisions,P_collisions,GW_NEQ_collisions,COLLISIONS_naming,&
+&                        COLLISIONS_FEW_only,COLL_hole_bands,COLL_elec_bands
  use X_m,            ONLY:X_t
  use plasma,         ONLY:EH_gas
  use frequency,      ONLY:w_samp
+ use BS,             ONLY:BS_kpt_bz,BS_kpt_ibz
  use IO_int,         ONLY:io_control
- use IO_m,           ONLY:OP_RD_CL,OP_RD,RD_CL_IF_END,VERIFY,REP,io_COLLs,manage_action
+ use IO_m,           ONLY:OP_RD_CL,OP_RD,RD_CL,RD_CL_IF_END,VERIFY,REP,NONE,DUMP,&
+&                         io_COLLs,manage_action,netcdf_dim_size
  use parallel_m,     ONLY:PAR_IND_G_k,PAR_IND_Bp_mat,PAR_IND_Plasma
  use parallel_int,   ONLY:PP_wait,PARALLEL_WF_index
+ use SC,             ONLY:PARALLEL_global_indexes_sc
  use interfaces,     ONLY:WF_free
  use timing_m,       ONLY:timing
- use SC,             ONLY:PARALLEL_global_indexes_sc
  !
  implicit none
  !
@@ -52,8 +55,12 @@ subroutine COLLISIONS_eval_sc(E,X,k,xk,q,Xw)
  !
  ! WorkSpace
  !
- integer       :: ID,IO_err,IO_ACT
+ logical       :: l_collisions_from_bse,l_tmp
+ integer       :: ID,IO_err,IO_err_BS,IO_ACT,ID_head,ID_mat,ID_cmpr,&
+ &                BS_nk_bz,BS_nk_ibz
  character(20) :: PAR_ch,FREE_ch
+ !
+ integer, external :: io_BS_header,io_BS_PAR_init
  !
  call timing('COLLISIONS_eval',OPR='start')
  !
@@ -63,6 +70,8 @@ subroutine COLLISIONS_eval_sc(E,X,k,xk,q,Xw)
  ! If I am calculating the collisions then I can use them
  !
  l_use_collisions=.TRUE.
+ !
+ COLLISIONS_FEW_only=all((/COLL_hole_bands/=-1,COLL_elec_bands/=-1/))
  !
  ! XC Potentials 
  !===============
@@ -115,9 +124,37 @@ subroutine COLLISIONS_eval_sc(E,X,k,xk,q,Xw)
    if(l_use_Hxc_collisions) call CHECK_and_ALLOC(HXC_collisions)
    if(l_use_COH_collisions) call CHECK_and_ALLOC(COH_collisions)
    !
+   if (.not.COLLISIONS_from_BSE) IO_err_BS=-1
+   !
+   if (l_use_Hxc_collisions.and.COLLISIONS_from_BSE) then
+     !
+     ! Check if I can use the BSE kernel for the collisions
+     !
+     call io_control(ACTION=OP_RD,COM=NONE,MODE=DUMP,ID=ID_head)
+     IO_err_BS=io_BS_header(1,X(2),ID_head,"connect")
+     BS_nk_bz =netcdf_dim_size(ID_head,"n_kpt_bz")
+     BS_nk_ibz=netcdf_dim_size(ID_head,"n_kpt_ibz")
+     allocate(BS_kpt_bz(3,BS_nk_bz))
+     allocate(BS_kpt_ibz(3,BS_nk_ibz))
+     call io_control(ACTION=RD_CL,COM=NONE,MODE=DUMP,ID=ID_head)
+     IO_err_BS=io_BS_header(1,X(2),ID_head,"full")
+     !
+     if (IO_err_BS==0) then 
+       call set_BS_blks(Xk)
+       call io_control(ACTION=OP_RD,COM=REP,MODE=DUMP,ID=ID_mat)
+       IO_err_BS=io_BS_PAR_init(1,ID_mat,"full")
+       call build_inverse_BS_eh_table(Xk,ID_mat)!,BS_nk_bz)
+       call check_BS_parameters_consistency(Xk,BS_nk_bz,BS_nk_ibz)
+       call build_BS_kpt_map(Xk)
+     endif
+     deallocate(BS_kpt_bz)
+     deallocate(BS_kpt_ibz)
+     !
+   endif
+   !
    if (IO_err/=0) then
      !
-     call COLLISIONS_HXC(X(2),Xk,E,k,q,Xw(2))
+     call COLLISIONS_HXC(X(2),Xk,E,k,q,Xw(2),IO_err_BS,ID_mat)
      !
      ! COHSEX clean
      !--------------
@@ -125,6 +162,11 @@ subroutine COLLISIONS_eval_sc(E,X,k,xk,q,Xw)
      if (io_COLLs.and.l_use_Hxc_collisions) call COLLISIONS_alloc_and_free("HXC","v3 table","clean",1)
      if (io_COLLs.and.l_use_COH_collisions) call COLLISIONS_alloc_and_free("COH","v3 table","clean",1)
      !
+   endif
+   !
+   if (l_use_Hxc_collisions.and.IO_err_BS==0) then 
+     call io_control(ACTION=RD_CL,COM=REP,ID=ID_mat)
+     call io_BS_PAR_free(ID_head,ID_mat,"full",.true.)
    endif
    !
  endif
@@ -164,7 +206,7 @@ subroutine COLLISIONS_eval_sc(E,X,k,xk,q,Xw)
  !
  contains
    !
-   subroutine CHECK_and_ALLOC(COLL)
+   subroutine CHECK_and_ALLOC(COLL_grp)
      !
 #include<collisions.h>
      !
@@ -177,27 +219,27 @@ subroutine COLLISIONS_eval_sc(E,X,k,xk,q,Xw)
      !
      integer :: i_coll
      !
-     type(COLLISIONS_group) :: COLL
+     type(COLLISIONS_group) :: COLL_grp
      !
      IO_err=-1
      !
      if (io_COLLs) then
-       COLL%IO_status=-1
+       COLL_grp%IO_status=-1
        call io_control(ACTION=OP_RD_CL,COM=REP,SEC=(/1/),MODE=VERIFY,ID=ID)
-       IO_err=io_COLLs_header(ID,COLL)
+       IO_err=io_COLLs_header(ID,COLL_grp)
 #if defined _PAR_IO
        call io_control(ACTION=OP_RD,COM=REP,SEC=(/1/),ID=ID)
-       io_err=io_COLLISIONS(ID,COLL)
+       io_err=io_COLLISIONS(ID,COLL_grp)
        if(io_err==0) then
          call warning(" Restarting from previous database")
-         do i_coll=1,COLL%N
-           IO_ACT=manage_action(RD_CL_IF_END,i_coll,1,COLL%N)
+         do i_coll=1,COLL_grp%N
+           IO_ACT=manage_action(RD_CL_IF_END,i_coll,1,COLL_grp%N)
            call io_control(ACTION=IO_ACT,COM=REP,SEC=(/4/),ID=ID)
-           io_err=io_COLLISIONS(ID,COLL,i_coll=i_coll)
+           io_err=io_COLLISIONS(ID,COLL_grp,i_coll=i_coll)
          enddo
        endif
 #endif
-       if (any(COLL%IO_status/=1)) IO_err=-1
+       if (any(COLL_grp%IO_status/=1)) IO_err=-1
      endif
      !
      ! In case io_Colls is /=0 all CPU have to sincronize before starting
@@ -208,18 +250,18 @@ subroutine COLLISIONS_eval_sc(E,X,k,xk,q,Xw)
      if (IO_err==0) return
      !
      if (io_COLLs) then
-       call COLLISIONS_alloc_and_free(trim(COLL%name),"collision","alloc",1)
-       call COLLISIONS_alloc_and_free(trim(COLL%name),"v3 table","alloc",1)
+       call COLLISIONS_alloc_and_free(trim(COLL_grp%name),"collision","alloc",1)
+       call COLLISIONS_alloc_and_free(trim(COLL_grp%name),"v3 table","alloc",1)
      else
-       call COLLISIONS_alloc_and_free(trim(COLL%name),"collision","alloc",0)
-       if (COLL%kind==QP_SE_GW_NEQ.or.COLL%kind==QP_SE_GW_QED) then
-         call COLLISIONS_alloc_and_free(trim(COLL%name),"v3","alloc distribute",0)
+       call COLLISIONS_alloc_and_free(trim(COLL_grp%name),"collision","alloc",0)
+       if (COLL_grp%kind==QP_SE_GW_NEQ.or.COLL_grp%kind==QP_SE_GW_QED) then
+         call COLLISIONS_alloc_and_free(trim(COLL_grp%name),"v3","alloc distribute",0)
        else
-         call COLLISIONS_alloc_and_free(trim(COLL%name),"v3","alloc",1)
-         call COLLISIONS_alloc_and_free(trim(COLL%name),"table","alloc",0)
+         call COLLISIONS_alloc_and_free(trim(COLL_grp%name),"v3","alloc",1)
+         call COLLISIONS_alloc_and_free(trim(COLL_grp%name),"table","alloc",0)
        endif
      endif
      !
-   end subroutine
+   end subroutine CHECK_and_ALLOC
    !
-end subroutine
+end subroutine COLLISIONS_eval_rt

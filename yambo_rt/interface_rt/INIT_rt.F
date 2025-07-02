@@ -17,7 +17,7 @@ integer function INIT_rt(en,q,k,X,Xw,Dip,instr,lnstr,CLOSE_Gs,FINALIZE)
 &                         l_chi,l_cohsex,l_life,l_rpa_IP,l_td_hartree,l_tddft,list_dbs,l_td_hf,l_setup,l_sc_run,l_rim,l_rim_w,&
 &                         l_real_time,l_ppa,l_lrc_fxc,l_gw0,l_elel_corr,l_elel_scatt,l_elph_corr,l_td_sex,&
 &                         l_elph_Hamiltonian,l_elph_scatt,l_elphoton_corr,l_elphoton_scatt,l_em1d,l_eval_collisions,&
-&                         l_sc_magnetic,l_sc_electric,l_dipoles,l_pf_fxc,l_nl_optics,l_mpa,l_phel_corr,l_X,l_screen
+&                         l_sc_magnetic,l_sc_electric,l_dipoles,l_pf_fxc,l_mpa,l_phel_corr,l_X,l_screen
  use drivers,        ONLY:l_gpu_test
  use pars,           ONLY:SP
  use parser_m,       ONLY:parser
@@ -343,7 +343,7 @@ integer function INIT_rt(en,q,k,X,Xw,Dip,instr,lnstr,CLOSE_Gs,FINALIZE)
      call parser('DipBandsALL',all_bands)
      !
      Dip%bands_ordered=.not.all_bands
-     l_local=l_sc_run.or.l_real_time.or.l_nl_optics 
+     l_local=l_sc_run.or.l_real_time
      if (l_local)         Dip%bands_ordered=.false.
 #if defined _QED
      if (l_elphoton_corr) Dip%bands_ordered=.false.
@@ -408,7 +408,6 @@ integer function INIT_rt(en,q,k,X,Xw,Dip,instr,lnstr,CLOSE_Gs,FINALIZE)
      if (l_HF_and_locXC.or.l_gw0.or.l_cohsex.or.l_sc_run&
 &                               .or.l_ppa.or.l_mpa)       n_threads_SE=0
      if (l_real_time)                                     n_threads_RT=0
-     if (l_nl_optics)                                     n_threads_NL=0
 #endif
 #if defined _OPENMP
      if (l_eval_collisions)    n_threads_RT=0

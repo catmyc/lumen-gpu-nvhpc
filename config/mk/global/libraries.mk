@@ -33,7 +33,7 @@ PJ_PHLIBS    = el-ph interface_ph qp_ph
 PJ_PHLIBS_LD = $(MAIN_LIBS_LD) interface_ph el-ph qp_ph
 
 HAM_LIBS    = hamiltonian common_sc_rt collisions
-HAM_LIBS_LD = common_sc_rt collisions hamiltonian
+HAM_LIBS_LD = common_sc_rt hamiltonian common_sc_rt collisions
 
 PJ_SCLIBS    = sc interface_sc
 PJ_SCLIBS_LD = $(MAIN_LIBS_LD) $(HAM_LIBS_LD) interface_sc sc

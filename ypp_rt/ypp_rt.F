@@ -57,7 +57,7 @@ integer function ypp_rt(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_
  !
  ! ... Internal Defaults
  !
- call SET_defaults(instr,ind,od,com_dir)
+ call SET_defaults_rt(instr,ind,od,com_dir)
  call YPP_RT_SET_defaults()
  !
  ! ... C_driver -> YPP information transfer

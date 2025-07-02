@@ -221,8 +221,10 @@ integer function yambo_nl(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,co
  ! EXTENDED COLLISIONS 
  !=====================
  !
- if (l_eval_collisions) call COLLISIONS_eval_rt(en,X(:4),k,Xk,q,Xw(:2))
- if (l_eval_collisions) call mem_manager_report
+ if (l_eval_collisions) then
+   call COLLISIONS_eval_rt(en,X(:4),k,Xk,q,Xw(:2))
+   call mem_manager_report
+ endif
  !
  ! SELF-ENERGIES
  !===============

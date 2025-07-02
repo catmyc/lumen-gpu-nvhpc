@@ -305,6 +305,7 @@ integer function INIT_nl(en,q,k,X,Xw,Dip,instr,lnstr,CLOSE_Gs,FINALIZE)
        l_col_cut=l_rim.or.l_rim_w
        l_acfdt=runlevel_is_on('acfdt')
        l_nl_optics=runlevel_is_on('nloptics')
+       l_eval_collisions=runlevel_is_on('collisions')
        l_elel_corr    =runlevel_is_on('el_el_corr')
        !
        ! Check if this runlevel is allowed in the
