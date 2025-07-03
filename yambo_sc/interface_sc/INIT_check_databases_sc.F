@@ -59,6 +59,10 @@ subroutine INIT_check_databases_sc(X,Xbsk,qp,Xxcw,Xw,q,k,en,en_sc,Dip,lnstr,inst
  call INIT_check_databases(X,Xbsk,qp,Xxcw,Xw,q,k,en,en_sc,Dip,lnstr,instr,INIT,&
  &                               io_X_err,io_BS_err,io_BS_Fxc_err,io_QINDX_err)
  ! 
+ if(any(COLL_bands(:)==0))  COLL_bands=(/1,en%nb/)
+ if(any(H_ref_bands(:)==0)) H_ref_bands=(/1,en%nb/)
+ if(any(SC_bands(:)==0))    SC_bands=(/1,en%nb/)
+ ! 
  ! SC 
  !
  call io_control(ACTION=OP_RD_CL,COM=NONE,MODE=DUMP,SEC=(/1/),ID=io_ID)
