@@ -264,4 +264,4 @@ subroutine COLLISIONS_eval_sc(E,X,k,xk,q,Xw)
      !
    end subroutine CHECK_and_ALLOC
    !
-end subroutine COLLISIONS_eval_rt
+end subroutine COLLISIONS_eval_sc
