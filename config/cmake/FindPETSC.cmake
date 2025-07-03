@@ -1,0 +1,23 @@
+# FindPETSC.cmake - Find the PETSc library
+
+find_path(PETSC_INCLUDE_DIR
+NAMES petsc.h
+HINTS ENV PETSC_DIR ${CMAKE_PREFIX_PATH}
+PATH_SUFFIXES include
+)
+
+find_library(PETSC_LIBRARY
+NAMES petsc
+HINTS ENV PETSC_DIR ${CMAKE_PREFIX_PATH}
+PATH_SUFFIXES lib
+)
+
+include(FindPackageHandleStandardArgs)
+find_package_handle_standard_args(PETSC
+REQUIRED_VARS PETSC_INCLUDE_DIR PETSC_LIBRARY
+)
+
+if(PETSC_FOUND)
+set(PETSC_INCLUDE_DIRS ${PETSC_INCLUDE_DIR})
+set(PETSC_LIBRARIES ${PETSC_LIBRARY})
+endif()

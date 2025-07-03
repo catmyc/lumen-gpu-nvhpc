@@ -40,6 +40,7 @@ lib/archive/git.list
 *.swp*
 *dSYM
 *bk
+*.F90
 
 # source #
 ##########
@@ -92,6 +93,7 @@ gfortran_*
 src/wf_and_fft/sgfft.F
 bin/*
 lib/bin/*
+build/*
 
 # source #
 ##########

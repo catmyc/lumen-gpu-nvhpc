@@ -1,0 +1,1490 @@
+list(APPEND SOURCES_RT
+  src/common/HyperbolicSecant_FT.F
+  src/common/Fermi_fnc_fit.F
+  src/xc_functionals/el_density_matrix.F
+  src/xc_functionals/el_magnetization_matrix.F
+  src/modules/mod_collision_ext.F
+  src/modules/mod_plasma.F
+  src/modules/mod_H_interfaces.F
+  src/modules/mod_RT_lifetimes.F
+  src/modules/mod_RT_occupations.F
+  src/modules/mod_real_time.F
+  src/modules/mod_fields.F
+  src/modules/mod_RT_output.F
+  src/modules/mod_RT_control.F
+  src/modules/mod_RT_operations.F
+  src/io_parallel/io_COLLISIONS_header.F
+  src/io_parallel/io_COLLISIONS.F
+  src/io_parallel/COLLISIONS_dbname.F
+  src/dipoles/DIPOLE_orbital_magnetization.F
+  src/parallel/PARALLEL_global_Real_Time.F
+  src/parallel/PARALLEL_collisions.F
+  src/collisions/COLLISIONS_compose_rt.F
+  src/collisions/PLASMA_parallel_setup.F
+  src/collisions/COLLISIONS_basic_operations.F
+  src/collisions/PLASMA_build_up.F
+  src/collisions/PLASMA_tables_and_dimensions.F
+  src/collisions/COLLISIONS_alloc_and_free.F
+  src/collisions/COLLISIONS_eval.F
+  src/collisions/COLLISIONS_load.F
+  src/collisions/COLLISIONS_linearize_and_IO.F
+  src/collisions/COLLISIONS_map_to_QP_table.F
+  src/collisions/COLLISIONS_NEQ_GW_static.F
+  src/collisions/COLLISIONS_HXC.F
+  src/collisions/SCATTERING_GW_kinematics.F
+  src/collisions/COLLISIONS_compose_sc.F
+  src/collisions/SCATTERING_QED_transverse_matrix.F
+  src/collisions/COLLISIONS_momentum.F
+  src/collisions/COLLISIONS_compose_rt.F
+  src/collisions/COLLISIONS_compose_nl.F
+  src/collisions/COLLISIONS_compress.F
+  src/collisions/Build_LSEX_collisions.F
+  src/collisions/LSEX_potential.F
+  src/collisions/OSCLL_eval.F
+  src/collisions/OSCLL_load.F
+  src/collisions/OSCLL_compose_collision.F
+  src/collisions/OSCLL_compose_nl.F
+  src/collisions/OSCLL_compose_vbands.F
+  src/collisions/PLASMA_parallel_setup.F
+  src/collisions/COLLISIONS_basic_operations.F
+  src/collisions/PLASMA_build_up.F
+  src/collisions/PLASMA_tables_and_dimensions.F
+  src/collisions/COLLISIONS_alloc_and_free.F
+  src/collisions/COLLISIONS_eval.F
+  src/collisions/COLLISIONS_load.F
+  src/collisions/COLLISIONS_linearize_and_IO.F
+  src/collisions/COLLISIONS_map_to_QP_table.F
+  src/collisions/COLLISIONS_NEQ_GW_static.F
+  src/collisions/COLLISIONS_HXC.F
+  src/collisions/SCATTERING_GW_kinematics.F
+  src/interface/INIT_DephMatrix.F
+  src/interface/INIT_RT_ctl_load.F
+  src/interface/INIT_RT_ctl_switch.F
+  src/interface/INIT_read_command_line_potentials.F
+  src/io_serial/io_COLLISIONS.F
+  src/real_time_control/RT_alloc.F
+  src/real_time_control/RT_free.F
+  src/real_time_control/RT_Dynamics_is_over.F
+  src/real_time_control/RT_RESTART_database_copy.F
+  src/real_time_control/RT_do_it.F
+  src/real_time_control/RT_current_AND_polarization.F
+  src/real_time_control/RT_Lifetimes_merge_intra_k.F
+  src/real_time_control/RT_Lifetimes_merge_inter_k.F
+  src/real_time_control/RT_Lifetimes_merge_driver.F
+  src/real_time_control/RT_output_INIT.F
+  src/real_time_control/RT_output.F
+  src/real_time_control/RT_databases_IO.F
+  src/real_time_control/RT_Observables.F
+  src/real_time_control/RT_mean_lifetimes_and_temperatures.F
+  src/real_time_control/RT_average_operator.F
+  src/real_time_control/RT_occupations_FIT.F
+  src/real_time_control/RT_carriers_object.F
+  src/real_time_control/RT_k_grid.F
+  src/real_time_control/RT_apply.F
+  src/real_time_control/RT_interpolation_driver.F
+  src/real_time_control/RT_interpolation_doit_and_transfer.F
+  src/real_time_control/RT_update_TIME_CONF_descriptions.F
+  src/real_time_control/RT_entropy.F
+  src/real_time_control/RT_carriers_number.F
+  src/real_time_control/RT_carriers_temperature.F
+  src/real_time_control/RT_energy_components.F
+  src/real_time_control/RT_output_and_IO_driver.F
+  src/real_time_control/RT_Fluence_and_PI_kind.F
+  src/real_time_control/RT_Rabi_frequency.F
+  src/real_time_control/RT_Rabi_frequency_ALL_and_print.F
+  src/real_time_control/RT_alloc.F
+  src/real_time_control/RT_free.F
+  src/real_time_control/RT_Dynamics_is_over.F
+  src/real_time_control/RT_RESTART_database_copy.F
+  src/real_time_control/RT_do_it.F
+  src/real_time_control/RT_current_AND_polarization.F
+  src/real_time_control/RT_Lifetimes_merge_intra_k.F
+  src/real_time_control/RT_Lifetimes_merge_inter_k.F
+  src/real_time_control/RT_Lifetimes_merge_driver.F
+  src/real_time_control/RT_output_INIT.F
+  src/real_time_control/RT_output.F
+  src/real_time_control/RT_databases_IO.F
+  src/real_time_control/RT_Observables.F
+  src/real_time_control/RT_mean_lifetimes_and_temperatures.F
+  src/real_time_control/RT_average_operator.F
+  src/real_time_control/RT_occupations_FIT.F
+  src/real_time_control/RT_carriers_object.F
+  src/real_time_control/RT_k_grid.F
+  src/real_time_control/RT_apply.F
+  src/real_time_control/RT_interpolation_driver.F
+  src/real_time_control/RT_interpolation_doit_and_transfer.F
+  src/real_time_control/RT_update_TIME_CONF_descriptions.F
+  src/real_time_control/RT_entropy.F
+  src/real_time_control/RT_carriers_number.F
+  src/real_time_control/RT_carriers_temperature.F
+  src/real_time_control/RT_energy_components.F
+  src/real_time_control/RT_output_and_IO_driver.F
+  src/real_time_control/RT_Fluence_and_PI_kind.F
+  src/real_time_control/RT_Rabi_frequency.F
+  src/real_time_control/RT_Rabi_frequency_ALL_and_print.F
+  src/hamiltonian/Pseudo_Hamiltonian.F
+  src/hamiltonian/Pseudo_KB_G_to_R_space.F
+  src/hamiltonian/Pseudo_KB_FFT.F
+  src/hamiltonian/Pseudo_KB_gauge_factor.F
+  src/hamiltonian/Bare_Hamiltonian.F
+  src/hamiltonian/V_Hartree.F
+  src/hamiltonian/XC_additional_SC_potentials.F
+  src/hamiltonian/XC_potentials.F
+  src/hamiltonian/V_qp_basis_to_H.F
+  src/hamiltonian/V_real_space_to_H.F
+  src/hamiltonian/Vgrad_real_space_to_H.F
+  src/hamiltonian/Apply_W_field.F
+  src/hamiltonian/Check_symmetries.F
+  src/hamiltonian/WF_and_dipole_dimensions.F
+  src/hamiltonian/Bare_Hamiltonian.F
+  src/hamiltonian/V_Hartree.F
+  src/hamiltonian/XC_additional_SC_potentials.F
+  src/hamiltonian/XC_potentials.F
+  src/hamiltonian/V_qp_basis_to_H.F
+  src/hamiltonian/V_real_space_to_H.F
+  src/hamiltonian/Vgrad_real_space_to_H.F
+  src/hamiltonian/Apply_W_field.F
+  src/hamiltonian/Check_symmetries.F
+  src/hamiltonian/WF_and_dipole_dimensions.F
+  src/wf_and_fft/fft_1d.F
+  src/wf_and_fft/fft_1d.F
+  src/wf_and_fft/fft_singleton.F
+  src/wf_and_fft/WF_derivative.F
+  src/real_time_hamiltonian/RT_Hamiltonian.F
+  src/real_time_hamiltonian/RT_Hamiltonian_diagonalize.F
+  src/real_time_hamiltonian/RT_apply_field.F
+  src/real_time_hamiltonian/RT_Hamiltonian.F
+  src/real_time_hamiltonian/RT_Hamiltonian_diagonalize.F
+  src/real_time_hamiltonian/RT_apply_field.F
+  src/real_time_initialize/RT_ELPH_initialize.F
+  src/real_time_initialize/RT_initialize.F
+  src/real_time_initialize/RT_start_and_restart.F
+  src/real_time_initialize/RT_Field_Commensurable_Frequencies.F
+  src/real_time_initialize/RT_Dephasing_Matrix.F
+  src/real_time_initialize/RT_G_lesser_init.F
+  src/real_time_initialize/RT_occupations_update.F
+  src/real_time_drivers/RT_relaxation.F
+  src/real_time_propagation/RT_Integrator_init.F
+  src/real_time_propagation/RT_Integrator.F
+  src/real_time_propagation/RT_INV_step_std.F
+  src/real_time_propagation/RT_INV_step_accurate.F
+  src/real_time_propagation/RT_INV_step_diago.F
+  src/real_time_propagation/RT_EXP_step_std.F
+  src/real_time_propagation/RT_EXP_step_accurate.F
+  src/real_time_propagation/RT_EULER_step.F
+  src/real_time_propagation/RT_Glesser_evolve.F
+  src/real_time_propagation/RT_Glesser_rotate.F
+  src/real_time_propagation/RT_Scattering_step.F
+  src/real_time_propagation/RT_Dephasing_step.F
+  src/real_time_propagation/RT_propagate_fields.F
+  src/real_time_propagation/RT_apply_RWA.F
+  src/real_time_propagation/RT_Ext_fields.F
+  src/real_time_propagation/RT_occupations_eval.F
+  src/real_time_propagation/RT_MEMORY_index.F
+  src/real_time_propagation/RT_time_step_update.F
+  src/real_time_propagation/RT_IO_type_time_steps.F
+  src/real_time_propagation/RT_PHEL_Scattering_step.F
+  src/real_time_propagation/RT_Integrator_init.F
+  src/real_time_propagation/RT_Integrator.F
+  src/real_time_propagation/RT_INV_step_std.F
+  src/real_time_propagation/RT_INV_step_accurate.F
+  src/real_time_propagation/RT_INV_step_diago.F
+  src/real_time_propagation/RT_EXP_step_std.F
+  src/real_time_propagation/RT_EXP_step_accurate.F
+  src/real_time_propagation/RT_EULER_step.F
+  src/real_time_propagation/RT_Glesser_evolve.F
+  src/real_time_propagation/RT_Glesser_rotate.F
+  src/real_time_propagation/RT_Scattering_step.F
+  src/real_time_propagation/RT_Dephasing_step.F
+  src/real_time_propagation/RT_propagate_fields.F
+  src/real_time_propagation/RT_apply_RWA.F
+  src/real_time_propagation/RT_Ext_fields.F
+  src/real_time_propagation/RT_occupations_eval.F
+  src/real_time_propagation/RT_MEMORY_index.F
+  src/real_time_propagation/RT_time_step_update.F
+  src/real_time_propagation/RT_IO_type_time_steps.F
+  src/io/io_RT_components.F
+  src/io/io_RT_components_G_lesser.F
+  src/io/io_RT_components_header.F
+  src/io/io_RT_components_OBS.F
+  src/io/io_RT_components_Reference.F
+  src/io/io_RT_components_TIME_points.F
+  src/io/variables_RT_static.F
+  src/io/variables_RT_dynamic.F
+  src/io/io_KB_real_space.F
+  src/io/io_OSCLL.F
+)
+
+
+
+list(APPEND SOURCES_ELPH
+  src/modules/mod_RT_iterative.F
+  src/modules/mod_ELPH.F
+  src/qp_control/QP_load_GFs.F
+  src/el-ph/ELPH_Sigma_c.F
+  src/el-ph/ELPH_Hamiltonian.F
+  src/el-ph/ELPH_simmetrize_and_distribute_gsqF.F
+  src/el-ph/Eval_Efermi_DbGd.F
+  src/el-ph/ELPH_gsqF_to_Sigma.F
+  src/el-ph/ELPH_Sigma_c_engine.F
+  src/el-ph/En_k_plus_q_interpolate.F
+  src/el-ph/get_ph_E_DbGd.F
+  src/el-ph/ELPH_databases_load.F
+  src/el-ph/ELPH_databases_check.F
+  src/el-ph/ELPH_databases_grids_map.F
+  src/el-ph/ELPH_databases_symmetrize.F
+  src/el-ph/ELPH_acoustic_phonon_properties.F
+  src/el-ph/ELPH_Sigma_c.F
+  src/el-ph/ELPH_Hamiltonian.F
+  src/el-ph/ELPH_simmetrize_and_distribute_gsqF.F
+  src/el-ph/Eval_Efermi_DbGd.F
+  src/el-ph/ELPH_gsqF_to_Sigma.F
+  src/el-ph/ELPH_Sigma_c_engine.F
+  src/el-ph/En_k_plus_q_interpolate.F
+  src/el-ph/get_ph_E_DbGd.F
+  src/el-ph/ELPH_databases_load.F
+  src/el-ph/ELPH_databases_check.F
+  src/el-ph/ELPH_databases_grids_map.F
+  src/el-ph/ELPH_databases_symmetrize.F
+  src/el-ph/ELPH_acoustic_phonon_properties.F
+  src/pol_function/X_GreenF_remap.F
+  src/allocations/ELPH_alloc.F
+  src/real_time_initialize/RT_ELPH_initialize.F
+  src/io/variables_ELPH.F
+  src/io/io_ELPH.F
+  src/io/io_gFsq.F
+)
+
+
+list(APPEND SOURCES_NL
+  src/modules/mod_collision_ext.F
+  src/modules/mod_plasma.F
+  src/modules/mod_H_interfaces.F
+  src/modules/mod_fields.F
+  src/modules/mod_electric.F
+  src/modules/mod_nl_optics.F
+  src/modules/mod_NL_interfaces.F
+  src/dipoles/Berry_polarization_EQ.F
+  src/dipoles/Ionic_polarization.F
+  src/dipoles/POLARIZATION_output.F
+  src/linear_algebra/MATRIX_slepc.F
+  src/parallel/PARALLEL_global_Non_Linear.F
+  src/nloptics/NL_driver.F
+  src/nloptics/NL_initialize.F
+  src/nloptics/NL_start_and_restart.F
+  src/nloptics/el_density_vbands.F
+  src/nloptics/NL_Integrator.F
+  src/nloptics/NL_damping.F
+  src/nloptics/NL_test_collisions.F
+  src/nloptics/DIPOLE_symmetrize.F
+  src/nloptics/NL_Hamiltonian.F
+  src/nloptics/NL_output.F
+  src/nloptics/DIP_polarization.F
+  src/nloptics/NL_average_operator.F
+  src/nloptics/EXC_macroscopic_JGM.F
+  src/nloptics/NL_databases_IO.F
+  src/nloptics/NL_build_dG_lesser.F
+  src/nloptics/NL_build_valence_bands.F
+  src/nloptics/EXP_step.F
+  src/nloptics/NL_average_operator.F
+  src/nloptics/NL_current.F
+  src/nloptics/NL_Berry_current.F
+  src/nloptics/EXP_op.F
+  src/nloptics/INVINT_step.F
+  src/nloptics/RK_basestep.F
+  src/nloptics/NL_driver.F
+  src/nloptics/NL_initialize.F
+  src/nloptics/NL_start_and_restart.F
+  src/nloptics/el_density_vbands.F
+  src/nloptics/NL_Integrator.F
+  src/nloptics/NL_damping.F
+  src/nloptics/NL_test_collisions.F
+  src/nloptics/DIPOLE_symmetrize.F
+  src/nloptics/NL_Hamiltonian.F
+  src/nloptics/NL_output.F
+  src/nloptics/DIP_polarization.F
+  src/nloptics/NL_average_operator.F
+  src/nloptics/EXC_macroscopic_JGM.F
+  src/nloptics/NL_databases_IO.F
+  src/nloptics/NL_build_dG_lesser.F
+  src/nloptics/NL_build_valence_bands.F
+  src/nloptics/EXP_step.F
+  src/nloptics/NL_average_operator.F
+  src/nloptics/NL_current.F
+  src/nloptics/NL_Berry_current.F
+  src/nloptics/EXP_op.F
+  src/nloptics/INVINT_step.F
+  src/nloptics/RK_basestep.F
+  src/collisions/COLLISIONS_compose_nl.F
+  src/collisions/COLLISIONS_compress.F
+  src/collisions/Build_LSEX_collisions.F
+  src/collisions/LSEX_potential.F
+  src/collisions/OSCLL_eval.F
+  src/collisions/OSCLL_load.F
+  src/collisions/OSCLL_compose_collision.F
+  src/collisions/OSCLL_compose_nl.F
+  src/collisions/OSCLL_compose_vbands.F
+  src/collisions/PLASMA_parallel_setup.F
+  src/collisions/COLLISIONS_basic_operations.F
+  src/collisions/PLASMA_build_up.F
+  src/collisions/PLASMA_tables_and_dimensions.F
+  src/collisions/COLLISIONS_alloc_and_free.F
+  src/collisions/COLLISIONS_eval.F
+  src/collisions/COLLISIONS_load.F
+  src/collisions/COLLISIONS_linearize_and_IO.F
+  src/collisions/COLLISIONS_map_to_QP_table.F
+  src/collisions/COLLISIONS_NEQ_GW_static.F
+  src/collisions/COLLISIONS_HXC.F
+  src/collisions/SCATTERING_GW_kinematics.F
+  src/collisions/COLLISIONS_compose_sc.F
+  src/collisions/SCATTERING_QED_transverse_matrix.F
+  src/collisions/COLLISIONS_momentum.F
+  src/collisions/COLLISIONS_compose_rt.F
+  src/collisions/COLLISIONS_compose_nl.F
+  src/collisions/COLLISIONS_compress.F
+  src/collisions/Build_LSEX_collisions.F
+  src/collisions/LSEX_potential.F
+  src/collisions/OSCLL_eval.F
+  src/collisions/OSCLL_load.F
+  src/collisions/OSCLL_compose_collision.F
+  src/collisions/OSCLL_compose_nl.F
+  src/collisions/OSCLL_compose_vbands.F
+  src/collisions/PLASMA_parallel_setup.F
+  src/collisions/COLLISIONS_basic_operations.F
+  src/collisions/PLASMA_build_up.F
+  src/collisions/PLASMA_tables_and_dimensions.F
+  src/collisions/COLLISIONS_alloc_and_free.F
+  src/collisions/COLLISIONS_eval.F
+  src/collisions/COLLISIONS_load.F
+  src/collisions/COLLISIONS_linearize_and_IO.F
+  src/collisions/COLLISIONS_map_to_QP_table.F
+  src/collisions/COLLISIONS_NEQ_GW_static.F
+  src/collisions/COLLISIONS_HXC.F
+  src/collisions/SCATTERING_GW_kinematics.F
+  src/hamiltonian/Build_Overlaps_det_NEQ.F
+  src/hamiltonian/Build_tilde_vbands.F
+  src/hamiltonian/Build_W_operator.F
+  src/hamiltonian/Berry_polarization_NEQ.F
+  src/hamiltonian/Bare_Hamiltonian.F
+  src/hamiltonian/V_Hartree.F
+  src/hamiltonian/XC_additional_SC_potentials.F
+  src/hamiltonian/XC_potentials.F
+  src/hamiltonian/V_qp_basis_to_H.F
+  src/hamiltonian/V_real_space_to_H.F
+  src/hamiltonian/Vgrad_real_space_to_H.F
+  src/hamiltonian/Apply_W_field.F
+  src/hamiltonian/Check_symmetries.F
+  src/hamiltonian/WF_and_dipole_dimensions.F
+  src/hamiltonian/Bare_Hamiltonian.F
+  src/hamiltonian/V_Hartree.F
+  src/hamiltonian/XC_additional_SC_potentials.F
+  src/hamiltonian/XC_potentials.F
+  src/hamiltonian/V_qp_basis_to_H.F
+  src/hamiltonian/V_real_space_to_H.F
+  src/hamiltonian/Vgrad_real_space_to_H.F
+  src/hamiltonian/Apply_W_field.F
+  src/hamiltonian/Check_symmetries.F
+  src/hamiltonian/WF_and_dipole_dimensions.F
+  src/wf_and_fft/fft_1d.F
+  src/wf_and_fft/fft_1d.F
+  src/wf_and_fft/fft_singleton.F
+  src/bse/K_stored_in_a_slepc_matrix.F
+  src/bse/K_shell_matrix.F
+  src/bse/K_stored_in_a_nest_matrix.F
+  src/bse/K_multiply_by_V_slepc.F
+  src/bse/K_multiply_by_V_slepc_nest.F
+  src/bse/K_multiply_by_V_transpose_slepc.F
+  src/io/variables_NL.F
+  src/io/io_NL.F
+)
+
+list(APPEND SOURCES_SLEPC
+    src/linear_algebra/MATRIX_slepc.F
+    src/bse/K_stored_in_a_slepc_matrix.F
+    src/bse/K_shell_matrix.F
+    src/bse/K_stored_in_a_nest_matrix.F
+    src/bse/K_multiply_by_V_slepc.F
+    src/bse/K_multiply_by_V_slepc_nest.F
+    src/bse/K_multiply_by_V_transpose_slepc.F
+  )
+
+  list(APPEND SOURCES_PAR_IO
+  src/bse/K_compress.F
+  )
+
+list(APPEND SOURCES_FFTSG
+  src/wf_and_fft/fft_3d_sg.F
+  src/wf_and_fft/sgfft.F
+)
+
+list(APPEND SOURCES_CORE
+src/acfdt/acfdt_tot_energy.F
+src/acfdt/gauss_leg_grid.F
+src/interpolate/INTERPOLATION_driver_seed.F
+src/interpolate/INTERPOLATION_driver_do.F
+src/interpolate/INTERPOLATION_driver_end.F
+src/interpolate/INTERPOLATION_BZ_coeff.F
+src/interpolate/INTERPOLATION_BZ.F
+src/interpolate/INTERPOLATION_BZ_setup.F
+src/interpolate/INTERPOLATION_coefficients.F
+src/interpolate/INTERPOLATION_fourier.F
+src/interpolate/INTERPOLATION_create_the_grid.F
+src/interpolate/INTERPOLATION_vec_in_star.F
+src/interpolate/INTERPOLATION_nearest_E.F
+src/interpolate/INTERPOLATION_nearest_k.F
+src/interpolate/INTERPOLATION_integral_respect.F
+src/Yio/io_connect.F
+src/Yio/io_disconnect.F
+src/Yio/io_control.F
+src/Yio/io_utilities.F
+src/Yio/io_elemental.F
+src/Yio/io_bulk.F
+src/Yio/io_fragment.F
+src/Yio/io_fragment_disconnect.F
+src/Yio/def_variable_elemental.F
+src/Yio/io_variable_elemental.F
+src/Yio/def_variable_bulk.F
+src/Yio/io_variable_bulk.F
+src/Yio/IO_make_directories.F
+src/Yio/IO_and_Messaging_switch.F
+src/Yio/IO_temporary_jobdir_and_strings.F
+src/communicate/acknowledge_yambo.F
+src/communicate/REPORT_Occupations.F
+src/communicate/section.F
+src/communicate/REPORT_Energies.F
+src/communicate/com_compose_msg.F
+src/communicate/com_utilities_subroutines.F
+src/communicate/com_utilities_functions.F
+src/communicate/com_utilities_netcdf.F
+src/communicate/msg_manager.F
+src/communicate/msg_characters_vector_int.F
+src/communicate/msg_integers_vector_int.F
+src/communicate/msg_reals_vector_int.F
+src/communicate/DESC_write.F
+src/communicate/DESC_compare.F
+src/common/eval_G_minus_G.F
+src/common/G_rot_grid.F
+src/common/G_index.F
+src/common/G_index_energy_factor.F
+src/common/eval_Gradient.F
+src/common/FREQUENCIES_damping.F
+src/common/FREQUENCIES_setup.F
+src/common/FREQUENCIES_coarse_grid.F
+src/common/FREQUENCIES_Green_Function.F
+src/common/FREQUENCIES_reset.F
+src/common/FREQUENCIES_set_reference_point.F
+src/common/FREQUENCIES_merge.F
+src/common/FREQUENCIES_mpa_sampling.F
+src/common/Kramers_Kronig.F
+src/common/Convolve.F
+src/common/RIntegrate.F
+src/common/Laplace_transform.F
+src/common/CIntegrate.F
+src/common/QPartilize.F
+src/common/Lorentzian_FT.F
+src/common/OCCUPATIONS_Fermi.F
+src/common/OCCUPATIONS_Extend.F
+src/common/OCCUPATIONS_Gaps.F
+src/common/OCCUPATIONS_Extend_Double_Grid.F
+src/common/LEVELS_respect_degenerations.F
+src/common/LEVELS_mirror.F
+src/common/f_build_ext.F
+src/common/crystal_lattice.F
+src/common/QP_state_print.F
+src/common/QP_state_group.F
+src/common/spline_fit.F
+src/common/OBS_rotate.F
+src/memory/MEM_defaults.F
+src/memory/MEM_manager_init.F
+src/memory/MEM_library.F
+src/memory/MEM_bits.F
+src/memory/MEM_report.F
+src/memory/MEM_treshold_estimate.F
+src/memory/MEM_error.F
+src/memory/MEM_free.F
+src/memory/MEM_global_mesg.F
+src/memory/MEM_manager_alloc.F
+src/memory/MEM_manager_init.F
+src/memory/MEM_manager_messages.F
+src/xc_functionals/xc_rpa_kp.F
+src/xc_functionals/XC_nlcc_setup.F
+src/xc_functionals/el_magnetization.F
+src/xc_functionals/el_density_and_current.F
+src/xc_functionals/el_density_of_states.F
+src/xc_functionals/XC_potential_driver.F
+src/xc_functionals/XC_libxc_driver.F
+src/xc_functionals/XC_eval_lda_kernel.F
+src/xc_functionals/XC_eval_gga_potential.F
+src/xc_functionals/XC_eval_gga_kernel.F
+src/xc_functionals/XC_eval_pbe-gaux.F
+src/xc_functionals/Build_V_xc_mat.F
+src/xc_functionals/Build_F_xc_mat.F
+src/modules/mod_pars.F
+src/modules/mod_stderr.F
+src/modules/mod_parallel.F
+src/modules/mod_parallel_interface.F
+src/modules/mod_com_interfcs.F
+src/modules/mod_descriptors.F
+src/modules/mod_com.F
+src/modules/mod_IO.F
+src/modules/mod_IO_interfaces.F
+src/modules/mod_pars.F
+src/modules/mod_units.F
+src/modules/mod_lexical_sort.F
+src/modules/mod_stderr.F
+src/modules/mod_openmp.F
+src/modules/mod_memory.F
+src/modules/mod_parallel.F
+src/modules/mod_parallel_interface.F
+src/modules/mod_matrix.F
+src/modules/mod_SLK.F
+src/modules/mod_linear_algebra.F
+src/modules/mod_wrapper.F
+src/modules/mod_wrapper_omp.F
+src/modules/mod_drivers.F
+src/modules/mod_FFT.F
+src/modules/mod_LIVE_t.F
+src/modules/mod_logo.F
+src/modules/mod_cutoff_ws.F
+src/modules/mod_descriptors.F
+src/modules/mod_com.F
+src/modules/mod_com_interfcs.F
+src/modules/mod_timing.F
+src/modules/mod_R_lattice.F
+src/modules/mod_electrons.F
+src/modules/mod_wave_func.F
+src/modules/mod_OUTPUT.F
+src/modules/mod_xc_functionals.F
+src/modules/mod_global_XC.F
+src/modules/mod_matrix_operate.F
+src/modules/mod_D_lattice.F
+src/modules/mod_frequency.F
+src/modules/mod_vec_operate.F
+src/modules/mod_X.F
+src/modules/mod_DIPOLES.F
+src/modules/mod_functions.F
+src/modules/mod_zeros.F
+src/modules/mod_atom_proj.F
+src/modules/mod_pseudo.F
+src/modules/mod_QP.F
+src/modules/mod_MPA.F
+src/modules/mod_collision_el.F
+src/modules/mod_BS.F
+src/modules/mod_BS_solvers.F
+src/modules/mod_QP_CTL.F
+src/modules/mod_TDDFT.F
+src/modules/mod_ACFDT.F
+src/modules/mod_MAGNONS.F
+src/modules/mod_DICHROISM.F
+src/modules/mod_PHOTOLUM.F
+src/modules/mod_IO.F
+src/modules/mod_IO_interfaces.F
+src/modules/mod_COLL_interfaces.F
+src/modules/mod_POL_FIT.F
+src/modules/mod_hamiltonian.F
+src/modules/mod_debug.F
+src/modules/mod_interfaces.F
+src/modules/mod_interpolate_tools.F
+src/modules/mod_interpolate.F
+src/modules/SET_logicals.F
+src/modules/SET_defaults.F
+src/io_parallel/io_BS_header.F
+src/io_parallel/io_BS_PAR_init.F
+src/io_parallel/io_BS_PAR_free.F
+src/io_parallel/io_BS_PAR_block.F
+src/io_parallel/io_DIPOLES.F
+src/io_parallel/io_Overlaps.F
+src/io_parallel/variables_BS.F
+src/io_parallel/variables_BS_more.F
+src/tddft/TDDFT_BSK_2_FXC.F
+src/tddft/TDDFT_BSK_disk_2_FXC.F
+src/tddft/TDDFT_do_X_W_typs.F
+src/tddft/TDDFT_ALDA_G_space.F
+src/tddft/TDDFT_ALDA_lower_cutoff.F
+src/tddft/TDDFT_ALDA_eh_space_R_kernel.F
+src/tddft/TDDFT_ALDA_eh_space_G_collisions_L.F
+src/tddft/TDDFT_ALDA_eh_space_G_collisions_R.F
+src/tddft/TDDFT_ALDA_eh_space_G_kernel.F
+src/tddft/TDDFT_PF_coefficient.F
+src/dipoles/Build_Overlaps_Det_EQ.F
+src/dipoles/DIPOLE_setup.F
+src/dipoles/DIPOLE_IO.F
+src/dipoles/DIPOLE_driver.F
+src/dipoles/DIPOLE_covariant.F
+src/dipoles/DIPOLE_x_real_space.F
+src/dipoles/DIPOLE_spin_magnetization.F
+src/dipoles/DIPOLE_kb_abinit_def_dim.F
+src/dipoles/DIPOLE_kb_abinit_comp.F
+src/dipoles/DIPOLE_kb_sum.F
+src/dipoles/DIPOLE_kb_Ylm.F
+src/dipoles/DIPOLE_dimensions.F
+src/dipoles/DIPOLE_kb_pwscf_def_dim.F
+src/dipoles/DIPOLE_kb_pwscf_comp.F
+src/dipoles/DIPOLE_kb_init.F
+src/dipoles/DIPOLE_p_matrix_elements.F
+src/dipoles/DIPOLE_overlaps.F
+src/dipoles/DIPOLE_g_space.F
+src/dipoles/DIPOLE_shifted_grids.F
+src/dipoles/DIPOLE_check_shifted_grids.F
+src/dipoles/DIPOLE_rotate.F
+src/linear_algebra/LINEAR_ALGEBRA_driver.F
+src/linear_algebra/SERIAL_SVD_inversion.F
+src/linear_algebra/SERIAL_inversion.F
+src/linear_algebra/SERIAL_diagonalization.F
+src/linear_algebra/SERIAL_HERMITIAN_diagonalization.F
+src/linear_algebra/SERIAL_lin_system.F
+src/qp_control/QP_apply.F
+src/qp_control/QP_load_DB.F
+src/qp_control/QP_apply_QP.F
+src/qp_control/QP_apply_interpolate_QP.F
+src/qp_control/QP_apply_the_ACTION.F
+src/qp_control/QP_fit_energies.F
+src/qp_control/QP_fit_widths.F
+src/qp_control/QP_fit_report.F
+src/qp_control/QP_eval_the_FIT.F
+src/qp_control/QP_apply_dump_user_CTLs.F
+src/qp_control/QP_DBs_add_me.F
+src/qp_control/QP_DBs_merge.F
+src/qp_control/QP_DB_message.F
+src/parallel/check_for_a_redundant_IO.F
+src/parallel/PARALLEL_live_message.F
+src/parallel/PARALLEL_set_the_active_structures.F
+src/parallel/PARALLEL_check_phase_space.F
+src/parallel/PARALLEL_Transitions_grouping.F
+src/parallel/PARALLEL_add_Q_to_K_list.F
+src/parallel/PARALLEL_minimal_index_from_overlaping.F
+src/parallel/PARALLEL_get_ENVIRONMENT_structure.F
+src/parallel/PARALLEL_get_user_structure.F
+src/parallel/PARALLEL_assign_chains_and_COMMs.F
+src/parallel/SLK_communicators.F
+src/parallel/PARALLEL_scheme_initialize.F
+src/parallel/PARALLEL_SETUP_K_scheme.F
+src/parallel/PARALLEL_PAR_to_PAR_comms_init.F
+src/parallel/PARALLEL_assign_LA_COMMs.F
+src/parallel/PARALLEL_WF_index.F
+src/parallel/PARALLEL_SND_RCV_plan.F
+src/parallel/PARALLEL_structure.F
+src/parallel/PARALLEL_build_up_child_INTER_chains.F
+src/parallel/PARALLEL_distribute_BZk_using_IBZk.F
+src/parallel/PARALLEL_MATRIX_distribute.F
+src/parallel/PARALLEL_global_BZINDX.F
+src/parallel/PARALLEL_global_defaults.F
+src/parallel/PARALLEL_global_reset.F
+src/parallel/PARALLEL_global_dimensions.F
+src/parallel/PARALLEL_global_ScaLapacK.F
+src/parallel/PARALLEL_global_Response_G.F
+src/parallel/PARALLEL_global_Self_Energy.F
+src/parallel/PARALLEL_global_Response_T.F
+src/parallel/PARALLEL_global_Response_T_transitions.F
+src/parallel/PARALLEL_global_Response_IO.F
+src/parallel/PARALLEL_global_DIPOLES.F
+src/parallel/PARALLEL_global_Oscillators.F
+src/parallel/PARALLEL_global_indexes.F
+src/parallel/PARALLEL_index.F
+src/parallel/PARALLEL_WF_distribute.F
+src/parallel/PARALLEL_Haydock_VEC_COMMs.F
+src/parallel/PARALLEL_FREQS_setup.F
+#src/nloptics/NL_driver.F
+#src/nloptics/NL_initialize.F
+#src/nloptics/NL_start_and_restart.F
+#src/nloptics/el_density_vbands.F
+#src/nloptics/NL_Integrator.F
+#src/nloptics/NL_damping.F
+#src/nloptics/NL_test_collisions.F
+#src/nloptics/DIPOLE_symmetrize.F
+#src/nloptics/NL_Hamiltonian.F
+#src/nloptics/NL_output.F
+#src/nloptics/DIP_polarization.F
+#src/nloptics/NL_average_operator.F
+#src/nloptics/EXC_macroscopic_JGM.F
+#src/nloptics/NL_databases_IO.F
+#src/nloptics/NL_build_dG_lesser.F
+#src/nloptics/NL_build_valence_bands.F
+#src/nloptics/EXP_step.F
+#src/nloptics/NL_average_operator.F
+#src/nloptics/NL_current.F
+#src/nloptics/NL_Berry_current.F
+#src/nloptics/EXP_op.F
+#src/nloptics/INVINT_step.F
+#src/nloptics/RK_basestep.F
+src/gpu_test_mod/mod_data.F
+src/gpu_test_mod/mod_dev_memory.F
+src/gpu_test_mod/mod_dev_linalg.F
+src/gpu_test_mod/mod_gpu_loc.F
+#src/collisions/PLASMA_parallel_setup.F
+#src/collisions/COLLISIONS_basic_operations.F
+#src/collisions/PLASMA_build_up.F
+#src/collisions/PLASMA_tables_and_dimensions.F
+#src/collisions/COLLISIONS_alloc_and_free.F
+#src/collisions/COLLISIONS_eval.F
+#src/collisions/COLLISIONS_load.F
+#src/collisions/COLLISIONS_linearize_and_IO.F
+#src/collisions/COLLISIONS_map_to_QP_table.F
+#src/collisions/COLLISIONS_NEQ_GW_static.F
+#src/collisions/COLLISIONS_HXC.F
+#src/collisions/SCATTERING_GW_kinematics.F
+#src/el-ph/ELPH_Sigma_c.F
+#src/el-ph/ELPH_Hamiltonian.F
+#src/el-ph/ELPH_simmetrize_and_distribute_gsqF.F
+#src/el-ph/Eval_Efermi_DbGd.F
+#src/el-ph/ELPH_gsqF_to_Sigma.F
+#src/el-ph/ELPH_Sigma_c_engine.F
+#src/el-ph/En_k_plus_q_interpolate.F
+#src/el-ph/get_ph_E_DbGd.F
+#src/el-ph/ELPH_databases_load.F
+#src/el-ph/ELPH_databases_check.F
+#src/el-ph/ELPH_databases_grids_map.F
+#src/el-ph/ELPH_databases_symmetrize.F
+#src/el-ph/ELPH_acoustic_phonon_properties.F
+src/interface/INIT_C_driver_runlevels.F
+src/interface/INIT_load.F
+src/interface/INIT.F
+src/interface/INIT_read_command_line.F
+src/interface/INIT_check_databases.F
+src/interface/INIT_activate.F
+src/interface/INIT_read_command_line_corr_scatt.F
+src/interface/INIT_QP.F
+src/interface/INIT_report_and_log_files.F
+src/interface/INIT_input_file.F
+src/interface/INIT_q_points.F
+src/interface/INIT_barriers.F
+src/interface/INIT_QP_ctl_load.F
+src/interface/INIT_QP_ctl_switch.F
+src/coulomb/col_driver.F
+src/coulomb/rim.F
+src/coulomb/rim_integrate_v.F
+src/coulomb/rim_integrate_w.F
+src/coulomb/rim_spherical.F
+src/coulomb/bessel_F2.F
+src/coulomb/bessel_F3.F
+src/coulomb/bessel_F4.F
+src/coulomb/bessel_F5.F
+src/coulomb/bessel_F6.F
+src/coulomb/bessel_J0.F
+src/coulomb/cutoff_driver.F
+src/coulomb/cutoff_sphere.F
+src/coulomb/cutoff_box.F
+src/coulomb/cutoff_test.F
+src/coulomb/cutoff_cylinder.F
+src/coulomb/cutoff_ws.F
+src/coulomb/cutoff_ws_tools.F
+src/coulomb/cutoff_slab.F
+src/pol_function/OPTICS_driver.F
+src/pol_function/OPTICS_select_q_and_G.F
+src/pol_function/X_drude.F
+src/pol_function/X_half_mat_check.F
+src/pol_function/X_pre_setup.F
+src/pol_function/X_eh_setup.F
+src/pol_function/X_dielectric_matrix.F
+src/pol_function/X_irredux.F
+src/pol_function/X_irredux_residuals.F
+src/pol_function/X_redux.F
+src/pol_function/X_AVERAGE_do_it.F
+src/pol_function/X_AVERAGE_setup.F
+src/pol_function/X_OUTPUT.F
+src/pol_function/X_GreenF_convoluted.F
+src/pol_function/X_delta_part.F
+src/pol_function/X_GreenF_analytical.F
+src/pol_function/X_Double_Grid_setup.F
+src/pol_function/X_mat_filling.F
+src/qp/QP_driver.F
+src/qp/QP_newton.F
+src/qp/QP_mpa.F
+src/qp/QP_interpolate_W.F
+src/qp/QP_ppa_cohsex.F
+src/qp/QP_ppa_EET_terminator.F
+src/qp/QP_logicals.F
+src/qp/QP_secant_driver.F
+src/qp/QP_real_axis.F
+src/qp/QP_W2Sc.F
+src/qp/QP_life_transitions.F
+src/qp/QP_secant.F
+src/qp/QP_bracket.F
+src/qp/QP_expand.F
+src/qp/QP_descriptions.F
+src/qp/QP_report_and_write.F
+src/qp/QP_Green_Function.F
+src/qp/QP_of.F
+src/qp/QP_states_simmetrize.F
+src/qp/XCo_driver.F
+src/qp/XCo_Hartree_Fock.F
+src/qp/XCo_local.F
+src/qp/XCo_report.F
+#src/real_time_control/RT_alloc.F
+#src/real_time_control/RT_free.F
+#src/real_time_control/RT_Dynamics_is_over.F
+#src/real_time_control/RT_RESTART_database_copy.F
+#src/real_time_control/RT_do_it.F
+#src/real_time_control/RT_current_AND_polarization.F
+#src/real_time_control/RT_Lifetimes_merge_intra_k.F
+#src/real_time_control/RT_Lifetimes_merge_inter_k.F
+#src/real_time_control/RT_Lifetimes_merge_driver.F
+#src/real_time_control/RT_output_INIT.F
+#src/real_time_control/RT_output.F
+#src/real_time_control/RT_databases_IO.F
+#src/real_time_control/RT_Observables.F
+#src/real_time_control/RT_mean_lifetimes_and_temperatures.F
+#src/real_time_control/RT_average_operator.F
+#src/real_time_control/RT_occupations_FIT.F
+#src/real_time_control/RT_carriers_object.F
+#src/real_time_control/RT_k_grid.F
+#src/real_time_control/RT_apply.F
+#src/real_time_control/RT_interpolation_driver.F
+#src/real_time_control/RT_interpolation_doit_and_transfer.F
+#src/real_time_control/RT_update_TIME_CONF_descriptions.F
+#src/real_time_control/RT_entropy.F
+#src/real_time_control/RT_carriers_number.F
+#src/real_time_control/RT_carriers_temperature.F
+#src/real_time_control/RT_energy_components.F
+#src/real_time_control/RT_output_and_IO_driver.F
+#src/real_time_control/RT_Fluence_and_PI_kind.F
+#src/real_time_control/RT_Rabi_frequency.F
+#src/real_time_control/RT_Rabi_frequency_ALL_and_print.F
+#src/hamiltonian/Bare_Hamiltonian.F
+#src/hamiltonian/V_Hartree.F
+#src/hamiltonian/XC_additional_SC_potentials.F
+#src/hamiltonian/XC_potentials.F
+#src/hamiltonian/V_qp_basis_to_H.F
+#src/hamiltonian/V_real_space_to_H.F
+#src/hamiltonian/Vgrad_real_space_to_H.F
+#src/hamiltonian/Apply_W_field.F
+#src/hamiltonian/Check_symmetries.F
+#src/hamiltonian/WF_and_dipole_dimensions.F
+src/wf_and_fft/fft_setup.F
+src/wf_and_fft/fft_free.F
+src/wf_and_fft/scatter_Bamp_using_the_gradient.F
+src/wf_and_fft/fft_check_size.F
+src/wf_and_fft/WF_free.F
+src/wf_and_fft/WF_alloc.F
+src/wf_and_fft/WF_shift_kpoint.F
+src/wf_and_fft/WF_symm_kpoint_incl.F
+src/wf_and_fft/scatter_Bamp_spin.F
+src/wf_and_fft/scatter_Bamp_incl.F
+src/wf_and_fft/scatter_Gamp_incl.F
+src/wf_and_fft/WF_spatial_inversion.F
+src/wf_and_fft/WF_load.F
+src/wf_and_fft/WF_symm.F
+src/wf_and_fft/WF_apply_symm_incl.F
+src/wf_and_fft/eval_R_minus_R.F
+src/wf_and_fft/scatter_Modscr.F
+src/wf_and_fft/load_cc.F
+src/wf_and_fft/PP_uspp_init.F
+src/wf_and_fft/PP_addus_vloc_aug.F
+src/wf_and_fft/PP_vloc_augment.F
+src/wf_and_fft/PP_compute_becp.F
+src/wf_and_fft/PP_becprod_calc.F
+src/wf_and_fft/PP_scatterBamp_init.F
+src/wf_and_fft/PP_rotate_becp.F
+src/wf_and_fft/PP_addus_rhotw_aug.F
+src/bse/K_blocks.F
+src/bse/K_driver_init.F
+src/bse/K_dipoles.F
+src/bse/K_IP.F
+src/bse/K_IP_sort.F
+src/bse/K_Transitions_setup.F
+src/bse/K_Transition_check.F
+src/bse/K_driver.F
+src/bse/BSE_utilities.F
+src/bse/K_WF_phases.F
+src/bse/K_fill_block_cyclic.F
+src/bse/YDIAGO_driver.F
+src/bse/K_kernel.F
+src/bse/K_correlation_collisions_dir.F
+src/bse/K_correlation_collisions_std.F
+src/bse/K_exchange_collisions.F
+src/bse/K_correlation_kernel_dir.F
+src/bse/K_correlation_kernel_std.F
+src/bse/K_exchange_kernel.F
+src/bse/K_restart.F
+src/bse/K_solvers.F
+src/bse/K_Haydock.F
+src/bse/K_Haydock_response.F
+src/bse/K_Haydock_gather.F
+src/bse/K_Haydock_scatter.F
+src/bse/K_screened_interaction.F
+src/bse/K_inversion_do_it_full.F
+src/bse/EPS_via_perturbative_inversion.F
+src/bse/K_inversion_driver.F
+src/bse/K_diagonal.F
+src/bse/K_inversion_Lo.F
+src/bse/K_inversion_restart.F
+src/bse/K_inversion_engine.F
+src/bse/K_diago_driver.F
+src/bse/K_diago_left_residuals.F
+src/bse/K_diago_right_residuals.F
+src/bse/K_diago_overlap_matrix.F
+src/bse/K_diago_perturbative.F
+src/bse/K_diago_response_functions.F
+src/bse/K_eps_interpolate.F
+src/bse/K_observables.F
+src/bse/K_multiply_by_V.F
+src/bse/K_multiply_by_V_transpose.F
+src/bse/K_dot_product.F
+src/bse/K_components_folded_in_serial_arrays.F
+src/bse/K_stored_in_a_big_matrix.F
+src/bse/PL_diago_residual.F
+src/bse/PL_via_perturbative_inversion.F
+#src/sc/SC_driver.F
+#src/sc/SC_start_and_restart.F
+#src/sc/SC_Energy.F
+#src/sc/OEP_exact_inversion.F
+#src/sc/V_Mean_Potential.F
+#src/sc/SC_add_XC.F
+#src/sc/SC_precondition.F
+#src/sc/SC_History.F
+#src/sc/OEP_driver.F
+#src/sc/OEP_Hole.F
+#src/sc/OEP_iterative.F
+#src/sc/OEP_app_inversion.F
+#src/sc/OEP_Weighted_Density.F
+#src/sc/OEP_ApplySigmaX.F
+#src/sc/OEP_ApplySigmaCSX.F
+#src/sc/ELECTR_initial_check.F
+#src/sc/SC_add_efield.F
+#src/parser/PARSER_math.F
+#src/parser/PARSER_interface.F
+#src/parser/PARSER.F
+#src/parser/PARSER_exp.F
+#src/parser/PARSER_symbols.F
+src/parser/PARSER_lib.F
+src/parser/mod_parser_m.F
+src/parser/mod_itm.F
+src/parser/mod_it_tools.F
+src/parser/PARSER_close_G.F
+src/parser/PARSER_convert_INT.F
+src/parser/PARSER_convert_REAL.F
+src/parser/PARSER_array.F
+src/parser/PARSER_dump_the_additional_lines.F
+src/parser/initinfio.F
+src/parser/initactivate.F
+src/parser/initverbosity.F
+src/matrices/MATRIX_init.F
+src/matrices/MATRIX_duplicate.F
+src/matrices/MATRIX_transfer_side_crop.F
+src/matrices/MATRIX_BSE_to_PAR.F
+src/matrices/MATRIX_PAR_to_from_PAR.F
+src/matrices/MATRIX_transfer.F
+src/matrices/MATRIX_transpose.F
+src/setup/setup.F
+src/setup/PARALLEL_and_IO_Setup.F
+src/setup/check_periodic_directions.F
+src/setup/G_shells_finder.F
+src/setup/eval_minus_G.F
+src/setup/QP_state_table_setup.F
+src/setup/External_corrections.F
+src/setup/build_spin_sop.F
+src/setup/build_xc_spin_map.F
+src/setup/SET_job_strings_and_dirs.F
+src/setup/eval_Mtot.F
+src/bz_ops/k_lattice.F
+src/bz_ops/k_expand.F
+src/bz_ops/k_ibz2bz.F
+src/bz_ops/k_reduce.F
+src/bz_ops/k_build_up_BZ_tables.F
+src/bz_ops/bz_samp_indexes.F
+src/bz_ops/k_the_nearest.F
+src/bz_ops/k_map_nearest_by_dir.F
+src/output/OUTPUT_unit_conversion.F
+src/output/OUTPUT_driver.F
+src/output/X_OUTPUT_messages.F
+src/output/X_OUTPUT_driver.F
+src/output/K_OUTPUT.F
+src/output/EPS_extend.F
+src/output/EPS_2_trasmission_and_reflection.F
+src/output/EPS_2_moke.F
+#src/driver/driver.F
+#src/driver/get_libraries.F
+#src/driver/get_runlevel.F
+#src/driver/get_running_project.F
+#src/driver/get_running_tool.F
+#src/driver/get_version.F
+src/driver/mod_C_driver.F
+src/driver/C_driver_transfer.F
+#src/driver/input_file.F
+#src/driver/launcher.F
+#src/driver/load_environments.F
+#src/driver/options_control.F
+#src/driver/options_help.F
+#src/driver/options_interfaces.F
+#src/driver/options_maker.F
+#src/driver/options_projects.F
+#src/driver/options_yambo.F
+#src/driver/options_ypp.F
+#src/driver/title.F
+#src/driver/tool_init.F
+#src/driver/usage.F
+#src/driver/use_me.F
+#src/driver/winsize.F
+#src/real_time_propagation/RT_Integrator_init.F
+#src/real_time_propagation/RT_Integrator.F
+#src/real_time_propagation/RT_INV_step_std.F
+#src/real_time_propagation/RT_INV_step_accurate.F
+#src/real_time_propagation/RT_INV_step_diago.F
+#src/real_time_propagation/RT_EXP_step_std.F
+#src/real_time_propagation/RT_EXP_step_accurate.F
+#src/real_time_propagation/RT_EULER_step.F
+#src/real_time_propagation/RT_Glesser_evolve.F
+#src/real_time_propagation/RT_Glesser_rotate.F
+#src/real_time_propagation/RT_Scattering_step.F
+#src/real_time_propagation/RT_Dephasing_step.F
+#src/real_time_propagation/RT_propagate_fields.F
+#src/real_time_propagation/RT_apply_RWA.F
+#src/real_time_propagation/RT_Ext_fields.F
+#src/real_time_propagation/RT_occupations_eval.F
+#src/real_time_propagation/RT_MEMORY_index.F
+#src/real_time_propagation/RT_time_step_update.F
+#src/real_time_propagation/RT_IO_type_time_steps.F
+src/io/ver_is_gt_or_eq.F
+src/io/io_Vnl.F
+src/io/io_E_SOC_map.F
+src/io/io_RIM.F
+src/io/io_RIM_W.F
+src/io/io_GROT.F
+src/io/io_QINDX.F
+src/io/io_QP_and_GF.F
+src/io/io_X.F
+src/io/io_MPA.F
+src/io/io_DB1.F
+src/io/io_WF.F
+src/io/io_KB_abinit.F
+src/io/io_KB_pwscf.F
+src/io/io_HF_and_locXC.F
+src/io/io_BS_Fxc.F
+src/io/io_NLCC_pwscf.F
+src/io/io_ATMPROJ_pwscf.F
+src/io/io_descriptors.F
+src/io/io_BSS_diago.F
+src/io/io_BSS_Haydock.F
+src/io/io_BSS_invert.F
+src/io/io_USPP_pwscf.F
+src/io/io_header.F
+src/io/io_Double_Grid.F
+src/io/io_COL_CUT.F
+src/io/io_DB1_selective_scan.F
+src/io/variables_X.F
+src/io/variables_DIPOLES.F
+src/io/variables_Overlaps.F
+src/io/io_out_of_date.F
+src/io/io_full_SYMMs.F
+src/stop_and_restart/CLOSE_the_run.F
+src/stop_and_restart/STOP_now.F
+#lib/slatec/davint.f
+#lib/slatec/xermsg.f
+#lib/slatec/fdump.f
+#lib/slatec/j4save.f
+#lib/slatec/xercnt.f
+#lib/slatec/xerhlt.f
+#lib/slatec/xerprn.f
+#lib/slatec/xersve.f
+#lib/slatec/i1mach.f
+#lib/slatec/xgetua.f
+#lib/slatec/dpolft.f
+#lib/slatec/dpcoef.f
+#lib/slatec/dp1vlu.f
+#lib/slatec/dbesj0.f
+#lib/slatec/dbesj1.f
+#lib/slatec/dbesk0.f
+#lib/slatec/dbesk1.f
+#lib/slatec/dcsevl.f
+#lib/slatec/initds.f
+#lib/slatec/d1mach.f
+#lib/slatec/dbesi0.f
+#lib/slatec/dbsk0e.f
+#lib/slatec/dbesi1.f
+#lib/slatec/dbsk1e.f
+#lib/slatec/dbsi0e.f
+#lib/slatec/dbsi1e.f
+#lib/slatec/dqage.f
+#lib/slatec/dqag.f
+#lib/slatec/dqk15.f
+#lib/slatec/dqk21.f
+#lib/slatec/dqk31.f
+#lib/slatec/dqk41.f
+#lib/slatec/dqk51.f
+#lib/slatec/dqk61.f
+#lib/slatec/dqpsrt.f
+#lib/slatec/dqawo.f
+#lib/slatec/dqawoe.f
+#lib/slatec/dqc25f.f
+#lib/slatec/dqelg.f
+#lib/slatec/dqcheb.f
+#lib/slatec/dqwgtf.f
+#lib/slatec/dqk15w.f
+#lib/slatec/dqwgtf.f
+#lib/slatec/dgtsl.f
+#lib/slatec/d9b0mp.f
+#lib/slatec/d9b1mp.f
+#lib/slatec/avint.f
+#lib/slatec/xermsg.f
+#lib/slatec/fdump.f
+#lib/slatec/j4save.f
+#lib/slatec/xercnt.f
+#lib/slatec/xerhlt.f
+#lib/slatec/xerprn.f
+#lib/slatec/xersve.f
+#lib/slatec/i1mach.f
+#lib/slatec/xgetua.f
+#lib/slatec/polfit.f
+#lib/slatec/pcoef.f
+#lib/slatec/pvalue.f
+#lib/slatec/besj0.f
+#lib/slatec/besj1.f
+#lib/slatec/besk0.f
+#lib/slatec/besk1.f
+#lib/slatec/csevl.f
+#lib/slatec/inits.f
+#lib/slatec/r1mach.f
+#lib/slatec/besi0.f
+#lib/slatec/besk0e.f
+#lib/slatec/besi1.f
+#lib/slatec/besk1e.f
+#lib/slatec/besi0e.f
+#lib/slatec/besi1e.f
+#lib/slatec/qage.f
+#lib/slatec/qag.f
+#lib/slatec/qk15.f
+#lib/slatec/qk21.f
+#lib/slatec/qk31.f
+#lib/slatec/qk41.f
+#lib/slatec/qk51.f
+#lib/slatec/qk61.f
+#lib/slatec/qpsrt.f
+#lib/slatec/qawo.f
+#lib/slatec/qawoe.f
+#lib/slatec/qc25f.f
+#lib/slatec/qelg.f
+#lib/slatec/qcheb.f
+#lib/slatec/qwgtf.f
+#lib/slatec/qk15w.f
+#lib/slatec/qwgtf.f
+#lib/slatec/sgtsl.f
+#ypp/plotting/plot_and_project_1D.F
+#ypp/plotting/plot_check_and_launch.F
+#ypp/plotting/plot_gnuplot.F
+#ypp/plotting/plot_xcrysden.F
+#ypp/plotting/plot_cube.F
+#ypp/plotting/plot_interpolated_values.F
+#ypp/plotting/PROJECTION_plot.F
+#ypp/plotting/PROJECTION_setup.F
+#ypp/plotting/PROJECTION_perpendicular_sampling.F
+#ypp/plotting/PROJECTION_axis.F
+#ypp/plotting/PROJECTION_k_on_the_path_or_plane.F
+#ypp/symmetries/symmetries_driver.F
+#ypp/symmetries/fix_symmetries.F
+#ypp/symmetries/k_build_map.F
+#ypp/symmetries/fix_WFs_Gshells.F
+#ypp/symmetries/fix_WFs_and_E.F
+#ypp/symmetries/fix_PPs.F
+#ypp/symmetries/fix_ATOMPROJs.F
+#ypp/symmetries/fix_QP_DBs.F
+#ypp/el-ph/ELPH_databases.F
+#ypp/el-ph/ELPH_databases_IO_elemental.F
+#ypp/el-ph/ELPH_databases_IO_pol_and_freqs.F
+#ypp/el-ph/ELPH_databases_IO_grids_check.F
+#ypp/el-ph/ELPH_databases_IO_transfer_and_write.F
+#ypp/el-ph/ELPH_databases_IO_gkkp_expand.F
+#ypp/el-ph/ELPH_databases_IO_freqs.F
+#ypp/el-ph/ELPH_eliashberg_dos.F
+#ypp/el-ph/ELPH_general_gFsq.F
+#ypp/el-ph/ELPH_excitonic_gkkp.F
+#ypp/el-ph/ELPH_databases_IO_modes.F
+#ypp/el-ph/ELPH_atomic_amplitude.F
+#ypp/el-ph/ELPH_double_grid.F
+#ypp/el-ph/Eliashberg_Dos_Func.F
+#ypp/el-ph/ELPH_plot_gkkp.F
+#ypp/k-points/k_grids.F
+#ypp/k-points/k_special.F
+#ypp/k-points/k_map_fine_to_coarse_driver.F
+#ypp/k-points/k_map_fine_to_coarse_init.F
+#ypp/k-points/k_map_fine_to_coarse.F
+#ypp/k-points/k_map_fine_to_coarse_reduce.F
+#ypp/k-points/k_map_fine_to_coarse_engine.F
+#ypp/k-points/k_map_E_fine.F
+#ypp/k-points/k_circuit_driver.F
+#ypp/k-points/k_circuit_made_of_special_points.F
+#ypp/k-points/k_circuit_made_of_user_points.F
+#ypp/k-points/k_FineGd_grid_consistency_check.F
+#ypp/k-points/k_random.F
+#ypp/k-points/k_find_border_and_merge.F
+#ypp/k-points/k_grid_printer.F
+#ypp/excitons/excitons_driver.F
+#ypp/excitons/excitons_sort_and_report.F
+#ypp/excitons/excitons_find_degeneracies.F
+#ypp/excitons/excitons_spin.F
+#ypp/excitons/excitons_read.F
+#ypp/excitons/excitons_interpolate_setup.F
+#ypp/excitons/excitons_bands.F
+#ypp/excitons/excitons_amplitudes.F
+#ypp/excitons/excitons_WFs.F
+#ypp/excitons/excitons_degeneracy_average.F
+#ypp/excitons/excitons_kinematics.F
+#ypp/electrons/electrons_driver.F
+#ypp/electrons/electrons_spin_factors.F
+#ypp/electrons/electrons_pdos_factors.F
+#ypp/electrons/electrons_magn_factors.F
+#ypp/electrons/electrons_dos.F
+#ypp/electrons/electrons_dos_elemental.F
+#ypp/electrons/electrons_dos_setup.F
+#ypp/electrons/electrons_density.F
+#ypp/electrons/electrons_bands.F
+#ypp/electrons/electrons_WFs.F
+#ypp/electrons/electrons_current.F
+#ypp/electrons/electrons_magnetization.F
+#ypp/electrons/electrons_bands_interpolate.F
+#ypp/electrons/electrons_spin_and_magn_interpolate.F
+#interfaces/p2y/mod_pw_data.F
+#interfaces/p2y/qexml.F
+#interfaces/p2y/qexsd_p2y.F
+#interfaces/p2y/qeh5_module.F
+#interfaces/p2y/qexpt_p2y.F
+#interfaces/p2y/atmproj_tools.F
+#interfaces/p2y/pw_pseudo_read.F
+#interfaces/p2y/mod_p2y.F
+#interfaces/p2y/numrec_kinds.F
+#interfaces/p2y/mod_numerical.F
+#interfaces/p2y/numrec_module.F
+#interfaces/p2y/numrec_locate.F
+#interfaces/p2y/numrec_polint.F
+#interfaces/p2y/numrec_polcof.F
+#interfaces/p2y/numrec_ddpoly.F
+#interfaces/p2y/num_interpolation_module.F
+#interfaces/p2y/pw_struct_module.F
+#interfaces/p2y/pw_basis_module.F
+#interfaces/p2y/pw_wfc_module.F
+#interfaces/p2y/pw_pseudo_module.F
+#interfaces/p2y/pw_atoms_module.F
+#interfaces/p2y/pw_setqf.F
+#interfaces/p2y/qe_pseudo_init.F
+#interfaces/p2y/p2y_atmproj.F
+#interfaces/p2y/p2y_pseudo.F
+#interfaces/p2y/PP_PWscf_comp.F
+#interfaces/p2y/PP_PWscf_comp_nlcc.F
+#interfaces/p2y/p2y_db1.F
+#interfaces/p2y/p2y_wf.F
+#interfaces/p2y/p2y.F
+)
+# MAGMA sources
+if(WITH_MAGMA)
+  list(APPEND SOURCES_CORE
+    lib/magma/mod_magma.F90
+    lib/magma/magma_wrap.F90
+  )
+  add_compile_definitions(_MAGMA)
+endif()
+
+# ELPA sources
+if(WITH_ELPA)
+  list(APPEND SOURCES_CORE
+
+  )
+  add_compile_definitions(_ELPA)
+endif()
+
+# Combine final list:
+list(APPEND YAMBO_SOURCES
+  ${SOURCES_CORE}
+  #${SOURCES_SLEPC}
+)
+
+# Define folders in the correct compilation order
+
+set(BASIC_COMPILE_ORDER
+  driver 
+  tools
+  modules
+  memory
+  allocations
+  matrices
+  linear_algebra
+  parallel
+  parser
+  communicate
+  output 
+  common
+  timing
+  Yio
+  io
+  #${IO_MODE}
+  io_serial
+  #io_parallel
+  xc_functionals 
+  interface 
+  stop_and_restart
+  wf_and_fft
+  bz_ops
+  coulomb
+)
+
+set(BASIC_OBJECT_LIBS
+  driver_src 
+  allocations_src 
+  communicate_src 
+  tools_src 
+  modules_src 
+  memory_src   
+  matrices_src 
+  linear_algebra_src 
+  bz_ops_src 
+  parallel_src
+  parser_src
+  output_src
+  common_src
+  timing_src
+  Yio_src
+  io_src 
+  #${IO_MODE}
+  io_serial_src
+  #io_parallel_src
+  xc_functionals_src 
+  interface_src 
+  stop_and_restart_src 
+  wf_and_fft_src 
+  coulomb_src
+)
+
+set(YAMBO_COMPILE_ORDER
+  ${BASIC_COMPILE_ORDER}
+  interpolate
+  qp_control
+  setup
+  tddft
+  dipoles
+  pol_function
+  qp
+  acfdt
+  bse
+)
+# Define libraries correct linking order
+set(YAMBO_OBJECT_LIBS
+  ${BASIC_OBJECT_LIBS}
+  interpolate_src
+  qp_control_src 
+  setup_src 
+  tddft_src 
+  dipoles_src 
+  pol_function_src 
+  qp_src 
+  acfdt_src 
+  bse_src
+  driver_yambo
+)
+# Define folders in the correct compilation order
+set(2Y_COMPILE_ORDER
+ ${BASIC_COMPILE_ORDER}
+  interpolate
+  qp_control
+  setup
+)
+# Define object libraries in the correct linking order
+set(2Y_OBJECT_LIBS
+  ${BASIC_OBJECT_LIBS}
+  #driver_src 
+  interpolate_src
+  qp_control_src
+  setup_src 
+)
+
+# Define folders in the correct compilation order
+set(YPP_COMPILE_ORDER
+  ${BASIC_COMPILE_ORDER}
+  interpolate 
+  qp_control 
+  setup 
+  interface 
+  tddft 
+  dipoles 
+  pol_function 
+  qp 
+  bse
+)
+set(YPP_BASIC_LIBS
+    YPPmodules
+    interface 
+    qp
+    plotting 
+    k-points 
+    symmetries 
+    bits 
+    electrons 
+    dipoles   
+    excitons  
+)
+# Define object libraries in the correct linking order
+set(YPP_BASIC_LIBS_LD
+    YPPmodules_ypp
+    interface_ypp
+    qp_ypp
+    plotting_ypp
+    k-points_ypp 
+    symmetries_ypp 
+    bits_ypp
+    electrons_ypp 
+    dipoles_ypp
+    excitons_ypp
+    driver_ypp
+)
+
+set(YPP_LIBS
+    ${YPP_BASIC_LIBS}
+    excitons
+)
+# Define object libraries in the correct linking order
+set(YPP_LIBS_LD
+    ${YPP_BASIC_LIBS_LD}
+    excitons_ypp
+)
+# === External Libraries ===
+set(YAMBO_EXTERNAL_LIBS
+  -L${CMAKE_SOURCE_DIR}/lib/
+  -l_Y_bse -l_Y_io -l_Y_io_parallel
+  # -l_Y_bse -l_Y_acfdt -l_Y_qp -l_Y_pol_function -l_Y_dipoles -l_Y_tddft -l_Y_setup
+  # -l_Y_qp_control -l_Y_interpolate -l_Y_coulomb -l_Y_wf_and_fft -l_Y_stop_and_restart
+  # -l_Y_interface -l_Y_xc_functionals -l_Y_io_parallel -l_Y_io -l_Y_Yio -l_Y_timing
+  # -l_Y_common -l_Y_output -l_Y_parser -l_Y_parallel -l_Y_bz_ops -l_Y_linear_algebra
+  # -l_Y_matrices -l_Y_modules -l_Y_communicate -l_Y_allocations -l_Y_memory -l_Y_tools
+  # -l_Y_driver -lqe_pseudo -lmath77 -llocal
+  -lmath77 -llocal
+  ${CMAKE_SOURCE_DIR}/lib/libslatec.a
+  #${CMAKE_SOURCE_DIR}/lib/libmath77.a
+  ${CMAKE_SOURCE_DIR}/lib/external/gfortran/mpifort/no_gpu/lib/libydiago.a
+  -L/usr/lib/x86_64-linux-gnu/ -lmkl_scalapack_lp64 -lmkl_blacs_openmpi_lp64 -lmkl_gf_lp64 -lmkl_sequential -lmkl_core -lpthread -lm
+  #-lnetcdff -lnetcdf -lhdf5hl_fortran -lhdf5_hl -lhdf5_fortran -lhdf5 
+  -lcrypto -lcurl -lsz -lz -ldl -lxcf90 -lxcf03 -lxc 
+  #/usr/lib/x86_64-linux-gnu/gfortran/gfortran/v4/serial/lib/libnetcdff.a
+  #/usr/lib/x86_64-linux-gnu/gfortran/gfortran/v4/serial/lib/libnetcdf.a
+  /usr/lib/x86_64-linux-gnu/hdf5/openmpi/libhdf5hl_fortran.a
+  /usr/lib/x86_64-linux-gnu/hdf5/openmpi/libhdf5_hl.a
+  /usr/lib/x86_64-linux-gnu/hdf5/openmpi/libhdf5_fortran.a
+  /usr/lib/x86_64-linux-gnu/hdf5/openmpi/libhdf5.a
+  #-L/usr/lib/x86_64-linux-gnu/gfortran/gfortran/no_gpu/lib/ -ldevXlib
+  -L/usr/lib/x86_64-linux-gnu/ -lmkl_gf_lp64 -lmkl_sequential -lmkl_core -lpthread -lm
+  # #compiled externally
+  qe_pseudo
+)
+
+set(2Y_EXTERNAL_LIBS
+   -L${CMAKE_SOURCE_DIR}/lib/
+   -lint_modules -l_Y_bz_ops -l_Y_stop_and_restart -l_Y_interface -l_Y_setup
+   -l_Y_io_parallel -l_Y_io -l_Y_Yio -l_Y_timing -l_Y_common -l_Y_output 
+   -l_Y_parser -l_Y_parallel -l_Y_linear_algebra -l_Y_matrices -l_Y_modules 
+   -l_Y_communicate -l_Y_allocations -l_Y_memory -l_Y_tools -l_Y_driver
+   -lqe_pseudo -lmath77 -lslatec -llocal   
+   /root/personal_codes/lumen/lib/external/gfortran/mpifort/no_gpu/lib/libydiago.a  
+   -lmkl_scalapack_lp64 -lmkl_blacs_openmpi_lp64  
+   -L/usr//lib/intel64 -lmkl_gf_lp64 -lmkl_sequential -lmkl_core -lpthread -lm 
+   -L/root/personal_codes/lumen/lib/external/gfortran/mpifort/lib -liotk 
+   -L/root/personal_codes/lumen/lib/external/gfortran/mpifort/v4/parallel/lib/ 
+   -lnetcdff 
+   -L/root/personal_codes/lumen/lib/external/gfortran/mpifort/v4/parallel/lib/ 
+   -lnetcdf -L/usr/lib/x86_64-linux-gnu/hdf5/openmpi 
+   /usr/lib/x86_64-linux-gnu/hdf5/openmpi/libhdf5hl_fortran.a 
+   /usr/lib/x86_64-linux-gnu/hdf5/openmpi/libhdf5_hl.a 
+   /usr/lib/x86_64-linux-gnu/hdf5/openmpi/libhdf5_fortran.a 
+   /usr/lib/x86_64-linux-gnu/hdf5/openmpi/libhdf5.a 
+   -lcrypto -lcurl -lsz -lz -ldl -lm 
+   -L/usr/lib/x86_64-linux-gnu/ 
+   -lxcf90 -lxcf03 -lxc -L/usr//lib/intel64 -lmkl_gf_lp64 -lmkl_core -lmkl_sequential 
+   -lpthread -lm    
+   -L/root/personal_codes/lumen/lib/external/gfortran/mpifort/no_gpu/lib -ldevXlib
+   -L/usr//lib/intel64 -lmkl_gf_lp64 -lmkl_sequential -lmkl_core -lpthread -lm  -lm
+)

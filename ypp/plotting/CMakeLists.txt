@@ -1,0 +1,31 @@
+# CMakeLists.txt.in - Template for module folder
+
+set(MODULE_NAME plotting)
+
+set(OBJS_MODULE
+plot_and_project_1D.F
+plot_check_and_launch.F
+plot_gnuplot.F
+plot_xcrysden.F
+plot_cube.F
+plot_interpolated_values.F
+PROJECTION_plot.F
+PROJECTION_setup.F
+PROJECTION_perpendicular_sampling.F
+PROJECTION_axis.F
+PROJECTION_k_on_the_path_or_plane.F
+)
+
+file(GLOB MODULE_SOURCES
+  CONFIGURE_DEPENDS
+  ${CMAKE_CURRENT_SOURCE_DIR}/*.F
+)
+
+preprocess_fortran(PROCESSED_SOURCES ${OBJS_MODULE})
+
+add_library(${MODULE_NAME}_ypp OBJECT ${PROCESSED_SOURCES})
+set(GLOBAL_YPP_OBJECT_LIBS ${GLOBAL_YPP_OBJECT_LIBS} ${MODULE_NAME}_ypp CACHE INTERNAL "")
+
+target_include_directories(${MODULE_NAME}_ypp PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(${MODULE_NAME}_ypp PRIVATE modules_src driver_src)
+target_include_directories(${MODULE_NAME}_ypp PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_BINARY_DIR}/src/modules/ ${CMAKE_BINARY_DIR}/src/driver/)
