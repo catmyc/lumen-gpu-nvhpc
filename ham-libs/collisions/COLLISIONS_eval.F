@@ -67,11 +67,9 @@ subroutine COLLISIONS_eval(E,X,k,xk,q,Xw)
  !================
  if (l_use_Hxc_collisions.or.l_use_COH_collisions.or.l_elphoton_scatt) then
    !
-   clean_wf_distr=.not.COLLISIONS_parallel_SC_structure
-   !
    ! PARALLEL WF distribution ...
    ! ... k-q + final band index...
-   call PARALLEL_WF_distribute_ham(PAR_IND_G_k,PAR_IND_Bp_mat,clean_wf_distr,.TRUE.)
+   call PARALLEL_WF_distribute_ham(PAR_IND_G_k,PAR_IND_Bp_mat,.TRUE.)
    ! ... COLLISION initial state...
    if (l_use_COH_collisions) then
      call COLLISIONS_basic_operations( "WF_distribute",    COH_collisions )

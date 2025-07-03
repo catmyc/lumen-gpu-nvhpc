@@ -5,7 +5,7 @@
 !
 ! Authors (see AUTHORS file for details): AM
 !
-subroutine PARALLEL_WF_distribute_ham(K_index,Bm_index,CLEAN_distr,CLEAN_UP)
+subroutine PARALLEL_WF_distribute_ham(K_index,Bm_index,CLEAN_UP)
  !
  use parallel_m,      ONLY:PP_indexes,ncpu
  use wave_func,       ONLY:states_to_load
@@ -18,7 +18,6 @@ subroutine PARALLEL_WF_distribute_ham(K_index,Bm_index,CLEAN_distr,CLEAN_UP)
  !
  type(PP_indexes)   :: K_index
  type(PP_indexes)   :: Bm_index
- logical, intent(in):: CLEAN_distr
  logical, intent(in):: CLEAN_UP
  !
  ! Work Space
@@ -31,7 +30,7 @@ subroutine PARALLEL_WF_distribute_ham(K_index,Bm_index,CLEAN_distr,CLEAN_UP)
  NBp=n_bands
  NK=size(K_index%element_1D)
  !
- if (CLEAN_distr) call PARALLEL_WF_clean_distr(NB,NK,CLEAN_UP)
+ call PARALLEL_WF_clean_distr(NB,NK,CLEAN_UP)
  !
  if (ncpu==1) return
  !

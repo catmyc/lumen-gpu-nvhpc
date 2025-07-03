@@ -146,7 +146,7 @@ if (l_phel_scatt)                   sec_title=trim(sec_title)//'+ph-el'
  !=============
  if ( .not. l_RT_is_WFfree ) then
    !
-   call PARALLEL_WF_distribute_ham(PAR_IND_WF_k,PAR_IND_WF_b,.TRUE.,.TRUE.)
+   call PARALLEL_WF_distribute_ham(PAR_IND_WF_k,PAR_IND_WF_b,.TRUE.)
    call PARALLEL_WF_index( )
    !
    if(n_spinor==2.and.l_update_SOC) call WF_derivative(RT_bands,(/1,k%nibz/),(/1,n_sp_pol/),(/.true.,.true.,.true./),.true.)
