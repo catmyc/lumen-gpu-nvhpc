@@ -14,8 +14,8 @@ cd $srcdir/$CDIR
 # Sources to process
 #====================
 sources=" "
-if test `find . -maxdepth 1 -name '*.F' | wc -l` -ge 1 ; then
- sources+=`echo *.F`
+if test `find . -maxdepth 1 -name '*.F90' | wc -l` -ge 1 ; then
+ sources+=`echo *.F90`
 fi
 sources+=" "
 if test `find . -maxdepth 1 -name '*.c' | wc -l` -ge 1 ; then
@@ -34,7 +34,7 @@ fi
 # file_name.o : @module_name@
 # cast all module names to lowercase because Fortran is case insensitive
 grep -E -H -i -e "include ?<y_memory.h>" -e "^ *use " $sources |  # look for "USE name"
-sed 's/F:/o /
+sed 's/F90:/o /
      s/,/ /;s/#include/ use /;s/<y_memory.h>/y_memory/' | # replace extension, insert space
 #                                         #   and remove trailing comma
 awk '{print $1 " : @" tolower($3) "@"}' | # create dependency entry
@@ -44,14 +44,14 @@ sort | uniq > $compdir/$CDIR/modulesdep.list              # remove duplicates
 # for each module, create a line of the form:
 # s/@module_name@/file_name/g
 grep -E -H -i "^ *module " $sources |           # look for "MODULE name"
-sed 's/F:/o /
+sed 's/F90:/o /
      s/\//\\\//g' |                            # replace extension, insert
 #                                              #   space and escape slashes
 awk '{print "s/@" tolower($3) "@/" $1 "/" }' | # create substitution line
 sort | uniq > $compdir/$CDIR/modules.rules     # remove duplicates
 
 grep -E -H -i "^ *module " $sources |           # look for "MODULE name"
-sed 's/F:/o /
+sed 's/F90:/o /
      s/\//\\\//g' |                            # replace extension, insert
 #                                              #   space and escape slashes
 awk '{print tolower($3) }' | # create substitution line

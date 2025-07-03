@@ -7,11 +7,11 @@
 #
 # Suffixes
 #
-.SUFFIXES: .F .f90 .c .f .o .a
+.SUFFIXES: .F90 .f90 .c .f .o .a
 #
 # Rules
 #
-.F.o:
+.F90.o:
 	$(F90_elemental_compilation)
 .f.o:
 	$(f77_elemental_compilation)

@@ -616,7 +616,7 @@ PACKAGE_BUGREPORT='yambo@yambo-code.org'
 PACKAGE_URL=''
 
 ac_default_prefix=$PWD
-ac_unique_file="driver/yambo.F"
+ac_unique_file="driver/yambo.F90"
 # Factoring default headers for most tests.
 ac_includes_default="\
 #include <stddef.h>
@@ -3458,7 +3458,7 @@ if [ "$compdir" != "$srcdir" ] && [ "$srcdir" != "." ] ; then
  #
  basecomp=$(basename $compdir)
  #
- rsync -az --exclude="$basecomp/"  --include='*/' --include='*.h.F'        --exclude='*' $srcdir/ $compdir
+ rsync -az --exclude="$basecomp/"  --include='*/' --include='*.h.F90'      --exclude='*' $srcdir/ $compdir
  rsync -az --exclude="$basecomp/"  --include='*/' --include='*.h'          --exclude='*' $srcdir/ $compdir
  rsync -az --exclude="$basecomp/"  --include='*/' --include='*.objects'    --exclude='*' $srcdir/ $compdir
  rsync -az --exclude="$basecomp/"  --include='*/' --include='*.dep'        --exclude='*' $srcdir/ $compdir
@@ -17926,7 +17926,7 @@ LAPACK_PETSC_INCS_R=$STRIPE
 # ============================================================================
 ac_config_headers="$ac_config_headers include/headers/common/have_malloc.h:include/headers/common/have_malloc.h.in"
 
-ac_config_files="$ac_config_files config/setup config/mk/global/defs.mk config/report config/msg_ydb src/wf_and_fft/sgfft.F src/tools/.objects config/mk/local/defs.mk config/mk/defs.mk sbin/compilation/helper.inc.sh include/branch.inc include/driver/editor.h lib/archive/git.list"
+ac_config_files="$ac_config_files config/setup config/mk/global/defs.mk config/report config/msg_ydb src/wf_and_fft/sgfft.F90 src/tools/.objects config/mk/local/defs.mk config/mk/defs.mk sbin/compilation/helper.inc.sh include/branch.inc include/driver/editor.h lib/archive/git.list"
 
 #
 cat >confcache <<\_ACEOF
@@ -18623,7 +18623,7 @@ do
     "config/mk/global/defs.mk") CONFIG_FILES="$CONFIG_FILES config/mk/global/defs.mk" ;;
     "config/report") CONFIG_FILES="$CONFIG_FILES config/report" ;;
     "config/msg_ydb") CONFIG_FILES="$CONFIG_FILES config/msg_ydb" ;;
-    "src/wf_and_fft/sgfft.F") CONFIG_FILES="$CONFIG_FILES src/wf_and_fft/sgfft.F" ;;
+    "src/wf_and_fft/sgfft.F90") CONFIG_FILES="$CONFIG_FILES src/wf_and_fft/sgfft.F90" ;;
     "src/tools/.objects") CONFIG_FILES="$CONFIG_FILES src/tools/.objects" ;;
     "config/mk/local/defs.mk") CONFIG_FILES="$CONFIG_FILES config/mk/local/defs.mk" ;;
     "config/mk/defs.mk") CONFIG_FILES="$CONFIG_FILES config/mk/defs.mk" ;;

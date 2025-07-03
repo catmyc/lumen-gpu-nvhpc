@@ -19,7 +19,7 @@ if test "$prefix" = "NONE" ;      then prefix="$PWD" ; fi
 if test "$exec_prefix" = "NONE" ; then exec_prefix="$prefix" ; fi
 #
 AC_CONFIG_AUX_DIR(config)
-AC_CONFIG_SRCDIR([driver/yambo.F])
+AC_CONFIG_SRCDIR([driver/yambo.F90])
 #
 # YAMBO SPECIFIC
 #
@@ -322,7 +322,7 @@ AC_SUBST(compdir)
 AC_CONFIG_HEADERS([include/headers/common/have_malloc.h:include/headers/common/have_malloc.h.in])
 AC_CONFIG_FILES([
  config/setup config/mk/global/defs.mk config/report config/msg_ydb
- src/wf_and_fft/sgfft.F src/tools/.objects  
+ src/wf_and_fft/sgfft.F90 src/tools/.objects  
  config/mk/local/defs.mk config/mk/defs.mk sbin/compilation/helper.inc.sh
  include/branch.inc include/driver/editor.h lib/archive/git.list ])
 #

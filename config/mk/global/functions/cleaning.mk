@@ -132,7 +132,7 @@ define clean_config
  rm -fr $(prefix)/config/mk/local/static_variables.mk;\
  rm -fr $(prefix)/lib/archive/Makefile;\
  rm -fr $(prefix)/src/tools/.objects;\
- rm -fr $(prefix)/src/wf_and_fft/sgfft.F;\
+ rm -fr $(prefix)/src/wf_and_fft/sgfft.F90;\
  rm -fr $(prefix)/lib/archive/git.list;\
  rm -fr $(prefix)/sbin/compilation/helper.inc.sh
 endef

@@ -72,7 +72,7 @@ if ( $#argv > 8 ) then
  endif
 endif
 
-set file_list = `find . -name '*.F' -o -name '*.pl' -o -name '*.pm' -o -name '*.c' -o -name '*.h' -o -name '.objects'`
+set file_list = `find . -name '*.F90' -o -name '*.pl' -o -name '*.pm' -o -name '*.c' -o -name '*.h' -o -name '.objects'`
 
 unalias cp
 unalias mv

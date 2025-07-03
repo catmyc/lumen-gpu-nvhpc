@@ -14,8 +14,8 @@ cd $srcdir/$CDIR
 # Sources to process
 #====================
 sources=" "
-if test `find . -maxdepth 1 -name '*.F' | wc -l` -ge 1 ; then
- sources+=`echo *.F`
+if test `find . -maxdepth 1 -name '*.F90' | wc -l` -ge 1 ; then
+ sources+=`echo *.F90`
 fi
 sources+=" "
 if test `find . -maxdepth 1 -name '*.c' | wc -l` -ge 1 ; then
@@ -45,7 +45,7 @@ do
  sources_pj_dependent=""
  for file in $sources
  do
-  obj=`echo $file| sed 's/\.F/\.o/g'| sed 's/\.c/\.o/g'| sed 's/\.f/\.o/g'`
+  obj=`echo $file| sed 's/\.F90/\.o/g'| sed 's/\.c/\.o/g'| sed 's/\.f/\.o/g'`
   if [ "$PJ" == "_DOUBLE" ] ; then
     sources_pj_dependent+=" ${obj}\n"
     continue
