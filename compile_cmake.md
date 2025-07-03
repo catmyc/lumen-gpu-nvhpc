@@ -1,7 +1,8 @@
 # Steps to tests and compile with cmake the yambo executable
 
 The following commands need to be run to compile the yambo, p2y, a2y, c2y executables
-1) `mkdir -p build`
+0) run `.configure` to setup header files.
+1) `mkdir -p build && cd build`
 2) `cmake -DCMAKE_Fortran_COMPILER=mpif90 -DCMAKE_C_COMPILER=mpicc  -DQE_FFTW_VENDOR=Internal ../ `
 3) `make -j 8 VERBOSE=1`
 

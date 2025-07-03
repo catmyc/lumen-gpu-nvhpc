@@ -4,7 +4,7 @@ set(MODULE_NAME linear_algebra)
 
 set(OBJS_MODULE
 LINEAR_ALGEBRA_driver.F90
-SERIAL_SVD_inversion.F90
+SERIAL_SVD.F90
 SERIAL_inversion.F90
 SERIAL_diagonalization.F90
 SERIAL_HERMITIAN_diagonalization.F90

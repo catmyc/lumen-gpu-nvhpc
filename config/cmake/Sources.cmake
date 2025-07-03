@@ -887,7 +887,7 @@ src/bse/K_driver.F90
 src/bse/BSE_utilities.F90
 src/bse/K_WF_phases.F90
 src/bse/K_fill_block_cyclic.F90
-src/bse/YDIAGO_driver.F90
+#src/bse/YDIAGO_driver.F90
 src/bse/K_kernel.F90
 src/bse/K_correlation_collisions_dir.F90
 src/bse/K_correlation_collisions_std.F90
