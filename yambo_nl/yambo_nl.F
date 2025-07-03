@@ -224,9 +224,10 @@ integer function yambo_nl(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,co
  !=====================
  !
  if (l_eval_collisions) then
+   call COLLISIONS_init(en,X(:4),k,Xk,q,Xw(:2))
    COLLISIONS_parallel_SC_structure=.FALSE.
    call PARALLEL_global_indexes_rt(en,k,q,"Real_Time")
-   call COLLISIONS_eval_rt(en,X(:4),k,Xk,q,Xw(:2))
+   call COLLISIONS_eval(en,X(:4),k,Xk,q,Xw(:2))
    call mem_manager_report
  endif
  !
