@@ -30,6 +30,8 @@ integer function yambo_sc(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,co
  use electrons,     ONLY:levels,E_reset
  use R_lattice,     ONLY:bz_samp,bz_samp_reset
  use frequency,     ONLY:w_samp
+ use collision_ext, ONLY:COLLISIONS_parallel_SC_structure
+ use SC,            ONLY:PARALLEL_global_indexes_sc
  !
  implicit none
  !
@@ -205,7 +207,10 @@ integer function yambo_sc(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,co
  !=====================
  !
  if (l_eval_collisions) then
-  call COLLISIONS_eval_sc(en,X,k,Xk,q,Xw(:2))
+  call COLLISIONS_init(en,X(:4),k,Xk,q,Xw(:2))
+  COLLISIONS_parallel_SC_structure=.TRUE.
+  call PARALLEL_global_indexes_sc(en,k,q,"Self_Energy")
+  call COLLISIONS_eval(en,X,k,Xk,q,Xw(:2))
   call mem_manager_report
 endif
 !
