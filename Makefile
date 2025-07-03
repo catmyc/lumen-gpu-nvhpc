@@ -24,7 +24,7 @@ include config/mk/global/targets.mk
 # Libraries (ordered for compiling & linking)
 include config/mk/global/libraries.mk
 
-.PHONY: interfaces ypp yambo a2y p2y
+.PHONY: interfaces ypp yambo a2y p2y c2y
 
 nothing: 
 	@$(call yambo_help,"header")
