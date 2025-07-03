@@ -4,7 +4,6 @@ set(MODULE_NAME io)
 
 set(OBJS_MODULE
 ver_is_gt_or_eq.F90
-io_Vnl.F90
 io_E_SOC_map.F90
 io_RIM.F90
 io_RIM_W.F90

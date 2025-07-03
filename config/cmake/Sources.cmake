@@ -628,7 +628,7 @@ src/dipoles/DIPOLE_shifted_grids.F90
 src/dipoles/DIPOLE_check_shifted_grids.F90
 src/dipoles/DIPOLE_rotate.F90
 src/linear_algebra/LINEAR_ALGEBRA_driver.F90
-src/linear_algebra/SERIAL_SVD_inversion.F90
+src/linear_algebra/SERIAL_SVD.F90
 src/linear_algebra/SERIAL_inversion.F90
 src/linear_algebra/SERIAL_diagonalization.F90
 src/linear_algebra/SERIAL_HERMITIAN_diagonalization.F90
