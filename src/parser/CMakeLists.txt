@@ -3,23 +3,23 @@
 set(MODULE_NAME parser)
 
 set(OBJS_MODULE
-PARSER_lib.F
-mod_parser_m.F
-mod_itm.F
-mod_it_tools.F
-PARSER_close_G.F
-PARSER_convert_INT.F
-PARSER_convert_REAL.F
-PARSER_array.F
-PARSER_dump_the_additional_lines.F
-initinfio.F
-initactivate.F
-initverbosity.F
+PARSER_lib.F90
+mod_parser_m.F90
+mod_itm.F90
+mod_it_tools.F90
+PARSER_close_G.F90
+PARSER_convert_INT.F90
+PARSER_convert_REAL.F90
+PARSER_array.F90
+PARSER_dump_the_additional_lines.F90
+initinfio.F90
+initactivate.F90
+initverbosity.F90
 )
 
 file(GLOB MODULE_SOURCES
   CONFIGURE_DEPENDS
-  ${CMAKE_CURRENT_SOURCE_DIR}/*.F
+  ${CMAKE_CURRENT_SOURCE_DIR}/*.F90
 )
 
 # Add C files (manually or via globbing)

@@ -3,26 +3,26 @@
 set(MODULE_NAME k-points)
 
 set(OBJS_MODULE
-k_grids.F
-k_special.F
-k_map_fine_to_coarse_driver.F
-k_map_fine_to_coarse_init.F
-k_map_fine_to_coarse.F
-k_map_fine_to_coarse_reduce.F
-k_map_fine_to_coarse_engine.F
-k_map_E_fine.F
-k_circuit_driver.F
-k_circuit_made_of_special_points.F
-k_circuit_made_of_user_points.F
-k_FineGd_grid_consistency_check.F
-k_random.F
-k_find_border_and_merge.F
-k_grid_printer.F
+k_grids.F90
+k_special.F90
+k_map_fine_to_coarse_driver.F90
+k_map_fine_to_coarse_init.F90
+k_map_fine_to_coarse.F90
+k_map_fine_to_coarse_reduce.F90
+k_map_fine_to_coarse_engine.F90
+k_map_E_fine.F90
+k_circuit_driver.F90
+k_circuit_made_of_special_points.F90
+k_circuit_made_of_user_points.F90
+k_FineGd_grid_consistency_check.F90
+k_random.F90
+k_find_border_and_merge.F90
+k_grid_printer.F90
 )
 
 file(GLOB MODULE_SOURCES
   CONFIGURE_DEPENDS
-  ${CMAKE_CURRENT_SOURCE_DIR}/*.F
+  ${CMAKE_CURRENT_SOURCE_DIR}/*.F90
 )
 
 preprocess_fortran(PROCESSED_SOURCES ${OBJS_MODULE})

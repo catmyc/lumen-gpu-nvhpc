@@ -26,8 +26,8 @@ set(DRIVER_C_SRCS
 
 # Fortran sources
 set(DRIVER_F_SRCS
-  mod_C_driver.F
-  C_driver_transfer.F
+  mod_C_driver.F90
+  C_driver_transfer.F90
 )
 
 # Create object library so it can be reused

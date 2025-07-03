@@ -3,34 +3,34 @@
 set(MODULE_NAME nloptics)
 
 set(OBJS_MODULE
-NL_driver.F
-NL_initialize.F
-NL_start_and_restart.F
-el_density_vbands.F
-NL_Integrator.F
-NL_damping.F
-NL_test_collisions.F
-DIPOLE_symmetrize.F
-NL_Hamiltonian.F
-NL_output.F
-DIP_polarization.F
-NL_average_operator.F
-EXC_macroscopic_JGM.F
-NL_databases_IO.F
-NL_build_dG_lesser.F
-NL_build_valence_bands.F
-EXP_step.F
-NL_average_operator.F
-NL_current.F
-NL_Berry_current.F
-EXP_op.F
-INVINT_step.F
-RK_basestep.F
+NL_driver.F90
+NL_initialize.F90
+NL_start_and_restart.F90
+el_density_vbands.F90
+NL_Integrator.F90
+NL_damping.F90
+NL_test_collisions.F90
+DIPOLE_symmetrize.F90
+NL_Hamiltonian.F90
+NL_output.F90
+DIP_polarization.F90
+NL_average_operator.F90
+EXC_macroscopic_JGM.F90
+NL_databases_IO.F90
+NL_build_dG_lesser.F90
+NL_build_valence_bands.F90
+EXP_step.F90
+NL_average_operator.F90
+NL_current.F90
+NL_Berry_current.F90
+EXP_op.F90
+INVINT_step.F90
+RK_basestep.F90
 )
 
 file(GLOB MODULE_SOURCES
   CONFIGURE_DEPENDS
-  ${CMAKE_CURRENT_SOURCE_DIR}/*.F
+  ${CMAKE_CURRENT_SOURCE_DIR}/*.F90
 )
 
 preprocess_fortran(PROCESSED_SOURCES ${OBJS_MODULE})

@@ -3,34 +3,34 @@
 set(MODULE_NAME qp)
 
 set(OBJS_MODULE
-QP_driver.F
-QP_newton.F
-QP_mpa.F
-QP_interpolate_W.F
-QP_ppa_cohsex.F
-QP_ppa_EET_terminator.F
-QP_logicals.F
-QP_secant_driver.F
-QP_real_axis.F
-QP_W2Sc.F
-QP_life_transitions.F
-QP_secant.F
-QP_bracket.F
-QP_expand.F
-QP_descriptions.F
-QP_report_and_write.F
-QP_Green_Function.F
-QP_of.F
-QP_states_simmetrize.F
-XCo_driver.F
-XCo_Hartree_Fock.F
-XCo_local.F
-XCo_report.F
+QP_driver.F90
+QP_newton.F90
+QP_mpa.F90
+QP_interpolate_W.F90
+QP_ppa_cohsex.F90
+QP_ppa_EET_terminator.F90
+QP_logicals.F90
+QP_secant_driver.F90
+QP_real_axis.F90
+QP_W2Sc.F90
+QP_life_transitions.F90
+QP_secant.F90
+QP_bracket.F90
+QP_expand.F90
+QP_descriptions.F90
+QP_report_and_write.F90
+QP_Green_Function.F90
+QP_of.F90
+QP_states_simmetrize.F90
+XCo_driver.F90
+XCo_Hartree_Fock.F90
+XCo_local.F90
+XCo_report.F90
 )
 
 file(GLOB MODULE_SOURCES
   CONFIGURE_DEPENDS
-  ${CMAKE_CURRENT_SOURCE_DIR}/*.F
+  ${CMAKE_CURRENT_SOURCE_DIR}/*.F90
 )
 
 preprocess_fortran(PROCESSED_SOURCES ${OBJS_MODULE})

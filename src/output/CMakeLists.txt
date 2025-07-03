@@ -3,19 +3,19 @@
 set(MODULE_NAME output)
 
 set(OBJS_MODULE
-OUTPUT_unit_conversion.F
-OUTPUT_driver.F
-X_OUTPUT_messages.F
-X_OUTPUT_driver.F
-K_OUTPUT.F
-EPS_extend.F
-EPS_2_trasmission_and_reflection.F
-EPS_2_moke.F
+OUTPUT_unit_conversion.F90
+OUTPUT_driver.F90
+X_OUTPUT_messages.F90
+X_OUTPUT_driver.F90
+K_OUTPUT.F90
+EPS_extend.F90
+EPS_2_trasmission_and_reflection.F90
+EPS_2_moke.F90
 )
 
 file(GLOB MODULE_SOURCES
   CONFIGURE_DEPENDS
-  ${CMAKE_CURRENT_SOURCE_DIR}/*.F
+  ${CMAKE_CURRENT_SOURCE_DIR}/*.F90
 )
 
 preprocess_fortran(PROCESSED_SOURCES ${OBJS_MODULE})

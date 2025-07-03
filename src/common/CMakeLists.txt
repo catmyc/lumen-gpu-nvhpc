@@ -3,43 +3,43 @@
 set(MODULE_NAME common)
 
 set(OBJS_MODULE
-eval_G_minus_G.F
-G_rot_grid.F
-G_index.F
-G_index_energy_factor.F
-eval_Gradient.F
-FREQUENCIES_damping.F
-FREQUENCIES_setup.F
-FREQUENCIES_coarse_grid.F
-FREQUENCIES_Green_Function.F
-FREQUENCIES_reset.F
-FREQUENCIES_set_reference_point.F
-FREQUENCIES_merge.F
-FREQUENCIES_mpa_sampling.F
-Kramers_Kronig.F
-Convolve.F
-RIntegrate.F
-Laplace_transform.F
-CIntegrate.F
-QPartilize.F
-Lorentzian_FT.F
-OCCUPATIONS_Fermi.F
-OCCUPATIONS_Extend.F
-OCCUPATIONS_Gaps.F
-OCCUPATIONS_Extend_Double_Grid.F
-LEVELS_respect_degenerations.F
-LEVELS_mirror.F
-f_build_ext.F
-crystal_lattice.F
-QP_state_print.F
-QP_state_group.F
-#spline_fit.F
-OBS_rotate.F
+eval_G_minus_G.F90
+G_rot_grid.F90
+G_index.F90
+G_index_energy_factor.F90
+eval_Gradient.F90
+FREQUENCIES_damping.F90
+FREQUENCIES_setup.F90
+FREQUENCIES_coarse_grid.F90
+FREQUENCIES_Green_Function.F90
+FREQUENCIES_reset.F90
+FREQUENCIES_set_reference_point.F90
+FREQUENCIES_merge.F90
+FREQUENCIES_mpa_sampling.F90
+Kramers_Kronig.F90
+Convolve.F90
+RIntegrate.F90
+Laplace_transform.F90
+CIntegrate.F90
+QPartilize.F90
+Lorentzian_FT.F90
+OCCUPATIONS_Fermi.F90
+OCCUPATIONS_Extend.F90
+OCCUPATIONS_Gaps.F90
+OCCUPATIONS_Extend_Double_Grid.F90
+LEVELS_respect_degenerations.F90
+LEVELS_mirror.F90
+f_build_ext.F90
+crystal_lattice.F90
+QP_state_print.F90
+QP_state_group.F90
+#spline_fit.F90
+OBS_rotate.F90
 )
 
 file(GLOB MODULE_SOURCES
   CONFIGURE_DEPENDS
-  ${CMAKE_CURRENT_SOURCE_DIR}/*.F
+  ${CMAKE_CURRENT_SOURCE_DIR}/*.F90
 )
 
 # Add C files (manually or via globbing)

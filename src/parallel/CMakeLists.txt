@@ -3,50 +3,50 @@
 set(MODULE_NAME parallel)
 
 set(OBJS_MODULE
-check_for_a_redundant_IO.F
-PARALLEL_live_message.F
-PARALLEL_set_the_active_structures.F
-PARALLEL_check_phase_space.F
-PARALLEL_Transitions_grouping.F
+check_for_a_redundant_IO.F90
+PARALLEL_live_message.F90
+PARALLEL_set_the_active_structures.F90
+PARALLEL_check_phase_space.F90
+PARALLEL_Transitions_grouping.F90
 #$(COLL_objs)
-PARALLEL_add_Q_to_K_list.F
-PARALLEL_minimal_index_from_overlaping.F
-PARALLEL_get_ENVIRONMENT_structure.F
-PARALLEL_get_user_structure.F
-PARALLEL_assign_chains_and_COMMs.F
-SLK_communicators.F
-PARALLEL_scheme_initialize.F
-PARALLEL_SETUP_K_scheme.F
-PARALLEL_PAR_to_PAR_comms_init.F
-PARALLEL_assign_LA_COMMs.F
-PARALLEL_WF_index.F
-PARALLEL_SND_RCV_plan.F
-PARALLEL_structure.F
-PARALLEL_build_up_child_INTER_chains.F
-PARALLEL_distribute_BZk_using_IBZk.F
-PARALLEL_MATRIX_distribute.F
-PARALLEL_global_BZINDX.F
-PARALLEL_global_defaults.F
-PARALLEL_global_reset.F
-PARALLEL_global_dimensions.F
-PARALLEL_global_ScaLapacK.F
-PARALLEL_global_Response_G.F
-PARALLEL_global_Self_Energy.F
-PARALLEL_global_Response_T.F
-PARALLEL_global_Response_T_transitions.F
-PARALLEL_global_Response_IO.F
-PARALLEL_global_DIPOLES.F
-PARALLEL_global_Oscillators.F
-PARALLEL_global_indexes.F
-PARALLEL_index.F
-PARALLEL_WF_distribute.F
-PARALLEL_Haydock_VEC_COMMs.F
-PARALLEL_FREQS_setup.F
+PARALLEL_add_Q_to_K_list.F90
+PARALLEL_minimal_index_from_overlaping.F90
+PARALLEL_get_ENVIRONMENT_structure.F90
+PARALLEL_get_user_structure.F90
+PARALLEL_assign_chains_and_COMMs.F90
+SLK_communicators.F90
+PARALLEL_scheme_initialize.F90
+PARALLEL_SETUP_K_scheme.F90
+PARALLEL_PAR_to_PAR_comms_init.F90
+PARALLEL_assign_LA_COMMs.F90
+PARALLEL_WF_index.F90
+PARALLEL_SND_RCV_plan.F90
+PARALLEL_structure.F90
+PARALLEL_build_up_child_INTER_chains.F90
+PARALLEL_distribute_BZk_using_IBZk.F90
+PARALLEL_MATRIX_distribute.F90
+PARALLEL_global_BZINDX.F90
+PARALLEL_global_defaults.F90
+PARALLEL_global_reset.F90
+PARALLEL_global_dimensions.F90
+PARALLEL_global_ScaLapacK.F90
+PARALLEL_global_Response_G.F90
+PARALLEL_global_Self_Energy.F90
+PARALLEL_global_Response_T.F90
+PARALLEL_global_Response_T_transitions.F90
+PARALLEL_global_Response_IO.F90
+PARALLEL_global_DIPOLES.F90
+PARALLEL_global_Oscillators.F90
+PARALLEL_global_indexes.F90
+PARALLEL_index.F90
+PARALLEL_WF_distribute.F90
+PARALLEL_Haydock_VEC_COMMs.F90
+PARALLEL_FREQS_setup.F90
 )
 
 file(GLOB MODULE_SOURCES
   CONFIGURE_DEPENDS
-  ${CMAKE_CURRENT_SOURCE_DIR}/*.F
+  ${CMAKE_CURRENT_SOURCE_DIR}/*.F90
 )
 
 preprocess_fortran(PROCESSED_SOURCES ${OBJS_MODULE})

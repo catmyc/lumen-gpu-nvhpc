@@ -3,12 +3,12 @@ set(MODULE_NAME driver)
 include(${CMAKE_SOURCE_DIR}/config/cmake/CompilerFlags.cmake)
 
 # Common settings
-file(GLOB MODULE_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/*.F)
+file(GLOB MODULE_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/*.F90)
 #target_include_directories(${MODULE_NAME}_common PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 
-# Handle yambo.F
+# Handle yambo.F90
 if (BUILD_YAMBO)
-    set(YAMBO_SOURCE ${CMAKE_CURRENT_SOURCE_DIR}/yambo.F)
+    set(YAMBO_SOURCE ${CMAKE_CURRENT_SOURCE_DIR}/yambo.F90)
     preprocess_fortran(YAMBO_PROCESSED ${YAMBO_SOURCE})
     add_library(driver_yambo OBJECT ${YAMBO_PROCESSED})
     if(NOT DEVXLIB_INCLUDE_DIR STREQUAL "DEVXLIB_INCLUDE_DIR-NOTFOUND")
@@ -31,9 +31,9 @@ if (BUILD_YAMBO)
     endforeach()
     endif()
 
-# Handle ypp.F
+# Handle ypp.F90
 if (BUILD_YPP)
-    set(YPP_SOURCE ${CMAKE_CURRENT_SOURCE_DIR}/ypp.F)
+    set(YPP_SOURCE ${CMAKE_CURRENT_SOURCE_DIR}/ypp.F90)
     preprocess_fortran(YPP_PROCESSED ${YPP_SOURCE})
     add_library(driver_ypp OBJECT ${YPP_PROCESSED})
     if(NOT DEVXLIB_INCLUDE_DIR STREQUAL "DEVXLIB_INCLUDE_DIR-NOTFOUND")

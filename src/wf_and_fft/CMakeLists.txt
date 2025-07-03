@@ -4,58 +4,58 @@ set(MODULE_NAME wf_and_fft)
 
 # Always compiled
 set(OBJS_MODULE
-  fft_setup.F fft_free.F
-  scatter_Bamp_using_the_gradient.F
-  fft_check_size.F
-  WF_free.F WF_alloc.F WF_shift_kpoint.F WF_symm_kpoint_incl.F
-  scatter_Bamp_spin.F scatter_Bamp_incl.F scatter_Gamp_incl.F
-  WF_spatial_inversion.F WF_load.F WF_symm.F WF_apply_symm_incl.F
-  eval_R_minus_R.F scatter_Modscr.F load_cc.F
-  PP_uspp_init.F PP_addus_vloc_aug.F PP_vloc_augment.F
-  PP_compute_becp.F PP_becprod_calc.F PP_scatterBamp_init.F
-  PP_rotate_becp.F PP_addus_rhotw_aug.F
+  fft_setup.F90 fft_free.F90
+  scatter_Bamp_using_the_gradient.F90
+  fft_check_size.F90
+  WF_free.F90 WF_alloc.F90 WF_shift_kpoint.F90 WF_symm_kpoint_incl.F90
+  scatter_Bamp_spin.F90 scatter_Bamp_incl.F90 scatter_Gamp_incl.F90
+  WF_spatial_inversion.F90 WF_load.F90 WF_symm.F90 WF_apply_symm_incl.F90
+  eval_R_minus_R.F90 scatter_Modscr.F90 load_cc.F90
+  PP_uspp_init.F90 PP_addus_vloc_aug.F90 PP_vloc_augment.F90
+  PP_compute_becp.F90 PP_becprod_calc.F90 PP_scatterBamp_init.F90
+  PP_rotate_becp.F90 PP_addus_rhotw_aug.F90
 )
 
 # === Conditional Sources ===
 
 # FFT_more
 if(ENABLE_YPP_RT OR ENABLE_YPP_NL)
-  list(APPEND OBJS_MODULE fft_1d.F)
+  list(APPEND OBJS_MODULE fft_1d.F90)
 endif()
 
 if((ENABLE_YPP_RT AND NOT ENABLE_FFTW) OR (ENABLE_YPP_NL AND NOT ENABLE_FFTW))
-  list(APPEND OBJS_MODULE fft_singleton.F)
+  list(APPEND OBJS_MODULE fft_singleton.F90)
 endif()
 
 # FFT_object
 if(ENABLE_FFTW)
-  list(APPEND OBJS_MODULE fft_3d_fftw.F)
+  list(APPEND OBJS_MODULE fft_3d_fftw.F90)
 elseif(ENABLE_FFTSG)
-  list(APPEND OBJS_MODULE fft_3d_sg.F sgfft.F)
+  list(APPEND OBJS_MODULE fft_3d_sg.F90 sgfft.F90)
 else()
-  list(APPEND OBJS_MODULE fft_3d_qe.F fft_desc_init.F)
+  list(APPEND OBJS_MODULE fft_3d_qe.F90 fft_desc_init.F90)
 endif()
 
 # WF_rot_object
 if(ENABLE_SC)
-  list(APPEND OBJS_MODULE WF_rotate.F)
+  list(APPEND OBJS_MODULE WF_rotate.F90)
 endif()
 
 # WF_der_objects
 if(ENABLE_SC OR ENABLE_RT)
-  list(APPEND OBJS_MODULE WF_derivative.F)
+  list(APPEND OBJS_MODULE WF_derivative.F90)
 endif()
 
 # FFT_gpu
 if(ENABLE_CUDA)
-  list(APPEND OBJS_MODULE fft_3d_cuda.F)
+  list(APPEND OBJS_MODULE fft_3d_cuda.F90)
 elseif(ENABLE_HIP)
-  list(APPEND OBJS_MODULE fft_3d_hip.F)
+  list(APPEND OBJS_MODULE fft_3d_hip.F90)
 endif()
 
 file(GLOB MODULE_SOURCES
   CONFIGURE_DEPENDS
-  ${CMAKE_CURRENT_SOURCE_DIR}/*.F
+  ${CMAKE_CURRENT_SOURCE_DIR}/*.F90
 )
 
 # === Build object lib ===

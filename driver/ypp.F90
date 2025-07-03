@@ -36,7 +36,7 @@ integer function ypp(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_dir
  ! DS This is needed otherwise ypp_sc fails if compiling after ypp_ph and later yambo_sc
  !    The reason os that SC locks are set inside driver folder dispite
  !    only yambo_sc was compiled with them. Alternative solution could
- !    be to always recompile ypp.F and yambo.F
+ !    be to always recompile ypp.F90 and yambo.F90
 #endif
  !
  implicit none

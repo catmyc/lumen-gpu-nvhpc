@@ -3,14 +3,14 @@
 set(MODULE_NAME int_modules)
 
 set(OBJS_MODULE
-mod_com2y.F 
-mod_wf2y.F 
-mod_xc2y.F
+mod_com2y.F90 
+mod_wf2y.F90 
+mod_xc2y.F90
 )
 
 file(GLOB MODULE_SOURCES
   CONFIGURE_DEPENDS
-  ${CMAKE_CURRENT_SOURCE_DIR}/*.F
+  ${CMAKE_CURRENT_SOURCE_DIR}/*.F90
 )
 
 preprocess_fortran(PROCESSED_SOURCES ${OBJS_MODULE})

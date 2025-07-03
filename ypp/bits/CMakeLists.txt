@@ -3,13 +3,13 @@
 set(MODULE_NAME bits)
 
 set(OBJS_MODULE
-WANNIER_driver.F
-WF_map_perturbative_SOC.F
+WANNIER_driver.F90
+WF_map_perturbative_SOC.F90
 )
 
 file(GLOB MODULE_SOURCES
   CONFIGURE_DEPENDS
-  ${CMAKE_CURRENT_SOURCE_DIR}/*.F
+  ${CMAKE_CURRENT_SOURCE_DIR}/*.F90
 )
 
 preprocess_fortran(PROCESSED_SOURCES ${OBJS_MODULE})

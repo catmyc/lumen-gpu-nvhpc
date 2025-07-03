@@ -3,23 +3,23 @@
 set(MODULE_NAME memory)
 
 set(OBJS_MODULE
-MEM_defaults.F
-MEM_manager_init.F
-MEM_library.F
-MEM_bits.F
-MEM_report.F
-MEM_treshold_estimate.F
-MEM_error.F
-MEM_free.F
-MEM_global_mesg.F
-MEM_manager_alloc.F
-MEM_manager_init.F
-MEM_manager_messages.F
+MEM_defaults.F90
+MEM_manager_init.F90
+MEM_library.F90
+MEM_bits.F90
+MEM_report.F90
+MEM_treshold_estimate.F90
+MEM_error.F90
+MEM_free.F90
+MEM_global_mesg.F90
+MEM_manager_alloc.F90
+MEM_manager_init.F90
+MEM_manager_messages.F90
 )
 
 file(GLOB MODULE_SOURCES
   CONFIGURE_DEPENDS
-  ${CMAKE_CURRENT_SOURCE_DIR}/*.F
+  ${CMAKE_CURRENT_SOURCE_DIR}/*.F90
 )
 
 preprocess_fortran(PROCESSED_SOURCES ${OBJS_MODULE})

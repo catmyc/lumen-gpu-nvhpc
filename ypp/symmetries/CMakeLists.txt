@@ -3,19 +3,19 @@
 set(MODULE_NAME symmetries)
 
 set(OBJS_MODULE
-symmetries_driver.F
-fix_symmetries.F
-k_build_map.F
-fix_WFs_Gshells.F
-fix_WFs_and_E.F
-fix_PPs.F
-fix_ATOMPROJs.F
-fix_QP_DBs.F
+symmetries_driver.F90
+fix_symmetries.F90
+k_build_map.F90
+fix_WFs_Gshells.F90
+fix_WFs_and_E.F90
+fix_PPs.F90
+fix_ATOMPROJs.F90
+fix_QP_DBs.F90
 )
 
 file(GLOB MODULE_SOURCES
   CONFIGURE_DEPENDS
-  ${CMAKE_CURRENT_SOURCE_DIR}/*.F
+  ${CMAKE_CURRENT_SOURCE_DIR}/*.F90
 )
 
 preprocess_fortran(PROCESSED_SOURCES ${OBJS_MODULE})

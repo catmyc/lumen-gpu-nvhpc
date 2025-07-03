@@ -10,7 +10,7 @@ function(parse_object_list_to_sources OUT_VAR DEP_FILE SRC_DIR)
   foreach(OBJ_FILE IN LISTS DEP_LINES)
     string(REGEX REPLACE "\\.o$" "" BASENAME "${OBJ_FILE}")
     # Possible extensions
-    set(EXTENSIONS ".f90" ".F" ".f" ".F90")
+    set(EXTENSIONS ".f90" ".F90" ".f")
     set(SRC_FOUND FALSE)
     foreach(EXT IN LISTS EXTENSIONS)
       set(CANDIDATE "${SRC_DIR}/${BASENAME}${EXT}")

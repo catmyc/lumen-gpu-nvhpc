@@ -3,26 +3,26 @@
 set(MODULE_NAME Yio)
 
 set(OBJS_MODULE
-${CMAKE_CURRENT_SOURCE_DIR}/io_connect.F
-${CMAKE_CURRENT_SOURCE_DIR}/io_disconnect.F
-${CMAKE_CURRENT_SOURCE_DIR}/io_control.F
-${CMAKE_CURRENT_SOURCE_DIR}/io_utilities.F
-${CMAKE_CURRENT_SOURCE_DIR}/io_elemental.F
-${CMAKE_CURRENT_SOURCE_DIR}/io_bulk.F
-${CMAKE_CURRENT_SOURCE_DIR}/io_fragment.F
-${CMAKE_CURRENT_SOURCE_DIR}/io_fragment_disconnect.F
-${CMAKE_CURRENT_SOURCE_DIR}/def_variable_elemental.F
-${CMAKE_CURRENT_SOURCE_DIR}/io_variable_elemental.F
-${CMAKE_CURRENT_SOURCE_DIR}/def_variable_bulk.F
-${CMAKE_CURRENT_SOURCE_DIR}/io_variable_bulk.F
-${CMAKE_CURRENT_SOURCE_DIR}/IO_make_directories.F
-${CMAKE_CURRENT_SOURCE_DIR}/IO_and_Messaging_switch.F
-${CMAKE_CURRENT_SOURCE_DIR}/IO_temporary_jobdir_and_strings.F
+${CMAKE_CURRENT_SOURCE_DIR}/io_connect.F90
+${CMAKE_CURRENT_SOURCE_DIR}/io_disconnect.F90
+${CMAKE_CURRENT_SOURCE_DIR}/io_control.F90
+${CMAKE_CURRENT_SOURCE_DIR}/io_utilities.F90
+${CMAKE_CURRENT_SOURCE_DIR}/io_elemental.F90
+${CMAKE_CURRENT_SOURCE_DIR}/io_bulk.F90
+${CMAKE_CURRENT_SOURCE_DIR}/io_fragment.F90
+${CMAKE_CURRENT_SOURCE_DIR}/io_fragment_disconnect.F90
+${CMAKE_CURRENT_SOURCE_DIR}/def_variable_elemental.F90
+${CMAKE_CURRENT_SOURCE_DIR}/io_variable_elemental.F90
+${CMAKE_CURRENT_SOURCE_DIR}/def_variable_bulk.F90
+${CMAKE_CURRENT_SOURCE_DIR}/io_variable_bulk.F90
+${CMAKE_CURRENT_SOURCE_DIR}/IO_make_directories.F90
+${CMAKE_CURRENT_SOURCE_DIR}/IO_and_Messaging_switch.F90
+${CMAKE_CURRENT_SOURCE_DIR}/IO_temporary_jobdir_and_strings.F90
 )
 
 file(GLOB MODULE_SOURCES
   CONFIGURE_DEPENDS
-  ${CMAKE_CURRENT_SOURCE_DIR}/*.F
+  ${CMAKE_CURRENT_SOURCE_DIR}/*.F90
 )
 
 preprocess_fortran(PROCESSED_SOURCES ${OBJS_MODULE})

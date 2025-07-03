@@ -3,15 +3,15 @@
 set(MODULE_NAME YPPmodules)
 
 set(OBJS_MODULE
-mod_YPP.F 
-mod_YPP_symm.F 
-mod_YPP_interfaces.F 
-YPP_SET_defaults.F
+mod_YPP.F90 
+mod_YPP_symm.F90 
+mod_YPP_interfaces.F90 
+YPP_SET_defaults.F90
 )
 
 file(GLOB MODULE_SOURCES
   CONFIGURE_DEPENDS
-  ${CMAKE_CURRENT_SOURCE_DIR}/*.F
+  ${CMAKE_CURRENT_SOURCE_DIR}/*.F90
 )
 
 preprocess_fortran(PROCESSED_SOURCES ${OBJS_MODULE})

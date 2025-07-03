@@ -3,25 +3,25 @@
 set(MODULE_NAME communicate)
 
 set(OBJS_MODULE
-acknowledge_yambo.F
-REPORT_Occupations.F
-section.F
-REPORT_Energies.F
-com_compose_msg.F
-com_utilities_subroutines.F
-com_utilities_functions.F
-com_utilities_netcdf.F
-msg_manager.F
-msg_characters_vector_int.F
-msg_integers_vector_int.F
-msg_reals_vector_int.F
-DESC_write.F
-DESC_compare.F
+acknowledge_yambo.F90
+REPORT_Occupations.F90
+section.F90
+REPORT_Energies.F90
+com_compose_msg.F90
+com_utilities_subroutines.F90
+com_utilities_functions.F90
+com_utilities_netcdf.F90
+msg_manager.F90
+msg_characters_vector_int.F90
+msg_integers_vector_int.F90
+msg_reals_vector_int.F90
+DESC_write.F90
+DESC_compare.F90
 )
 
 file(GLOB MODULE_SOURCES
   CONFIGURE_DEPENDS
-  ${CMAKE_CURRENT_SOURCE_DIR}/*.F
+  ${CMAKE_CURRENT_SOURCE_DIR}/*.F90
 )
 
 preprocess_fortran(PROCESSED_SOURCES ${OBJS_MODULE})

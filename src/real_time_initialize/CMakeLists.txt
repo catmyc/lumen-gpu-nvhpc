@@ -3,12 +3,12 @@
 set(MODULE_NAME real_time_initialize)
 
 set(OBJS_MODULE
-${CMAKE_CURRENT_SOURCE_DIR}/RT_occupations_and_levels_init.F
+${CMAKE_CURRENT_SOURCE_DIR}/RT_occupations_and_levels_init.F90
 )
 
 file(GLOB MODULE_SOURCES
   CONFIGURE_DEPENDS
-  ${CMAKE_CURRENT_SOURCE_DIR}/*.F
+  ${CMAKE_CURRENT_SOURCE_DIR}/*.F90
 )
 
 preprocess_fortran(PROCESSED_SOURCES ${OBJS_MODULE})

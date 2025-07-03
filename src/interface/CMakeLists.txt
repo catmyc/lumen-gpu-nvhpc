@@ -3,25 +3,25 @@
 set(MODULE_NAME interface)
 
 set(OBJS_MODULE
-INIT_C_driver_runlevels.F
-INIT_load.F
-INIT.F
-INIT_read_command_line.F
-INIT_check_databases.F
-INIT_activate.F
-INIT_read_command_line_corr_scatt.F
-INIT_QP.F
-INIT_report_and_log_files.F
-INIT_input_file.F
-INIT_q_points.F
-INIT_barriers.F
-INIT_QP_ctl_load.F
-INIT_QP_ctl_switch.F
+INIT_C_driver_runlevels.F90
+INIT_load.F90
+INIT.F90
+INIT_read_command_line.F90
+INIT_check_databases.F90
+INIT_activate.F90
+INIT_read_command_line_corr_scatt.F90
+INIT_QP.F90
+INIT_report_and_log_files.F90
+INIT_input_file.F90
+INIT_q_points.F90
+INIT_barriers.F90
+INIT_QP_ctl_load.F90
+INIT_QP_ctl_switch.F90
 )
 
 file(GLOB MODULE_SOURCES
   CONFIGURE_DEPENDS
-  ${CMAKE_CURRENT_SOURCE_DIR}/*.F
+  ${CMAKE_CURRENT_SOURCE_DIR}/*.F90
 )
 
 preprocess_fortran(PROCESSED_SOURCES ${OBJS_MODULE})

@@ -10,9 +10,9 @@ FetchContent_MakeAvailable(iotk_full)
 set(IOTK_SRC_DIR ${iotk_full_SOURCE_DIR}/iotk)
 
 file(GLOB IOTK_SOURCES CONFIGURE_DEPENDS
-    ${IOTK_SRC_DIR}/*.F90
+    ${IOTK_SRC_DIR}/*.F9090
     ${IOTK_SRC_DIR}/*.f90
-    ${IOTK_SRC_DIR}/*.F
+    ${IOTK_SRC_DIR}/*.F90
 )
 preprocess_fortran(PROCESSED_SOURCES ${IOTK_SOURCES})
 add_library(iotk STATIC ${PROCESSED_SOURCES})

@@ -3,33 +3,33 @@
 set(MODULE_NAME dipoles)
 
 set(OBJS_MODULE
-Build_Overlaps_Det_EQ.F
-DIPOLE_setup.F
-DIPOLE_IO.F
-DIPOLE_orb_magn_forCD.F
-DIPOLE_driver.F
-DIPOLE_covariant.F
-DIPOLE_x_real_space.F
-DIPOLE_spin_magnetization.F
-DIPOLE_kb_abinit_def_dim.F
-DIPOLE_kb_abinit_comp.F
-DIPOLE_kb_sum.F
-DIPOLE_kb_Ylm.F
-DIPOLE_dimensions.F
-DIPOLE_kb_pwscf_def_dim.F
-DIPOLE_kb_pwscf_comp.F
-DIPOLE_kb_init.F
-DIPOLE_p_matrix_elements.F
-DIPOLE_overlaps.F
-DIPOLE_g_space.F
-DIPOLE_shifted_grids.F
-DIPOLE_check_shifted_grids.F
-DIPOLE_rotate.F
+Build_Overlaps_Det_EQ.F90
+DIPOLE_setup.F90
+DIPOLE_IO.F90
+DIPOLE_orb_magn_forCD.F90
+DIPOLE_driver.F90
+DIPOLE_covariant.F90
+DIPOLE_x_real_space.F90
+DIPOLE_spin_magnetization.F90
+DIPOLE_kb_abinit_def_dim.F90
+DIPOLE_kb_abinit_comp.F90
+DIPOLE_kb_sum.F90
+DIPOLE_kb_Ylm.F90
+DIPOLE_dimensions.F90
+DIPOLE_kb_pwscf_def_dim.F90
+DIPOLE_kb_pwscf_comp.F90
+DIPOLE_kb_init.F90
+DIPOLE_p_matrix_elements.F90
+DIPOLE_overlaps.F90
+DIPOLE_g_space.F90
+DIPOLE_shifted_grids.F90
+DIPOLE_check_shifted_grids.F90
+DIPOLE_rotate.F90
 )
 
 file(GLOB MODULE_SOURCES
   CONFIGURE_DEPENDS
-  ${CMAKE_CURRENT_SOURCE_DIR}/*.F
+  ${CMAKE_CURRENT_SOURCE_DIR}/*.F90
 )
 
 preprocess_fortran(PROCESSED_SOURCES ${OBJS_MODULE})

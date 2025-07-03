@@ -3,24 +3,24 @@
 set(MODULE_NAME qp_control)
 
 set(OBJS_MODULE
-QP_apply.F
-QP_load_DB.F
-QP_apply_QP.F
-QP_apply_interpolate_QP.F
-QP_apply_the_ACTION.F
-QP_fit_energies.F
-QP_fit_widths.F
-QP_fit_report.F
-QP_eval_the_FIT.F
-QP_apply_dump_user_CTLs.F
-QP_DBs_add_me.F
-QP_DBs_merge.F
-QP_DB_message.F
+QP_apply.F90
+QP_load_DB.F90
+QP_apply_QP.F90
+QP_apply_interpolate_QP.F90
+QP_apply_the_ACTION.F90
+QP_fit_energies.F90
+QP_fit_widths.F90
+QP_fit_report.F90
+QP_eval_the_FIT.F90
+QP_apply_dump_user_CTLs.F90
+QP_DBs_add_me.F90
+QP_DBs_merge.F90
+QP_DB_message.F90
 )
 
 file(GLOB MODULE_SOURCES
   CONFIGURE_DEPENDS
-  ${CMAKE_CURRENT_SOURCE_DIR}/*.F
+  ${CMAKE_CURRENT_SOURCE_DIR}/*.F90
 )
 
 preprocess_fortran(PROCESSED_SOURCES ${OBJS_MODULE})

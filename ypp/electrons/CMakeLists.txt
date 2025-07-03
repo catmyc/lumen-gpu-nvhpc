@@ -3,25 +3,25 @@
 set(MODULE_NAME electrons)
 
 set(OBJS_MODULE
-electrons_driver.F
-electrons_spin_factors.F
-electrons_pdos_factors.F
-electrons_magn_factors.F
-electrons_dos.F
-electrons_dos_elemental.F
-electrons_dos_setup.F
-electrons_density.F
-electrons_bands.F
-electrons_WFs.F
-electrons_current.F
-electrons_magnetization.F
-electrons_bands_interpolate.F
-electrons_spin_and_magn_interpolate.F
+electrons_driver.F90
+electrons_spin_factors.F90
+electrons_pdos_factors.F90
+electrons_magn_factors.F90
+electrons_dos.F90
+electrons_dos_elemental.F90
+electrons_dos_setup.F90
+electrons_density.F90
+electrons_bands.F90
+electrons_WFs.F90
+electrons_current.F90
+electrons_magnetization.F90
+electrons_bands_interpolate.F90
+electrons_spin_and_magn_interpolate.F90
 )
 
 file(GLOB MODULE_SOURCES
   CONFIGURE_DEPENDS
-  ${CMAKE_CURRENT_SOURCE_DIR}/*.F
+  ${CMAKE_CURRENT_SOURCE_DIR}/*.F90
 )
 
 preprocess_fortran(PROCESSED_SOURCES ${OBJS_MODULE})

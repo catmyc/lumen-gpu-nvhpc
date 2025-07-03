@@ -3,17 +3,17 @@
 set(MODULE_NAME linear_algebra)
 
 set(OBJS_MODULE
-LINEAR_ALGEBRA_driver.F
-SERIAL_SVD_inversion.F
-SERIAL_inversion.F
-SERIAL_diagonalization.F
-SERIAL_HERMITIAN_diagonalization.F
-SERIAL_lin_system.F
+LINEAR_ALGEBRA_driver.F90
+SERIAL_SVD_inversion.F90
+SERIAL_inversion.F90
+SERIAL_diagonalization.F90
+SERIAL_HERMITIAN_diagonalization.F90
+SERIAL_lin_system.F90
 )
 
 file(GLOB MODULE_SOURCES
   CONFIGURE_DEPENDS
-  ${CMAKE_CURRENT_SOURCE_DIR}/*.F
+  ${CMAKE_CURRENT_SOURCE_DIR}/*.F90
 )
 
 preprocess_fortran(PROCESSED_SOURCES ${OBJS_MODULE})

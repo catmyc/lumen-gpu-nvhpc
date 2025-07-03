@@ -116,4 +116,4 @@ for subdir, _, files in os.walk(root_dir):
             for cond, fs in parsed.items():
                 if cond.__contains__('objs'):
                     for f in fs:
-                        print(root+'/'+f.removesuffix('.o')+'.F')
+                        print(root+'/'+f.removesuffix('.o')+'.F9090')

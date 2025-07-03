@@ -354,7 +354,7 @@ subroutine setup(en,Xen,Ken,k,Xk)
 #endif
  !
  ! Negative Temperature indicates that such Temperature is held
- ! fixed in the calculation (not overwritten in io_header.F, for
+ ! fixed in the calculation (not overwritten in io_header.F90, for
  ! example).
  !
  ! Moreover also %nbf and %nbm are kept at the value obtained at zero 

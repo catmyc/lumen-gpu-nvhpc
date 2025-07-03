@@ -3,22 +3,22 @@
 set(MODULE_NAME setup)
 
 set(OBJS_MODULE
-setup.F
-PARALLEL_and_IO_Setup.F
-check_periodic_directions.F
-G_shells_finder.F
-eval_minus_G.F
-QP_state_table_setup.F
-External_corrections.F
-build_spin_sop.F
-build_xc_spin_map.F
-SET_job_strings_and_dirs.F
-eval_Mtot.F
+setup.F90
+PARALLEL_and_IO_Setup.F90
+check_periodic_directions.F90
+G_shells_finder.F90
+eval_minus_G.F90
+QP_state_table_setup.F90
+External_corrections.F90
+build_spin_sop.F90
+build_xc_spin_map.F90
+SET_job_strings_and_dirs.F90
+eval_Mtot.F90
 )
 
 file(GLOB MODULE_SOURCES
   CONFIGURE_DEPENDS
-  ${CMAKE_CURRENT_SOURCE_DIR}/*.F
+  ${CMAKE_CURRENT_SOURCE_DIR}/*.F90
 )
 
 preprocess_fortran(PROCESSED_SOURCES ${OBJS_MODULE})

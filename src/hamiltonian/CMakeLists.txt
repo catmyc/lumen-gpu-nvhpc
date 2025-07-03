@@ -3,21 +3,21 @@
 set(MODULE_NAME hamiltonian)
 
 set(OBJS_MODULE
-Bare_Hamiltonian.F
-V_Hartree.F
-XC_additional_SC_potentials.F
-XC_potentials.F
-V_qp_basis_to_H.F
-V_real_space_to_H.F
-Vgrad_real_space_to_H.F
-Apply_W_field.F
-Check_symmetries.F
-WF_and_dipole_dimensions.F
+Bare_Hamiltonian.F90
+V_Hartree.F90
+XC_additional_SC_potentials.F90
+XC_potentials.F90
+V_qp_basis_to_H.F90
+V_real_space_to_H.F90
+Vgrad_real_space_to_H.F90
+Apply_W_field.F90
+Check_symmetries.F90
+WF_and_dipole_dimensions.F90
 )
 
 file(GLOB MODULE_SOURCES
   CONFIGURE_DEPENDS
-  ${CMAKE_CURRENT_SOURCE_DIR}/*.F
+  ${CMAKE_CURRENT_SOURCE_DIR}/*.F90
 )
 
 preprocess_fortran(PROCESSED_SOURCES ${OBJS_MODULE})

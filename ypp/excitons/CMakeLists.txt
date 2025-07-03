@@ -3,22 +3,22 @@
 set(MODULE_NAME excitons)
 
 set(OBJS_MODULE
-excitons_driver.F
-excitons_sort_and_report.F
-excitons_find_degeneracies.F
-excitons_spin.F
-excitons_read.F
-excitons_interpolate_setup.F
-excitons_bands.F
-excitons_amplitudes.F
-excitons_WFs.F
-excitons_degeneracy_average.F
-excitons_kinematics.F
+excitons_driver.F90
+excitons_sort_and_report.F90
+excitons_find_degeneracies.F90
+excitons_spin.F90
+excitons_read.F90
+excitons_interpolate_setup.F90
+excitons_bands.F90
+excitons_amplitudes.F90
+excitons_WFs.F90
+excitons_degeneracy_average.F90
+excitons_kinematics.F90
 )
 
 file(GLOB MODULE_SOURCES
   CONFIGURE_DEPENDS
-  ${CMAKE_CURRENT_SOURCE_DIR}/*.F
+  ${CMAKE_CURRENT_SOURCE_DIR}/*.F90
 )
 
 preprocess_fortran(PROCESSED_SOURCES ${OBJS_MODULE})

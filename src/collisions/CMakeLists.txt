@@ -3,23 +3,23 @@
 set(MODULE_NAME collisions)
 
 set(OBJS_MODULE
-PLASMA_parallel_setup.F
-COLLISIONS_basic_operations.F
-PLASMA_build_up.F
-PLASMA_tables_and_dimensions.F
-COLLISIONS_alloc_and_free.F
-COLLISIONS_eval.F
-COLLISIONS_load.F
-COLLISIONS_linearize_and_IO.F
-COLLISIONS_map_to_QP_table.F
-COLLISIONS_NEQ_GW_static.F
-COLLISIONS_HXC.F
-SCATTERING_GW_kinematics.F
+PLASMA_parallel_setup.F90
+COLLISIONS_basic_operations.F90
+PLASMA_build_up.F90
+PLASMA_tables_and_dimensions.F90
+COLLISIONS_alloc_and_free.F90
+COLLISIONS_eval.F90
+COLLISIONS_load.F90
+COLLISIONS_linearize_and_IO.F90
+COLLISIONS_map_to_QP_table.F90
+COLLISIONS_NEQ_GW_static.F90
+COLLISIONS_HXC.F90
+SCATTERING_GW_kinematics.F90
 )
 
 file(GLOB MODULE_SOURCES
   CONFIGURE_DEPENDS
-  ${CMAKE_CURRENT_SOURCE_DIR}/*.F
+  ${CMAKE_CURRENT_SOURCE_DIR}/*.F90
 )
 
 preprocess_fortran(PROCESSED_SOURCES ${OBJS_MODULE})

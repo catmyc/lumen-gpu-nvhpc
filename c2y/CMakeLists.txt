@@ -24,8 +24,8 @@ set(C_OBJS
 )
 
 set(F_OBJS
-  ${CMAKE_SOURCE_DIR}/src/driver/mod_C_driver.F
-  ${CMAKE_SOURCE_DIR}/src/driver/C_driver_transfer.F
+  ${CMAKE_SOURCE_DIR}/src/driver/mod_C_driver.F90
+  ${CMAKE_SOURCE_DIR}/src/driver/C_driver_transfer.F90
 )
 
 add_driver_executable(c2y _c2y "${C_OBJS}" "${F_OBJS}")

@@ -3,14 +3,14 @@
 set(MODULE_NAME qp)
 
 set(OBJS_MODULE
-QP_DBs_create_and_modify.F 
-QP_DBs_manipulate.F 
-QP_DB_expand.F
+QP_DBs_create_and_modify.F90 
+QP_DBs_manipulate.F90 
+QP_DB_expand.F90
 )
 
 file(GLOB MODULE_SOURCES
   CONFIGURE_DEPENDS
-  ${CMAKE_CURRENT_SOURCE_DIR}/*.F
+  ${CMAKE_CURRENT_SOURCE_DIR}/*.F90
 )
 
 preprocess_fortran(PROCESSED_SOURCES ${OBJS_MODULE})

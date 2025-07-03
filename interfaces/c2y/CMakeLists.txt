@@ -3,15 +3,15 @@
 set(MODULE_NAME interfaces_c2y)
 
 set(OBJS_MODULE
-c2y.F 
-c2y_db1.F 
-c2y_wf.F 
-c2y_file_name.F 
+c2y.F90 
+c2y_db1.F90 
+c2y_wf.F90 
+c2y_file_name.F90 
 )
 
 file(GLOB MODULE_SOURCES
   CONFIGURE_DEPENDS
-  ${CMAKE_CURRENT_SOURCE_DIR}/*.F
+  ${CMAKE_CURRENT_SOURCE_DIR}/*.F90
 )
 
 preprocess_fortran(PROCESSED_SOURCES ${OBJS_MODULE})

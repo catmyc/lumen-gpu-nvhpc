@@ -3,21 +3,21 @@
 set(MODULE_NAME tddft)
 
 set(OBJS_MODULE
-TDDFT_BSK_2_FXC.F
-TDDFT_BSK_disk_2_FXC.F
-TDDFT_do_X_W_typs.F
-TDDFT_ALDA_G_space.F
-TDDFT_ALDA_lower_cutoff.F
-TDDFT_ALDA_eh_space_R_kernel.F
-TDDFT_ALDA_eh_space_G_collisions_L.F
-TDDFT_ALDA_eh_space_G_collisions_R.F
-TDDFT_ALDA_eh_space_G_kernel.F
-TDDFT_PF_coefficient.F
+TDDFT_BSK_2_FXC.F90
+TDDFT_BSK_disk_2_FXC.F90
+TDDFT_do_X_W_typs.F90
+TDDFT_ALDA_G_space.F90
+TDDFT_ALDA_lower_cutoff.F90
+TDDFT_ALDA_eh_space_R_kernel.F90
+TDDFT_ALDA_eh_space_G_collisions_L.F90
+TDDFT_ALDA_eh_space_G_collisions_R.F90
+TDDFT_ALDA_eh_space_G_kernel.F90
+TDDFT_PF_coefficient.F90
 )
 
 file(GLOB MODULE_SOURCES
   CONFIGURE_DEPENDS
-  ${CMAKE_CURRENT_SOURCE_DIR}/*.F
+  ${CMAKE_CURRENT_SOURCE_DIR}/*.F90
 )
 
 preprocess_fortran(PROCESSED_SOURCES ${OBJS_MODULE})

@@ -3,24 +3,24 @@
 set(MODULE_NAME xc_functionals)
 
 set(OBJS_MODULE
-xc_rpa_kp.F
-XC_nlcc_setup.F
-el_magnetization.F
-el_density_and_current.F
-el_density_of_states.F
-XC_potential_driver.F
-XC_libxc_driver.F
-XC_eval_lda_kernel.F
-XC_eval_gga_potential.F
-XC_eval_gga_kernel.F
-XC_eval_pbe-gaux.F
-Build_V_xc_mat.F
-Build_F_xc_mat.F
+xc_rpa_kp.F90
+XC_nlcc_setup.F90
+el_magnetization.F90
+el_density_and_current.F90
+el_density_of_states.F90
+XC_potential_driver.F90
+XC_libxc_driver.F90
+XC_eval_lda_kernel.F90
+XC_eval_gga_potential.F90
+XC_eval_gga_kernel.F90
+XC_eval_pbe-gaux.F90
+Build_V_xc_mat.F90
+Build_F_xc_mat.F90
 )
 
 file(GLOB MODULE_SOURCES
   CONFIGURE_DEPENDS
-  ${CMAKE_CURRENT_SOURCE_DIR}/*.F
+  ${CMAKE_CURRENT_SOURCE_DIR}/*.F90
 )
 
 preprocess_fortran(PROCESSED_SOURCES ${OBJS_MODULE})

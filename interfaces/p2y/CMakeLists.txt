@@ -3,41 +3,41 @@
 set(MODULE_NAME interfaces_p2y)
 
 set(OBJS_MODULE
-mod_pw_data.F 
-qexml.F 
-qexsd_p2y.F 
-qeh5_module.F
-qexpt_p2y.F
-atmproj_tools.F
-pw_pseudo_read.F
-mod_p2y.F
-numrec_kinds.F
-mod_numerical.F
-numrec_module.F
-numrec_locate.F
-numrec_polint.F
-numrec_polcof.F
-numrec_ddpoly.F
-pw_struct_module.F
-num_interpolation_module.F
-pw_basis_module.F
-pw_wfc_module.F
-pw_pseudo_module.F
-pw_atoms_module.F
-pw_setqf.F 
-qe_pseudo_init.F
-p2y_atmproj.F 
-p2y_pseudo.F 
-PP_PWscf_comp.F 
-PP_PWscf_comp_nlcc.F 
-p2y_db1.F 
-p2y_wf.F 
-p2y.F
+mod_pw_data.F90 
+qexml.F90 
+qexsd_p2y.F90 
+qeh5_module.F90
+qexpt_p2y.F90
+atmproj_tools.F90
+pw_pseudo_read.F90
+mod_p2y.F90
+numrec_kinds.F90
+mod_numerical.F90
+numrec_module.F90
+numrec_locate.F90
+numrec_polint.F90
+numrec_polcof.F90
+numrec_ddpoly.F90
+pw_struct_module.F90
+num_interpolation_module.F90
+pw_basis_module.F90
+pw_wfc_module.F90
+pw_pseudo_module.F90
+pw_atoms_module.F90
+pw_setqf.F90 
+qe_pseudo_init.F90
+p2y_atmproj.F90 
+p2y_pseudo.F90 
+PP_PWscf_comp.F90 
+PP_PWscf_comp_nlcc.F90 
+p2y_db1.F90 
+p2y_wf.F90 
+p2y.F90
 )
 
 file(GLOB MODULE_SOURCES
   CONFIGURE_DEPENDS
-  ${CMAKE_CURRENT_SOURCE_DIR}/*.F
+  ${CMAKE_CURRENT_SOURCE_DIR}/*.F90
 )
 
 preprocess_fortran(PROCESSED_SOURCES ${OBJS_MODULE})

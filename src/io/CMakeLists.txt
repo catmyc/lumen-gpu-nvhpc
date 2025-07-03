@@ -3,43 +3,43 @@
 set(MODULE_NAME io)
 
 set(OBJS_MODULE
-ver_is_gt_or_eq.F
-io_Vnl.F
-io_E_SOC_map.F
-io_RIM.F
-io_RIM_W.F
-io_GROT.F
-io_QINDX.F
-io_QP_and_GF.F
-io_X.F
-io_MPA.F
-io_DB1.F
-io_WF.F
-io_KB_abinit.F
-io_KB_pwscf.F
-io_HF_and_locXC.F
-io_BS_Fxc.F
-io_NLCC_pwscf.F
-io_ATMPROJ_pwscf.F
-io_descriptors.F
-io_BSS_diago.F
-io_BSS_Haydock.F
-io_BSS_invert.F
-io_USPP_pwscf.F
-io_header.F
-io_Double_Grid.F
-io_COL_CUT.F
-io_DB1_selective_scan.F
-variables_X.F
-variables_DIPOLES.F
-variables_Overlaps.F
-io_out_of_date.F
-io_full_SYMMs.F
+ver_is_gt_or_eq.F90
+io_Vnl.F90
+io_E_SOC_map.F90
+io_RIM.F90
+io_RIM_W.F90
+io_GROT.F90
+io_QINDX.F90
+io_QP_and_GF.F90
+io_X.F90
+io_MPA.F90
+io_DB1.F90
+io_WF.F90
+io_KB_abinit.F90
+io_KB_pwscf.F90
+io_HF_and_locXC.F90
+io_BS_Fxc.F90
+io_NLCC_pwscf.F90
+io_ATMPROJ_pwscf.F90
+io_descriptors.F90
+io_BSS_diago.F90
+io_BSS_Haydock.F90
+io_BSS_invert.F90
+io_USPP_pwscf.F90
+io_header.F90
+io_Double_Grid.F90
+io_COL_CUT.F90
+io_DB1_selective_scan.F90
+variables_X.F90
+variables_DIPOLES.F90
+variables_Overlaps.F90
+io_out_of_date.F90
+io_full_SYMMs.F90
 )
 
 file(GLOB MODULE_SOURCES
   CONFIGURE_DEPENDS
-  ${CMAKE_CURRENT_SOURCE_DIR}/*.F
+  ${CMAKE_CURRENT_SOURCE_DIR}/*.F90
 )
 
 preprocess_fortran(PROCESSED_SOURCES ${OBJS_MODULE})

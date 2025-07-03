@@ -3,30 +3,30 @@
 set(MODULE_NAME coulomb)
 
 set(OBJS_MODULE
-col_driver.F
-rim.F
-rim_integrate_v.F
-rim_integrate_w.F
-rim_spherical.F
-bessel_F2.F
-bessel_F3.F
-bessel_F4.F
-bessel_F5.F
-bessel_F6.F
-bessel_J0.F
-cutoff_driver.F
-cutoff_sphere.F
-cutoff_box.F
-cutoff_test.F
-cutoff_cylinder.F
-cutoff_ws.F
-cutoff_ws_tools.F
-cutoff_slab.F
+col_driver.F90
+rim.F90
+rim_integrate_v.F90
+rim_integrate_w.F90
+rim_spherical.F90
+bessel_F2.F90
+bessel_F3.F90
+bessel_F4.F90
+bessel_F5.F90
+bessel_F6.F90
+bessel_J0.F90
+cutoff_driver.F90
+cutoff_sphere.F90
+cutoff_box.F90
+cutoff_test.F90
+cutoff_cylinder.F90
+cutoff_ws.F90
+cutoff_ws_tools.F90
+cutoff_slab.F90
 )
 
 file(GLOB MODULE_SOURCES
   CONFIGURE_DEPENDS
-  ${CMAKE_CURRENT_SOURCE_DIR}/*.F
+  ${CMAKE_CURRENT_SOURCE_DIR}/*.F90
 )
 
 preprocess_fortran(PROCESSED_SOURCES ${OBJS_MODULE})

@@ -6,24 +6,24 @@ set(OBJS_MODULE
 )
 
 set(ELPH_MODULE
-ELPH_Sigma_c.F
-ELPH_Hamiltonian.F
-ELPH_simmetrize_and_distribute_gsqF.F
-Eval_Efermi_DbGd.F
-ELPH_gsqF_to_Sigma.F
-ELPH_Sigma_c_engine.F
-En_k_plus_q_interpolate.F
-get_ph_E_DbGd.F
-ELPH_databases_load.F
-ELPH_databases_check.F
-ELPH_databases_grids_map.F
-ELPH_databases_symmetrize.F
-ELPH_acoustic_phonon_properties.F
+ELPH_Sigma_c.F90
+ELPH_Hamiltonian.F90
+ELPH_simmetrize_and_distribute_gsqF.F90
+Eval_Efermi_DbGd.F90
+ELPH_gsqF_to_Sigma.F90
+ELPH_Sigma_c_engine.F90
+En_k_plus_q_interpolate.F90
+get_ph_E_DbGd.F90
+ELPH_databases_load.F90
+ELPH_databases_check.F90
+ELPH_databases_grids_map.F90
+ELPH_databases_symmetrize.F90
+ELPH_acoustic_phonon_properties.F90
 )
 
 file(GLOB MODULE_SOURCES
   CONFIGURE_DEPENDS
-  ${CMAKE_CURRENT_SOURCE_DIR}/*.F
+  ${CMAKE_CURRENT_SOURCE_DIR}/*.F90
 )
 
 preprocess_fortran(PROCESSED_SOURCES ${OBJS_MODULE})

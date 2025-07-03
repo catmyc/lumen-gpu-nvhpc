@@ -6,26 +6,26 @@ set(OBJS_MODULE
 )
 
 set(YPP_PH_MODULE
-ELPH_databases.F
-ELPH_databases_IO_elemental.F
-ELPH_databases_IO_pol_and_freqs.F
-ELPH_databases_IO_grids_check.F
-ELPH_databases_IO_transfer_and_write.F
-ELPH_databases_IO_gkkp_expand.F
-ELPH_databases_IO_freqs.F
-ELPH_eliashberg_dos.F
-ELPH_general_gFsq.F
-ELPH_excitonic_gkkp.F
-ELPH_databases_IO_modes.F
-ELPH_atomic_amplitude.F
-ELPH_double_grid.F
-Eliashberg_Dos_Func.F
-ELPH_plot_gkkp.F
+ELPH_databases.F90
+ELPH_databases_IO_elemental.F90
+ELPH_databases_IO_pol_and_freqs.F90
+ELPH_databases_IO_grids_check.F90
+ELPH_databases_IO_transfer_and_write.F90
+ELPH_databases_IO_gkkp_expand.F90
+ELPH_databases_IO_freqs.F90
+ELPH_eliashberg_dos.F90
+ELPH_general_gFsq.F90
+ELPH_excitonic_gkkp.F90
+ELPH_databases_IO_modes.F90
+ELPH_atomic_amplitude.F90
+ELPH_double_grid.F90
+Eliashberg_Dos_Func.F90
+ELPH_plot_gkkp.F90
 )
 
 file(GLOB MODULE_SOURCES
   CONFIGURE_DEPENDS
-  ${CMAKE_CURRENT_SOURCE_DIR}/*.F
+  ${CMAKE_CURRENT_SOURCE_DIR}/*.F90
 )
 
 preprocess_fortran(PROCESSED_SOURCES ${OBJS_MODULE})

@@ -3,25 +3,25 @@
 set(MODULE_NAME real_time_propagation)
 
 set(RT_MODULE
-RT_Integrator_init.F
-RT_Integrator.F
-RT_INV_step_std.F
-RT_INV_step_accurate.F
-RT_INV_step_diago.F
-RT_EXP_step_std.F
-RT_EXP_step_accurate.F
-RT_EULER_step.F
-RT_Glesser_evolve.F
-RT_Glesser_rotate.F
-RT_Scattering_step.F
-RT_Dephasing_step.F
-RT_propagate_fields.F
-RT_apply_RWA.F
-RT_Ext_fields.F
-RT_occupations_eval.F
-RT_MEMORY_index.F
-RT_time_step_update.F
-RT_IO_type_time_steps.F
+RT_Integrator_init.F90
+RT_Integrator.F90
+RT_INV_step_std.F90
+RT_INV_step_accurate.F90
+RT_INV_step_diago.F90
+RT_EXP_step_std.F90
+RT_EXP_step_accurate.F90
+RT_EULER_step.F90
+RT_Glesser_evolve.F90
+RT_Glesser_rotate.F90
+RT_Scattering_step.F90
+RT_Dephasing_step.F90
+RT_propagate_fields.F90
+RT_apply_RWA.F90
+RT_Ext_fields.F90
+RT_occupations_eval.F90
+RT_MEMORY_index.F90
+RT_time_step_update.F90
+RT_IO_type_time_steps.F90
 )
 
 set(OBJS_MODULE
@@ -29,7 +29,7 @@ set(OBJS_MODULE
 
 file(GLOB MODULE_SOURCES
   CONFIGURE_DEPENDS
-  ${CMAKE_CURRENT_SOURCE_DIR}/*.F
+  ${CMAKE_CURRENT_SOURCE_DIR}/*.F90
 )
 
 preprocess_fortran(PROCESSED_SOURCES ${OBJS_MODULE})

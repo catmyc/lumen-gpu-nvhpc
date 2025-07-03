@@ -3,17 +3,17 @@
 set(MODULE_NAME interfaces_e2y)
 
 set(OBJS_MODULE
-etsf_data.F 
-e2y.F
-e2y_db1.F 
-e2y_wf_components.F 
-e2y_wf.F 
-e2y_kb_pp.F
+etsf_data.F90 
+e2y.F90
+e2y_db1.F90 
+e2y_wf_components.F90 
+e2y_wf.F90 
+e2y_kb_pp.F90
 )
 
 file(GLOB MODULE_SOURCES
   CONFIGURE_DEPENDS
-  ${CMAKE_CURRENT_SOURCE_DIR}/*.F
+  ${CMAKE_CURRENT_SOURCE_DIR}/*.F90
 )
 
 preprocess_fortran(PROCESSED_SOURCES ${OBJS_MODULE})
