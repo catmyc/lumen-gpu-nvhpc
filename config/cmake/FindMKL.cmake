@@ -4,6 +4,7 @@ find_library(MKL_CORE_LIBRARY mkl_core)
 find_library(MKL_SEQUENTIAL_LIBRARY mkl_sequential)
 find_library(MKL_GF_LIBRARY mkl_gf_lp64)
 
+if(MKL_FOUND)
 include(FindPackageHandleStandardArgs)
 find_package_handle_standard_args(MKL REQUIRED_VARS
   MKL_SCALAPACK_LIBRARY
@@ -13,7 +14,6 @@ find_package_handle_standard_args(MKL REQUIRED_VARS
   MKL_GF_LIBRARY
 )
 
-if(MKL_FOUND)
   set(MKL_LIBRARIES
     ${MKL_SCALAPACK_LIBRARY}
     ${MKL_BLACS_LIBRARY}
