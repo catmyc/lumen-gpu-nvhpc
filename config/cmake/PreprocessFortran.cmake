@@ -13,6 +13,10 @@ if(WITH_FFTW)
   string(APPEND CMAKE_Fortran_FLAGS " -D_FFTW")
 endif()
 
+# if(WITH_OPENMP)
+#   string(APPEND CMAKE_Fortran_FLAGS " -D_OPENMP")
+# endif()
+
 if(WITH_FFTQE)
   string(APPEND CMAKE_Fortran_FLAGS " -D_FFTQE")
 endif()

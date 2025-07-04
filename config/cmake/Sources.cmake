@@ -628,7 +628,7 @@ src/dipoles/DIPOLE_shifted_grids.F90
 src/dipoles/DIPOLE_check_shifted_grids.F90
 src/dipoles/DIPOLE_rotate.F90
 src/linear_algebra/LINEAR_ALGEBRA_driver.F90
-src/linear_algebra/SERIAL_SVD_inversion.F90
+src/linear_algebra/SERIAL_SVD.F90
 src/linear_algebra/SERIAL_inversion.F90
 src/linear_algebra/SERIAL_diagonalization.F90
 src/linear_algebra/SERIAL_HERMITIAN_diagonalization.F90
@@ -887,7 +887,7 @@ src/bse/K_driver.F90
 src/bse/BSE_utilities.F90
 src/bse/K_WF_phases.F90
 src/bse/K_fill_block_cyclic.F90
-src/bse/YDIAGO_driver.F90
+#src/bse/YDIAGO_driver.F90
 src/bse/K_kernel.F90
 src/bse/K_correlation_collisions_dir.F90
 src/bse/K_correlation_collisions_std.F90
@@ -1446,7 +1446,7 @@ set(YAMBO_EXTERNAL_LIBS
   -lmath77 -llocal
   ${CMAKE_SOURCE_DIR}/lib/libslatec.a
   #${CMAKE_SOURCE_DIR}/lib/libmath77.a
-  ${CMAKE_SOURCE_DIR}/lib/external/gfortran/mpifort/no_gpu/lib/libydiago.a
+  ${CMAKE_SOURCE_DIR}/lib/external/gfortran/mpifort/diago/no_gpu/lib/libldiago.a
   -L/usr/lib/x86_64-linux-gnu/ -lmkl_scalapack_lp64 -lmkl_blacs_openmpi_lp64 -lmkl_gf_lp64 -lmkl_sequential -lmkl_core -lpthread -lm
   #-lnetcdff -lnetcdf -lhdf5hl_fortran -lhdf5_hl -lhdf5_fortran -lhdf5 
   -lcrypto -lcurl -lsz -lz -ldl -lxcf90 -lxcf03 -lxc 

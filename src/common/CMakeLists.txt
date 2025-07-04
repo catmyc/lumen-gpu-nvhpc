@@ -49,7 +49,7 @@ file(GLOB C_SOURCES
 )
 
 set(C_OBJS
-${CMAKE_CURRENT_SOURCE_DIR}/c_printing.c
+#${CMAKE_CURRENT_SOURCE_DIR}/c_printing.c
 )
 
 preprocess_fortran(PROCESSED_SOURCES ${OBJS_MODULE})
