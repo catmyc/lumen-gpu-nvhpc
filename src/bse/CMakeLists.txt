@@ -77,11 +77,11 @@ if(NOT DEVXLIB_INCLUDE_DIR STREQUAL "NOTFOUND")
 else()
   message(WARNING "DevXlib include directory not found; some features might be disabled.")
 endif()
-#ydiago
-set(YDIAGO_INCLUDE_DIR "/usr/lib/x86_64-linux-gnu/gfortran/gfortran/no_gpu/include/" CACHE PATH "Path to ydiago include directory")
-set(YDIAGO_LIBRARY_PATH "/usr/lib/x86_64-linux-gnu/gfortran/gfortran/no_gpu/lib/libydiago.a" CACHE FILEPATH "Path to ydiago library")
+#ldiago
+set(LDIAGO_INCLUDE_DIR "${CMAKE_SOURCE_DIR}/lib/external/gfortran/mpifort/diago/no_gpu/include/" CACHE PATH "Path to ldiago include directory")
+set(LDIAGO_LIBRARY_PATH "${CMAKE_SOURCE_DIR}/lib/external/gfortran/mpifort/diago/no_gpu/lib//libldiago.a" CACHE FILEPATH "Path to ldiago library")
 
-target_include_directories(${MODULE_NAME}_src PRIVATE ${YDIAGO_INCLUDE_DIR})
-target_link_libraries(${MODULE_NAME}_src PRIVATE ${YDIAGO_LIBRARY_PATH})
+target_include_directories(${MODULE_NAME}_src PRIVATE ${LDIAGO_INCLUDE_DIR})
+target_link_libraries(${MODULE_NAME}_src PRIVATE ${LDIAGO_LIBRARY_PATH})
 target_link_libraries(${MODULE_NAME}_src PRIVATE modules_src parser_src qe_pseudo driver_src)
 target_include_directories(${MODULE_NAME}_src PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_BINARY_DIR}/src/modules/ ${CMAKE_BINARY_DIR}/src/parser/  ${CMAKE_BINARY_DIR}/src/modules/ ${CMAKE_BINARY_DIR}/src/driver/)

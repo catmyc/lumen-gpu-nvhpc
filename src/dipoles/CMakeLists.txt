@@ -5,6 +5,7 @@ set(MODULE_NAME dipoles)
 set(OBJS_MODULE
 Build_Overlaps_Det_EQ.F90
 DIPOLE_setup.F90
+OVERLAPS_IO.F90
 DIPOLE_IO.F90
 DIPOLE_orb_magn_forCD.F90
 DIPOLE_driver.F90
@@ -24,6 +25,7 @@ DIPOLE_overlaps.F90
 DIPOLE_g_space.F90
 DIPOLE_shifted_grids.F90
 DIPOLE_check_shifted_grids.F90
+DIPOLE_build_der_k.F90
 DIPOLE_rotate.F90
 )
 
