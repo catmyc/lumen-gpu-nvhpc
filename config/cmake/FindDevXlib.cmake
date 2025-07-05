@@ -1,7 +1,9 @@
 # config/cmake/FindDevXlib.cmake
 # Custom module to locate DevXlib headers and library
 
-if(CMAKE_Fortran_COMPILER_ID STREQUAL "GNU")
+if(DEFINED DEVXLIB_ROOT)
+  set(_devxlib_root ${DEVXLIB_ROOT})
+elseif(CMAKE_Fortran_COMPILER_ID STREQUAL "GNU")
   set(_devxlib_root ${CMAKE_SOURCE_DIR}/lib/external/gfortran)
 elseif(CMAKE_Fortran_COMPILER_ID STREQUAL "Intel")
   set(_devxlib_root ${CMAKE_SOURCE_DIR}/lib/external/intel)
@@ -13,6 +15,7 @@ endif()
 find_path(DEVXLIB_INCLUDE_DIR
   NAMES devxlib.mod
   PATHS
+    ${_devxlib_root}/include
     ${_devxlib_root}/mpifort/no_gpu/include
     ${_devxlib_root}/gfortran/no_gpu/include
   HINTS
@@ -23,6 +26,7 @@ find_path(DEVXLIB_INCLUDE_DIR
 find_library(DEVXLIB_LIBRARY
   NAMES devXlib
   PATHS
+    ${_devxlib_root}/lib
     ${_devxlib_root}/mpifort/no_gpu/lib
     ${_devxlib_root}/gfortran/no_gpu/lib
   HINTS

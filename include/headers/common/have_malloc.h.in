@@ -12,6 +12,8 @@
 
 #undef HAVE_MALLINFO
 
+#cmakedefine01 HAVE_MALLINFO
+
 */
 
-#cmakedefine01 HAVE_MALLINFO
+#undef HAVE_MALLINFO
