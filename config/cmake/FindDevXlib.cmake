@@ -48,9 +48,11 @@ else()
 endif()
 
 if(DevXlib_FOUND)
-  add_library(DevXlib::DevXlib INTERFACE IMPORTED)
-  set_target_properties(DevXlib::DevXlib PROPERTIES
+  if(NOT TARGET DevXlib::DevXlib)
+    add_library(DevXlib::DevXlib INTERFACE IMPORTED)
+    set_target_properties(DevXlib::DevXlib PROPERTIES
     INTERFACE_INCLUDE_DIRECTORIES "${DEVXLIB_INCLUDE_DIR}"
     INTERFACE_LINK_LIBRARIES "${DEVXLIB_LIBRARY}"
   )
+  endif()
 endif()
