@@ -5,6 +5,7 @@ find_path(NETCDF_FORTRAN_INCLUDE_DIR
   NAMES netcdf.mod
   HINTS
     $ENV{NETCDF_DIR}/include
+    ${NETCDF_ROOT}/include
     ${CMAKE_PREFIX_PATH}
     /usr/local/include
     /usr/include
@@ -18,6 +19,7 @@ find_path(NETCDF_C_INCLUDE_DIR
   NAMES netcdf.h
   HINTS
     $ENV{NETCDF_DIR}/include
+    ${NETCDF_ROOT}/include
     ${CMAKE_PREFIX_PATH}
     /usr/local/include
     /usr/include
@@ -29,6 +31,7 @@ find_library(NETCDF_FORTRAN_LIBRARY
   NAMES netcdff
   HINTS
     $ENV{NETCDF_DIR}/lib
+    ${NETCDF_ROOT}/lib
     ${CMAKE_PREFIX_PATH}
     /usr/local/lib
     /usr/lib
@@ -42,6 +45,7 @@ find_library(NETCDF_C_LIBRARY
   NAMES netcdf
   HINTS
     $ENV{NETCDF_DIR}/lib
+    ${NETCDF_ROOT}/lib
     ${CMAKE_PREFIX_PATH}
     /usr/local/lib
     /usr/lib
