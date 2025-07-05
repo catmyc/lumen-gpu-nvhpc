@@ -186,8 +186,10 @@ if test x"$enable_openmp_int_linalg" = "xyes" ; then
   if test x"$enable_openmp_int_linalg" = "xyes" ; then
     BLAS_info="(Blas with some operations internally OpenMP distributed)"
     def_openmp_int_linalg="-D_OPENMP_INT_LINALG"
+    compile_intla="yes"
   else
     enable_openmp_int_linalg="no"
+    compile_intla="no"
   fi
 fi
 
@@ -222,6 +224,7 @@ AC_SUBST(enable_int_linalg)
 AC_SUBST(enable_openmp_int_linalg)
 AC_SUBST(def_openmp_int_linalg)
 AC_SUBST(compile_blas)
+AC_SUBST(compile_intla)
 AC_SUBST(BLAS_LIBS)
 AC_SUBST(BLAS_info)
 AC_SUBST(BLAS_PETSC_LIBS)

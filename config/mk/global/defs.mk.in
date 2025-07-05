@@ -24,6 +24,7 @@ do_elpa     = @compile_elpa@
 do_lapack   = @compile_lapack@
 do_fftw     = @compile_fftw@
 do_fftqe    = @compile_fftqe@
+do_intla    = @compile_intla@
 do_iotk     = @compile_iotk@
 do_futile   = @compile_futile@
 do_yaml     = @compile_yaml@
