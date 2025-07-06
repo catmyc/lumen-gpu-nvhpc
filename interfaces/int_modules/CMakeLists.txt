@@ -30,8 +30,8 @@ endif()
 
 # === Manual Config for Libxc ===
 # Default values, can be overridden with -D at CMake invocation
-set(LIBXC_INCLUDE_DIR "/usr/include" CACHE PATH "Path to libxc include directory")
-set(LIBXC_LIBRARY_PATH "/usr/lib/x86_64-linux-gnu/libxc.so" CACHE FILEPATH "Path to libxc library")
+#set(LIBXC_INCLUDE_DIR "/usr/include" CACHE PATH "Path to libxc include directory")
+#set(LIBXC_LIBRARY_PATH "/usr/lib/x86_64-linux-gnu/libxc.so" CACHE FILEPATH "Path to libxc library")
 
 if(EXISTS "${LIBXC_INCLUDE_DIR}/xc_f03_lib_m.mod")
   message(STATUS "Found Libxc Fortran module in ${LIBXC_INCLUDE_DIR}")

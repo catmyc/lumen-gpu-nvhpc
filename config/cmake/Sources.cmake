@@ -1114,50 +1114,50 @@ src/stop_and_restart/STOP_now.F90
 #lib/slatec/dgtsl.f
 #lib/slatec/d9b0mp.f
 #lib/slatec/d9b1mp.f
-#lib/slatec/avint.f
-#lib/slatec/xermsg.f
-#lib/slatec/fdump.f
-#lib/slatec/j4save.f
-#lib/slatec/xercnt.f
-#lib/slatec/xerhlt.f
-#lib/slatec/xerprn.f
-#lib/slatec/xersve.f
-#lib/slatec/i1mach.f
-#lib/slatec/xgetua.f
-#lib/slatec/polfit.f
-#lib/slatec/pcoef.f
-#lib/slatec/pvalue.f
-#lib/slatec/besj0.f
-#lib/slatec/besj1.f
-#lib/slatec/besk0.f
-#lib/slatec/besk1.f
-#lib/slatec/csevl.f
-#lib/slatec/inits.f
-#lib/slatec/r1mach.f
-#lib/slatec/besi0.f
-#lib/slatec/besk0e.f
-#lib/slatec/besi1.f
-#lib/slatec/besk1e.f
-#lib/slatec/besi0e.f
-#lib/slatec/besi1e.f
-#lib/slatec/qage.f
-#lib/slatec/qag.f
-#lib/slatec/qk15.f
-#lib/slatec/qk21.f
-#lib/slatec/qk31.f
-#lib/slatec/qk41.f
-#lib/slatec/qk51.f
-#lib/slatec/qk61.f
-#lib/slatec/qpsrt.f
-#lib/slatec/qawo.f
-#lib/slatec/qawoe.f
-#lib/slatec/qc25f.f
-#lib/slatec/qelg.f
-#lib/slatec/qcheb.f
-#lib/slatec/qwgtf.f
-#lib/slatec/qk15w.f
-#lib/slatec/qwgtf.f
-#lib/slatec/sgtsl.f
+lib/slatec/avint.f
+lib/slatec/xermsg.f
+lib/slatec/fdump.f
+lib/slatec/j4save.f
+lib/slatec/xercnt.f
+lib/slatec/xerhlt.f
+lib/slatec/xerprn.f
+lib/slatec/xersve.f
+lib/slatec/i1mach.f
+lib/slatec/xgetua.f
+lib/slatec/polfit.f
+lib/slatec/pcoef.f
+lib/slatec/pvalue.f
+lib/slatec/besj0.f
+lib/slatec/besj1.f
+lib/slatec/besk0.f
+lib/slatec/besk1.f
+lib/slatec/csevl.f
+lib/slatec/inits.f
+lib/slatec/r1mach.f
+lib/slatec/besi0.f
+lib/slatec/besk0e.f
+lib/slatec/besi1.f
+lib/slatec/besk1e.f
+lib/slatec/besi0e.f
+lib/slatec/besi1e.f
+lib/slatec/qage.f
+lib/slatec/qag.f
+lib/slatec/qk15.f
+lib/slatec/qk21.f
+lib/slatec/qk31.f
+lib/slatec/qk41.f
+lib/slatec/qk51.f
+lib/slatec/qk61.f
+lib/slatec/qpsrt.f
+lib/slatec/qawo.f
+lib/slatec/qawoe.f
+lib/slatec/qc25f.f
+lib/slatec/qelg.f
+lib/slatec/qcheb.f
+lib/slatec/qwgtf.f
+lib/slatec/qk15w.f
+lib/slatec/qwgtf.f
+lib/slatec/sgtsl.f
 #ypp/plotting/plot_and_project_1D.F90
 #ypp/plotting/plot_check_and_launch.F90
 #ypp/plotting/plot_gnuplot.F90
@@ -1435,31 +1435,32 @@ set(YPP_LIBS_LD
 )
 # === External Libraries ===
 set(YAMBO_EXTERNAL_LIBS
-  -L${CMAKE_SOURCE_DIR}/lib/
-  -l_Y_bse -l_Y_io -l_Y_io_parallel
+  ${CMAKE_BINARY_DIR}/lib/qe_pseudo/libqe_pseudo.a
+  ${CMAKE_BINARY_DIR}/lib/slatec/libslatec.a
+  ${CMAKE_BINARY_DIR}/lib/math77/libmath77.a
+  #-L${CMAKE_SOURCE_DIR}/lib/
+  #-l_Y_bse -l_Y_io -l_Y_io_parallel
   # -l_Y_bse -l_Y_acfdt -l_Y_qp -l_Y_pol_function -l_Y_dipoles -l_Y_tddft -l_Y_setup
   # -l_Y_qp_control -l_Y_interpolate -l_Y_coulomb -l_Y_wf_and_fft -l_Y_stop_and_restart
   # -l_Y_interface -l_Y_xc_functionals -l_Y_io_parallel -l_Y_io -l_Y_Yio -l_Y_timing
   # -l_Y_common -l_Y_output -l_Y_parser -l_Y_parallel -l_Y_bz_ops -l_Y_linear_algebra
   # -l_Y_matrices -l_Y_modules -l_Y_communicate -l_Y_allocations -l_Y_memory -l_Y_tools
   # -l_Y_driver -lqe_pseudo -lmath77
-  -lmath77
-  ${CMAKE_SOURCE_DIR}/lib/libslatec.a
-  #${CMAKE_SOURCE_DIR}/lib/libmath77.a
-  ${CMAKE_SOURCE_DIR}/lib/external/gfortran/mpifort/diago/no_gpu/lib/libldiago.a
-  -L/usr/lib/x86_64-linux-gnu/ -lmkl_scalapack_lp64 -lmkl_blacs_openmpi_lp64 -lmkl_gf_lp64 -lmkl_sequential -lmkl_core -lpthread -lm
+  #-lmath77 -lslatec -lqe_pseudo
+  #${CMAKE_SOURCE_DIR}/lib/external/gfortran/mpifort/diago/no_gpu/lib/libldiago.a
+  #-L/usr/lib/x86_64-linux-gnu/ -lmkl_scalapack_lp64 -lmkl_blacs_openmpi_lp64 -lmkl_gf_lp64 -lmkl_sequential -lmkl_core -lpthread -lm
   #-lnetcdff -lnetcdf -lhdf5hl_fortran -lhdf5_hl -lhdf5_fortran -lhdf5 
-  -lcrypto -lcurl -lsz -lz -ldl -lxcf90 -lxcf03 -lxc 
+  #-lcrypto -lcurl -lsz -lz -ldl -lxcf90 -lxcf03 -lxc 
   #/usr/lib/x86_64-linux-gnu/gfortran/gfortran/v4/serial/lib/libnetcdff.a
   #/usr/lib/x86_64-linux-gnu/gfortran/gfortran/v4/serial/lib/libnetcdf.a
-  /usr/lib/x86_64-linux-gnu/hdf5/openmpi/libhdf5hl_fortran.a
-  /usr/lib/x86_64-linux-gnu/hdf5/openmpi/libhdf5_hl.a
-  /usr/lib/x86_64-linux-gnu/hdf5/openmpi/libhdf5_fortran.a
-  /usr/lib/x86_64-linux-gnu/hdf5/openmpi/libhdf5.a
+  #/usr/lib/x86_64-linux-gnu/hdf5/openmpi/libhdf5hl_fortran.a
+  #/usr/lib/x86_64-linux-gnu/hdf5/openmpi/libhdf5_hl.a
+  #/usr/lib/x86_64-linux-gnu/hdf5/openmpi/libhdf5_fortran.a
+  #/usr/lib/x86_64-linux-gnu/hdf5/openmpi/libhdf5.a
   #-L/usr/lib/x86_64-linux-gnu/gfortran/gfortran/no_gpu/lib/ -ldevXlib
-  -L/usr/lib/x86_64-linux-gnu/ -lmkl_gf_lp64 -lmkl_sequential -lmkl_core -lpthread -lm
+  #-L/usr/lib/x86_64-linux-gnu/ -lmkl_gf_lp64 -lmkl_sequential -lmkl_core -lpthread -lm
   # #compiled externally
-  qe_pseudo
+  #qe_pseudo
 )
 
 set(2Y_EXTERNAL_LIBS
@@ -1468,23 +1469,4 @@ set(2Y_EXTERNAL_LIBS
    -l_Y_io_parallel -l_Y_io -l_Y_Yio -l_Y_timing -l_Y_common -l_Y_output 
    -l_Y_parser -l_Y_parallel -l_Y_linear_algebra -l_Y_matrices -l_Y_modules 
    -l_Y_communicate -l_Y_allocations -l_Y_memory -l_Y_tools -l_Y_driver
-   -lqe_pseudo -lmath77 -lslatec
-   /root/personal_codes/lumen/lib/external/gfortran/mpifort/no_gpu/lib/libydiago.a  
-   -lmkl_scalapack_lp64 -lmkl_blacs_openmpi_lp64  
-   -L/usr//lib/intel64 -lmkl_gf_lp64 -lmkl_sequential -lmkl_core -lpthread -lm 
-   -L/root/personal_codes/lumen/lib/external/gfortran/mpifort/lib -liotk 
-   -L/root/personal_codes/lumen/lib/external/gfortran/mpifort/v4/parallel/lib/ 
-   -lnetcdff 
-   -L/root/personal_codes/lumen/lib/external/gfortran/mpifort/v4/parallel/lib/ 
-   -lnetcdf -L/usr/lib/x86_64-linux-gnu/hdf5/openmpi 
-   /usr/lib/x86_64-linux-gnu/hdf5/openmpi/libhdf5hl_fortran.a 
-   /usr/lib/x86_64-linux-gnu/hdf5/openmpi/libhdf5_hl.a 
-   /usr/lib/x86_64-linux-gnu/hdf5/openmpi/libhdf5_fortran.a 
-   /usr/lib/x86_64-linux-gnu/hdf5/openmpi/libhdf5.a 
-   -lcrypto -lcurl -lsz -lz -ldl -lm 
-   -L/usr/lib/x86_64-linux-gnu/ 
-   -lxcf90 -lxcf03 -lxc -L/usr//lib/intel64 -lmkl_gf_lp64 -lmkl_core -lmkl_sequential 
-   -lpthread -lm    
-   -L/root/personal_codes/lumen/lib/external/gfortran/mpifort/no_gpu/lib -ldevXlib
-   -L/usr//lib/intel64 -lmkl_gf_lp64 -lmkl_sequential -lmkl_core -lpthread -lm  -lm
 )

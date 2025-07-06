@@ -72,5 +72,5 @@ if(WITH_QE_PSEUDO)
   add_subdirectory(${CMAKE_SOURCE_DIR}/lib/qe_pseudo)
 endif()
  
-#add_subdirectory(${CMAKE_SOURCE_DIR}/lib/slatec)
-#add_subdirectory(${CMAKE_SOURCE_DIR}/lib/math77)
+add_subdirectory(${CMAKE_SOURCE_DIR}/lib/slatec)
+add_subdirectory(${CMAKE_SOURCE_DIR}/lib/math77)
