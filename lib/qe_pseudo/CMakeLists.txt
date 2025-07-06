@@ -50,7 +50,7 @@ sum_bec.F90
 d_matrix.F90
 )
 
-preprocess_fortran(PROCESSED_SOURCES ${QE_PSEUDO_SOURCES})
+preprocess_fortran(PROCESSED_SOURCES ${OBJS_MODULE})
 add_library(qe_pseudo STATIC ${PROCESSED_SOURCES})
 target_include_directories(qe_pseudo PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}  ${IOTK_INCLUDE_DIRS})
 target_link_libraries(qe_pseudo
