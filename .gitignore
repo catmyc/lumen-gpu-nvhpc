@@ -40,7 +40,6 @@ lib/archive/git.list
 *.swp*
 *dSYM
 *bk
-*.F90
 
 # source #
 ##########
