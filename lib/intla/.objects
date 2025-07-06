@@ -5,4 +5,3 @@ sgemv_omp.o \
 zgemv_omp.o \
 cgemm_omp.o \
 zgemm_omp.o
-

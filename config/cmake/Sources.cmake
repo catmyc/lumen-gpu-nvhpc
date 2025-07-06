@@ -1442,8 +1442,8 @@ set(YAMBO_EXTERNAL_LIBS
   # -l_Y_interface -l_Y_xc_functionals -l_Y_io_parallel -l_Y_io -l_Y_Yio -l_Y_timing
   # -l_Y_common -l_Y_output -l_Y_parser -l_Y_parallel -l_Y_bz_ops -l_Y_linear_algebra
   # -l_Y_matrices -l_Y_modules -l_Y_communicate -l_Y_allocations -l_Y_memory -l_Y_tools
-  # -l_Y_driver -lqe_pseudo -lmath77 -llocal
-  -lmath77 -llocal
+  # -l_Y_driver -lqe_pseudo -lmath77
+  -lmath77
   ${CMAKE_SOURCE_DIR}/lib/libslatec.a
   #${CMAKE_SOURCE_DIR}/lib/libmath77.a
   ${CMAKE_SOURCE_DIR}/lib/external/gfortran/mpifort/diago/no_gpu/lib/libldiago.a
@@ -1468,7 +1468,7 @@ set(2Y_EXTERNAL_LIBS
    -l_Y_io_parallel -l_Y_io -l_Y_Yio -l_Y_timing -l_Y_common -l_Y_output 
    -l_Y_parser -l_Y_parallel -l_Y_linear_algebra -l_Y_matrices -l_Y_modules 
    -l_Y_communicate -l_Y_allocations -l_Y_memory -l_Y_tools -l_Y_driver
-   -lqe_pseudo -lmath77 -lslatec -llocal   
+   -lqe_pseudo -lmath77 -lslatec
    /root/personal_codes/lumen/lib/external/gfortran/mpifort/no_gpu/lib/libydiago.a  
    -lmkl_scalapack_lp64 -lmkl_blacs_openmpi_lp64  
    -L/usr//lib/intel64 -lmkl_gf_lp64 -lmkl_sequential -lmkl_core -lpthread -lm 

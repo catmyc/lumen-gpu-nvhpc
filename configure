@@ -865,6 +865,7 @@ blas_shared
 BLAS_PETSC_LIBS
 BLAS_info
 BLAS_LIBS
+compile_intla
 compile_blas
 def_openmp_int_linalg
 enable_openmp_int_linalg
@@ -11261,6 +11262,7 @@ acx_blas_save_LIBS="$LIBS"
 LIBS="$LIBS $FLIBS"
 
 compile_blas="no"
+compile_intla="no"
 internal_blas="no"
 
 # First, check BLAS_LIBS environment variable
@@ -12001,8 +12003,10 @@ if test x"$enable_openmp_int_linalg" = "xyes" ; then
   if test x"$enable_openmp_int_linalg" = "xyes" ; then
     BLAS_info="(Blas with some operations internally OpenMP distributed)"
     def_openmp_int_linalg="-D_OPENMP_INT_LINALG"
+    compile_intla="yes"
   else
     enable_openmp_int_linalg="no"
+    compile_intla="no"
   fi
 fi
 
@@ -12031,6 +12035,7 @@ if test x"${BLAS_PETSC_LIBS}" = "x"; then
 else
   blas_shared="1"
 fi
+
 
 
 
