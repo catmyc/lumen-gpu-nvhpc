@@ -1,7 +1,7 @@
 import sys
 from pathlib import Path
 
-def group_files_by_macro(folder_path, macro, extensions=(".F9090")):
+def group_files_by_macro(folder_path, macro, extensions=(".F90")):
     macro_files = []
     rest = []
 

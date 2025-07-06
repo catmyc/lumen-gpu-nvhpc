@@ -3,9 +3,9 @@ from pathlib import Path
 from collections import deque
 
 # Config
-entry_file = Path("interfaces/p2y/p2y.F9090")
+entry_file = Path("interfaces/p2y/p2y.F90")
 source_dirs = [Path("./"),]  # Add other folders if needed
-valid_exts = [".f90", ".F9090", ".f"]  # Allowed source extensions
+valid_exts = [".f90", ".F90", ".f"]  # Allowed source extensions
 
 # Collect all Fortran source files
 all_sources = [p for d in source_dirs for p in d.rglob("*") if p.suffix in valid_exts]
