@@ -107,7 +107,7 @@ else()
 endif()
 #NetCDF
 if(WITH_NETCDF AND NetCDF_FOUND)
-  find_package(NetCDF REQUIRED COMPONENTS Fortran)
+	#find_package(NetCDF REQUIRED COMPONENTS Fortran)
   target_include_directories(${MODULE_NAME}_src PRIVATE ${NetCDF_INCLUDE_DIRS})
   target_link_libraries(${MODULE_NAME}_src PRIVATE ${NetCDF_LIBRARIES})
   target_compile_definitions(${MODULE_NAME}_src PRIVATE _NETCDF)

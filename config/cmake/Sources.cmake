@@ -1354,6 +1354,7 @@ set(YAMBO_COMPILE_ORDER
   acfdt
   bse
 )
+
 # Define libraries correct linking order
 set(YAMBO_OBJECT_LIBS
   ${BASIC_OBJECT_LIBS}
@@ -1368,6 +1369,29 @@ set(YAMBO_OBJECT_LIBS
   bse_src
   driver_yambo
 )
+
+
+set(YAMBO_OBJECT_LIBS_LD
+  #-l_Y_bse -l_Y_io -l_Y_io_parallel
+  # -l_Y_bse -l_Y_acfdt -l_Y_qp -l_Y_pol_function -l_Y_dipoles -l_Y_tddft -l_Y_setup
+  # -l_Y_qp_control -l_Y_interpolate -l_Y_coulomb -l_Y_wf_and_fft -l_Y_stop_and_restart
+  # -l_Y_interface -l_Y_xc_functionals -l_Y_io_parallel -l_Y_io -l_Y_Yio -l_Y_timing
+  # -l_Y_common -l_Y_output -l_Y_parser -l_Y_parallel -l_Y_bz_ops -l_Y_linear_algebra
+  # -l_Y_matrices -l_Y_modules -l_Y_communicate -l_Y_allocations -l_Y_memory -l_Y_tools
+  # -l_Y_driver -lqe_pseudo -lmath77
+  ${CMAKE_BINARY_DIR}/src/bse/libbse_src.a 
+  ${CMAKE_BINARY_DIR}/src/io/libio_src.a 
+  ${CMAKE_BINARY_DIR}/src/io_serial/libio_serial_src.a 
+  ${CMAKE_BINARY_DIR}/src/pol_function/libpol_function_src.a 
+  ${CMAKE_BINARY_DIR}/src/dipoles/libdipoles_src.a 
+  ${CMAKE_BINARY_DIR}/src/tddft/libtddft_src.a 
+  ${CMAKE_BINARY_DIR}/src/setup/libsetup_src.a 
+  ${CMAKE_BINARY_DIR}/src/qp_control/libqp_control_src.a 
+  ${CMAKE_BINARY_DIR}/src/interpolate/libinterpolate_src.a 
+  ${CMAKE_BINARY_DIR}/src/coulomb/libcoulomb_src.a 
+)
+
+
 # Define folders in the correct compilation order
 set(2Y_COMPILE_ORDER
  ${BASIC_COMPILE_ORDER}
@@ -1433,20 +1457,24 @@ set(YPP_LIBS_LD
     ${YPP_BASIC_LIBS_LD}
     excitons_ypp
 )
-# === External Libraries ===
-set(YAMBO_EXTERNAL_LIBS
+
+
+
+# === Libraries ===
+set(YAMBO_INTERNAL_LIBS
+  #-lmath77 -lslatec -lqe_pseudo
   ${CMAKE_BINARY_DIR}/lib/qe_pseudo/libqe_pseudo.a
   ${CMAKE_BINARY_DIR}/lib/slatec/libslatec.a
   ${CMAKE_BINARY_DIR}/lib/math77/libmath77.a
-  #-L${CMAKE_SOURCE_DIR}/lib/
-  #-l_Y_bse -l_Y_io -l_Y_io_parallel
-  # -l_Y_bse -l_Y_acfdt -l_Y_qp -l_Y_pol_function -l_Y_dipoles -l_Y_tddft -l_Y_setup
-  # -l_Y_qp_control -l_Y_interpolate -l_Y_coulomb -l_Y_wf_and_fft -l_Y_stop_and_restart
-  # -l_Y_interface -l_Y_xc_functionals -l_Y_io_parallel -l_Y_io -l_Y_Yio -l_Y_timing
-  # -l_Y_common -l_Y_output -l_Y_parser -l_Y_parallel -l_Y_bz_ops -l_Y_linear_algebra
-  # -l_Y_matrices -l_Y_modules -l_Y_communicate -l_Y_allocations -l_Y_memory -l_Y_tools
-  # -l_Y_driver -lqe_pseudo -lmath77
-  #-lmath77 -lslatec -lqe_pseudo
+)
+
+set(YAMBO_EXTERNAL_LIBS
+	${LA_LIBRARIES}
+	${NetCDF_LIBRARIES}
+	#${NETCDF_FORTRAN_LIBRARIES}
+	#${NETCDF_C_LIBRARIES}
+	${HDF5_LIBRARIES}
+	${LIBXC_LIBRARIES}
   #${CMAKE_SOURCE_DIR}/lib/external/gfortran/mpifort/diago/no_gpu/lib/libldiago.a
   #-L/usr/lib/x86_64-linux-gnu/ -lmkl_scalapack_lp64 -lmkl_blacs_openmpi_lp64 -lmkl_gf_lp64 -lmkl_sequential -lmkl_core -lpthread -lm
   #-lnetcdff -lnetcdf -lhdf5hl_fortran -lhdf5_hl -lhdf5_fortran -lhdf5 
@@ -1459,8 +1487,6 @@ set(YAMBO_EXTERNAL_LIBS
   #/usr/lib/x86_64-linux-gnu/hdf5/openmpi/libhdf5.a
   #-L/usr/lib/x86_64-linux-gnu/gfortran/gfortran/no_gpu/lib/ -ldevXlib
   #-L/usr/lib/x86_64-linux-gnu/ -lmkl_gf_lp64 -lmkl_sequential -lmkl_core -lpthread -lm
-  # #compiled externally
-  #qe_pseudo
 )
 
 set(2Y_EXTERNAL_LIBS

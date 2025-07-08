@@ -4,7 +4,7 @@ project(yambo LANGUAGES Fortran C)
 # === Compiler Flags ===
 set(CMAKE_Fortran_FLAGS "-O3 -g -mtune=native -fno-lto -fopenmp -cpp -ffixed-line-length-none -extend-source -Wno-error=line-truncation -fPIE")
 set(CMAKE_POSITION_INDEPENDENT_CODE OFF)
-set(CMAKE_VERBOSE_MAKEFILE ON)
+set(CMAKE_VERBOSE_MAKEFILE OFF)
 
 # === Module Search Path ===
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/config/cmake")

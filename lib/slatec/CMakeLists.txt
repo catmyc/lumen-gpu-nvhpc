@@ -62,6 +62,5 @@ sgtsl.f
 )
 
 add_library(slatec STATIC ${FORTRAN_OBJS})
-target_include_directories(slatec PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(slatec PUBLIC)
 target_include_directories(slatec PUBLIC ${CMAKE_CURRENT_BINARY_DIR})  # this is where CMake puts slatec_m.mod
+target_link_libraries(slatec PUBLIC)

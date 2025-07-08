@@ -18,10 +18,6 @@ option(WITH_HDF5 "Enable HDF5" ON)
 option(WITH_MKL "Link with Intel MKL" ON)
 option(WITH_SYSTEM_LIBS "Link with system-level libraries (m, pthread, curl...)" ON)
 
-if(WITH_MKL)
-  find_package(MKL REQUIRED)
-endif()
-
 include(config/cmake/FindSystemLibs.cmake)
 
 

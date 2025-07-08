@@ -3,8 +3,8 @@ set(SYSTEM_LIBS
   m
   dl
   z
-  sz
-  curl
+  #sz
+  #curl
   crypto
 )
 add_library(SystemDeps INTERFACE)

@@ -34,7 +34,7 @@ target_include_directories(${MODULE_NAME}_src PRIVATE ${CMAKE_CURRENT_SOURCE_DIR
 list(APPEND CMAKE_PREFIX_PATH "/usr/lib/x86_64-linux-gnu") # ? Is this needed?
 #libxc
 if(WITH_LIBXC)
-  find_package(libxc QUIET)
+	#find_package(libxc QUIET)
   message(STATUS "Libxc in Target ${MODULE_NAME}")
   target_include_directories(${MODULE_NAME}_src PRIVATE ${LIBXC_INCLUDE_DIR})
   target_link_libraries(${MODULE_NAME}_src PRIVATE ${LIBXC_LIBRARY_PATH})
@@ -42,7 +42,7 @@ endif()
 
 #devxlib
 if(WITH_DEVXLIB)
-  find_package(DevXlib QUIET)
+	#find_package(DevXlib QUIET)
   if (TARGET DevXlib::DevXlib)
     message(STATUS "DevXlib in Target ${MODULE_NAME}")
     target_include_directories(${MODULE_NAME}_src PRIVATE ${DEVXLIB_INCLUDE_DIR})

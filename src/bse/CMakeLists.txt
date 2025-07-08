@@ -67,7 +67,7 @@ target_include_directories(${MODULE_NAME}_src PRIVATE ${CMAKE_CURRENT_SOURCE_DIR
 
 #devxlib
 if(WITH_DEVXLIB)
-  find_package(DevXlib QUIET)
+	#find_package(DevXlib QUIET)
   if (TARGET DevXlib::DevXlib)
     message(STATUS "DevXlib in Target ${MODULE_NAME}")
     target_include_directories(${MODULE_NAME}_src PRIVATE ${DEVXLIB_INCLUDE_DIR})

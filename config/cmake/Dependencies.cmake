@@ -1,4 +1,9 @@
 # Find modules
+
+find_package(FFTW)
+if(WITH_MKL)
+  find_package(MKL REQUIRED)
+endif()
 find_package(ETSF_IO)
 find_package(PETSC)
 find_package(SLEPC)
@@ -14,10 +19,10 @@ set(OPTIONAL_DEPENDENCIES
 ETSF_IO
 PETSC
 SLEPC
-NetCDF
+#NetCDF
 IOTK
-HDF5
-Libxc
+#HDF5
+#Libxc
 #DevXlib
 MPI
 OpenMP

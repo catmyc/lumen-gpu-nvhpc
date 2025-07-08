@@ -41,7 +41,7 @@ set(GLOBAL_SRC_OBJECT_LIBS ${GLOBAL_SRC_OBJECT_LIBS} ${MODULE_NAME}_src CACHE IN
 target_include_directories(${MODULE_NAME}_src PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 #NetCDF
 if(WITH_NETCDF)
-  find_package(NetCDF REQUIRED COMPONENTS Fortran)
+	#find_package(NetCDF REQUIRED COMPONENTS Fortran)
   target_include_directories(${MODULE_NAME}_src PRIVATE ${NetCDF_INCLUDE_DIRS})
   target_link_libraries(${MODULE_NAME}_src PRIVATE ${NetCDF_LIBRARIES})
   target_compile_definitions(${MODULE_NAME}_src PRIVATE _NETCDF)

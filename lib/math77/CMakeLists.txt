@@ -28,6 +28,5 @@ dlaran.f
 )
 
 add_library(math77 STATIC ${FORTRAN_OBJS})
-target_include_directories(math77 PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(math77 PUBLIC)
 target_include_directories(math77 PUBLIC ${CMAKE_CURRENT_BINARY_DIR})  # this is where CMake puts math77_m.mod
+target_link_libraries(math77 PUBLIC)
