@@ -28,10 +28,10 @@ find_package_handle_standard_args(MKL REQUIRED_VARS
   )
   set(LA_LIBRARIES ${MKL_LIBRARIES})
   #
-elseif(LAPACK_FOUND AND FFTW_FOUND)
+elseif(LAPACK_FOUND)
   #message(STATUS "Using blas libs: ${BLAS_LIBRARIES}")
   #message(STATUS "Using lapack libs: ${LAPACK_LIBRARIES}")
-  set(LA_LIBRARIES ${BLAS_LIBRARIES} ${LAPACK_LIBRARIES} ${FFTW_LIBRARIES})
+  set(LA_LIBRARIES ${BLAS_LIBRARIES} ${LAPACK_LIBRARIES})
 endif()
 
 message(STATUS "Using linear algebra libs: ${LA_LIBRARIES}")

@@ -1,0 +1,21 @@
+#!/bin/bash
+
+YAMBO_LIBS=/data/shared/yambo-libs/default/gfortran/mpifort
+
+#gfortran_openmpi_SP.sh
+#mkdir -p build && cd build
+#cmake  ../ -Wno-dev \
+cmake  ../  \
+	-DCMAKE_Fortran_COMPILER=mpif90 -DCMAKE_C_COMPILER=mpicc \
+	-DBLAS_blas_LIBRARY=$YAMBO_LIBS/lib/libblas.a \
+	-DLAPACK_lapack_LIBRARY=$YAMBO_LIBS/lib/liblapack.a \
+	-DFFTW_ROOT=$YAMBO_LIBS/ \
+	-DHDF5_ROOT=$YAMBO_LIBS/v4/parallel \
+	-DNETCDF_ROOT=$YAMBO_LIBS/v4/parallel \
+	-DLIBXC_ROOT=$YAMBO_LIBS \
+	-DDEVXLIB_ROOT=$YAMBO_LIBS/no_gpu \
+	-DIOTK_ROOT=$YAMBO_LIBS \
+
+#make -j 8 VERBOSE=1
+#-DOUT_LIB_VAR=$YAMBO_LIBS/lib
+#-DQE_FFTW_VENDOR=Internal  \
