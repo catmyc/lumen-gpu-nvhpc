@@ -1,12 +1,58 @@
 #
-# License-Identifier: GPL
+# Module dependencies
 #
-# Copyright (C) 2021 The Yambo Team
+-include local_modules.dep
 #
-# Authors (see AUTHORS file for details): AM
+# VARIABLES
 #
-# Functions
-#===========
+idriver=$(IFLAG)$(includedir)/driver $(IFLAG)$(includedir)/version
+lf90include=$(IFLAG)$(includedir) $(IFLAG)$(includedir)/headers/common $(IFLAG)$(includedir)/headers/parser $(idriver)
+lf90libinclude=$(iiotk) $(inetcdff) $(inetcdf) $(ipetsc) $(islepc) $(imagma) $(ielpa) $(ildiago) $(ihdf5) $(ilibxc) $(idevxlib) $(icudalib) $(ifft) $(ifutile) $(iyaml) $(idriver)
+mfiles=find . -maxdepth 1 -name '*.mod'
+
+#
+# OPERATIONS
+#
+exe: $(objs)
+	$(driver)
+	$(link)
+	$(modmove)
+	$(bindir)
+	$(PREFIX)(if test -f $(target); then mv $(target) $(exec_prefix);fi)
+#
+lib: $(objs) 
+	$(mk_lib) 
+	$(modmove) 
+
+#
+# Sources that do not want optimization
+#
+$(F77_NOOPT_SRC):
+	$(f77_no_opt_elemental_compilation)
+$(FC_NOOPT_SRC):
+	$(F90_no_opt_elemental_compilation)
+
+#
+# Special sources
+#
+$(FC_LOCAL_SRC):
+	$(F90_local_elemental_compilation)
+
+#
+# Suffixes
+#
+.SUFFIXES: .F .f90 .c .f .o .a
+
+#
+# Rules
+#
+.F.o:
+	$(F90_elemental_compilation)
+.f.o:
+	$(f77_elemental_compilation)
+.c.o:
+	$(c_elemental_compilation)
+
 #
 # Linking
 #---------
@@ -19,6 +65,7 @@ define link
    touch $(compdir)/config/stamps_and_lists/$(target).stamp; \
  fi )
 endef
+
 #
 # Compilation
 #-------------
@@ -28,18 +75,21 @@ define c_elemental_compilation
  $(PREFIX)(eval $(cc) $(cflags) $(precomp_flags) $(lf90include) -c $(srcdir)/$(wdir)/$*.c  >> $(STDLOG) 2>&1 )
  $(msg)
 endef
+
 define f77_elemental_compilation
  $(rm_command)
  $(PREFIX)(echo "$(f77) -c $(fflags) $(srcdir)/$(wdir)/$*.f"   >> $(STDLOG) )
  $(PREFIX)(eval $(f77) -c $(fflags) $(srcdir)/$(wdir)/$*.f   >> $(STDLOG) 2>&1 )
  $(msg)
 endef
+
 define f77_no_opt_elemental_compilation
  $(rm_command)
  $(PREFIX)(echo "$(f77) -c $(fuflags) $(srcdir)/$(wdir)/$*.f"  >> $(STDLOG) )
  $(PREFIX)(eval $(f77) -c $(fuflags) $(srcdir)/$(wdir)/$*.f  >> $(STDLOG) 2>&1 )
  $(msg)
 endef
+
 define F90_no_opt_elemental_compilation
  $(rm_command)
  $(PREFIX)(echo "$(fpp) $(precomp_flags) $(lf90include) $(lf90libinclude) $(srcdir)/$(wdir)/$*.F >> $*.tmp_source" >> $(STDLOG) )
@@ -50,6 +100,7 @@ define F90_no_opt_elemental_compilation
  $(PREFIX)(eval $(fc) -c $(fcuflags) $(lf90include) $(lf90libinclude) $*$(f90suffix)  >> $(STDLOG) 2>&1 )
  $(msg)
 endef
+
 define F90_local_elemental_compilation
  $(rm_command)
  $(PREFIX)(echo "$(fpp) $(precomp_flags) $*.F > $*$(f90suffix)" >> $(STDLOG) )
@@ -57,6 +108,7 @@ define F90_local_elemental_compilation
  $(PREFIX)($(fc) -c $(fcflags) $(lf90include) $(lf90libinclude) $*$(f90suffix) >>& $(STDLOG) 2>&1 )
  $(msg)
 endef
+
 define F90_elemental_compilation
  $(rm_command)
  $(PREFIX)(echo "$(fpp) $(precomp_flags) $(lf90include) $(lf90libinclude) $(srcdir)/$(wdir)/$*.F >> $*.tmp_source" >> $(STDLOG) )
@@ -67,13 +119,16 @@ define F90_elemental_compilation
  $(PREFIX)(eval $(fc) -c $(fcflags) $(lf90include) $(lf90libinclude) $*$(f90suffix)  >> $(STDLOG) 2>&1)
  $(msg)
 endef
+
 define modmove
- $(PREFIX)(MODS=`find $(compdir)/$(wdir) -name '*.mod'`;\
+ $(PREFIX)(MODS=`find $(compdir)/$(wdir) -name '*.mod' -not -path "$(compdir)/$(wdir)/*objects.save/*"`;\
  for modfile in $$MODS ; do \
   modfname=`basename $$modfile` ;\
+  rm -f $(compdir)/include/$$modfname ;\
   cp $$modfile $(compdir)/include/ ;\
  done)
 endef
+
 define mk_lib
  $(PREFIX)(for object in $(objs); do if test -f $$object; then \
   echo "$(ar) $(arflags) $(target) $$object" >> $(STDLOG); \
@@ -87,13 +142,15 @@ define mk_lib
  fi)
  $(PREFIX)(touch $(compdir)/config/stamps_and_lists/$(target).stamp)
 endef
+
 #
 # Utils
-#------- 
+#-------
 define bindir
  $(PREFIX)if test ! -d $(exec_prefix); then mkdir $(exec_prefix);fi
 endef
 define msg
  $(PREFIX)($(ECHO) "\t[$(wdir)] $*" )
 endef
+
 

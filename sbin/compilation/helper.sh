@@ -90,10 +90,12 @@ source ./sbin/compilation/libraries.sh
 #
 # Makefile (I): variables
 cat <<EOF > $cdir/Makefile
-compdir =$compdir
-srcdir  =$srcdir
 target  =$target
 wdir    =$cdir
+
+include $compdir/config/defs
+include $compdir/config/setup
+
 EOF
 #
 # Makefile (II): OBJECTS list
@@ -116,7 +118,6 @@ linclude       =$lf90include
 lf90libinclude =$lf90libinclude
 lf90include    =$lf90include
 modinclude     =$INCLUDEDIR
-mfiles         =find . -maxdepth 1 -name '*.mod'
 precomp_mpi    =$precomp_mpi
 precomp_flags  =$precomp_flags -D_\$(os)
 rm_command     =$rm_command
@@ -126,4 +127,4 @@ FC_LOCAL_SRC   =$FC_LOCAL_SRC
 EOF
 #
 # Makefile (V): copy makefile
-cat config/mk/local/makefile >> $cdir/Makefile
+cat config/makefile/makefileref >> $cdir/Makefile
