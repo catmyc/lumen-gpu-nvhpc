@@ -16,4 +16,4 @@ file(GLOB IOTK_SOURCES CONFIGURE_DEPENDS
 preprocess_fortran(PROCESSED_SOURCES ${IOTK_SOURCES})
 add_library(iotk STATIC ${PROCESSED_SOURCES})
 target_include_directories(iotk PUBLIC ${IOTK_SRC_DIR})
-target_compile_definitions(iotk PUBLIC __IOTK__)
+target_compile_definitions(iotk PUBLIC __IOTK__ ${PRECISION_DEFINITION})

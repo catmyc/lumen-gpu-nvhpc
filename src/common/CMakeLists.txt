@@ -59,6 +59,6 @@ set(GLOBAL_SRC_OBJECT_LIBS ${GLOBAL_SRC_OBJECT_LIBS} ${MODULE_NAME}_src CACHE IN
 
 target_include_directories(${MODULE_NAME}_src PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 # === Wrapper flags ===
-target_compile_definitions(${MODULE_NAME}_src PRIVATE _FORTRAN_US _C_US)
+target_compile_definitions(${MODULE_NAME}_src PRIVATE _FORTRAN_US _C_US ${PRECISION_DEFINITION})
 target_link_libraries(${MODULE_NAME}_src PRIVATE modules_src driver_src parser_src)
 target_include_directories(${MODULE_NAME}_src PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_BINARY_DIR}/src/modules/ ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_BINARY_DIR}/src/parser/ ${CMAKE_BINARY_DIR}/src/driver/)

@@ -63,3 +63,5 @@ else()
   target_include_directories(e2y PRIVATE ${LIBXC_INCLUDE_DIR})
   target_link_libraries(e2y PRIVATE ${LIBXC_LIBRARY})
 endif()
+
+target_compile_definitions(e2y PRIVATE ${PRECISION_DEFINITION})

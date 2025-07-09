@@ -92,7 +92,7 @@ target_include_directories(${MODULE_NAME}_src PRIVATE ${CMAKE_CURRENT_SOURCE_DIR
 # Link to driver_objs to access c_driver.mod
 target_sources(${MODULE_NAME}_src PRIVATE $<TARGET_OBJECTS:driver_src>)
 target_link_libraries(${MODULE_NAME}_src PRIVATE qe_pseudo driver_src)
-target_compile_definitions(${MODULE_NAME}_src PRIVATE ${EXECUTABLE_NAMES} _FORTRAN_US _C_US)
+target_compile_definitions(${MODULE_NAME}_src PRIVATE ${EXECUTABLE_NAMES} _FORTRAN_US _C_US ${PRECISION_DEFINITION})
 #NetCDF
 if(WITH_NETCDF AND NetCDF_FOUND)
 	#find_package(NetCDF REQUIRED COMPONENTS Fortran)

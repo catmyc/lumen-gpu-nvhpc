@@ -84,3 +84,5 @@ else()
   target_include_directories(${MODULE_NAME}_src PRIVATE ${LIBXC_INCLUDE_DIR})
   target_link_libraries(${MODULE_NAME}_src PRIVATE ${2Y_OBJECT_LIBS} ${LIBXC_LIBRARY})
 endif()
+
+target_compile_definitions(${MODULE_NAME}_src PRIVATE ${PRECISION_DEFINITION})

@@ -41,3 +41,7 @@ An example of the command is provided in `config/cmake/compile_cmake.sh_example`
   However, in practice it often needs to be re-compiled by yambo. This is not, at present, avaialble with cmake.
   It needs to be compiled with auto-tools and then provided for linking, via $YAMBO_LIBS/no_gpu/lib/libydiago.a.
   This requires ScaLapack and Blacs (plus ELPA optional)
+
+# Compilation options
+
+`-DWITH_DOUBLE_PRECISION=ON`
