@@ -7,6 +7,7 @@ file(GLOB MODULE_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/*.F90)
 #target_include_directories(${MODULE_NAME}_common PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 
 # Handle yambo.F90
+# RR: Change here this for loop that handles dependencies on devxlib etc...
 if (BUILD_YAMBO)
     set(YAMBO_SOURCE ${CMAKE_CURRENT_SOURCE_DIR}/yambo.F90)
     preprocess_fortran(YAMBO_PROCESSED ${YAMBO_SOURCE})

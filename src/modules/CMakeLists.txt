@@ -88,23 +88,11 @@ preprocess_fortran(PROCESSED_SOURCES ${OBJS_MODULE})
 add_library(${MODULE_NAME}_src OBJECT ${PROCESSED_SOURCES})
 set(GLOBAL_SRC_OBJECT_LIBS ${GLOBAL_SRC_OBJECT_LIBS} ${MODULE_NAME}_src CACHE INTERNAL "")
 
-target_include_directories(${MODULE_NAME}_src PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_BINARY_DIR}/src/driver)
+target_include_directories(${MODULE_NAME}_src PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_BINARY_DIR}/src/driver ${DEVXLIB_INCLUDE_DIR})
 # Link to driver_objs to access c_driver.mod
 target_sources(${MODULE_NAME}_src PRIVATE $<TARGET_OBJECTS:driver_src>)
 target_link_libraries(${MODULE_NAME}_src PRIVATE qe_pseudo driver_src)
 target_compile_definitions(${MODULE_NAME}_src PRIVATE ${EXECUTABLE_NAMES} _FORTRAN_US _C_US)
-#devxlib
-if (CMAKE_Fortran_COMPILER_ID STREQUAL "GNU")
-    set(DEVXLIB_INCLUDE_DIR "/usr/lib/x86_64-linux-gnu/gfortran/gfortran/no_gpu/include" CACHE PATH "Path to libxc include directory")
-elseif (CMAKE_Fortran_COMPILER_ID STREQUAL "Intel")
-  set(DEVXLIB_INCLUDE_DIR "/usr/lib/x86_64-linux-gnu/intel/ifx/no_gpu/include/" CACHE PATH "Path to libxc include directory")
-endif()
-
-if(NOT DEVXLIB_INCLUDE_DIR STREQUAL "NOTFOUND")
-  target_include_directories(${MODULE_NAME}_src PRIVATE ${DEVXLIB_INCLUDE_DIR})
-else()
-  message(WARNING "DevXlib include directory not found; some features might be disabled.")
-endif()
 #NetCDF
 if(WITH_NETCDF AND NetCDF_FOUND)
 	#find_package(NetCDF REQUIRED COMPONENTS Fortran)

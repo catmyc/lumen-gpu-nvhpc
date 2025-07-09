@@ -27,21 +27,5 @@ target_include_directories(${MODULE_NAME}_src
 target_link_libraries(${MODULE_NAME}_src PRIVATE gpu_test_mod_src)
 #target_link_libraries(${MODULE_NAME}_src PRIVATE ${CMAKE_SOURCE_DIR}/mod_data)
 
-#devxlib
-if (CMAKE_Fortran_COMPILER_ID STREQUAL "GNU")
-    set(DEVXLIB_INCLUDE_DIR "/usr/lib/x86_64-linux-gnu/gfortran/gfortran/no_gpu/include" CACHE PATH "Path to libxc include directory")
-elseif (CMAKE_Fortran_COMPILER_ID STREQUAL "Intel")
-  set(DEVXLIB_INCLUDE_DIR "/usr/lib/x86_64-linux-gnu/intel/ifx/no_gpu/include/" CACHE PATH "Path to libxc include directory")
-endif()
-
-if(NOT DEVXLIB_INCLUDE_DIR STREQUAL "NOTFOUND")
-  target_include_directories(${MODULE_NAME}_src PRIVATE ${DEVXLIB_INCLUDE_DIR})
-else()
-  message(WARNING "DevXlib include directory not found; some features might be disabled.")
-endif()
-#data_m
-set(DATA_M_INCLUDE_DIR "/usr/lib/x86_64-linux-gnu/gfortran/gfortran/no_gpu/include/" CACHE PATH "Path to ydiago include directory")
-set(DATA_M_LIBRARY_PATH "/usr/lib/x86_64-linux-gnu/libicudata.a" CACHE FILEPATH "Path to ydiago library")
-
-target_include_directories(${MODULE_NAME}_src PRIVATE ${DATAM_M_INCLUDE_DIR})
+target_include_directories(${MODULE_NAME}_src PRIVATE ${DATAM_M_INCLUDE_DIR} ${DEVXLIB_INCLUDE_DIR})
 target_link_libraries(${MODULE_NAME}_src PRIVATE ${DATA_M_LIBRARY_PATH})
