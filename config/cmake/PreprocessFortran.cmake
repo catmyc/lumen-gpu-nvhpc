@@ -21,6 +21,9 @@ if(WITH_FFTQE)
   string(APPEND CMAKE_Fortran_FLAGS " -D_FFTQE")
 endif()
 message(STATUS "Final Fortran flags: '${CMAKE_Fortran_FLAGS}' ")
+if(WITH_DOUBLE_PRECISION)
+  string(APPEND CMAKE_Fortran_FLAGS " -D_DOUBLE")
+endif()
 
 set(tmp_Fortran_FLAGS
   ${CMAKE_Fortran_FLAGS}

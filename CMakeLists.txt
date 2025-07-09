@@ -3,7 +3,7 @@ project(yambo LANGUAGES Fortran C)
 
 # === Compiler Flags ===
 #This should be removed and we should only use target_compile_defintions
-set(CMAKE_Fortran_FLAGS "-O3 -g -mtune=native -fno-lto -fopenmp -cpp -ffixed-line-length-none -extend-source -Wno-error=line-truncation -fPIE -D_DOUBLE")
+set(CMAKE_Fortran_FLAGS "-O3 -g -mtune=native -fno-lto -fopenmp -cpp -ffixed-line-length-none -extend-source -Wno-error=line-truncation -fPIE")
 #set(CMAKE_Fortran_FLAGS "${CMAKE_Fortran_FLAGS} -O3 -g -mtune=native -fno-lto -fopenmp -cpp -ffixed-line-length-none -extend-source -Wno-error=line-truncation -fPIE")
 set(CMAKE_POSITION_INDEPENDENT_CODE OFF)
 set(CMAKE_VERBOSE_MAKEFILE OFF)
