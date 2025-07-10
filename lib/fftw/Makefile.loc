@@ -13,7 +13,13 @@ LIBRARY=$(LIBPATH)/lib/$(LIBNAME)
 PACKAGE=$(pkgname_fftw)
 #
 include ../config/external_libs_commons.mk
-include ../config/external_libs_defs.mk
+
+#
+MAKEFLAGS = --no-print-directory
+#
+.PHONY: uncompress configure compile install all
+
+
 #
 # Flags
 #

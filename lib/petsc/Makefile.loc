@@ -13,8 +13,13 @@ LIBRARY=$(LIBPATH)/lib/$(LIBNAME)
 PACKAGE=$(pkgname_petsc)
 TARBALL=$(tarball_petsc)
 #
-include ../config/external_libs_commons.mk
-include ../config/external_libs_defs.mk
+include ../../config/mk/external_libs_commons.mk
+
+#
+MAKEFLAGS = --no-print-directory
+#
+.PHONY: uncompress configure compile install all
+
 #         FOPTFLAGS="$(fcflags)" COPTFLAGS="$(cflags)" \
 #
 PETSC_ARCH=yambo_${yprecision}_complex
