@@ -4,9 +4,6 @@ modulesdep.list
 modules.list
 modules.rules
 config/stamps_and_lists/*.stamp
-config/mk/global/defs.mk
-config/mk/local/defs.mk
-config/mk/defs.mk
 global_modules_dep.list
 autoconf_generated_files.list
 active_directories.list
@@ -14,7 +11,6 @@ static_variables.mk
 *.lock
 dyn_variables.mk
 helper.inc.sh
-objects.mk
 
 # AUTO-generated #
 ##################
@@ -53,6 +49,7 @@ src/tools/.objects
 config.status
 config/report
 config/setup
+config/defs
 config/msg_ydb
 include/netcdf.h
 include/netcdf_*.h
@@ -63,7 +60,7 @@ include/system/*
 lib/install/make_iotk.inc
 lib/iotk/make.sys
 lib/iotk/make_iotk.inc
-lib/ydiago/make_ydiago.inc
+lib/ldiago/make_ldiago.inc
 lib/yambo
 lib/*/*stamp
 lib/*/package-installed
