@@ -12,7 +12,7 @@ LIBRARY=$(LIBPATH)/lib/$(LIBNAME)
 #
 PACKAGE=$(pkgname_fftw)
 #
-include ../config/external_libs_commons.mk
+include ../../config/mk/external_libs_commons.mk
 
 #
 MAKEFLAGS = --no-print-directory
