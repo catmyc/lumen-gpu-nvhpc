@@ -112,7 +112,7 @@ if [ "$KEEPSRC" == "yes" ]; then rm_command=" "; fi ;
 source ./sbin/compilation/special_sources.sh
 #
 cat <<EOF >> $cdir/Makefile
-STDLOG         =$compdir/log/"compile_"$goal".log"
+STDLOG         =$compdir/log/compile_$goal.log
 libs           =$libs
 linclude       =$lf90include
 lf90libinclude =$lf90libinclude
