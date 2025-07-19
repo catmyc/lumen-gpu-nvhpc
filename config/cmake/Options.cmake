@@ -65,7 +65,7 @@ option(ENABLE_SC     "Enable _SC"     OFF)
 option(ENABLE_RT     "Enable _RT"     OFF)
 option(ENABLE_CUDA   "Enable _CUDA"   OFF)
 option(ENABLE_HIP    "Enable _HIP"    OFF)
-option(WITH_DOUBLE_PRECISION "Compile with double precision _DOUBLE" OFF)
+option(WITH_DOUBLE_PRECISION "Compile with double precision _DOUBLE" ON)
 
 if(ENABLE_YPP_RT)
   add_definitions(-D_YPP_RT)
