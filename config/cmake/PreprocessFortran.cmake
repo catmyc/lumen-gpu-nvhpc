@@ -93,9 +93,6 @@ function(preprocess_fortran output_var)
     get_filename_component(src_name ${src} NAME_WE)
     get_filename_component(src_path ${src} PATH)
 
-
-    #string(REPLACE "/" "_" src_path_underscored "${src_path}")
-
     #set(fpp_file "${CMAKE_BINARY_DIR}/${src_name}.Fpp")
     #set(out_file "${CMAKE_BINARY_DIR}/${src_name}.f90")
 
@@ -103,22 +100,26 @@ function(preprocess_fortran output_var)
     string(REPLACE "F90" "Fpp" fpp_file ${intermediate_file})
     string(REPLACE "F90" "f90" out_file ${intermediate_file})
 
+    string(REPLACE ${CMAKE_SOURCE_DIR} ""  src_msg ${src_abs})
+    string(REPLACE ${CMAKE_BINARY_DIR} ""  fpp_msg ${fpp_file})
+    string(REPLACE ${CMAKE_BINARY_DIR} ""  out_msg ${out_file})
+
     add_custom_command(
       OUTPUT ${fpp_file}
       COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_BINARY_DIR}
       #COMMAND ${CMAKE_Fortran_PREPROCESSOR} ${tmp_Fortran_PREPROCESSOR_FLAGS_LIST} -cpp ${CMAKE_Fortran_PREPROCESSOR_flags} ${PP_INCLUDE_FLAGS} ${src_abs} -o ${fpp_file}
       COMMAND ${CMAKE_Fortran_PREPROCESSOR} ${tmp_Fortran_PREPROCESSOR_FLAGS_LIST} -cpp ${PP_INCLUDE_FLAGS} ${src_abs} -o ${fpp_file}
       DEPENDS ${src}
-      COMMENT "src_path = ${src_path}"
-      COMMENT "src_name = ${src_name}"
-      COMMENT "Preprocessing Fortran macros for ${src_abs} -> ${fpp_file}"
+      #COMMENT "Preprocessing Fortran macros for ${src_abs} -> ${fpp_file}"
+      COMMENT "Preprocessing Fortran macros for ${src_msg} -> ${fpp_msg}"
     )
 
     add_custom_command(
       OUTPUT ${out_file}
       COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/replacer.py ${fpp_file} ${out_file}
       DEPENDS ${fpp_file} ${CMAKE_SOURCE_DIR}/scripts/replacer.py
-      COMMENT "Running replacer.py on ${fpp_file} -> ${out_file}"
+      #COMMENT "Running replacer.py on ${fpp_file} -> ${out_file}"
+      COMMENT "Running replacer.py on ${fpp_msg} -> ${out_msg}"
     )
 
     list(APPEND result_files ${out_file})

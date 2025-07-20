@@ -17,7 +17,6 @@ set(OBJS_MODULE
   scatter_Gamp_incl.F90
   WF_spatial_inversion.F90
   WF_load.F90
-  WF_symm.F90
   WF_apply_symm_incl.F90
   eval_R_minus_R.F90 
   scatter_Modscr.F90 
