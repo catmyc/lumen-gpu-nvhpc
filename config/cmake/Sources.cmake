@@ -1472,18 +1472,6 @@ set(YAMBO_EXTERNAL_LIBS
 	#${NETCDF_C_LIBRARIES}
 	${HDF5_LIBRARIES}
 	${LIBXC_LIBRARIES}
-  #${CMAKE_SOURCE_DIR}/lib/external/gfortran/mpifort/diago/no_gpu/lib/libldiago.a
-  #-L/usr/lib/x86_64-linux-gnu/ -lmkl_scalapack_lp64 -lmkl_blacs_openmpi_lp64 -lmkl_gf_lp64 -lmkl_sequential -lmkl_core -lpthread -lm
-  #-lnetcdff -lnetcdf -lhdf5hl_fortran -lhdf5_hl -lhdf5_fortran -lhdf5 
-  #-lcrypto -lcurl -lsz -lz -ldl -lxcf90 -lxcf03 -lxc 
-  #/usr/lib/x86_64-linux-gnu/gfortran/gfortran/v4/serial/lib/libnetcdff.a
-  #/usr/lib/x86_64-linux-gnu/gfortran/gfortran/v4/serial/lib/libnetcdf.a
-  #/usr/lib/x86_64-linux-gnu/hdf5/openmpi/libhdf5hl_fortran.a
-  #/usr/lib/x86_64-linux-gnu/hdf5/openmpi/libhdf5_hl.a
-  #/usr/lib/x86_64-linux-gnu/hdf5/openmpi/libhdf5_fortran.a
-  #/usr/lib/x86_64-linux-gnu/hdf5/openmpi/libhdf5.a
-  #-L/usr/lib/x86_64-linux-gnu/gfortran/gfortran/no_gpu/lib/ -ldevXlib
-  #-L/usr/lib/x86_64-linux-gnu/ -lmkl_gf_lp64 -lmkl_sequential -lmkl_core -lpthread -lm
 )
 
 set(2Y_EXTERNAL_LIBS

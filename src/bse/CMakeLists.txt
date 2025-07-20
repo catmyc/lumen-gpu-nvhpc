@@ -2,6 +2,31 @@
 
 set(MODULE_NAME bse)
 
+if(WITH_SLEPC)
+	set(SLEPC_objects
+		K_stored_in_a_slepc_matrix.F90
+		K_shell_matrix.F90
+		K_stored_in_a_nest_matrix.F90
+		K_multiply_by_V_slepc.F90
+		K_multiply_by_V_slepc_nest.F90
+		K_multiply_by_V_transpose_slepc.F90
+	)
+endif()
+
+if(ENABLE_PAR_IO)
+	set(PARIO_objects
+		K_compress.F90
+	)
+endif()
+
+if(WITH_SCALAPACK)
+	set(SLK_objects
+		K_inversion_do_it_SLK.F90
+		LDIAGO_driver.F90
+		K_fill_block_cyclic.F90
+	)
+endif()
+
 set(OBJS_MODULE
 K_blocks.F90
 K_driver_init.F90
@@ -13,9 +38,8 @@ K_Transition_check.F90
 K_driver.F90
 BSE_utilities.F90
 K_WF_phases.F90
-#K_fill_block_cyclic.F90
-#LDIAGO_driver.F90
 K_kernel.F90
+${PARIO_objects}
 K_correlation_collisions_dir.F90
 K_correlation_collisions_std.F90
 K_exchange_collisions.F90
@@ -51,6 +75,8 @@ K_components_folded_in_serial_arrays.F90
 K_stored_in_a_big_matrix.F90
 PL_diago_residual.F90
 PL_via_perturbative_inversion.F90
+${SLEPC_objects}
+${SLK_objects}
 )
 
 file(GLOB MODULE_SOURCES

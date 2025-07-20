@@ -2,12 +2,15 @@
 
 YAMBO_LIBS=/data/shared/yambo-libs/default/gfortran/mpifort
 
+FCFLAGS_mine="-O3  -mtune=native -fcheck=bounds" # -fsanitize=address" # -std=f95"
+FCFLAGS_rr="-O3 -g -mtune=native -fno-lto -fopenmp -cpp -ffixed-line-length-none -extend-source -Wno-error=line-truncation -fPIE"
+
 #gfortran_openmpi_SP.sh
 #mkdir -p build && cd build
 #cmake  ../ -Wno-dev \
 cmake  ../  \
 	-DCMAKE_Fortran_PREPROCESSOR=gfortran -DCMAKE_Fortran_PREPROCESSOR_FLAGS="-E -P" \
-	-DCMAKE_Fortran_COMPILER=mpif90 -DCMAKE_Fortran_FLAGS="-O3  -mtune=native -Wall -fcheck=bounds -fsanitize=address" \
+	-DCMAKE_Fortran_COMPILER=mpif90 -DCMAKE_Fortran_FLAGS="$FCFLAGS_mine" \
 	-DCMAKE_C_COMPILER=mpicc \
 	-DBLAS_blas_LIBRARY=$YAMBO_LIBS/lib/libblas.a \
 	-DLAPACK_lapack_LIBRARY=$YAMBO_LIBS/lib/liblapack.a \

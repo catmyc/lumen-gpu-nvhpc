@@ -3,6 +3,7 @@
 # Warning, if this action is done before calling find(MPI), cmake fails
 #string(APPEND CMAKE_C_FLAGS "${CMAKE_Fortran_PREPROCESSOR_FLAGS}")
 #string(APPEND CMAKE_C_FLAGS "-D_yambo ${CMAKE_Fortran_PREPROCESSOR_FLAGS}")
+add_definitions(-D_yambo)
 
 if(ENABLE_GPU)
   if(ENABLE_CUDA)
@@ -18,14 +19,14 @@ if(ENABLE_MPI)
 	#set(WITH_MPI ON)
 	string(APPEND CMAKE_Fortran_PREPROCESSOR_FLAGS " -D_MPI")
 	#string(APPEND CMAKE_C_FLAGS " -D_MPI")
-	#add_definitions(-D_MPI)
+	add_definitions(-D_MPI)
 endif()
 
 
 if(ENABLE_PAR_IO)
 	string(APPEND CMAKE_Fortran_PREPROCESSOR_FLAGS " -D_HDF5_LIB -D_HDF5_IO -D_PAR_IO")
 	#string(APPEND CMAKE_C_FLAGS " -D_HDF5_LIB -D_HDF5_IO -D_PAR_IO")
-	#add_definitions(-D_HDF5_LIB -D_HDF5_IO -D_PAR_IO)
+	add_definitions(-D_HDF5_LIB -D_HDF5_IO -D_PAR_IO)
 endif()
 
 
@@ -33,14 +34,14 @@ if(ENABLE_OPENMP)
 	string(APPEND CMAKE_Fortran_PREPROCESSOR_FLAGS " -D_OPENMP")
 	string(APPEND CMAKE_Fortran_FLAGS " -fopenmp")
 	#string(APPEND CMAKE_C_FLAGS " -D_OPENMP")
-	#add_definitions(-D_OPENMP)
+	add_definitions(-D_OPENMP)
 endif()
 
 
 if(ENABLE_DOUBLE)
 	string(APPEND CMAKE_Fortran_PREPROCESSOR_FLAGS " -D_DOUBLE")
 	#string(APPEND CMAKE_C_FLAGS " -D_DOUBLE")
-	#add_definitions(-D_DOUBLE)
+	add_definitions(-D_DOUBLE)
 endif()
 
 # Sanity check : FFT
@@ -56,7 +57,7 @@ if(WITH_FFTW)
 	set(ENABLE_FFTW ON)
 	string(APPEND CMAKE_Fortran_PREPROCESSOR_FLAGS " -D_FFTW")
 	#string(APPEND CMAKE_C_FLAGS " -D_FFTW")
-	#add_definitions(-D_FFTW)
+	add_definitions(-D_FFTW)
 endif()
 
 
@@ -64,7 +65,7 @@ if(WITH_FFTQE)
 	set(ENABLE_FFTQE ON)
 	string(APPEND CMAKE_Fortran_PREPROCESSOR_FLAGS " -D_FFTQE")
 	#string(APPEND CMAKE_C_FLAGS " -D_FFTQE")
-	#add_definitions(-D_FFTQE)
+	add_definitions(-D_FFTQE)
 endif()
 
 message(STATUS "Fortran flags: '${CMAKE_Fortran_FLAGS}' ")
