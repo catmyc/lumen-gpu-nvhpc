@@ -35,7 +35,7 @@ endif()
 find_package(OpenMP REQUIRED)
 target_link_libraries(${MODULE_NAME}_src PRIVATE OpenMP::OpenMP_C)
 
-if(WITH_MPI)
+if(ENABLE_MPI)
   target_link_libraries(${MODULE_NAME}_src PRIVATE MPI::MPI_Fortran)
 endif()
 

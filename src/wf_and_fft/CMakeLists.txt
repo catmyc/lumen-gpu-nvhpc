@@ -4,16 +4,32 @@ set(MODULE_NAME wf_and_fft)
 
 # Always compiled
 set(OBJS_MODULE
-  fft_setup.F90 fft_free.F90
+  fft_setup.F90
+  fft_free.F90
   scatter_Bamp_using_the_gradient.F90
   fft_check_size.F90
-  WF_free.F90 WF_alloc.F90 WF_shift_kpoint.F90 WF_symm_kpoint_incl.F90
-  scatter_Bamp_spin.F90 scatter_Bamp_incl.F90 scatter_Gamp_incl.F90
-  WF_spatial_inversion.F90 WF_load.F90 WF_symm.F90 WF_apply_symm_incl.F90
-  eval_R_minus_R.F90 scatter_Modscr.F90 load_cc.F90
-  PP_uspp_init.F90 PP_addus_vloc_aug.F90 PP_vloc_augment.F90
-  PP_compute_becp.F90 PP_becprod_calc.F90 PP_scatterBamp_init.F90
-  PP_rotate_becp.F90 PP_addus_rhotw_aug.F90
+  WF_free.F90
+  WF_alloc.F90
+  WF_shift_kpoint.F90
+  WF_symm_kpoint_incl.F90
+  scatter_Bamp_spin.F90
+  scatter_Bamp_incl.F90
+  scatter_Gamp_incl.F90
+  WF_spatial_inversion.F90
+  WF_load.F90
+  WF_symm.F90
+  WF_apply_symm_incl.F90
+  eval_R_minus_R.F90 
+  scatter_Modscr.F90 
+  load_cc.F90
+  PP_uspp_init.F90
+  PP_addus_vloc_aug.F90
+  PP_vloc_augment.F90
+  PP_compute_becp.F90
+  PP_becprod_calc.F90
+  PP_scatterBamp_init.F90
+  PP_rotate_becp.F90
+  PP_addus_rhotw_aug.F90
 )
 
 # === Conditional Sources ===

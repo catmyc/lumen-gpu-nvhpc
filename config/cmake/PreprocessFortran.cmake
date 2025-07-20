@@ -1,5 +1,48 @@
-
 #=== Conditioanal flags program entry ===
+
+# Warning, if this action is done before calling find(MPI), cmake fails
+#string(APPEND CMAKE_C_FLAGS "${CMAKE_Fortran_PREPROCESSOR_FLAGS}")
+#string(APPEND CMAKE_C_FLAGS "-D_yambo ${CMAKE_Fortran_PREPROCESSOR_FLAGS}")
+
+if(ENABLE_GPU)
+  if(ENABLE_CUDA)
+    add_definitions(-D_CUDA)
+  endif()
+  if(ENABLE_HIP)
+    add_definitions(-D_HIP)
+  endif()
+endif()
+
+
+if(ENABLE_MPI)
+	#set(WITH_MPI ON)
+	string(APPEND CMAKE_Fortran_PREPROCESSOR_FLAGS " -D_MPI")
+	#string(APPEND CMAKE_C_FLAGS " -D_MPI")
+	#add_definitions(-D_MPI)
+endif()
+
+
+if(ENABLE_PAR_IO)
+	string(APPEND CMAKE_Fortran_PREPROCESSOR_FLAGS " -D_HDF5_LIB -D_HDF5_IO -D_PAR_IO")
+	#string(APPEND CMAKE_C_FLAGS " -D_HDF5_LIB -D_HDF5_IO -D_PAR_IO")
+	#add_definitions(-D_HDF5_LIB -D_HDF5_IO -D_PAR_IO)
+endif()
+
+
+if(ENABLE_OPENMP)
+	string(APPEND CMAKE_Fortran_PREPROCESSOR_FLAGS " -D_OPENMP")
+	string(APPEND CMAKE_Fortran_FLAGS " -fopenmp")
+	#string(APPEND CMAKE_C_FLAGS " -D_OPENMP")
+	#add_definitions(-D_OPENMP)
+endif()
+
+
+if(ENABLE_DOUBLE)
+	string(APPEND CMAKE_Fortran_PREPROCESSOR_FLAGS " -D_DOUBLE")
+	#string(APPEND CMAKE_C_FLAGS " -D_DOUBLE")
+	#add_definitions(-D_DOUBLE)
+endif()
+
 # Sanity check : FFT
 if(WITH_FFTQE AND WITH_FFTW)
   message(FATAL_ERROR "Cannot enable both FFTQE and FFTW simultaneously.")
@@ -10,27 +53,31 @@ if(NOT WITH_FFTQE AND NOT WITH_FFTW)
 endif()
 
 if(WITH_FFTW)
-  string(APPEND CMAKE_Fortran_FLAGS " -D_FFTW")
+	set(ENABLE_FFTW ON)
+	string(APPEND CMAKE_Fortran_PREPROCESSOR_FLAGS " -D_FFTW")
+	#string(APPEND CMAKE_C_FLAGS " -D_FFTW")
+	#add_definitions(-D_FFTW)
 endif()
 
-# if(WITH_OPENMP)
-#   string(APPEND CMAKE_Fortran_FLAGS " -D_OPENMP")
-# endif()
 
 if(WITH_FFTQE)
-  string(APPEND CMAKE_Fortran_FLAGS " -D_FFTQE")
-endif()
-message(STATUS "Final Fortran flags: '${CMAKE_Fortran_FLAGS}' ")
-if(WITH_DOUBLE_PRECISION)
-  string(APPEND CMAKE_Fortran_FLAGS " -D_DOUBLE")
+	set(ENABLE_FFTQE ON)
+	string(APPEND CMAKE_Fortran_PREPROCESSOR_FLAGS " -D_FFTQE")
+	#string(APPEND CMAKE_C_FLAGS " -D_FFTQE")
+	#add_definitions(-D_FFTQE)
 endif()
 
-set(tmp_Fortran_FLAGS
-  ${CMAKE_Fortran_FLAGS}
+message(STATUS "Fortran flags: '${CMAKE_Fortran_FLAGS}' ")
+message(STATUS "Fortran preprocessor flags: '${CMAKE_Fortran_PREPROCESSOR_FLAGS}' ")
+message(STATUS "C flags: '${CMAKE_C_FLAGS}' ")
+
+
+set(tmp_Fortran_PREPROCESSOR_FLAGS
+	${CMAKE_Fortran_PREPROCESSOR_FLAGS}
 )
 
-separate_arguments(tmp_Fortran_FLAGS_LIST UNIX_COMMAND "${CMAKE_Fortran_FLAGS}")
-#message(STATUS "tmp_Fortran_FLAGS_LIST = [${tmp_Fortran_FLAGS_LIST}]")
+separate_arguments(tmp_Fortran_PREPROCESSOR_FLAGS_LIST UNIX_COMMAND "${CMAKE_Fortran_PREPROCESSOR_FLAGS}")
+#message(STATUS "tmp_Fortran_PREPROCESSOR_FLAGS_LIST = [${tmp_Fortran_PREPROCESSOR_FLAGS_LIST}]")
 
 function(preprocess_fortran output_var)
   set(result_files "")
@@ -52,7 +99,8 @@ function(preprocess_fortran output_var)
     add_custom_command(
       OUTPUT ${intermediate_file}
       COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_BINARY_DIR}
-      COMMAND ${CMAKE_Fortran_COMPILER} ${tmp_Fortran_FLAGS_LIST} -cpp -E -P ${PP_INCLUDE_FLAGS} ${src_abs} -o ${intermediate_file}
+      #COMMAND ${CMAKE_Fortran_PREPROCESSOR} ${tmp_Fortran_PREPROCESSOR_FLAGS_LIST} -cpp ${CMAKE_Fortran_PREPROCESSOR_flags} ${PP_INCLUDE_FLAGS} ${src_abs} -o ${intermediate_file}
+      COMMAND ${CMAKE_Fortran_PREPROCESSOR} ${tmp_Fortran_PREPROCESSOR_FLAGS_LIST} -cpp ${PP_INCLUDE_FLAGS} ${src_abs} -o ${intermediate_file}
       DEPENDS ${src}
       COMMENT "Preprocessing Fortran macros for ${src_abs} -> ${intermediate_file}"
     )

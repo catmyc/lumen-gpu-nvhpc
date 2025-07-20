@@ -1288,6 +1288,12 @@ list(APPEND YAMBO_SOURCES
 
 # Define folders in the correct compilation order
 
+if(ENABLE_PAR_IO)
+ set(IO_MODE "io_parallel")
+else()
+ set(IO_MODE "io_serial")
+endif()
+
 set(BASIC_COMPILE_ORDER
   driver 
   tools
@@ -1304,9 +1310,7 @@ set(BASIC_COMPILE_ORDER
   timing
   Yio
   io
-  #${IO_MODE}
-  io_serial
-  #io_parallel
+  ${IO_MODE}
   xc_functionals 
   interface 
   stop_and_restart
@@ -1314,6 +1318,7 @@ set(BASIC_COMPILE_ORDER
   bz_ops
   coulomb
 )
+
 
 set(BASIC_OBJECT_LIBS
   driver_src 
@@ -1332,9 +1337,7 @@ set(BASIC_OBJECT_LIBS
   timing_src
   Yio_src
   io_src 
-  #${IO_MODE}
-  io_serial_src
-  #io_parallel_src
+  ${IO_MODE}_src
   xc_functionals_src 
   interface_src 
   stop_and_restart_src 
@@ -1372,16 +1375,9 @@ set(YAMBO_OBJECT_LIBS
 
 
 set(YAMBO_OBJECT_LIBS_LD
-  #-l_Y_bse -l_Y_io -l_Y_io_parallel
-  # -l_Y_bse -l_Y_acfdt -l_Y_qp -l_Y_pol_function -l_Y_dipoles -l_Y_tddft -l_Y_setup
-  # -l_Y_qp_control -l_Y_interpolate -l_Y_coulomb -l_Y_wf_and_fft -l_Y_stop_and_restart
-  # -l_Y_interface -l_Y_xc_functionals -l_Y_io_parallel -l_Y_io -l_Y_Yio -l_Y_timing
-  # -l_Y_common -l_Y_output -l_Y_parser -l_Y_parallel -l_Y_bz_ops -l_Y_linear_algebra
-  # -l_Y_matrices -l_Y_modules -l_Y_communicate -l_Y_allocations -l_Y_memory -l_Y_tools
-  # -l_Y_driver -lqe_pseudo -lmath77
   ${CMAKE_BINARY_DIR}/src/bse/libbse_src.a 
   ${CMAKE_BINARY_DIR}/src/io/libio_src.a 
-  ${CMAKE_BINARY_DIR}/src/io_serial/libio_serial_src.a 
+  ${CMAKE_BINARY_DIR}/src/${IO_MODE}/lib${IO_MODE}_src.a 
   ${CMAKE_BINARY_DIR}/src/pol_function/libpol_function_src.a 
   ${CMAKE_BINARY_DIR}/src/dipoles/libdipoles_src.a 
   ${CMAKE_BINARY_DIR}/src/tddft/libtddft_src.a 

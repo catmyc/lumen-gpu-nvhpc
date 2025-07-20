@@ -36,7 +36,7 @@ target_link_libraries(p2y PRIVATE ${2Y_OBJECT_LIBS} ${2Y_EXTERNAL_LIBS} p2y_src 
 find_package(OpenMP REQUIRED)
 target_link_libraries(p2y PRIVATE OpenMP::OpenMP_C)
 
-if(WITH_MPI)
+if(ENABLE_MPI)
   target_link_libraries(p2y PRIVATE MPI::MPI_Fortran)
 endif()
 

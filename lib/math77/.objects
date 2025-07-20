@@ -3,8 +3,11 @@ amach.o \
 erfin.o \
 ermor.o \
 ermsg.o \
+#if defined _DOUBLE
 derv1.o \
 zwofz.o \
+#else
 serv1.o \
 cwofz.o \
+#endif
 dlaran.o

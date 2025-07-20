@@ -13,7 +13,7 @@ file(GLOB FORTRAN_SOURCES
   CONFIGURE_DEPENDS
   ${CMAKE_CURRENT_SOURCE_DIR}/*.f
 )
-if(WITH_DOUBLE_PRECISION)
+if(ENABLE_DOUBLE)
   set(FORTRAN_OBJS
   davint.f  
   xermsg.f  
@@ -109,7 +109,7 @@ else()
   qwgtf.f
   sgtsl.f       
   )
-  endif()
+endif()
 add_library(slatec STATIC ${FORTRAN_OBJS})
 target_include_directories(slatec PUBLIC ${CMAKE_CURRENT_BINARY_DIR})  # this is where CMake puts slatec_m.mod
 target_link_libraries(slatec PUBLIC)

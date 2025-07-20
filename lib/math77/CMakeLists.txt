@@ -15,17 +15,28 @@ file(GLOB FORTRAN_SOURCES
   ${CMAKE_CURRENT_SOURCE_DIR}/*.f
 )
 
-set(FORTRAN_OBJS
-amach.f
-erfin.f
-ermor.f
-ermsg.f
-serv1.f
-derv1.f
-cwofz.f
-zwofz.f
-dlaran.f
-)
+if(ENABLE_DOUBLE)
+  set(FORTRAN_OBJS
+    amach.f
+    erfin.f
+    ermor.f
+    ermsg.f
+    serv1.f
+    zwofz.f
+    dlaran.f
+  )
+else()
+  set(FORTRAN_OBJS
+    amach.f
+    erfin.f
+    ermor.f
+    ermsg.f
+    serv1.f
+    cwofz.f
+    dlaran.f
+  )
+
+endif()
 
 add_library(math77 STATIC ${FORTRAN_OBJS})
 target_include_directories(math77 PUBLIC ${CMAKE_CURRENT_BINARY_DIR})  # this is where CMake puts math77_m.mod

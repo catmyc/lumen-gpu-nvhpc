@@ -1,5 +1,13 @@
 # Find modules
 
+if(ENABLE_MPI)
+	find_package(MPI REQUIRED)
+endif()
+
+if(ENABLE_OPENMP)
+	find_package(OpenMP REQUIRED)
+endif()
+
 find_package(FFTW)
 if(WITH_MKL)
   find_package(MKL REQUIRED)
@@ -12,11 +20,11 @@ find_package(IOTK)
 find_package(HDF5)
 find_package(Libxc)
 find_package(DevXlib)
-find_package(MPI)
-find_package(OpenMP)
 if(WITH_DEVXLIB)
   find_package(DevXlib)
 endif()
+
+include(config/cmake/FindSystemLibs.cmake)
 
 set(OPTIONAL_DEPENDENCIES
 ETSF_IO
@@ -27,6 +35,4 @@ IOTK
 #HDF5
 #Libxc
 #DevXlib
-MPI
-OpenMP
 )

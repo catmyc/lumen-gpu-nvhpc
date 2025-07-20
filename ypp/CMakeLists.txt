@@ -60,7 +60,7 @@ foreach(_dep IN LISTS OPTIONAL_DEPENDENCIES)
 endforeach()
 
 # System libs and options (example: OpenMP, MPI, etc.)
-if(WITH_OPENMP)
+if(ENABLE_OPENMP)
   target_link_libraries(ypp PRIVATE OpenMP::OpenMP_C)
 endif()
 # devxlib
