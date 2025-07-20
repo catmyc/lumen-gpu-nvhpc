@@ -39,16 +39,6 @@ if(WITH_LIBXC)
   target_include_directories(${MODULE_NAME}_src PRIVATE ${LIBXC_INCLUDE_DIR})
   target_link_libraries(${MODULE_NAME}_src PRIVATE ${LIBXC_LIBRARY_PATH})
 endif()
-
-#devxlib
-if(WITH_DEVXLIB)
-	#find_package(DevXlib QUIET)
-  if (TARGET DevXlib::DevXlib)
-    message(STATUS "DevXlib in Target ${MODULE_NAME}")
-    target_include_directories(${MODULE_NAME}_src PRIVATE ${DEVXLIB_INCLUDE_DIR})
-  endif()
-endif()
-
 #final linking
 target_link_libraries(${MODULE_NAME}_src PRIVATE modules_src parser_src qe_pseudo)
-target_include_directories(${MODULE_NAME}_src PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_BINARY_DIR}/src/modules/ ${CMAKE_BINARY_DIR}/src/parser/)
+target_include_directories(${MODULE_NAME}_src PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_BINARY_DIR}/src/modules/ ${CMAKE_BINARY_DIR}/src/parser/ ${DEVXLIB_INCLUDE_DIR})

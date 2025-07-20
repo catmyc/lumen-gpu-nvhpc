@@ -19,17 +19,4 @@ preprocess_fortran(PROCESSED_SOURCES ${OBJS_MODULE})
 add_library(${MODULE_NAME}_src OBJECT ${PROCESSED_SOURCES})
 set(GLOBAL_SRC_OBJECT_LIBS ${GLOBAL_SRC_OBJECT_LIBS} ${MODULE_NAME}_src CACHE INTERNAL "")
 
-target_include_directories(${MODULE_NAME}_src PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-
-#devxlib
-if (CMAKE_Fortran_COMPILER_ID STREQUAL "GNU")
-    set(DEVXLIB_INCLUDE_DIR "/usr/lib/x86_64-linux-gnu/gfortran/gfortran/no_gpu/include" CACHE PATH "Path to libxc include directory")
-elseif (CMAKE_Fortran_COMPILER_ID STREQUAL "Intel")
-  set(DEVXLIB_INCLUDE_DIR "/usr/lib/x86_64-linux-gnu/intel/ifx/no_gpu/include/" CACHE PATH "Path to libxc include directory")
-endif()
-
-if(NOT DEVXLIB_INCLUDE_DIR STREQUAL "NOTFOUND")
-  target_include_directories(${MODULE_NAME}_src PRIVATE ${DEVXLIB_INCLUDE_DIR})
-else()
-  message(WARNING "DevXlib include directory not found; some features might be disabled.")
-endif()
+target_include_directories(${MODULE_NAME}_src PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${DEVXLIB_INCLUDE_DIR})

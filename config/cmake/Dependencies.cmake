@@ -14,6 +14,9 @@ find_package(Libxc)
 find_package(DevXlib)
 find_package(MPI)
 find_package(OpenMP)
+if(WITH_DEVXLIB)
+  find_package(DevXlib)
+endif()
 
 set(OPTIONAL_DEPENDENCIES
 ETSF_IO
