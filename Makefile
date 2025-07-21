@@ -114,7 +114,7 @@ YPPRT_MAIN_LIBS_LD = $(PJ_RTLIBS_LD)
 YPPNL_MAIN_LIBS_LD = $(PJ_NLLIBS_LD)
 
 
-.PHONY: interfaces ypp 
+.PHONY: interfaces ham-libs
 
 nothing: 
 	@$(call yambo_help,"header")
@@ -302,13 +302,13 @@ yambo_ph: yambo
 	@+X2DO="yambo_ph";BASE=yambo_ph;XLIBS="$(PJ_PHLIBS_LD)";ADF="";$(todo_driver)
 	@+X2DO="yambo_ph";BASE=yambo_ph;XLIBS="$(PJ_PHLIBS_LD)";ADF="";$(mk_exe)
 
-ham-libs-dep: yambo
+ham-libs: yambo
 	@rm -f ${compdir}/log/compile_ham-libs.log
 	@rm -f ${compdir}/config/stamps_and_lists/compilation_stop_ham-libs.stamp
 	@touch ${compdir}/config/stamps_and_lists/compiling_ham-libs.stamp
 	@+LIBS="$(HAM_LIBS)";LAB="_Y_";BASE="ham-libs";ADF="-D_yambo";$(todo_lib);$(mk_lib)
 
-yambo_sc: ham-libs-dep
+yambo_sc: ham-libs
 	@rm -f ${compdir}/log/compile_yambo_sc.log
 	@rm -f ${compdir}/config/stamps_and_lists/compilation_stop_yambo_sc.stamp
 	@touch ${compdir}/config/stamps_and_lists/compiling_yambo_sc.stamp
@@ -316,7 +316,7 @@ yambo_sc: ham-libs-dep
 	@+X2DO="yambo_sc";BASE=yambo_sc;XLIBS="$(PJ_SCLIBS_LD)";ADF="";$(todo_driver)
 	@+X2DO="yambo_sc";BASE=yambo_sc;XLIBS="$(PJ_SCLIBS_LD)";ADF="";$(mk_exe)
 
-yambo_rt: ham-libs-dep
+yambo_rt: ham-libs
 	@rm -f ${compdir}/log/compile_yambo_rt.log
 	@rm -f ${compdir}/config/stamps_and_lists/compilation_stop_yambo_rt.stamp
 	@touch ${compdir}/config/stamps_and_lists/compiling_yambo_rt.stamp
