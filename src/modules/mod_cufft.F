@@ -1,5 +1,4 @@
 
-#include<dev_defs.h>
 !
 module cufft_m
   use iso_c_binding

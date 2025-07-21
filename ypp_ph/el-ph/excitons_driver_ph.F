@@ -5,6 +5,10 @@
 !
 ! Authors (see AUTHORS file for details): AM DV DS
 !
+! headers
+!
+#include<y_memory.h>
+!
 subroutine excitons_driver_ph(k,Xk,en,Xen,q)
  !
  use pars,          ONLY:SP,pi,schlen
@@ -17,7 +21,9 @@ subroutine excitons_driver_ph(k,Xk,en,Xen,q)
  use BS_solvers,    ONLY:BSS_n_eig
  use YPP_ELPH,      ONLY:l_eliashberg,l_gkkp,l_ph_ass_dos
  !
-#include<y_memory.h>
+ use y_memory_alloc
+ !
+ implicit none
  !
  type(bz_samp) ::Xk,k,q
  type(levels)  ::Xen,en

@@ -5,6 +5,10 @@
 !
 ! Authors (see AUTHORS file for details): AM DS
 !
+! headers
+!
+#include<y_memory.h>
+!
 subroutine PARALLEL_global_indexes_sc(E,Xk,q,ENVIRONMENT,X,Dip,RESET,Dip_limits_pre_defined)
  !
  ! LOGICALS
@@ -28,7 +32,9 @@ subroutine PARALLEL_global_indexes_sc(E,Xk,q,ENVIRONMENT,X,Dip,RESET,Dip_limits_
  use R_lattice,     ONLY:bz_samp
  use pars,          ONLY:SP
  !
-#include<y_memory.h>
+ use y_memory_alloc
+ !
+ implicit none
  !
  type(levels)               ::E
  type(bz_samp)              ::Xk,q

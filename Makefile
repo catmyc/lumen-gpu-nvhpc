@@ -124,8 +124,6 @@ changelog:
 	./sbin/gitchangelog.py > ChangeLog
 interfaces:
 	@for target in $(INTERFCS) ; do $(MAKE) $(MAKEFLAGS) $$target; if test ! -f "$(bindir)/$$target"; then echo "$$target build failed"; exit 1;fi ; done
-gpl:
-	@for target in $(GPL)      ; do $(MAKE) $(MAKEFLAGS) $$target; if test ! -f "$(bindir)/$$target"; then echo "$$target build failed"; exit 1;fi ; done
 core:
 	@for target in $(CORE)     ; do $(MAKE) $(MAKEFLAGS) $$target; if test ! -f "$(bindir)/$$target"; then echo "$$target build failed"; exit 1;fi ; done
 ph-project:
@@ -383,8 +381,8 @@ ypp_ph: ypp yambo_ph
 	@rm -f ${compdir}/config/stamps_and_lists/compilation_stop_ypp_ph.stamp
 	@touch ${compdir}/config/stamps_and_lists/compiling_ypp_ph.stamp
 	@+LIBS="$(YPPPH_LIBS)";LAB="_YPP_";BASE="ypp_ph";ADF="-D_ypp";$(todo_lib);$(mk_lib)
-	@+X2DO="ypp";BASE="ypp_ph";XLIBS="$(YPPPH_MAIN_LIBS_LD)";X_ypp_LIBS="$(YPPPH_LIBS_LD)";ADF="";$(todo_driver)
-	@+X2DO="ypp";BASE="ypp_ph";XLIBS="$(YPPPH_MAIN_LIBS_LD)";X_ypp_LIBS="$(YPPPH_LIBS_LD)";ADF="";$(mk_exe)
+	@+X2DO="ypp_ph";BASE="ypp_ph";XLIBS="$(YPPPH_MAIN_LIBS_LD)";X_ypp_LIBS="$(YPPPH_LIBS_LD)";ADF="";$(todo_driver)
+	@+X2DO="ypp_ph";BASE="ypp_ph";XLIBS="$(YPPPH_MAIN_LIBS_LD)";X_ypp_LIBS="$(YPPPH_LIBS_LD)";ADF="";$(mk_exe)
 
 ypp_sc: ypp yambo_sc
 	@rm -f ${compdir}/log/"compile_"$@".log"

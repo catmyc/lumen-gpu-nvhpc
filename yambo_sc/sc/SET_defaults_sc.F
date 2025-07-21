@@ -11,11 +11,11 @@ subroutine SET_defaults_sc(INSTR,IND,OD,COM_DIR)
  use global_XC,  ONLY:EXT_NONE
  use SC,         ONLY:SC_iterations,SC_rho_threshold,SC_potential,OEP_approx,l_NSC_shot,&
 &                     compatible_SC_DB,SC_cycle_mixing,SC_fft_size,found_SC_DB,&
-&                     l_Mean_Potential,SC_up_W_iters,l_SC_diagonal,&
+&                     l_Mean_Potential,SC_up_W_iters,l_SC_diagonal,SC_bands_frozen_ch,&
 &                     l_SC_nl_mix,SC_kind,SC_perturbation,SC_desc,SC_neq_kind,SC_last_coh_it
  use magnetic,    ONLY:MAG_B,MAG_radius,MAG_hamiltonian_type,MAG_landau,MAG_pauli,&
 &                      MAG_gauge,MAG_psi,MAG_theta,phase_trick
- use electric,    ONLY:l_P_periodic,l_force_SndOrd
+ use electric,    ONLY:l_force_SndOrd
  use descriptors, ONLY:IO_desc_reset
  !
  implicit none
@@ -33,6 +33,7 @@ subroutine SET_defaults_sc(INSTR,IND,OD,COM_DIR)
  SC_rho_threshold=1.E-5_SP
  SC_up_W_iters=0
  SC_potential='NONE'
+ SC_bands_frozen_ch=''
  SC_kind=0
  SC_perturbation=EXT_NONE
  OEP_approx='n'
@@ -48,7 +49,6 @@ subroutine SET_defaults_sc(INSTR,IND,OD,COM_DIR)
  !
  call IO_desc_reset(SC_desc)
  !
- l_P_periodic   =.FALSE.
  l_force_SndOrd =.FALSE.
  !
  ! Magnetic

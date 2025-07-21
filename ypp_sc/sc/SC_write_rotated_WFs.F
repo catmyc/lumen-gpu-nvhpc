@@ -5,7 +5,11 @@
 !
 ! Authors (see AUTHORS file for details): CA DS
 !
+! headers
+!
 #include<dev_defs.h>
+#include<y_memory.h>
+!
 !
 subroutine write_rotated_WFs(E,k)
  !
@@ -25,7 +29,9 @@ subroutine write_rotated_WFs(E,k)
 &                              wf_nc_k_new,wf_igk_new,&
 &                              wf_nc_k_new,wf_ncx_new,wf_ncx_save,wf_ng_new,wf_ng_save
  !
-#include<y_memory.h>
+ use y_memory_alloc
+ !
+ implicit none
  !
  type(levels),intent(in)  :: E
  type(bz_samp),intent(inout) :: k

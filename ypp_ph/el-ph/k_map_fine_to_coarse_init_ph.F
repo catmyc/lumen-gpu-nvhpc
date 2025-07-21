@@ -5,6 +5,10 @@
 !
 ! Authors (see AUTHORS file for details): AM DS CA
 !
+! headers
+!
+#include<y_memory.h>
+!
 subroutine k_map_fine_to_coarse_init_ph(Xk,Xen,FineGd_k,FineGd_is_expanded)
  !
  use pars,                ONLY:SP,pi
@@ -24,7 +28,9 @@ subroutine k_map_fine_to_coarse_init_ph(Xk,Xen,FineGd_k,FineGd_is_expanded)
  use stderr,              ONLY:STRING_same
  use vec_operate,         ONLY:c2a,v_is_zero
  !
-#include<y_memory.h>
+ use y_memory_alloc
+ !
+ implicit none
  !
  type(bz_samp), intent(in)     :: Xk
  type(levels),  intent(inout)  :: Xen

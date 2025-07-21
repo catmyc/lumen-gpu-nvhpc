@@ -5,6 +5,10 @@
 !
 ! Authors (see AUTHORS file for details): AM
 !
+! headers
+!
+#include<y_memory.h>
+!
 subroutine XCo_driver(E,k,Xk,q,l_Vxc,l_Vnl_xc,l_sc_mode,it_now)
  !
  use zeros,         ONLY:zero_dfl
@@ -21,8 +25,9 @@ subroutine XCo_driver(E,k,Xk,q,l_Vxc,l_Vnl_xc,l_sc_mode,it_now)
  use parallel_m,    ONLY:PAR_IND_WF_linear
  use global_XC,     ONLY:WF_exx_fraction,WF_exx_screening,EXT_NONE,WF_kind,&
 &                        global_XC_string,WF_perturbation,WF_xc_functional
+ use y_memory_alloc
  !
-#include<y_memory.h>
+ implicit none
  !
  type(levels) ::E       
  type(bz_samp)::k,Xk,q

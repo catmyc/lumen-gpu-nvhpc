@@ -5,6 +5,10 @@
 !
 ! Authors (see AUTHORS file for details): AM
 !
+! headers
+!
+#include<y_memory.h>
+!
 subroutine electrons_WFs(Xen)
  !
  use pars,           ONLY:SP,lchlen
@@ -17,8 +21,9 @@ subroutine electrons_WFs(Xen)
 &                         use_gnuplot,use_cube,nr,l_sp_wf,deg_energy,l_norm_to_one,&
 &                         plot_title
  use com,            ONLY:msg,of_open_close
+ use y_memory_alloc
  !
-#include<y_memory.h>
+ implicit none
  !
  type(levels)  ::Xen
  !

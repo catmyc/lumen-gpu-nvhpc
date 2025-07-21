@@ -5,6 +5,10 @@
 !
 ! Authors (see AUTHORS file for details): DS
 !
+! headers
+!
+#include<y_memory.h>
+!
 subroutine set_BS_blks(Xk)
  !
  use pars,         ONLY:cZERO
@@ -12,7 +16,9 @@ subroutine set_BS_blks(Xk)
 &                       BSK_IO_mode,l_BSE_kernel_full
  use R_lattice,    ONLY:bz_samp
  !
-#include<y_memory.h>
+ use y_memory_alloc
+ !
+ implicit none
  !
  type(bz_samp), intent(in) :: Xk
  !

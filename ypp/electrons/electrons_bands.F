@@ -5,6 +5,10 @@
 !
 ! Authors (see AUTHORS file for details): CA DS AM
 !
+! headers
+!
+#include<y_memory.h>
+!
 subroutine electrons_bands(Xk,Xen)
  !
  ! Levels produced by this routine:
@@ -30,8 +34,9 @@ subroutine electrons_bands(Xk,Xen)
  use QP_CTL_m,       ONLY:QP_apply
  use interfaces,     ONLY:OCCUPATIONS_Fermi
  use YPP_interfaces, ONLY:plot_interpolated_values
+ use y_memory_alloc
  !
-#include<y_memory.h>
+ implicit none
  !
  type(bz_samp), intent(inout) :: Xk
  type(levels),  intent(inout) :: Xen

@@ -17,14 +17,14 @@ subroutine INIT_load_sc(defs,en,q,k,X,Xw,Dip)
  use X_m,           ONLY:X_t
  use DIPOLES,       ONLY:DIPOLE_t
  use R_lattice,     ONLY:bz_samp
- use hamiltonian,   ONLY:H_potential
- use collision_ext, ONLY:COLLISIONS_cutoff,COLL_bands
- use QP_m,          ONLY:SC_E_threshold
- use QP_m,          ONLY:SC_band_mixing
+ use hamiltonian,   ONLY:H_potential,H_ref_bands_frozen
+ use collision_ext, ONLY:COLLISIONS_cutoff,COLL_bands,COLL_bands_frozen,COLL_bands_frozen_ch
+ use QP_m,          ONLY:SC_E_threshold,SC_band_mixing
  use SC,            ONLY:SC_iterations,SC_up_W_iters,&
 &                        SC_rho_threshold,SC_cycle_mixing,&
 &                        SC_bands,SC_preconditioning,OEP_approx,&
-&                        SC_neq_kind,SC_mu,SC_last_coh_it
+&                        SC_neq_kind,SC_mu,SC_last_coh_it,&
+&                        SC_bands_frozen,SC_bands_frozen_ch
  use fields,        ONLY:Efield
  use magnetic,      ONLY:MAG_B,MAG_hamiltonian_type,MAG_radius,MAG_gauge,MAG_psi,MAG_theta
  !
@@ -100,7 +100,10 @@ subroutine INIT_load_sc(defs,en,q,k,X,Xw,Dip)
  call it('f',defs,'OEPItSolver','[SC] Iterative solution instead of inversion of OEP')
  call it(defs,'OEPapprox','[SC] OEP approximation: n=none s=Slater k=KLI c=CED +w=Weighted',OEP_approx)
  !
+ call it(defs,'SCEtresh',  '[SC] Energy convergence threshold for SC-GW',SC_E_threshold,unit=E_unit,verb_level=V_qp)
+ !
  if (initmode==4) then
+   call LEVELS_frozen_sc(en)
    call LEVELS_mirror_sc("MIRROR_q",en,X,Dip,l_USER_fields)
    call LEVELS_mirror_sc("MIRROR_bands",en,X,Dip,l_USER_fields)
  endif

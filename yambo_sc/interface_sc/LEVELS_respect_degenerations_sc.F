@@ -72,6 +72,7 @@ subroutine LEVELS_respect_degenerations_sc(E,Dip,X)
  !
  ! MIRROR
  !--------
+ call LEVELS_frozen_sc(E)
  call LEVELS_mirror_sc("MIRROR_bands",E,X,Dip,l_USER_fields)
  !
  contains

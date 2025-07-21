@@ -24,7 +24,7 @@ subroutine LEVELS_mirror(what,E,X,Dip,l_USER_field)
  type(X_t)      ::X(5) 
  logical        ::l_USER_field(16),dip_bands_defined
  !
- integer :: i1,SCATT_bands(2),SCATT_hole_bands(2),SCATT_elec_bands(2),DIP_bands(2)
+ integer :: i1,DIP_bands(2)
  !
  if (STRING_same(what,"USER_fields")) then
    !
@@ -67,9 +67,6 @@ subroutine LEVELS_mirror(what,E,X,Dip,l_USER_field)
    !
    ! Bands (Electronic levels)
    !---------------------------
-   SCATT_bands=-1
-   SCATT_hole_bands=-1
-   SCATT_elec_bands=-1
    do i1=8,12
      if(.not.(l_USER_field(i1))) cycle
      !
@@ -82,9 +79,6 @@ subroutine LEVELS_mirror(what,E,X,Dip,l_USER_field)
    ! Start from input if present
    if( l_USER_field(6) )  call def_dip_bands(Dip%ib)
    !
-   ! Test scatt bands
-   if( all((/SCATT_bands/=-1/) ) ) call def_dip_bands(SCATT_bands)
-   !
    ! Test other fields
    do i1=1,5
      if(.not.(l_USER_field(i1))) cycle
@@ -95,7 +89,6 @@ subroutine LEVELS_mirror(what,E,X,Dip,l_USER_field)
    !
    ! Any negative bands?
    !---------------------
-   call fix_me(SCATT_bands)
    call fix_me(DIP_bands)
    !
    ! Now MIRROR in related bands ranges
@@ -126,3 +119,54 @@ subroutine LEVELS_mirror(what,E,X,Dip,l_USER_field)
    end subroutine def_dip_bands
    !
 end subroutine
+!
+!
+subroutine LEVELS_frozen(en)
+ !
+ use electrons,     ONLY:levels
+ use BS,            ONLY:BS_bands,BS_bands_frozen,BS_bands_frozen_ch
+ !
+ implicit none
+ !
+ type(levels), intent(in) :: en          
+ !
+ if(allocated(BS_bands_frozen)) deallocate(BS_bands_frozen)
+ allocate(BS_bands_frozen(BS_bands(1):BS_bands(2)))
+ call LEVELS_frozen_local(BS_bands,BS_bands_frozen,BS_bands_frozen_ch,"BSE",BS_bands(2)-BS_bands(1)+1)
+ !
+end subroutine LEVELS_frozen
+!
+!
+subroutine LEVELS_frozen_local(TMP_bands,TMP_bands_frozen,TMP_bands_frozen_ch,TMP_kind,nb)
+ !
+ use pars,          ONLY:LP,schlen
+ use parser_m,      ONLY:parser
+ use stderr,        ONLY:STRING_split,intc
+ !
+ implicit none
+ !
+ integer,           intent(in)  :: TMP_bands(2),nb
+ character(schlen), intent(in)  :: TMP_bands_frozen_ch
+ character(*),      intent(in)  :: TMP_kind
+ integer(LP),       intent(out) :: TMP_bands_frozen(nb)
+ !
+ integer :: ib1,ib2
+ logical :: l_freeze_bands
+ character(schlen) :: TMP_bands_frozen_list(nb)
+ !
+ TMP_bands_frozen=0
+ !
+ call parser(trim(TMP_kind)//'FrozenBands', l_freeze_bands)
+ if (l_freeze_bands) then
+   call STRING_split(TMP_bands_frozen_ch,TMP_bands_frozen_list)
+   ib1=1
+   do ib2=TMP_bands(1),TMP_bands(2)
+     !write(*,*) ib1,ib2,trim(intc(ib2))," ",trim(TMP_bands_frozen_list(ib1)),&
+     !&                  trim(intc(ib2))==trim(TMP_bands_frozen_list(ib1))
+     if( .not. trim(intc(ib2))==trim(TMP_bands_frozen_list(ib1)) ) cycle
+     TMP_bands_frozen(ib2-TMP_bands(1)+1)=1
+     ib1=ib1+1
+   enddo
+ endif
+ !
+end subroutine LEVELS_frozen_local

@@ -5,6 +5,10 @@
 !
 ! Authors (see AUTHORS file for details): AM DS
 !
+! headers
+!
+#include<y_memory.h>
+!
 subroutine PARALLEL_global_indexes_ph(E,Xk,q,ENVIRONMENT)
  !
  ! LOGICALS
@@ -25,7 +29,9 @@ subroutine PARALLEL_global_indexes_ph(E,Xk,q,ENVIRONMENT)
  use ELPH,          ONLY:elph_use_q_grid
  use R_lattice,     ONLY:bz_samp
  !
-#include<y_memory.h>
+ use y_memory_alloc
+ !
+ implicit none
  !
  type(levels)               ::E
  type(bz_samp)              ::Xk,q

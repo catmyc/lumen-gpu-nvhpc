@@ -5,6 +5,10 @@
 !
 ! Authors (see AUTHORS file for details): AM
 !
+! headers
+!
+#include<y_memory.h>
+!
 subroutine QP_state_table_setup(en,first_band,bands_mixed,l_diagonal)
  !
  ! There are 2 objects that command the QP corrections
@@ -25,8 +29,9 @@ subroutine QP_state_table_setup(en,first_band,bands_mixed,l_diagonal)
  use QP_m,          ONLY:QP_nk,QP_nb,QP_state,QP_n_states,QP_table 
  use electrons,     ONLY:levels,n_sp_pol
  use parser_m,      ONLY:PARSER_array
+ use y_memory_alloc
  !
-#include<y_memory.h>
+ implicit none
  !
  type(levels)::en
  integer, intent(in) :: first_band,bands_mixed

@@ -5,6 +5,10 @@
 !
 ! Authors (see AUTHORS file for details): AM DS
 !
+! headers
+!
+#include<y_memory.h>
+!
 subroutine PARALLEL_global_dimensions_elph(E,Xk,q,ENVIRONMENT)
  !
 #if defined _PHEL
@@ -17,7 +21,9 @@ subroutine PARALLEL_global_dimensions_elph(E,Xk,q,ENVIRONMENT)
  use electrons,     ONLY:levels
  use R_lattice,     ONLY:bz_samp,nqibz,nqbz
  !
-#include<y_memory.h>
+ use y_memory_alloc
+ !
+ implicit none
  !
  type(levels)         :: E
  type(bz_samp)        :: Xk,q

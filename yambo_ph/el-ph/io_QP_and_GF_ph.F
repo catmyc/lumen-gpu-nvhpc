@@ -5,6 +5,10 @@
 !
 ! Authors (see AUTHORS file for details): AM
 !
+! headers
+!
+#include<y_memory.h>
+!
 integer function io_QP_and_GF_ph(what,qp,ID)
  use pars,           ONLY:SP,schlen
  use D_lattice,      ONLY:alat
@@ -21,7 +25,9 @@ integer function io_QP_and_GF_ph(what,qp,ID)
  use descriptors,    ONLY:IO_desc_add,IO_desc_append
  use ELPH,           ONLY:ELPH_desc,use_PH_DbGd
  !
-#include<y_memory.h>
+ use y_memory_alloc
+ !
+ implicit none
  !
  type(QP_t)  ::qp
  character(*)::what ! 'QP'/'G'/filename

@@ -5,6 +5,10 @@
 !
 ! Authors (see AUTHORS file for details): AM
 !
+! headers
+!
+#include<y_memory.h>
+!
 subroutine PARALLEL_WF_distribute(B_index,Bp_index,K_index,B_and_K_index,QP_index,CLEAN_UP)
  !
  use parallel_m,      ONLY:PP_indexes,ncpu
@@ -12,8 +16,9 @@ subroutine PARALLEL_WF_distribute(B_index,Bp_index,K_index,B_and_K_index,QP_inde
  use electrons,       ONLY:n_spin,n_bands
  use R_lattice,       ONLY:nkibz
  use QP_m,            ONLY:QP_n_states,QP_table
+ use y_memory_alloc
  !
-#include<y_memory.h>
+ implicit none
  !
  type(PP_indexes), optional    :: K_index
  type(PP_indexes), optional    :: B_index
@@ -109,8 +114,9 @@ subroutine PARALLEL_WF_clean_distr(NB,NK,CLEAN_UP)
  use parallel_m,      ONLY:ncpu
  use wave_func,       ONLY:states_to_load
  use electrons,       ONLY:n_spin
+ use y_memory_alloc
  !
-#include<y_memory.h>
+ implicit none
  !
  integer, intent(in) :: NB,NK
  logical, intent(in) :: CLEAN_UP

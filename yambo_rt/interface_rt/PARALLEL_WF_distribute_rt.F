@@ -5,6 +5,10 @@
 !
 ! Authors (see AUTHORS file for details): AM
 !
+! headers
+!
+#include<y_memory.h>
+!
 subroutine PARALLEL_WF_distribute_plasma(PLASMA_index,CLEAN_distr,CLEAN_UP)
  !
  use parallel_m,      ONLY:PAR_IND_Q_bz,PAR_Q_bz_index,PP_indexes
@@ -14,7 +18,9 @@ subroutine PARALLEL_WF_distribute_plasma(PLASMA_index,CLEAN_distr,CLEAN_UP)
  use R_lattice,       ONLY:nkbz,nkibz
  use collision_ext,   ONLY:GW_NEQ_collisions
  !
-#include<y_memory.h>
+ use y_memory_alloc
+ !
+ implicit none
  !
  type(PP_indexes)    :: PLASMA_index
  logical, intent(in):: CLEAN_distr

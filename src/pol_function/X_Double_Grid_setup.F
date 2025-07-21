@@ -5,6 +5,10 @@
 !
 ! Authors (see AUTHORS file for details): DS AM
 !
+! headers
+!
+#include<y_memory.h>
+!
 subroutine X_Double_Grid_setup(iq,k,k_FGbz,nTrans_percent,Radius,Use_DbGd)
  !
  ! Define which kpts I will use in a consistent way between q=0 and q/=0
@@ -25,8 +29,9 @@ subroutine X_Double_Grid_setup(iq,k,k_FGbz,nTrans_percent,Radius,Use_DbGd)
 #if defined _PHEL
  use PHEL,          ONLY:l_PH_uses_E_FineGd,PHEL_gimme_Ks
 #endif
+ use y_memory_alloc
  !
-#include<y_memory.h>
+ implicit none
  !
  integer                       :: iq
  type(bz_samp)                 :: k

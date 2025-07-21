@@ -5,6 +5,10 @@
 !
 ! Authors (see AUTHORS file for details): AM
 !
+! headers
+!
+#include <y_memory.h>
+!
 subroutine setup_sc(en,Xen,Ken,k,Xk)
  !
  use pars,           ONLY:SP,pi,schlen
@@ -18,7 +22,9 @@ subroutine setup_sc(en,Xen,Ken,k,Xk)
 &                         X_xc_functional,setup_global_XC,K_kind,K_xc_functional,loaded_WF_xc_string,&
 &                         X_perturbation,G_perturbation,K_perturbation,WF_kind,WF_xc_functional,WF_perturbation
  !
-#include <y_memory.h>
+ use y_memory_alloc
+ !
+ implicit none
  !
  type(levels)    ::en,Xen,Ken
  type(bz_samp)   ::k,Xk

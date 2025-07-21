@@ -15,9 +15,9 @@ subroutine LEVELS_mirror_rt(what,E,X,Dip,l_USER_field)
  use BS,            ONLY:BS_q,BS_bands
  use stderr,        ONLY:STRING_same
  use QP_m,          ONLY:QP_n_G_bands
- use real_time,     ONLY:RT_bands,RT_hole_bands,RT_elec_bands
- use collision_ext, ONLY:COLL_bands,COLL_hole_bands,COLL_elec_bands
- use hamiltonian,   ONLY:H_ref_bands,H_ref_hole_bands,H_ref_elec_bands
+ use real_time,     ONLY:RT_bands,RT_bands_frozen
+ use collision_ext, ONLY:COLL_bands,COLL_bands_frozen
+ use hamiltonian,   ONLY:H_ref_bands,H_ref_bands_frozen
  !
  implicit none
  !
@@ -27,7 +27,8 @@ subroutine LEVELS_mirror_rt(what,E,X,Dip,l_USER_field)
  type(X_t)      ::X(5) 
  logical        ::l_USER_field(16),dip_bands_defined
  !
- integer :: i1,SCATT_bands(2),SCATT_hole_bands(2),SCATT_elec_bands(2),DIP_bands(2)
+ integer :: i1,SCATT_bands(2),DIP_bands(2)
+ logical :: SCATT_bands_frozen(E%nb)
  !
  if (STRING_same(what,"USER_fields")) then
    !
@@ -71,23 +72,19 @@ subroutine LEVELS_mirror_rt(what,E,X,Dip,l_USER_field)
    ! Bands (Electronic levels)
    !---------------------------
    SCATT_bands=-1
-   SCATT_hole_bands=-1
-   SCATT_elec_bands=-1
+   SCATT_bands_frozen=.false.
    do i1=8,12
      if(.not.(l_USER_field(i1))) cycle
      !
      if(i1==8) then
        SCATT_bands=RT_bands
-       SCATT_hole_bands=RT_hole_bands
-       SCATT_elec_bands=RT_elec_bands
+       SCATT_bands_frozen=RT_bands_frozen
      endif
      if(i1==11) then
        RT_bands   =COLL_bands
-       RT_hole_bands   =COLL_hole_bands
-       RT_elec_bands   =COLL_elec_bands
+       RT_bands_frozen=COLL_bands_frozen
        SCATT_bands=COLL_bands
-       SCATT_hole_bands=COLL_hole_bands
-       SCATT_elec_bands=COLL_elec_bands
+       SCATT_bands_frozen=COLL_bands_frozen
      endif
 #if defined _QED
      if(i1==12) SCATT_bands=QP_n_G_bands
@@ -121,11 +118,9 @@ subroutine LEVELS_mirror_rt(what,E,X,Dip,l_USER_field)
    ! Now MIRROR in related bands ranges
    !------------------------------------
    COLL_bands =SCATT_bands
-   COLL_hole_bands =SCATT_hole_bands
-   COLL_elec_bands =SCATT_elec_bands
+   COLL_bands_frozen=SCATT_bands_frozen
    H_ref_bands=SCATT_bands
-   H_ref_hole_bands=SCATT_hole_bands     
-   H_ref_elec_bands=SCATT_elec_bands     
+   H_ref_bands_frozen=SCATT_bands_frozen
    Dip%ib=DIP_bands
    !
  endif
@@ -152,3 +147,32 @@ subroutine LEVELS_mirror_rt(what,E,X,Dip,l_USER_field)
    end subroutine def_dip_bands
    !
 end subroutine
+!
+!
+subroutine LEVELS_frozen_rt(en)
+ !
+ use electrons,     ONLY:levels
+ use BS,            ONLY:BS_bands,BS_bands_frozen,BS_bands_frozen_ch
+ use real_time,     ONLY:RT_bands,RT_bands_frozen,RT_bands_frozen_ch
+ use collision_ext, ONLY:COLL_bands,COLL_bands_frozen,COLL_bands_frozen_ch
+ use hamiltonian,   ONLY:H_ref_bands,H_ref_bands_frozen
+ !
+ implicit none
+ !
+ type(levels), intent(in) :: en          
+ !
+ if(allocated(BS_bands_frozen)) deallocate(BS_bands_frozen)
+ allocate(BS_bands_frozen(BS_bands(1):BS_bands(2)))
+ call LEVELS_frozen_local(BS_bands,BS_bands_frozen,BS_bands_frozen_ch,"BSE",BS_bands(2)-BS_bands(1)+1)
+ !
+ if(allocated(H_ref_bands_frozen)) deallocate(H_ref_bands_frozen)
+ allocate(H_ref_bands_frozen(en%nb))
+ H_ref_bands_frozen=0
+ if(allocated(COLL_bands_frozen)) deallocate(COLL_bands_frozen)
+ allocate(COLL_bands_frozen(en%nb))
+ call LEVELS_frozen_local((/1,COLL_bands(2)/),COLL_bands_frozen,COLL_bands_frozen_ch,"COLL",en%nb)
+ if(allocated(RT_bands_frozen)) deallocate(RT_bands_frozen)
+ allocate(RT_bands_frozen(en%nb))
+ call LEVELS_frozen_local((/1,RT_bands(2)/),RT_bands_frozen,RT_bands_frozen_ch,"RT",en%nb)
+ !
+end subroutine LEVELS_frozen_rt

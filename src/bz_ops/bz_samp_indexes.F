@@ -5,6 +5,10 @@
 !
 ! Authors (see AUTHORS file for details): AM
 !
+! headers
+!
+#include<y_memory.h>
+!
 subroutine bz_samp_indexes(en,k,Xk,q,use_q_grid,compute_X_scattering,compute_sigma_scattering)
  !
  ! ikbz=(ik,is) --<--:--<-- okbz=(ok,os) = (IK-Q)
@@ -48,8 +52,9 @@ subroutine bz_samp_indexes(en,k,Xk,q,use_q_grid,compute_X_scattering,compute_sig
  use parser_m,       ONLY:parser
  use timing_m,       ONLY:timing
  use openmp,         ONLY:n_threads,master_thread,OPENMP_update
+ use y_memory_alloc
  !
-#include<y_memory.h>
+ implicit none
  !
  type(levels) ::en
  type(bz_samp)::k,Xk,q

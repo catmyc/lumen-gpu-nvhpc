@@ -5,6 +5,10 @@
 !
 ! Authors (see AUTHORS file for details): DV DS
 !
+! headers
+!
+#include<y_memory.h>
+!
 subroutine Bare_Hamiltonian(E,Xk,k)
  !
  use pars,           ONLY:SP,cZERO
@@ -26,8 +30,9 @@ subroutine Bare_Hamiltonian(E,Xk,k)
  use timing_m,       ONLY:timing
  use drivers,        ONLY:l_sc_run
  use drivers,        ONLY:l_real_time
+ use y_memory_alloc
  !
-#include<y_memory.h>
+ implicit none
  !
  type(levels)             :: E
  type(bz_samp)            :: Xk,k

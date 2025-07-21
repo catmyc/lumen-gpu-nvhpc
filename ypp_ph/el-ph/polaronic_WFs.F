@@ -5,6 +5,10 @@
 !
 ! Authors (see AUTHORS file for details): AM
 !
+! headers
+!
+#include<y_memory.h>
+!
 subroutine polaronic_WFs(Xen)
  !
  use pars,           ONLY:SP,lchlen
@@ -24,7 +28,9 @@ subroutine polaronic_WFs(Xen)
  use com,            ONLY:jobstr
  use R_lattice,      ONLY:nkibz
  !
-#include<y_memory.h>
+ use y_memory_alloc
+ !
+ implicit none
  !
  type(levels)  ::Xen
  !

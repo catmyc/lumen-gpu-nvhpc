@@ -5,6 +5,10 @@
 !
 ! Authors (see AUTHORS file for details): AM
 !
+! headers
+!
+#include<y_memory.h>
+!
 integer function io_Double_Grid(E,Xk,ID,what,EkplusQ_mode_in)
  !
  use pars,           ONLY:schlen,IP_YIO,CR_YIO
@@ -16,8 +20,9 @@ integer function io_Double_Grid(E,Xk,ID,what,EkplusQ_mode_in)
  use IO_m,           ONLY:read_is_on,write_is_on,IO_OUTDATED_DB,variable_exist,io_sec,frag_DG,DUMP,io_mode
  use timing_m,       ONLY:timing
  use pars,           ONLY:IP,SP
+ use y_memory_alloc
  !
-#include<y_memory.h>
+ implicit none
  !
  type(levels) :: E
  type(bz_samp):: Xk

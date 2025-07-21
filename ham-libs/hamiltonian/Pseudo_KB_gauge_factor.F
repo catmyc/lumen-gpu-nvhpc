@@ -5,6 +5,10 @@
 !
 ! Authors (see AUTHORS file for details): DS
 !
+! headers
+!
+#include<y_memory.h>
+!
 subroutine Pseudo_KB_gauge_factor_sc(gauge_factor)
  !
  use pars,          ONLY:SP
@@ -14,7 +18,9 @@ subroutine Pseudo_KB_gauge_factor_sc(gauge_factor)
  use D_lattice,     ONLY:n_atomic_species,n_atoms_species,n_atoms,atom_pos,x_cc,a
  use magnetic,      ONLY:Bz,phase_trick,MAG_radius,n_loops
  !
-#include<y_memory.h>
+ use y_memory_alloc
+ !
+ implicit none
  !
  complex(SP)             :: gauge_factor(fft_size,n_atoms)
  !
@@ -75,7 +81,9 @@ subroutine Pseudo_KB_gauge_factor_rt(gauge_factor)
  use D_lattice,     ONLY:n_atomic_species,n_atoms_species,n_atoms,atom_pos,x_cc
  use fields,        ONLY:A_tot
  !
-#include<y_memory.h>
+ use y_memory_alloc
+ !
+ implicit none
  !
  complex(SP)             :: gauge_factor(fft_size,n_atoms)
  !

@@ -5,6 +5,10 @@
 !
 ! Authors (see AUTHORS file for details): AM DS
 !
+! headers
+!
+#include<y_memory.h>
+!
 subroutine PARALLEL_global_dimensions_rt(E,Xk,q,ENVIRONMENT)
  !
  use com,           ONLY:secnm
@@ -19,7 +23,9 @@ subroutine PARALLEL_global_dimensions_rt(E,Xk,q,ENVIRONMENT)
  use R_lattice,     ONLY:bz_samp,nqibz,nqbz
  use QP_m,          ONLY:QP_n_states,QP_nb,QP_n_G_bands
  !
-#include<y_memory.h>
+ use y_memory_alloc
+ !
+ implicit none
  !
  type(levels)         :: E
  type(bz_samp)        :: Xk,q

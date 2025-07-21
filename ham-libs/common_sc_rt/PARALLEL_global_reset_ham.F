@@ -5,6 +5,10 @@
 !
 ! Authors (see AUTHORS file for details): AM
 !
+! headers
+!
+#include <y_memory.h>
+!
 subroutine PARALLEL_global_reset_ham(ENVIRONMENT,X_type)
  !
  use R_lattice,     ONLY:bz_samp
@@ -22,7 +26,9 @@ subroutine PARALLEL_global_reset_ham(ENVIRONMENT,X_type)
  !
  use collision_ext, ONLY:COH_collisions,HXC_collisions,GW_NEQ_collisions,P_collisions
  !
-#include <y_memory.h>
+ use y_memory_alloc
+ !
+ implicit none
  !
  type(bz_samp)        :: Xk
  character(*)         :: ENVIRONMENT

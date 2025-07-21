@@ -5,6 +5,10 @@
 !
 ! Authors (see AUTHORS file for details): AM
 !
+! headers
+!
+#include<y_memory.h>
+!
 subroutine INIT_q_points_ph( )
  !
  ! This routine:
@@ -20,7 +24,9 @@ subroutine INIT_q_points_ph( )
  use ELPH,        ONLY:PH_qpt,elph_use_q_grid,elph_nQ,elph_grids_are_expanded
  use parser_m,    ONLY:PARSER_array
  !
-#include<y_memory.h>
+ use y_memory_alloc
+ !
+ implicit none
  !
  ! Work Space
  !

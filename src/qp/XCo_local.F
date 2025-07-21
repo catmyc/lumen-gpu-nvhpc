@@ -5,6 +5,10 @@
 !
 ! Authors (see AUTHORS file for details): AM DS
 !
+! headers
+!
+#include<y_memory.h>
+!
 subroutine XCo_local(E,Xk,PAR_IND,l_herm,l_eval_en,rho,magn)
  !
  ! Local V_xc
@@ -22,8 +26,9 @@ subroutine XCo_local(E,Xk,PAR_IND,l_herm,l_eval_en,rho,magn)
  use parallel_int,  ONLY:PP_redux_wait
  use pseudo,        ONLY:pp_is_uspp
  use timing_m,      ONLY:timing
+ use y_memory_alloc
  !
-#include<y_memory.h>
+ implicit none
  !
  type(levels) ::E       
  type(bz_samp)::Xk

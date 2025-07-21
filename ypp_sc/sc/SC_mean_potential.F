@@ -5,6 +5,10 @@
 !
 ! Authors (see AUTHORS file for details): AM
 !
+! headers
+!
+#include<y_memory.h>
+!
 subroutine SC_mean_potential(Xen)
  !
  use pars,           ONLY:SP,lchlen
@@ -25,7 +29,9 @@ subroutine SC_mean_potential(Xen)
  use SC,             ONLY:V_mean,SC_bands,SC_fft_size
  use R_lattice,      ONLY:qindx_S
  !
-#include<y_memory.h>
+ use y_memory_alloc
+ !
+ implicit none
  !
  type(levels)  ::Xen
  !

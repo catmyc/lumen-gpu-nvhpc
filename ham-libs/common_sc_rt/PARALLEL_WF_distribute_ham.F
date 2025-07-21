@@ -5,6 +5,10 @@
 !
 ! Authors (see AUTHORS file for details): AM
 !
+! headers
+!
+#include<y_memory.h>
+!
 subroutine PARALLEL_WF_distribute_ham(K_index,Bm_index,CLEAN_UP)
  !
  use parallel_m,      ONLY:PP_indexes,ncpu
@@ -14,7 +18,9 @@ subroutine PARALLEL_WF_distribute_ham(K_index,Bm_index,CLEAN_UP)
  use QP_m,            ONLY:QP_n_states,QP_table
  use hamiltonian,     ONLY:B_mat_index,H_ref_bands
  !
-#include<y_memory.h>
+ use y_memory_alloc
+ !
+ implicit none
  !
  type(PP_indexes)   :: K_index
  type(PP_indexes)   :: Bm_index

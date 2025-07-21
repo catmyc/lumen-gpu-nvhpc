@@ -5,6 +5,10 @@
 !
 ! Authors (see AUTHORS file for details): DS
 !
+! headers
+!
+#include<y_memory.h>
+!
 subroutine Pseudo_Hamiltonian(Xk,Xen,H_pseudo,l_equilibrium)
  !
  ! This subroutine computes the non local part of the pseudo potential V^nl using the KB form factors.
@@ -39,8 +43,9 @@ subroutine Pseudo_Hamiltonian(Xk,Xen,H_pseudo,l_equilibrium)
  use timing_m,      ONLY:timing
  use parallel_m,    ONLY:PAR_IND_QP,HEAD_QP_cpu
  use QP_m,          ONLY:QP_table,QP_n_states
+ use y_memory_alloc
  !
-#include<y_memory.h>
+ implicit none
  !
  type(bz_samp) :: Xk
  type(levels)  :: Xen

@@ -19,7 +19,8 @@ subroutine INIT_load_nl(defs,en,q,k,X,Xw,Dip)
  use R_lattice,     ONLY:bz_samp
  use real_time,     ONLY:RT_step,Integrator_name,NE_time,NE_tot_time
  use nl_optics,     ONLY:NL_bands,NL_damping,NL_correlation,NL_er,n_frequencies,NL_LRC_alpha, &
-&                        NL_verb_name,n_angles,NL_rot_axis,NL_hole_bands,NL_elec_bands,max_angle 
+&                        NL_verb_name,n_angles,NL_rot_axis,NL_bands_frozen,NL_bands_frozen_ch,&
+&                        max_angle 
 #if defined _OPENMP
  use openmp,        ONLY:n_threads_OSCLL,n_threads_NL
 #endif
@@ -65,8 +66,7 @@ subroutine INIT_load_nl(defs,en,q,k,X,Xw,Dip)
  ! Non-linear Optics
  !
  call it(defs,'NLBands',      '[NL] Bands range',NL_bands)
- call it(defs,'NLHoleBands',  '[NL] Active Bands range in valence',NL_hole_bands,Verb_level=V_nl_optics)
- call it(defs,'NLElecBands',  '[NL] Active Bands range in conduct',NL_elec_bands,Verb_level=V_nl_optics)
+ call it(defs,'NLFrozenBands','[NL] Frozen Bands list',NL_bands_frozen_ch,Verb_level=V_nl_optics)
  call it(defs,'NLverbosity',  '[NL] Verbosity level (low | high)',NL_verb_name) 
  call it(defs,'NLstep',       '[NL] Time step length',RT_step,unit=Time_unit(1),Verb_level=V_nl_optics)
  call it(defs,'NLtime',       '[NL] Simulation Time',NE_tot_time,unit=Time_unit(1))
@@ -92,9 +92,9 @@ subroutine INIT_load_nl(defs,en,q,k,X,Xw,Dip)
  ! DIPOLES
  !
  call it('f',defs,'EvPolarization','[DIP] Evaluate Polarization (require DipApproach=Covariant)',verb_level=V_resp)
- call it('f',defs,'FrPolPerdic','[DIP] Force periodicity of polarization respect to the external field')
  !
  if (initmode==4) then
+   call LEVELS_frozen_nl(en)
    call LEVELS_mirror_nl("MIRROR_q",en,X,Dip,l_USER_fields)
    call LEVELS_mirror_nl("MIRROR_bands",en,X,Dip,l_USER_fields)
  endif
