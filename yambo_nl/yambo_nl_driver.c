@@ -38,7 +38,7 @@ int main(int argc, char *argv[])
  tool=tool_init(mytool,mytool_desc);
  /*
   Options "maker"
- */ 
+ */
  options_maker(options,n_options);
  /*
   Command line parsing

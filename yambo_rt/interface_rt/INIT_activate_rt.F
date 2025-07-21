@@ -96,7 +96,7 @@ subroutine INIT_activate_rt()
  !
  ! Collisions
  !
- if (l_eval_collisions) call initactivate( 0,'COLLBands COLLHoleBands COLLElecBands COLLBseMem')
+ if (l_eval_collisions) call initactivate( 0,'COLLBands COLLFrozenBands COLLBseMem')
  !
  if ( (l_eval_collisions.or.l_real_time).and.l_elel_scatt ) call initactivate(1,'PlasmaPerc')
  !

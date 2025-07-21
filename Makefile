@@ -302,7 +302,13 @@ yambo_ph: yambo
 	@+X2DO="yambo_ph";BASE=yambo_ph;XLIBS="$(PJ_PHLIBS_LD)";ADF="";$(todo_driver)
 	@+X2DO="yambo_ph";BASE=yambo_ph;XLIBS="$(PJ_PHLIBS_LD)";ADF="";$(mk_exe)
 
-yambo_sc: yambo ham-libs
+ham-libs: yambo
+	@rm -f ${compdir}/log/compile_ham-libs.log
+	@rm -f ${compdir}/config/stamps_and_lists/compilation_stop_ham-libs.stamp
+	@touch ${compdir}/config/stamps_and_lists/compiling_ham-libs.stamp
+	@+LIBS="$(HAM_LIBS)";LAB="_Y_";BASE="ham-libs";ADF="-D_yambo";$(todo_lib);$(mk_lib)
+
+yambo_sc: ham-libs
 	@rm -f ${compdir}/log/compile_yambo_sc.log
 	@rm -f ${compdir}/config/stamps_and_lists/compilation_stop_yambo_sc.stamp
 	@touch ${compdir}/config/stamps_and_lists/compiling_yambo_sc.stamp
@@ -310,7 +316,7 @@ yambo_sc: yambo ham-libs
 	@+X2DO="yambo_sc";BASE=yambo_sc;XLIBS="$(PJ_SCLIBS_LD)";ADF="";$(todo_driver)
 	@+X2DO="yambo_sc";BASE=yambo_sc;XLIBS="$(PJ_SCLIBS_LD)";ADF="";$(mk_exe)
 
-yambo_rt: yambo ham-libs
+yambo_rt: ham-libs
 	@rm -f ${compdir}/log/compile_yambo_rt.log
 	@rm -f ${compdir}/config/stamps_and_lists/compilation_stop_yambo_rt.stamp
 	@touch ${compdir}/config/stamps_and_lists/compiling_yambo_rt.stamp
@@ -325,12 +331,6 @@ yambo_nl: yambo_rt
 	@+LIBS="$(PJ_NLLIBS)";LAB="_Y_";BASE="yambo_nl";ADF="-D_yambo";$(todo_lib);$(mk_lib)
 	@+X2DO="yambo_nl";BASE=yambo_nl;XLIBS="$(PJ_NLLIBS_LD)";ADF="";$(todo_driver)
 	@+X2DO="yambo_nl";BASE=yambo_nl;XLIBS="$(PJ_NLLIBS_LD)";ADF="";$(mk_exe)
-
-ham-libs: yambo
-	@rm -f ${compdir}/log/compile_ham-libs.log
-	@rm -f ${compdir}/config/stamps_and_lists/compilation_stop_ham-libs.stamp
-	@touch ${compdir}/config/stamps_and_lists/compiling_ham-libs.stamp
-	@+LIBS="$(HAM_LIBS)";LAB="_Y_";BASE="ham-libs";ADF="-D_yambo";$(todo_lib);$(mk_lib)
 
 
 #
