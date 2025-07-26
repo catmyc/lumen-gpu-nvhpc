@@ -22,7 +22,7 @@ subroutine SC_rotate_WFs(E,Xk)
  use IO_int,              ONLY:io_control
  use IO_m,                ONLY:REP,OP_WR_CL,OP_RD_CL,OP_APP_CL,OP_IF_START_RD_CL_IF_END,&
  &                             NONE,manage_action,frag_WF
- use hamiltonian,         ONLY:H_rotation,H_rotation_ref
+ use hamiltonian,         ONLY:H_rotation !H_rotation_ref
  use sc,                  ONLY:SC_bands
  use LIVE_t,              ONLY:live_timing
  use y_memory_alloc
@@ -143,9 +143,9 @@ subroutine SC_rotate_WFs(E,Xk)
  if (allocated(H_rotation)) then
    YAMBO_FREE(H_rotation)
  endif
- if (allocated(H_rotation_ref)) then
-   YAMBO_FREE(H_rotation_ref)
- endif
+ !if (allocated(H_rotation_ref)) then
+ !  !AMBO_FREE(H_rotation_ref)
+ !endif
  ! 
  if(frag_WF) then
    call io_control(ACTION=OP_WR_CL,COM=NONE,SEC=(/1/),ID=ID)
