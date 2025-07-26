@@ -97,7 +97,7 @@ YPP_BASIC_LIBS_LD  = YPPmodules interface qp plotting k-points symmetries bits e
 YPP_LIBS           = $(YPP_BASIC_LIBS) excitons
 YPP_LIBS_LD        = $(YPP_BASIC_LIBS_LD) excitons
 YPPSC_LIBS         = sc interface_sc
-YPPSC_LIBS_LD      = $(YPP_LIBS_LD) sc interfaces_sc
+YPPSC_LIBS_LD      = $(YPP_LIBS_LD) sc interface_sc
 YPPPH_LIBS         = el-ph interface_ph
 YPPPH_LIBS_LD      = $(YPP_LIBS_LD) el-ph interface_ph
 YPPRT_LIBS         = real_time interface_rt
@@ -114,7 +114,7 @@ YPPRT_MAIN_LIBS_LD = $(PJ_RTLIBS_LD)
 YPPNL_MAIN_LIBS_LD = $(PJ_NLLIBS_LD)
 
 
-.PHONY: interfaces ham-libs
+.PHONY: interfaces ham-libs ypp_sc
 
 nothing: 
 	@$(call yambo_help,"header")

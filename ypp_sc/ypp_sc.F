@@ -24,7 +24,7 @@ integer function ypp_sc(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_
  use YPPm,                ONLY:l_bz_grids,l_dos,l_electrons,l_fix_syms,l_map_kpts,l_SOC_map,&
 &                              l_QP_DBs_create_and_modify,l_QP_DBs_manipulate,l_excitons,l_wannier,&
 &                              alat_used_for_output,l_QP_DB_expand,coo_out,coo_in,l_dipoles,&
-&                              DIPs_kind,l_sp_wf,l_mean_potential
+&                              DIPs_kind,l_sp_wf,l_mean_potential,l_sc_rotate_wfs
  !
  implicit none
  !
@@ -111,7 +111,7 @@ integer function ypp_sc(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_
  !
  ! INPUT FILE parsing
  !
- call INIT_ypp(en,instr,.false.)
+ call INIT_ypp_sc(en,instr,.false.)
  if (infile_editing) then
    iinf=1
    call ypp_finalize(" ",instr)
@@ -210,7 +210,7 @@ integer function ypp_sc(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_
    deallocate(kpoints_map)
  endif
  !
- !if (l_sc_rotate) call write_rotated_WFs(en,k)
+ if (l_sc_rotate_wfs) call SC_rotate_WFs(en,k)
  !
  l_flag=l_excitons.or.(l_dipoles.and.trim(DIPs_kind)=="EXCITONIC")
  if (l_flag)    call excitons_driver(k,Xk,en,Xen,q)
@@ -223,7 +223,7 @@ integer function ypp_sc(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_
  !
  call CLOSE_the_run(.TRUE.,.TRUE.,.FALSE.)
  !
- call INIT_ypp(en,instr,.TRUE.)
+ call INIT_ypp_sc(en,instr,.TRUE.)
  !
  return
  !
@@ -237,7 +237,7 @@ contains
       if (len_trim(STRING)==0) call section('X','Game Over')
       call msg("nln"," ")
     endif
-    if (.not.infile_editing) call INIT_ypp(en,instr,.TRUE.)
+    if (.not.infile_editing) call INIT_ypp_sc(en,instr,.TRUE.)
   end subroutine
   !
 end function ypp_sc

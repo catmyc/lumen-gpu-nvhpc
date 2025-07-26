@@ -256,6 +256,7 @@ module YPPm
  ! SC
  !
  logical  :: l_mean_potential
+ logical  :: l_sc_rotate_wfs
  !
  ! Reduce Symmetries
  !
