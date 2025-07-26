@@ -13,7 +13,7 @@ integer function ypp_rt(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_
  use electrons,           ONLY:levels,E_reset,n_bands,default_nel
  use R_lattice,           ONLY:bz_samp,bz_samp_reset,nkibz,ng_vec,nXkibz,nqibz,k_pt,q_pt, &
 &			       X_scattering,sigma_scattering      
- use D_lattice,           ONLY:input_GS_Tel,alat,nsym
+ use D_lattice,           ONLY:input_GS_Tel,alat,nsym,kpoints_map
  use IO_int,              ONLY:io_control
  use IO_m,                ONLY:OP_RD_CL,NONE,DUMP
  use com,                 ONLY:msg
@@ -30,7 +30,7 @@ integer function ypp_rt(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_
  implicit none
  !
  type(levels)                 :: en,Xen,Ken
- type(bz_samp)                :: k,Xk,q
+ type(bz_samp)                :: k,k_save,Xk,q
  integer,          intent(in) :: lnstr,iind,iod,ijs,np,pid,icd
  integer,       intent(inout) :: iinf
  character(lnstr), intent(in) :: instr
@@ -204,7 +204,11 @@ integer function ypp_rt(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_
  !
  if (l_wannier)  call WANNIER_driver(k,en)
  !
- if (l_fix_syms) call symmetries_driver(en,k)
+ if (l_fix_syms) then
+   call symmetries_driver(en,k,k_save)
+   call bz_samp_reset(k_save)
+   deallocate(kpoints_map)
+ endif
  !
  if (l_RT_DBs)   call RT_DBs_carriers_setup(en,k,q)
  !

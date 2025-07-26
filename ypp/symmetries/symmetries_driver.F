@@ -9,7 +9,7 @@
 !
 #include<y_memory.h>
 !
-subroutine symmetries_driver(E,Xk)
+subroutine symmetries_driver(E,Xk,Xk_save)
  !
  use pars,                ONLY:SP
  use xc_functionals,      ONLY:magn
@@ -32,10 +32,10 @@ subroutine symmetries_driver(E,Xk)
  !
  type(levels),intent(in)     :: E
  type(bz_samp),intent(inout) :: Xk
+ type(bz_samp),intent(out)   :: Xk_save
  !
  ! Work Space
  !
- type(bz_samp)         :: Xk_save
  ! 
  integer               :: old_sop_inv(nsym)
  logical               :: l_keep_k_grid
@@ -109,7 +109,7 @@ subroutine symmetries_driver(E,Xk)
    !
  endif
  !
- YAMBO_ALLOC(kpoints_map,(2,Xk%nibz))
+ allocate(kpoints_map(2,Xk%nibz))
  call k_build_map(Xk,Xk_save,kpoints_map)
  !
  ! If I remove symmetries from old DB I need to add the new veriables to the DB1
@@ -134,10 +134,5 @@ subroutine symmetries_driver(E,Xk)
  ! ============================
  call io_control(ACTION=OP_WR_CL,COM=REP,SEC=(/1/),MODE=VERIFY,ID=ID)
  io_old_SYMMs=io_full_SYMMs(Xk,ID)
- !
- ! CLEAN
- !=======
- call bz_samp_reset(Xk_save)
- YAMBO_FREE(kpoints_map)
  !
 end subroutine
