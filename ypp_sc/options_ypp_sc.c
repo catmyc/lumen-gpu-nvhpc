@@ -65,7 +65,7 @@ void options_ypp_sc(struct options_struct *options, int *i_opt)
     *i_opt = *i_opt + 1;
     options[*i_opt].short_desc =
         "Rotate the WFs to get SC wavefunctions in real space";
-    options[*i_opt].long_opt = "fixwfs";
+    options[*i_opt].long_opt = "fixwf";
     options[*i_opt].short_opt = 'j';
     options[*i_opt].bin = "ypp_sc";
     options[*i_opt].yambo_string = "fixwfs";

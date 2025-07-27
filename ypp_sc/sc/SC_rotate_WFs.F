@@ -11,7 +11,7 @@
 !
 subroutine SC_rotate_WFs(E,Xk)
  !
- use pars,                ONLY:SP,lchlen,cZERO
+ use pars,                ONLY:SP,schlen,lchlen,cZERO
  use electrons,           ONLY:levels,n_spinor,n_sp_pol
  use IO_m,                ONLY:rm_file
  use com,                 ONLY:msg,core_io_path,more_io_path
@@ -21,7 +21,7 @@ subroutine SC_rotate_WFs(E,Xk)
  use interfaces,          ONLY:WF_load,WF_free
  use IO_int,              ONLY:io_control
  use IO_m,                ONLY:REP,OP_WR_CL,OP_RD_CL,OP_APP_CL,OP_IF_START_RD_CL_IF_END,&
- &                             NONE,manage_action,frag_WF
+ &                             NONE,manage_action,frag_WF,cp_file
  use hamiltonian,         ONLY:H_rotation !H_rotation_ref
  use sc,                  ONLY:SC_bands
  use LIVE_t,              ONLY:live_timing
@@ -37,6 +37,8 @@ subroutine SC_rotate_WFs(E,Xk)
  integer           :: ik,i_sp_pol,ifrag,nb1,nb2,ib,ib_disk,ib_grp,i_wf
  integer           :: ID,ID_SC,RD_ACT,WR_ACT,io_err
  character(lchlen) :: core_io_path_save
+ character(schlen) :: kbfile_name
+ logical           :: kb_files_pwscf,kb_files_abinit
  !
  complex(SP), allocatable :: wf_disk(:,:,:)
  !
@@ -44,6 +46,7 @@ subroutine SC_rotate_WFs(E,Xk)
  !
  integer, external :: io_DB1
  integer, external :: io_SC_components
+ logical, external :: file_exists
  ! 
  if (core_io_path==more_io_path) more_io_path=trim(core_io_path)//"/SCsave"
  !
@@ -52,6 +55,15 @@ subroutine SC_rotate_WFs(E,Xk)
  call IO_make_directories("SAVE")
  call rm_file((trim(more_io_path))//"/SAVE/ndb.gops")
  call rm_file((trim(more_io_path))//"/SAVE/ndb.kindx")
+ !
+ kb_files_abinit=file_exists(trim(core_io_path)//"/SAVE/ns.kb_pp")
+ kb_files_pwscf =file_exists(trim(core_io_path)//"/SAVE/ns.kb_pp_pwscf")
+ !
+ if (kb_files_abinit.or.kb_files_pwscf) then
+   if (kb_files_abinit) kbfile_name="/SAVE/ns.kb_pp"
+   if (kb_files_pwscf)  kbfile_name="/SAVE/ns.kb_pp_pwscf"
+   call cp_file(trim(core_io_path)//trim(kbfile_name),trim(more_io_path)//"/SAVE",io_err)
+ endif
  !
  call io_control(ACTION=OP_RD_CL,COM=NONE,SEC=(/1/),ID=ID)
  io_err=io_WF(ID)
@@ -98,6 +110,14 @@ subroutine SC_rotate_WFs(E,Xk)
    do ik=1,Xk%nibz
      !
      ifrag=ik+(i_sp_pol-1)*Xk%nibz
+     !
+     if (kb_files_abinit) then
+       kbfile_name='/SAVE/ns.kb_pp_fragment_'//trim(intc(ifrag))
+       call cp_file(trim(core_io_path_save)//trim(kbfile_name),trim(more_io_path)//"/SAVE/",io_err)
+     else if (kb_files_pwscf.and.i_sp_pol==1) then
+       kbfile_name='/SAVE/ns.kb_pp_pwscf_fragment_'//trim(intc(ik))
+       call cp_file(trim(core_io_path_save)//trim(kbfile_name),trim(more_io_path)//"/SAVE/",io_err)
+     endif
      !
      do ib_grp=1,wf_nb_io_groups
        !
