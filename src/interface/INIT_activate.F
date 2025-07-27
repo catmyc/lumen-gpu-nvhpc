@@ -194,7 +194,7 @@ subroutine INIT_activate()
    call INIT_QP_ctl_switch('K')
    !
    call initactivate(1,'NoCondSumRule MetDamp')
-   call initactivate(1,'PL_weights')
+   call initactivate(1,'PL_weights EXCTemp')
    !
    call initactivate(1,'DrudeWBS Reflectivity')
    call initactivate(1,'BoseCut ShiftedPaths')
