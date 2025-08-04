@@ -616,7 +616,7 @@ PACKAGE_BUGREPORT='yambo@yambo-code.org'
 PACKAGE_URL=''
 
 ac_default_prefix=$PWD
-ac_unique_file="yambo_main/yambo.F"
+ac_unique_file="yambo_main/yambo.F90"
 # Factoring default headers for most tests.
 ac_includes_default="\
 #include <stddef.h>
@@ -17945,7 +17945,7 @@ LAPACK_PETSC_INCS_R=$STRIPE
 # ============================================================================
 ac_config_headers="$ac_config_headers include/headers/common/have_malloc.h:include/headers/common/have_malloc.h.in"
 
-ac_config_files="$ac_config_files config/setup config/defs config/report config/msg_ydb src/wf_and_fft/sgfft.F src/tools/.objects sbin/compilation/helper.inc.sh include/branch.inc include/driver/editor.h lib/archive/git.list"
+ac_config_files="$ac_config_files config/setup config/defs config/report config/msg_ydb src/wf_and_fft/sgfft.F90 src/tools/.objects sbin/compilation/helper.inc.sh include/branch.inc include/driver/editor.h lib/archive/git.list"
 
 #
 cat >confcache <<\_ACEOF
@@ -18642,7 +18642,7 @@ do
     "config/defs") CONFIG_FILES="$CONFIG_FILES config/defs" ;;
     "config/report") CONFIG_FILES="$CONFIG_FILES config/report" ;;
     "config/msg_ydb") CONFIG_FILES="$CONFIG_FILES config/msg_ydb" ;;
-    "src/wf_and_fft/sgfft.F") CONFIG_FILES="$CONFIG_FILES src/wf_and_fft/sgfft.F" ;;
+    "src/wf_and_fft/sgfft.F90") CONFIG_FILES="$CONFIG_FILES src/wf_and_fft/sgfft.F90" ;;
     "src/tools/.objects") CONFIG_FILES="$CONFIG_FILES src/tools/.objects" ;;
     "sbin/compilation/helper.inc.sh") CONFIG_FILES="$CONFIG_FILES sbin/compilation/helper.inc.sh" ;;
     "include/branch.inc") CONFIG_FILES="$CONFIG_FILES include/branch.inc" ;;
