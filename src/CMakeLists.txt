@@ -1,26 +1,6 @@
 # yambo/CMakeLists.txt
 
 # set(C_OBJS
-#   ${CMAKE_SOURCE_DIR}/src/driver/command_line.c
-#   ${CMAKE_SOURCE_DIR}/src/driver/get_libraries.c
-#   ${CMAKE_SOURCE_DIR}/src/driver/get_runlevel.c
-#   ${CMAKE_SOURCE_DIR}/src/driver/get_running_project.c
-#   ${CMAKE_SOURCE_DIR}/src/driver/get_running_tool.c
-#   ${CMAKE_SOURCE_DIR}/src/driver/get_version.c
-#   ${CMAKE_SOURCE_DIR}/src/driver/input_file.c
-#   ${CMAKE_SOURCE_DIR}/src/driver/launcher.c
-#   ${CMAKE_SOURCE_DIR}/src/driver/load_environments.c
-#   ${CMAKE_SOURCE_DIR}/src/driver/options_control.c
-#   ${CMAKE_SOURCE_DIR}/src/driver/options_help.c
-#   ${CMAKE_SOURCE_DIR}/src/driver/options_interfaces.c
-#   ${CMAKE_SOURCE_DIR}/src/driver/options_maker.c
-#   ${CMAKE_SOURCE_DIR}/src/driver/options_projects.c
-#   ${CMAKE_SOURCE_DIR}/src/driver/options_yambo.c
-#   ${CMAKE_SOURCE_DIR}/src/driver/options_ypp.c
-#   ${CMAKE_SOURCE_DIR}/src/driver/title.c
-#   ${CMAKE_SOURCE_DIR}/src/driver/tool_init.c
-#   ${CMAKE_SOURCE_DIR}/src/driver/usage.c
-#   ${CMAKE_SOURCE_DIR}/src/driver/use_me.c
 # )
 
 # set(F_OBJS
@@ -29,7 +9,7 @@
 # )
 
 #add_driver_executable(yambo _yambo "${C_OBJS}" "${F_OBJS}")
-add_executable(yambo ${CMAKE_SOURCE_DIR}/src/driver/driver.c)
+add_executable(yambo ${CMAKE_SOURCE_DIR}/yambo/yambo_driver.c)
 # Include object libraries
 foreach(objlib IN LISTS GLOBAL_SRC_OBJECT_LIBS)
     target_sources(yambo PRIVATE $<TARGET_OBJECTS:${objlib}>)

@@ -88,7 +88,7 @@ PJ_NLLIBS_LD = $(PJ_RTLIBS_LD) collisions_nl interface_nl nloptics
 # Yambo folders needed by Interfaces
 #=====================================
 #
-2Y_LIBS_LD    = $(MAIN_LIBS_LD) interface stop_and_restart bz_ops
+2Y_LIBS_LD    = $(MAIN_LIBS_LD) int_modules stop_and_restart bz_ops
 
 #
 # YPP folders 
@@ -117,7 +117,7 @@ YPPNL_MAIN_LIBS_LD = $(PJ_NLLIBS_LD)
 
 
 #.PHONY: interfaces ham-libs ypp_sc
-.PHONY: interfaces ypp yambo a2y p2y c2y ham-libs
+.PHONY: ypp yambo a2y p2y c2y ham-libs
 
 nothing: 
 	@$(call yambo_help,"header")
@@ -343,18 +343,18 @@ a2y: yambo
 	@rm -f ${compdir}/log/compile_a2y.log
 	@rm -f ${compdir}/config/stamps_and_lists/compilation_stop_a2y.stamp
 	@touch ${compdir}/config/stamps_and_lists/compiling_a2y.stamp
-	@+LIBS="int_modules";BASE="interfaces";ADF="$(I_PRECMP)";$(todo_lib);$(mk_lib)
-	@+X2DO="a2y";BASE="interfaces/a2y";XLIBS="$(2Y_LIBS_LD)";ADF="";$(todo_driver)
-	@+X2DO="a2y";BASE="interfaces/a2y";XLIBS="$(2Y_LIBS_LD)";ADF="";$(mk_exe)
+	@+LIBS="int_modules";BASE=".";ADF="$(I_PRECMP)";$(todo_lib);$(mk_lib)
+	@+X2DO="a2y";BASE="a2y";XLIBS="$(2Y_LIBS_LD)";ADF="";$(todo_driver)
+	@+X2DO="a2y";BASE="a2y";XLIBS="$(2Y_LIBS_LD)";ADF="";$(mk_exe)
 
 ifeq ($(do_p2y),yes)
 p2y: yambo
 	@rm -f ${compdir}/log/compile_p2y.log
 	@rm -f ${compdir}/config/stamps_and_lists/compilation_stop_p2y.stamp
 	@touch ${compdir}/config/stamps_and_lists/compiling_p2y.stamp
-	@+LIBS="int_modules";BASE="interfaces";ADF="$(p2ycpp)";$(todo_lib);$(mk_lib)
-	@+X2DO="p2y";BASE="interfaces/p2y";XLIBS="$(2Y_LIBS_LD)";ADF="$(p2ycpp)";$(todo_driver)
-	@+X2DO="p2y";BASE="interfaces/p2y";XLIBS="$(2Y_LIBS_LD)";ADF="$(p2ycpp)";$(mk_exe)
+	@+LIBS="int_modules";BASE=".";ADF="$(p2ycpp)";$(todo_lib);$(mk_lib)
+	@+X2DO="p2y";BASE="p2y";XLIBS="$(2Y_LIBS_LD)";ADF="$(p2ycpp)";$(todo_driver)
+	@+X2DO="p2y";BASE="p2y";XLIBS="$(2Y_LIBS_LD)";ADF="$(p2ycpp)";$(mk_exe)
 endif
 
 ifeq ($(do_e2y),yes)
@@ -362,9 +362,9 @@ e2y: yambo
 	@rm -f ${compdir}/log/compile_e2y.log
 	@rm -f ${compdir}/config/stamps_and_lists/compilation_stop_e2y.stamp
 	@touch ${compdir}/config/stamps_and_lists/compiling_e2y.stamp
-	@+LIBS="int_modules";BASE="interfaces";ADF="";$(todo_lib);$(mk_lib)
-	@+X2DO="e2y";BASE="interfaces/e2y";XLIBS="$(2Y_LIBS_LD)";ADF="";$(todo_driver)
-	@+X2DO="e2y";BASE="interfaces/e2y";XLIBS="$(2Y_LIBS_LD)";ADF="";$(mk_exe)
+	@+LIBS="int_modules";BASE=".";ADF="";$(todo_lib);$(mk_lib)
+	@+X2DO="e2y";BASE="e2y";XLIBS="$(2Y_LIBS_LD)";ADF="";$(todo_driver)
+	@+X2DO="e2y";BASE="e2y";XLIBS="$(2Y_LIBS_LD)";ADF="";$(mk_exe)
 endif
 
 
@@ -507,7 +507,7 @@ define yambo_help
    $(ECHO)  " make check-files               =  list all git untracked files and empty directories.";\
    $(ECHO)  " make dependencies what=update  =  clean and update the .mod dependencies files.";\
    $(ECHO)  "\n *** Cleaning ***" ;\
-   $(ECHO)  " The cleaning procedure of yambo is divided in several modules: bin int-libs driver src ypp interfaces conf dep";\
+   $(ECHO)  " The cleaning procedure of yambo is divided in several modules: bin int-libs driver src ypp a2y p2y e2y c2y int_modules conf dep";\
    $(ECHO)  " Each of these module can be called by using";\
    $(ECHO)  " make clean what=<MODULE> \n";\
    $(ECHO)  " make clean               =  remove all modules except int-libs, ext-libs, dependencies and configure files.";\
@@ -608,8 +608,8 @@ define clean_driver
  if [ "$(1)" = "ypp" ] || [ -z "$(1)" ] || [ "$(1)" = "all" ] ; then \
   EXTS="\.f90 \.o \.lock \.mk \.mod \.save \.tmp_source to_save";WDIR="$(compdir)";TARG="ypp";$(clean_dir_driver);\
  fi
- if [ "$(1)" = "yambo_main" ] || [ -z "$(1)" ] || [ "$(1)" = "all" ] ; then \
-  EXTS="\.f90 \.o \.lock \.mk \.mod \.save \.tmp_source to_save";WDIR="$(compdir)";TARG="yambo_main";$(clean_dir_driver);\
+ if [ "$(1)" = "yambo" ] || [ -z "$(1)" ] || [ "$(1)" = "all" ] ; then \
+  EXTS="\.f90 \.o \.lock \.mk \.mod \.save \.tmp_source to_save";WDIR="$(compdir)";TARG="yambo";$(clean_dir_driver);\
  fi
  if [ "$(1)" = "yambo_ph"  ] || [ -z "$(1)" ] || [ "$(1)" = "all" ] ; then \
   EXTS="\.f90 \.o \.lock \.mk \.mod \.save \.tmp_source to_save";WDIR="$(compdir)";TARG="yambo_ph";$(clean_dir_driver);\
@@ -623,8 +623,8 @@ define clean_driver
  if [ "$(1)" = "yambo_nl"  ] || [ -z "$(1)" ] || [ "$(1)" = "all" ] ; then \
   EXTS="\.f90 \.o \.lock \.mk \.mod \.save \.tmp_source to_save";WDIR="$(compdir)";TARG="yambo_nl";$(clean_dir_driver);\
  fi
- if [ "$(1)" = "ypp_main" ] || [ -z "$(1)" ] || [ "$(1)" = "all" ] ; then \
-  EXTS="\.f90 \.o \.lock \.mk \.mod \.save \.tmp_source to_save";WDIR="$(compdir)";TARG="ypp_main";$(clean_dir_driver);\
+ if [ "$(1)" = "ypp"       ] || [ -z "$(1)" ] || [ "$(1)" = "all" ] ; then \
+  EXTS="\.f90 \.o \.lock \.mk \.mod \.save \.tmp_source to_save";WDIR="$(compdir)";TARG="ypp";$(clean_dir_driver);\
  fi
  if [ "$(1)" = "ypp_ph"  ] || [ -z "$(1)" ] || [ "$(1)" = "all" ] ; then \
   EXTS="\.f90 \.o \.lock \.mk \.mod \.save \.tmp_source to_save";WDIR="$(compdir)";TARG="ypp_ph";$(clean_dir_driver);\
@@ -640,8 +640,8 @@ define clean_driver
  fi
  if                             [ -z "$(1)" ] || [ "$(1)" = "all" ] ; then \
    $(clean_libs_using_stamps_driver); \
-   $(call clean_src_driver,"yambo_main");\
-   $(call clean_src_driver,"ypp_main");\
+   $(call clean_src_driver,"yambo");\
+   $(call clean_src_driver,"ypp");\
    $(call clean_src_driver,"yambo_ph");\
    $(call clean_src_driver,"ypp_ph");\
    $(call clean_src_driver,"yambo_sc");\
@@ -650,11 +650,15 @@ define clean_driver
    $(call clean_src_driver,"ypp_rt");\
    $(call clean_src_driver,"yambo_nl");\
    $(call clean_src_driver,"ypp_nl");\
-   $(call clean_src_driver,"interfaces");\
+   $(call clean_src_driver,"a2y");\
+   $(call clean_src_driver,"p2y");\
+   $(call clean_src_driver,"e2y");\
+   $(call clean_src_driver,"c2y");\
+   $(call clean_src_driver,"int_modules");\
    $(call clean_src_driver,"ham-libs");\
  fi; \
- if [ "$(1)" = "ypp_main"   ] ; then $(call clean_src_driver,"ypp"); fi; \
- if [ "$(1)" = "yambo_main" ] ; then $(call clean_src_driver,"src"); fi; \
+ if [ "$(1)" = "ypp"        ] ; then $(call clean_src_driver,"ypp"); fi; \
+ if [ "$(1)" = "yambo"      ] ; then $(call clean_src_driver,"src"); fi; \
  if [ "$(1)" = "ypp_ph"     ] ; then $(call clean_src_driver,"ypp_ph"); fi; \
  if [ "$(1)" = "yambo_ph"   ] ; then $(call clean_src_driver,"yambo_ph"); fi; \
  if [ "$(1)" = "ypp_sc"     ] ; then $(call clean_src_driver,"ypp_sc"); fi; \
@@ -663,7 +667,7 @@ define clean_driver
  if [ "$(1)" = "yambo_rt"   ] ; then $(call clean_src_driver,"yambo_rt"); fi; \
  if [ "$(1)" = "ypp_nl"     ] ; then $(call clean_src_driver,"ypp_nl"); fi; \
  if [ "$(1)" = "yambo_nl"   ] ; then $(call clean_src_driver,"yambo_nl"); fi; \
- if [ "$(1)" = "interfaces" ] ; then $(call clean_src_driver,"interfaces"); fi; \
+ if [ "$(1)" = "int_modules"] ; then $(call clean_src_driver,"int_modules"); fi; \
  if [ "$(1)" = "ham-libs"   ] ; then $(call clean_src_driver,"ham-libs"); fi; \
  if [ "$(1)" = "conf"      ] ||                  [ "$(1)" = "all" ] ; then $(clean_config); fi; \
  if [ "$(1)" = "dep"       ] ||                  [ "$(1)" = "all" ] ; then $(clean_dependencies); fi ; \
@@ -674,12 +678,14 @@ endef
 #
 define clean_src_driver
  if [ "$(1)" = "src" ]        || [ "$(1)" = "ypp" ]      || \
-    [ "$(1)" = "yambo_main" ] || [ "$(1)" = "ypp_main" ] || \
+    [ "$(1)" = "yambo"    ]   || [ "$(1)" = "ypp" ]      || \
     [ "$(1)" = "yambo_ph" ]   || [ "$(1)" = "ypp_ph" ]   || \
     [ "$(1)" = "yambo_sc" ]   || [ "$(1)" = "ypp_sc" ]   || \
     [ "$(1)" = "yambo_rt" ]   || [ "$(1)" = "ypp_rt" ]   || \
     [ "$(1)" = "yambo_nl" ]   || [ "$(1)" = "ypp_nl" ]   || \
-    [ "$(1)" = "ham-libs" ]   || [ "$(1)" = "interfaces" ] ; then \
+    [ "$(1)" = "a2y     " ]   || [ "$(1)" = "p2y" ]   || \
+    [ "$(1)" = "e2y     " ]   || [ "$(1)" = "c2y" ]   || \
+    [ "$(1)" = "ham-libs" ]   || [ "$(1)" = "int_modules" ] ; then \
   if  test -f config/stamps_and_lists/active_directories.list; then \
    TARG="";MSG="$(1)";EXTS="\.f90 \.o \.lock \.mk \.mod \.save \.tmp_source to_save";WDIR="$(compdir)";\
    for FOLD in `cat config/stamps_and_lists/active_directories.list|grep $(1)`;do TARG="$$TARG $$FOLD";done;\
@@ -764,8 +770,8 @@ define clean_config
  rm -fr $(prefix)/autom4te.cache;\
  rm -fr $(prefix)/include/version/version.h;\
  rm -fr $(prefix)/lib/archive/Makefile;\
- rm -fr $(prefix)/yambo_main/tools/.objects;\
- rm -fr $(prefix)/yambo_main/wf_and_fft/sgfft.F90;\
+ rm -fr $(prefix)/yambo/tools/.objects;\
+ rm -fr $(prefix)/yambo/wf_and_fft/sgfft.F90;\
  rm -fr $(prefix)/lib/archive/git.list;\
  rm -fr $(prefix)/sbin/compilation/helper.inc.sh
 endef
@@ -792,7 +798,7 @@ define clean_stamps
  rm -fr $(prefix)/config/stamps_and_lists/yambo*.stamp; \
  rm -fr $(prefix)/config/stamps_and_lists/ypp*.stamp; \
  rm -fr $(prefix)/config/stamps_and_lists/ham-libs*.stamp; \
- rm -fr $(prefix)/config/stamps_and_lists/interfaces*.stamp; \
+ rm -fr $(prefix)/config/stamps_and_lists/int_modules*.stamp; \
  rm -fr $(prefix)/config/stamps_and_lists/compiling*.stamp; \
  rm -fr $(prefix)/config/stamps_and_lists/mods*.stamp; \
  rm -fr $(prefix)/config/stamps_and_lists/*.lock;\

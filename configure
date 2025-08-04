@@ -616,7 +616,7 @@ PACKAGE_BUGREPORT='yambo@yambo-code.org'
 PACKAGE_URL=''
 
 ac_default_prefix=$PWD
-ac_unique_file="yambo_main/yambo.F90"
+ac_unique_file="yambo/yambo.F90"
 # Factoring default headers for most tests.
 ac_includes_default="\
 #include <stddef.h>

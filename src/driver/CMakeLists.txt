@@ -5,19 +5,12 @@ set(DRIVER_C_SRCS
   command_line.c
   get_libraries.c
   get_runlevel.c
-  get_running_project.c
   get_running_tool.c
   get_version.c
   input_file.c
-  launcher.c
   load_environments.c
   options_control.c
   options_help.c
-  options_interfaces.c
-  options_maker.c
-  options_projects.c
-  options_yambo.c
-  options_ypp.c
   title.c
   tool_init.c
   usage.c
