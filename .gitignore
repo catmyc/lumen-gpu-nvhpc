@@ -85,9 +85,10 @@ lib/hdf5/hdf5*
 lib/external/*
 compile.sh
 gfortran_*
-src/wf_and_fft/sgfft.F
+src/wf_and_fft/sgfft.F90
 bin/*
 lib/bin/*
+build/*
 
 # source #
 ##########

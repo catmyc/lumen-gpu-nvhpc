@@ -1,0 +1,1483 @@
+list(APPEND SOURCES_RT
+  src/common/HyperbolicSecant_FT.F90
+  src/common/Fermi_fnc_fit.F90
+  src/xc_functionals/el_density_matrix.F90
+  src/xc_functionals/el_magnetization_matrix.F90
+  src/modules/mod_collision_ext.F90
+  src/modules/mod_plasma.F90
+  src/modules/mod_H_interfaces.F90
+  src/modules/mod_RT_lifetimes.F90
+  src/modules/mod_RT_occupations.F90
+  src/modules/mod_real_time.F90
+  src/modules/mod_fields.F90
+  src/modules/mod_RT_output.F90
+  src/modules/mod_RT_control.F90
+  src/modules/mod_RT_operations.F90
+  src/io_parallel/io_COLLISIONS_header.F90
+  src/io_parallel/io_COLLISIONS.F90
+  src/io_parallel/COLLISIONS_dbname.F90
+  src/dipoles/DIPOLE_orbital_magnetization.F90
+  src/parallel/PARALLEL_global_Real_Time.F90
+  src/parallel/PARALLEL_collisions.F90
+  src/collisions/COLLISIONS_compose_rt.F90
+  src/collisions/PLASMA_parallel_setup.F90
+  src/collisions/COLLISIONS_basic_operations.F90
+  src/collisions/PLASMA_build_up.F90
+  src/collisions/PLASMA_tables_and_dimensions.F90
+  src/collisions/COLLISIONS_alloc_and_free.F90
+  src/collisions/COLLISIONS_eval.F90
+  src/collisions/COLLISIONS_load.F90
+  src/collisions/COLLISIONS_linearize_and_IO.F90
+  src/collisions/COLLISIONS_map_to_QP_table.F90
+  src/collisions/COLLISIONS_NEQ_GW_static.F90
+  src/collisions/COLLISIONS_HXC.F90
+  src/collisions/SCATTERING_GW_kinematics.F90
+  src/collisions/COLLISIONS_compose_sc.F90
+  src/collisions/SCATTERING_QED_transverse_matrix.F90
+  src/collisions/COLLISIONS_momentum.F90
+  src/collisions/COLLISIONS_compose_rt.F90
+  src/collisions/COLLISIONS_compose_nl.F90
+  src/collisions/COLLISIONS_compress.F90
+  src/collisions/Build_LSEX_collisions.F90
+  src/collisions/LSEX_potential.F90
+  src/collisions/OSCLL_eval.F90
+  src/collisions/OSCLL_load.F90
+  src/collisions/OSCLL_compose_collision.F90
+  src/collisions/OSCLL_compose_nl.F90
+  src/collisions/OSCLL_compose_vbands.F90
+  src/collisions/PLASMA_parallel_setup.F90
+  src/collisions/COLLISIONS_basic_operations.F90
+  src/collisions/PLASMA_build_up.F90
+  src/collisions/PLASMA_tables_and_dimensions.F90
+  src/collisions/COLLISIONS_alloc_and_free.F90
+  src/collisions/COLLISIONS_eval.F90
+  src/collisions/COLLISIONS_load.F90
+  src/collisions/COLLISIONS_linearize_and_IO.F90
+  src/collisions/COLLISIONS_map_to_QP_table.F90
+  src/collisions/COLLISIONS_NEQ_GW_static.F90
+  src/collisions/COLLISIONS_HXC.F90
+  src/collisions/SCATTERING_GW_kinematics.F90
+  src/interface/INIT_DephMatrix.F90
+  src/interface/INIT_RT_ctl_load.F90
+  src/interface/INIT_RT_ctl_switch.F90
+  src/interface/INIT_read_command_line_potentials.F90
+  src/io_serial/io_COLLISIONS.F90
+  src/real_time_control/RT_alloc.F90
+  src/real_time_control/RT_free.F90
+  src/real_time_control/RT_Dynamics_is_over.F90
+  src/real_time_control/RT_RESTART_database_copy.F90
+  src/real_time_control/RT_do_it.F90
+  src/real_time_control/RT_current_AND_polarization.F90
+  src/real_time_control/RT_Lifetimes_merge_intra_k.F90
+  src/real_time_control/RT_Lifetimes_merge_inter_k.F90
+  src/real_time_control/RT_Lifetimes_merge_driver.F90
+  src/real_time_control/RT_output_INIT.F90
+  src/real_time_control/RT_output.F90
+  src/real_time_control/RT_databases_IO.F90
+  src/real_time_control/RT_Observables.F90
+  src/real_time_control/RT_mean_lifetimes_and_temperatures.F90
+  src/real_time_control/RT_average_operator.F90
+  src/real_time_control/RT_occupations_FIT.F90
+  src/real_time_control/RT_carriers_object.F90
+  src/real_time_control/RT_k_grid.F90
+  src/real_time_control/RT_apply.F90
+  src/real_time_control/RT_interpolation_driver.F90
+  src/real_time_control/RT_interpolation_doit_and_transfer.F90
+  src/real_time_control/RT_update_TIME_CONF_descriptions.F90
+  src/real_time_control/RT_entropy.F90
+  src/real_time_control/RT_carriers_number.F90
+  src/real_time_control/RT_carriers_temperature.F90
+  src/real_time_control/RT_energy_components.F90
+  src/real_time_control/RT_output_and_IO_driver.F90
+  src/real_time_control/RT_Fluence_and_PI_kind.F90
+  src/real_time_control/RT_Rabi_frequency.F90
+  src/real_time_control/RT_Rabi_frequency_ALL_and_print.F90
+  src/real_time_control/RT_alloc.F90
+  src/real_time_control/RT_free.F90
+  src/real_time_control/RT_Dynamics_is_over.F90
+  src/real_time_control/RT_RESTART_database_copy.F90
+  src/real_time_control/RT_do_it.F90
+  src/real_time_control/RT_current_AND_polarization.F90
+  src/real_time_control/RT_Lifetimes_merge_intra_k.F90
+  src/real_time_control/RT_Lifetimes_merge_inter_k.F90
+  src/real_time_control/RT_Lifetimes_merge_driver.F90
+  src/real_time_control/RT_output_INIT.F90
+  src/real_time_control/RT_output.F90
+  src/real_time_control/RT_databases_IO.F90
+  src/real_time_control/RT_Observables.F90
+  src/real_time_control/RT_mean_lifetimes_and_temperatures.F90
+  src/real_time_control/RT_average_operator.F90
+  src/real_time_control/RT_occupations_FIT.F90
+  src/real_time_control/RT_carriers_object.F90
+  src/real_time_control/RT_k_grid.F90
+  src/real_time_control/RT_apply.F90
+  src/real_time_control/RT_interpolation_driver.F90
+  src/real_time_control/RT_interpolation_doit_and_transfer.F90
+  src/real_time_control/RT_update_TIME_CONF_descriptions.F90
+  src/real_time_control/RT_entropy.F90
+  src/real_time_control/RT_carriers_number.F90
+  src/real_time_control/RT_carriers_temperature.F90
+  src/real_time_control/RT_energy_components.F90
+  src/real_time_control/RT_output_and_IO_driver.F90
+  src/real_time_control/RT_Fluence_and_PI_kind.F90
+  src/real_time_control/RT_Rabi_frequency.F90
+  src/real_time_control/RT_Rabi_frequency_ALL_and_print.F90
+  src/hamiltonian/Pseudo_Hamiltonian.F90
+  src/hamiltonian/Pseudo_KB_G_to_R_space.F90
+  src/hamiltonian/Pseudo_KB_FFT.F90
+  src/hamiltonian/Pseudo_KB_gauge_factor.F90
+  src/hamiltonian/Bare_Hamiltonian.F90
+  src/hamiltonian/V_Hartree.F90
+  src/hamiltonian/XC_additional_SC_potentials.F90
+  src/hamiltonian/XC_potentials.F90
+  src/hamiltonian/V_qp_basis_to_H.F90
+  src/hamiltonian/V_real_space_to_H.F90
+  src/hamiltonian/Vgrad_real_space_to_H.F90
+  src/hamiltonian/Apply_W_field.F90
+  src/hamiltonian/Check_symmetries.F90
+  src/hamiltonian/WF_and_dipole_dimensions.F90
+  src/hamiltonian/Bare_Hamiltonian.F90
+  src/hamiltonian/V_Hartree.F90
+  src/hamiltonian/XC_additional_SC_potentials.F90
+  src/hamiltonian/XC_potentials.F90
+  src/hamiltonian/V_qp_basis_to_H.F90
+  src/hamiltonian/V_real_space_to_H.F90
+  src/hamiltonian/Vgrad_real_space_to_H.F90
+  src/hamiltonian/Apply_W_field.F90
+  src/hamiltonian/Check_symmetries.F90
+  src/hamiltonian/WF_and_dipole_dimensions.F90
+  src/wf_and_fft/fft_1d.F90
+  src/wf_and_fft/fft_1d.F90
+  src/wf_and_fft/fft_singleton.F90
+  src/wf_and_fft/WF_derivative.F90
+  src/real_time_hamiltonian/RT_Hamiltonian.F90
+  src/real_time_hamiltonian/RT_Hamiltonian_diagonalize.F90
+  src/real_time_hamiltonian/RT_apply_field.F90
+  src/real_time_hamiltonian/RT_Hamiltonian.F90
+  src/real_time_hamiltonian/RT_Hamiltonian_diagonalize.F90
+  src/real_time_hamiltonian/RT_apply_field.F90
+  src/real_time_initialize/RT_ELPH_initialize.F90
+  src/real_time_initialize/RT_initialize.F90
+  src/real_time_initialize/RT_start_and_restart.F90
+  src/real_time_initialize/RT_Field_Commensurable_Frequencies.F90
+  src/real_time_initialize/RT_Dephasing_Matrix.F90
+  src/real_time_initialize/RT_G_lesser_init.F90
+  src/real_time_initialize/RT_occupations_update.F90
+  src/real_time_drivers/RT_relaxation.F90
+  src/real_time_propagation/RT_Integrator_init.F90
+  src/real_time_propagation/RT_Integrator.F90
+  src/real_time_propagation/RT_INV_step_std.F90
+  src/real_time_propagation/RT_INV_step_accurate.F90
+  src/real_time_propagation/RT_INV_step_diago.F90
+  src/real_time_propagation/RT_EXP_step_std.F90
+  src/real_time_propagation/RT_EXP_step_accurate.F90
+  src/real_time_propagation/RT_EULER_step.F90
+  src/real_time_propagation/RT_Glesser_evolve.F90
+  src/real_time_propagation/RT_Glesser_rotate.F90
+  src/real_time_propagation/RT_Scattering_step.F90
+  src/real_time_propagation/RT_Dephasing_step.F90
+  src/real_time_propagation/RT_propagate_fields.F90
+  src/real_time_propagation/RT_apply_RWA.F90
+  src/real_time_propagation/RT_Ext_fields.F90
+  src/real_time_propagation/RT_occupations_eval.F90
+  src/real_time_propagation/RT_MEMORY_index.F90
+  src/real_time_propagation/RT_time_step_update.F90
+  src/real_time_propagation/RT_IO_type_time_steps.F90
+  src/real_time_propagation/RT_PHEL_Scattering_step.F90
+  src/real_time_propagation/RT_Integrator_init.F90
+  src/real_time_propagation/RT_Integrator.F90
+  src/real_time_propagation/RT_INV_step_std.F90
+  src/real_time_propagation/RT_INV_step_accurate.F90
+  src/real_time_propagation/RT_INV_step_diago.F90
+  src/real_time_propagation/RT_EXP_step_std.F90
+  src/real_time_propagation/RT_EXP_step_accurate.F90
+  src/real_time_propagation/RT_EULER_step.F90
+  src/real_time_propagation/RT_Glesser_evolve.F90
+  src/real_time_propagation/RT_Glesser_rotate.F90
+  src/real_time_propagation/RT_Scattering_step.F90
+  src/real_time_propagation/RT_Dephasing_step.F90
+  src/real_time_propagation/RT_propagate_fields.F90
+  src/real_time_propagation/RT_apply_RWA.F90
+  src/real_time_propagation/RT_Ext_fields.F90
+  src/real_time_propagation/RT_occupations_eval.F90
+  src/real_time_propagation/RT_MEMORY_index.F90
+  src/real_time_propagation/RT_time_step_update.F90
+  src/real_time_propagation/RT_IO_type_time_steps.F90
+  src/io/io_RT_components.F90
+  src/io/io_RT_components_G_lesser.F90
+  src/io/io_RT_components_header.F90
+  src/io/io_RT_components_OBS.F90
+  src/io/io_RT_components_Reference.F90
+  src/io/io_RT_components_TIME_points.F90
+  src/io/variables_RT_static.F90
+  src/io/variables_RT_dynamic.F90
+  src/io/io_KB_real_space.F90
+  src/io/io_OSCLL.F90
+)
+
+
+
+list(APPEND SOURCES_ELPH
+  src/modules/mod_RT_iterative.F90
+  src/modules/mod_ELPH.F90
+  src/qp_control/QP_load_GFs.F90
+  src/el-ph/ELPH_Sigma_c.F90
+  src/el-ph/ELPH_Hamiltonian.F90
+  src/el-ph/ELPH_simmetrize_and_distribute_gsqF.F90
+  src/el-ph/Eval_Efermi_DbGd.F90
+  src/el-ph/ELPH_gsqF_to_Sigma.F90
+  src/el-ph/ELPH_Sigma_c_engine.F90
+  src/el-ph/En_k_plus_q_interpolate.F90
+  src/el-ph/get_ph_E_DbGd.F90
+  src/el-ph/ELPH_databases_load.F90
+  src/el-ph/ELPH_databases_check.F90
+  src/el-ph/ELPH_databases_grids_map.F90
+  src/el-ph/ELPH_databases_symmetrize.F90
+  src/el-ph/ELPH_acoustic_phonon_properties.F90
+  src/el-ph/ELPH_Sigma_c.F90
+  src/el-ph/ELPH_Hamiltonian.F90
+  src/el-ph/ELPH_simmetrize_and_distribute_gsqF.F90
+  src/el-ph/Eval_Efermi_DbGd.F90
+  src/el-ph/ELPH_gsqF_to_Sigma.F90
+  src/el-ph/ELPH_Sigma_c_engine.F90
+  src/el-ph/En_k_plus_q_interpolate.F90
+  src/el-ph/get_ph_E_DbGd.F90
+  src/el-ph/ELPH_databases_load.F90
+  src/el-ph/ELPH_databases_check.F90
+  src/el-ph/ELPH_databases_grids_map.F90
+  src/el-ph/ELPH_databases_symmetrize.F90
+  src/el-ph/ELPH_acoustic_phonon_properties.F90
+  src/pol_function/X_GreenF_remap.F90
+  src/allocations/ELPH_alloc.F90
+  src/real_time_initialize/RT_ELPH_initialize.F90
+  src/io/variables_ELPH.F90
+  src/io/io_ELPH.F90
+  src/io/io_gFsq.F90
+)
+
+
+list(APPEND SOURCES_NL
+  src/modules/mod_collision_ext.F90
+  src/modules/mod_plasma.F90
+  src/modules/mod_H_interfaces.F90
+  src/modules/mod_fields.F90
+  src/modules/mod_electric.F90
+  src/modules/mod_nl_optics.F90
+  src/modules/mod_NL_interfaces.F90
+  src/dipoles/Berry_polarization_EQ.F90
+  src/dipoles/Ionic_polarization.F90
+  src/dipoles/POLARIZATION_output.F90
+  src/linear_algebra/MATRIX_slepc.F90
+  src/parallel/PARALLEL_global_Non_Linear.F90
+  src/nloptics/NL_driver.F90
+  src/nloptics/NL_initialize.F90
+  src/nloptics/NL_start_and_restart.F90
+  src/nloptics/el_density_vbands.F90
+  src/nloptics/NL_Integrator.F90
+  src/nloptics/NL_damping.F90
+  src/nloptics/NL_test_collisions.F90
+  src/nloptics/DIPOLE_symmetrize.F90
+  src/nloptics/NL_Hamiltonian.F90
+  src/nloptics/NL_output.F90
+  src/nloptics/DIP_polarization.F90
+  src/nloptics/NL_average_operator.F90
+  src/nloptics/EXC_macroscopic_JGM.F90
+  src/nloptics/NL_databases_IO.F90
+  src/nloptics/NL_build_dG_lesser.F90
+  src/nloptics/NL_build_valence_bands.F90
+  src/nloptics/EXP_step.F90
+  src/nloptics/NL_average_operator.F90
+  src/nloptics/NL_current.F90
+  src/nloptics/NL_Berry_current.F90
+  src/nloptics/EXP_op.F90
+  src/nloptics/INVINT_step.F90
+  src/nloptics/RK_basestep.F90
+  src/nloptics/NL_driver.F90
+  src/nloptics/NL_initialize.F90
+  src/nloptics/NL_start_and_restart.F90
+  src/nloptics/el_density_vbands.F90
+  src/nloptics/NL_Integrator.F90
+  src/nloptics/NL_damping.F90
+  src/nloptics/NL_test_collisions.F90
+  src/nloptics/DIPOLE_symmetrize.F90
+  src/nloptics/NL_Hamiltonian.F90
+  src/nloptics/NL_output.F90
+  src/nloptics/DIP_polarization.F90
+  src/nloptics/NL_average_operator.F90
+  src/nloptics/EXC_macroscopic_JGM.F90
+  src/nloptics/NL_databases_IO.F90
+  src/nloptics/NL_build_dG_lesser.F90
+  src/nloptics/NL_build_valence_bands.F90
+  src/nloptics/EXP_step.F90
+  src/nloptics/NL_average_operator.F90
+  src/nloptics/NL_current.F90
+  src/nloptics/NL_Berry_current.F90
+  src/nloptics/EXP_op.F90
+  src/nloptics/INVINT_step.F90
+  src/nloptics/RK_basestep.F90
+  src/collisions/COLLISIONS_compose_nl.F90
+  src/collisions/COLLISIONS_compress.F90
+  src/collisions/Build_LSEX_collisions.F90
+  src/collisions/LSEX_potential.F90
+  src/collisions/OSCLL_eval.F90
+  src/collisions/OSCLL_load.F90
+  src/collisions/OSCLL_compose_collision.F90
+  src/collisions/OSCLL_compose_nl.F90
+  src/collisions/OSCLL_compose_vbands.F90
+  src/collisions/PLASMA_parallel_setup.F90
+  src/collisions/COLLISIONS_basic_operations.F90
+  src/collisions/PLASMA_build_up.F90
+  src/collisions/PLASMA_tables_and_dimensions.F90
+  src/collisions/COLLISIONS_alloc_and_free.F90
+  src/collisions/COLLISIONS_eval.F90
+  src/collisions/COLLISIONS_load.F90
+  src/collisions/COLLISIONS_linearize_and_IO.F90
+  src/collisions/COLLISIONS_map_to_QP_table.F90
+  src/collisions/COLLISIONS_NEQ_GW_static.F90
+  src/collisions/COLLISIONS_HXC.F90
+  src/collisions/SCATTERING_GW_kinematics.F90
+  src/collisions/COLLISIONS_compose_sc.F90
+  src/collisions/SCATTERING_QED_transverse_matrix.F90
+  src/collisions/COLLISIONS_momentum.F90
+  src/collisions/COLLISIONS_compose_rt.F90
+  src/collisions/COLLISIONS_compose_nl.F90
+  src/collisions/COLLISIONS_compress.F90
+  src/collisions/Build_LSEX_collisions.F90
+  src/collisions/LSEX_potential.F90
+  src/collisions/OSCLL_eval.F90
+  src/collisions/OSCLL_load.F90
+  src/collisions/OSCLL_compose_collision.F90
+  src/collisions/OSCLL_compose_nl.F90
+  src/collisions/OSCLL_compose_vbands.F90
+  src/collisions/PLASMA_parallel_setup.F90
+  src/collisions/COLLISIONS_basic_operations.F90
+  src/collisions/PLASMA_build_up.F90
+  src/collisions/PLASMA_tables_and_dimensions.F90
+  src/collisions/COLLISIONS_alloc_and_free.F90
+  src/collisions/COLLISIONS_eval.F90
+  src/collisions/COLLISIONS_load.F90
+  src/collisions/COLLISIONS_linearize_and_IO.F90
+  src/collisions/COLLISIONS_map_to_QP_table.F90
+  src/collisions/COLLISIONS_NEQ_GW_static.F90
+  src/collisions/COLLISIONS_HXC.F90
+  src/collisions/SCATTERING_GW_kinematics.F90
+  src/hamiltonian/Build_Overlaps_det_NEQ.F90
+  src/hamiltonian/Build_tilde_vbands.F90
+  src/hamiltonian/Build_W_operator.F90
+  src/hamiltonian/Berry_polarization_NEQ.F90
+  src/hamiltonian/Bare_Hamiltonian.F90
+  src/hamiltonian/V_Hartree.F90
+  src/hamiltonian/XC_additional_SC_potentials.F90
+  src/hamiltonian/XC_potentials.F90
+  src/hamiltonian/V_qp_basis_to_H.F90
+  src/hamiltonian/V_real_space_to_H.F90
+  src/hamiltonian/Vgrad_real_space_to_H.F90
+  src/hamiltonian/Apply_W_field.F90
+  src/hamiltonian/Check_symmetries.F90
+  src/hamiltonian/WF_and_dipole_dimensions.F90
+  src/hamiltonian/Bare_Hamiltonian.F90
+  src/hamiltonian/V_Hartree.F90
+  src/hamiltonian/XC_additional_SC_potentials.F90
+  src/hamiltonian/XC_potentials.F90
+  src/hamiltonian/V_qp_basis_to_H.F90
+  src/hamiltonian/V_real_space_to_H.F90
+  src/hamiltonian/Vgrad_real_space_to_H.F90
+  src/hamiltonian/Apply_W_field.F90
+  src/hamiltonian/Check_symmetries.F90
+  src/hamiltonian/WF_and_dipole_dimensions.F90
+  src/wf_and_fft/fft_1d.F90
+  src/wf_and_fft/fft_1d.F90
+  src/wf_and_fft/fft_singleton.F90
+  src/bse/K_stored_in_a_slepc_matrix.F90
+  src/bse/K_shell_matrix.F90
+  src/bse/K_stored_in_a_nest_matrix.F90
+  src/bse/K_multiply_by_V_slepc.F90
+  src/bse/K_multiply_by_V_slepc_nest.F90
+  src/bse/K_multiply_by_V_transpose_slepc.F90
+  src/io/variables_NL.F90
+  src/io/io_NL.F90
+)
+
+list(APPEND SOURCES_SLEPC
+    src/linear_algebra/MATRIX_slepc.F90
+    src/bse/K_stored_in_a_slepc_matrix.F90
+    src/bse/K_shell_matrix.F90
+    src/bse/K_stored_in_a_nest_matrix.F90
+    src/bse/K_multiply_by_V_slepc.F90
+    src/bse/K_multiply_by_V_slepc_nest.F90
+    src/bse/K_multiply_by_V_transpose_slepc.F90
+  )
+
+  list(APPEND SOURCES_PAR_IO
+  src/bse/K_compress.F90
+  )
+
+list(APPEND SOURCES_FFTSG
+  src/wf_and_fft/fft_3d_sg.F90
+  src/wf_and_fft/sgfft.F90
+)
+
+list(APPEND SOURCES_CORE
+src/acfdt/acfdt_tot_energy.F90
+src/acfdt/gauss_leg_grid.F90
+src/interpolate/INTERPOLATION_driver_seed.F90
+src/interpolate/INTERPOLATION_driver_do.F90
+src/interpolate/INTERPOLATION_driver_end.F90
+src/interpolate/INTERPOLATION_BZ_coeff.F90
+src/interpolate/INTERPOLATION_BZ.F90
+src/interpolate/INTERPOLATION_BZ_setup.F90
+src/interpolate/INTERPOLATION_coefficients.F90
+src/interpolate/INTERPOLATION_fourier.F90
+src/interpolate/INTERPOLATION_create_the_grid.F90
+src/interpolate/INTERPOLATION_vec_in_star.F90
+src/interpolate/INTERPOLATION_nearest_E.F90
+src/interpolate/INTERPOLATION_nearest_k.F90
+src/interpolate/INTERPOLATION_integral_respect.F90
+src/Yio/io_connect.F90
+src/Yio/io_disconnect.F90
+src/Yio/io_control.F90
+src/Yio/io_utilities.F90
+src/Yio/io_elemental.F90
+src/Yio/io_bulk.F90
+src/Yio/io_fragment.F90
+src/Yio/io_fragment_disconnect.F90
+src/Yio/def_variable_elemental.F90
+src/Yio/io_variable_elemental.F90
+src/Yio/def_variable_bulk.F90
+src/Yio/io_variable_bulk.F90
+src/Yio/IO_make_directories.F90
+src/Yio/IO_and_Messaging_switch.F90
+src/Yio/IO_temporary_jobdir_and_strings.F90
+src/communicate/acknowledge_yambo.F90
+src/communicate/REPORT_Occupations.F90
+src/communicate/section.F90
+src/communicate/REPORT_Energies.F90
+src/communicate/com_compose_msg.F90
+src/communicate/com_utilities_subroutines.F90
+src/communicate/com_utilities_functions.F90
+src/communicate/com_utilities_netcdf.F90
+src/communicate/msg_manager.F90
+src/communicate/msg_characters_vector_int.F90
+src/communicate/msg_integers_vector_int.F90
+src/communicate/msg_reals_vector_int.F90
+src/communicate/DESC_write.F90
+src/communicate/DESC_compare.F90
+src/common/eval_G_minus_G.F90
+src/common/G_rot_grid.F90
+src/common/G_index.F90
+src/common/G_index_energy_factor.F90
+src/common/eval_Gradient.F90
+src/common/FREQUENCIES_damping.F90
+src/common/FREQUENCIES_setup.F90
+src/common/FREQUENCIES_coarse_grid.F90
+src/common/FREQUENCIES_Green_Function.F90
+src/common/FREQUENCIES_reset.F90
+src/common/FREQUENCIES_set_reference_point.F90
+src/common/FREQUENCIES_merge.F90
+src/common/FREQUENCIES_mpa_sampling.F90
+src/common/Kramers_Kronig.F90
+src/common/Convolve.F90
+src/common/RIntegrate.F90
+src/common/Laplace_transform.F90
+src/common/CIntegrate.F90
+src/common/QPartilize.F90
+src/common/Lorentzian_FT.F90
+src/common/OCCUPATIONS_Fermi.F90
+src/common/OCCUPATIONS_Extend.F90
+src/common/OCCUPATIONS_Gaps.F90
+src/common/OCCUPATIONS_Extend_Double_Grid.F90
+src/common/LEVELS_respect_degenerations.F90
+src/common/LEVELS_mirror.F90
+src/common/f_build_ext.F90
+src/common/crystal_lattice.F90
+src/common/QP_state_print.F90
+src/common/QP_state_group.F90
+src/common/spline_fit.F90
+src/common/OBS_rotate.F90
+src/memory/MEM_defaults.F90
+src/memory/MEM_manager_init.F90
+src/memory/MEM_library.F90
+src/memory/MEM_bits.F90
+src/memory/MEM_report.F90
+src/memory/MEM_treshold_estimate.F90
+src/memory/MEM_error.F90
+src/memory/MEM_free.F90
+src/memory/MEM_global_mesg.F90
+src/memory/MEM_manager_alloc.F90
+src/memory/MEM_manager_init.F90
+src/memory/MEM_manager_messages.F90
+src/xc_functionals/xc_rpa_kp.F90
+src/xc_functionals/XC_nlcc_setup.F90
+src/xc_functionals/el_magnetization.F90
+src/xc_functionals/el_density_and_current.F90
+src/xc_functionals/el_density_of_states.F90
+src/xc_functionals/XC_potential_driver.F90
+src/xc_functionals/XC_libxc_driver.F90
+src/xc_functionals/XC_eval_lda_kernel.F90
+src/xc_functionals/XC_eval_gga_potential.F90
+src/xc_functionals/XC_eval_gga_kernel.F90
+src/xc_functionals/XC_eval_pbe-gaux.F90
+src/xc_functionals/Build_V_xc_mat.F90
+src/xc_functionals/Build_F_xc_mat.F90
+src/modules/mod_pars.F90
+src/modules/mod_stderr.F90
+src/modules/mod_parallel.F90
+src/modules/mod_parallel_interface.F90
+src/modules/mod_com_interfcs.F90
+src/modules/mod_descriptors.F90
+src/modules/mod_com.F90
+src/modules/mod_IO.F90
+src/modules/mod_IO_interfaces.F90
+src/modules/mod_pars.F90
+src/modules/mod_units.F90
+src/modules/mod_lexical_sort.F90
+src/modules/mod_stderr.F90
+src/modules/mod_openmp.F90
+src/modules/mod_memory.F90
+src/modules/mod_parallel.F90
+src/modules/mod_parallel_interface.F90
+src/modules/mod_matrix.F90
+src/modules/mod_SLK.F90
+src/modules/mod_linear_algebra.F90
+src/modules/mod_wrapper.F90
+src/modules/mod_wrapper_omp.F90
+src/modules/mod_drivers.F90
+src/modules/mod_FFT.F90
+src/modules/mod_LIVE_t.F90
+src/modules/mod_logo.F90
+src/modules/mod_cutoff_ws.F90
+src/modules/mod_descriptors.F90
+src/modules/mod_com.F90
+src/modules/mod_com_interfcs.F90
+src/modules/mod_timing.F90
+src/modules/mod_R_lattice.F90
+src/modules/mod_electrons.F90
+src/modules/mod_wave_func.F90
+src/modules/mod_OUTPUT.F90
+src/modules/mod_xc_functionals.F90
+src/modules/mod_global_XC.F90
+src/modules/mod_matrix_operate.F90
+src/modules/mod_D_lattice.F90
+src/modules/mod_frequency.F90
+src/modules/mod_vec_operate.F90
+src/modules/mod_X.F90
+src/modules/mod_DIPOLES.F90
+src/modules/mod_functions.F90
+src/modules/mod_zeros.F90
+src/modules/mod_atom_proj.F90
+src/modules/mod_pseudo.F90
+src/modules/mod_QP.F90
+src/modules/mod_MPA.F90
+src/modules/mod_collision_el.F90
+src/modules/mod_BS.F90
+src/modules/mod_BS_solvers.F90
+src/modules/mod_QP_CTL.F90
+src/modules/mod_TDDFT.F90
+src/modules/mod_ACFDT.F90
+src/modules/mod_MAGNONS.F90
+src/modules/mod_DICHROISM.F90
+src/modules/mod_PHOTOLUM.F90
+src/modules/mod_IO.F90
+src/modules/mod_IO_interfaces.F90
+src/modules/mod_COLL_interfaces.F90
+src/modules/mod_POL_FIT.F90
+src/modules/mod_hamiltonian.F90
+src/modules/mod_debug.F90
+src/modules/mod_interfaces.F90
+src/modules/mod_interpolate_tools.F90
+src/modules/mod_interpolate.F90
+src/modules/SET_logicals.F90
+src/modules/SET_defaults.F90
+src/io_parallel/io_BS_header.F90
+src/io_parallel/io_BS_PAR_init.F90
+src/io_parallel/io_BS_PAR_free.F90
+src/io_parallel/io_BS_PAR_block.F90
+src/io_parallel/io_DIPOLES.F90
+src/io_parallel/io_Overlaps.F90
+src/io_parallel/variables_BS.F90
+src/io_parallel/variables_BS_more.F90
+src/tddft/TDDFT_BSK_2_FXC.F90
+src/tddft/TDDFT_BSK_disk_2_FXC.F90
+src/tddft/TDDFT_do_X_W_typs.F90
+src/tddft/TDDFT_ALDA_G_space.F90
+src/tddft/TDDFT_ALDA_lower_cutoff.F90
+src/tddft/TDDFT_ALDA_eh_space_R_kernel.F90
+src/tddft/TDDFT_ALDA_eh_space_G_collisions_L.F90
+src/tddft/TDDFT_ALDA_eh_space_G_collisions_R.F90
+src/tddft/TDDFT_ALDA_eh_space_G_kernel.F90
+src/tddft/TDDFT_PF_coefficient.F90
+src/dipoles/Build_Overlaps_Det_EQ.F90
+src/dipoles/DIPOLE_setup.F90
+src/dipoles/DIPOLE_IO.F90
+src/dipoles/DIPOLE_driver.F90
+src/dipoles/DIPOLE_covariant.F90
+src/dipoles/DIPOLE_x_real_space.F90
+src/dipoles/DIPOLE_spin_magnetization.F90
+src/dipoles/DIPOLE_kb_abinit_def_dim.F90
+src/dipoles/DIPOLE_kb_abinit_comp.F90
+src/dipoles/DIPOLE_kb_sum.F90
+src/dipoles/DIPOLE_kb_Ylm.F90
+src/dipoles/DIPOLE_dimensions.F90
+src/dipoles/DIPOLE_kb_pwscf_def_dim.F90
+src/dipoles/DIPOLE_kb_pwscf_comp.F90
+src/dipoles/DIPOLE_kb_init.F90
+src/dipoles/DIPOLE_p_matrix_elements.F90
+src/dipoles/DIPOLE_overlaps.F90
+src/dipoles/DIPOLE_g_space.F90
+src/dipoles/DIPOLE_shifted_grids.F90
+src/dipoles/DIPOLE_check_shifted_grids.F90
+src/dipoles/DIPOLE_rotate.F90
+src/linear_algebra/LINEAR_ALGEBRA_driver.F90
+src/linear_algebra/SERIAL_SVD.F90
+src/linear_algebra/SERIAL_inversion.F90
+src/linear_algebra/SERIAL_diagonalization.F90
+src/linear_algebra/SERIAL_HERMITIAN_diagonalization.F90
+src/linear_algebra/SERIAL_lin_system.F90
+src/qp_control/QP_apply.F90
+src/qp_control/QP_load_DB.F90
+src/qp_control/QP_apply_QP.F90
+src/qp_control/QP_apply_interpolate_QP.F90
+src/qp_control/QP_apply_the_ACTION.F90
+src/qp_control/QP_fit_energies.F90
+src/qp_control/QP_fit_widths.F90
+src/qp_control/QP_fit_report.F90
+src/qp_control/QP_eval_the_FIT.F90
+src/qp_control/QP_apply_dump_user_CTLs.F90
+src/qp_control/QP_DBs_add_me.F90
+src/qp_control/QP_DBs_merge.F90
+src/qp_control/QP_DB_message.F90
+src/parallel/check_for_a_redundant_IO.F90
+src/parallel/PARALLEL_live_message.F90
+src/parallel/PARALLEL_set_the_active_structures.F90
+src/parallel/PARALLEL_check_phase_space.F90
+src/parallel/PARALLEL_Transitions_grouping.F90
+src/parallel/PARALLEL_add_Q_to_K_list.F90
+src/parallel/PARALLEL_minimal_index_from_overlaping.F90
+src/parallel/PARALLEL_get_ENVIRONMENT_structure.F90
+src/parallel/PARALLEL_get_user_structure.F90
+src/parallel/PARALLEL_assign_chains_and_COMMs.F90
+src/parallel/SLK_communicators.F90
+src/parallel/PARALLEL_scheme_initialize.F90
+src/parallel/PARALLEL_SETUP_K_scheme.F90
+src/parallel/PARALLEL_PAR_to_PAR_comms_init.F90
+src/parallel/PARALLEL_assign_LA_COMMs.F90
+src/parallel/PARALLEL_WF_index.F90
+src/parallel/PARALLEL_SND_RCV_plan.F90
+src/parallel/PARALLEL_structure.F90
+src/parallel/PARALLEL_build_up_child_INTER_chains.F90
+src/parallel/PARALLEL_distribute_BZk_using_IBZk.F90
+src/parallel/PARALLEL_MATRIX_distribute.F90
+src/parallel/PARALLEL_global_BZINDX.F90
+src/parallel/PARALLEL_global_defaults.F90
+src/parallel/PARALLEL_global_reset.F90
+src/parallel/PARALLEL_global_dimensions.F90
+src/parallel/PARALLEL_global_ScaLapacK.F90
+src/parallel/PARALLEL_global_Response_G.F90
+src/parallel/PARALLEL_global_Self_Energy.F90
+src/parallel/PARALLEL_global_Response_T.F90
+src/parallel/PARALLEL_global_Response_T_transitions.F90
+src/parallel/PARALLEL_global_Response_IO.F90
+src/parallel/PARALLEL_global_DIPOLES.F90
+src/parallel/PARALLEL_global_Oscillators.F90
+src/parallel/PARALLEL_global_indexes.F90
+src/parallel/PARALLEL_index.F90
+src/parallel/PARALLEL_WF_distribute.F90
+src/parallel/PARALLEL_Haydock_VEC_COMMs.F90
+src/parallel/PARALLEL_FREQS_setup.F90
+#src/nloptics/NL_driver.F90
+#src/nloptics/NL_initialize.F90
+#src/nloptics/NL_start_and_restart.F90
+#src/nloptics/el_density_vbands.F90
+#src/nloptics/NL_Integrator.F90
+#src/nloptics/NL_damping.F90
+#src/nloptics/NL_test_collisions.F90
+#src/nloptics/DIPOLE_symmetrize.F90
+#src/nloptics/NL_Hamiltonian.F90
+#src/nloptics/NL_output.F90
+#src/nloptics/DIP_polarization.F90
+#src/nloptics/NL_average_operator.F90
+#src/nloptics/EXC_macroscopic_JGM.F90
+#src/nloptics/NL_databases_IO.F90
+#src/nloptics/NL_build_dG_lesser.F90
+#src/nloptics/NL_build_valence_bands.F90
+#src/nloptics/EXP_step.F90
+#src/nloptics/NL_average_operator.F90
+#src/nloptics/NL_current.F90
+#src/nloptics/NL_Berry_current.F90
+#src/nloptics/EXP_op.F90
+#src/nloptics/INVINT_step.F90
+#src/nloptics/RK_basestep.F90
+src/gpu_test_mod/mod_data.F90
+src/gpu_test_mod/mod_dev_memory.F90
+src/gpu_test_mod/mod_dev_linalg.F90
+src/gpu_test_mod/mod_gpu_loc.F90
+#src/collisions/PLASMA_parallel_setup.F90
+#src/collisions/COLLISIONS_basic_operations.F90
+#src/collisions/PLASMA_build_up.F90
+#src/collisions/PLASMA_tables_and_dimensions.F90
+#src/collisions/COLLISIONS_alloc_and_free.F90
+#src/collisions/COLLISIONS_eval.F90
+#src/collisions/COLLISIONS_load.F90
+#src/collisions/COLLISIONS_linearize_and_IO.F90
+#src/collisions/COLLISIONS_map_to_QP_table.F90
+#src/collisions/COLLISIONS_NEQ_GW_static.F90
+#src/collisions/COLLISIONS_HXC.F90
+#src/collisions/SCATTERING_GW_kinematics.F90
+#src/el-ph/ELPH_Sigma_c.F90
+#src/el-ph/ELPH_Hamiltonian.F90
+#src/el-ph/ELPH_simmetrize_and_distribute_gsqF.F90
+#src/el-ph/Eval_Efermi_DbGd.F90
+#src/el-ph/ELPH_gsqF_to_Sigma.F90
+#src/el-ph/ELPH_Sigma_c_engine.F90
+#src/el-ph/En_k_plus_q_interpolate.F90
+#src/el-ph/get_ph_E_DbGd.F90
+#src/el-ph/ELPH_databases_load.F90
+#src/el-ph/ELPH_databases_check.F90
+#src/el-ph/ELPH_databases_grids_map.F90
+#src/el-ph/ELPH_databases_symmetrize.F90
+#src/el-ph/ELPH_acoustic_phonon_properties.F90
+src/interface/INIT_C_driver_runlevels.F90
+src/interface/INIT_load.F90
+src/interface/INIT.F90
+src/interface/INIT_read_command_line.F90
+src/interface/INIT_check_databases.F90
+src/interface/INIT_activate.F90
+src/interface/INIT_read_command_line_corr_scatt.F90
+src/interface/INIT_QP.F90
+src/interface/INIT_report_and_log_files.F90
+src/interface/INIT_input_file.F90
+src/interface/INIT_q_points.F90
+src/interface/INIT_barriers.F90
+src/interface/INIT_QP_ctl_load.F90
+src/interface/INIT_QP_ctl_switch.F90
+src/coulomb/col_driver.F90
+src/coulomb/rim.F90
+src/coulomb/rim_integrate_v.F90
+src/coulomb/rim_integrate_w.F90
+src/coulomb/rim_spherical.F90
+src/coulomb/bessel_F2.F90
+src/coulomb/bessel_F3.F90
+src/coulomb/bessel_F4.F90
+src/coulomb/bessel_F5.F90
+src/coulomb/bessel_F6.F90
+src/coulomb/bessel_J0.F90
+src/coulomb/cutoff_driver.F90
+src/coulomb/cutoff_sphere.F90
+src/coulomb/cutoff_box.F90
+src/coulomb/cutoff_test.F90
+src/coulomb/cutoff_cylinder.F90
+src/coulomb/cutoff_ws.F90
+src/coulomb/cutoff_ws_tools.F90
+src/coulomb/cutoff_slab.F90
+src/pol_function/OPTICS_driver.F90
+src/pol_function/OPTICS_select_q_and_G.F90
+src/pol_function/X_drude.F90
+src/pol_function/X_half_mat_check.F90
+src/pol_function/X_pre_setup.F90
+src/pol_function/X_eh_setup.F90
+src/pol_function/X_dielectric_matrix.F90
+src/pol_function/X_irredux.F90
+src/pol_function/X_irredux_residuals.F90
+src/pol_function/X_redux.F90
+src/pol_function/X_AVERAGE_do_it.F90
+src/pol_function/X_AVERAGE_setup.F90
+src/pol_function/X_OUTPUT.F90
+src/pol_function/X_GreenF_convoluted.F90
+src/pol_function/X_delta_part.F90
+src/pol_function/X_GreenF_analytical.F90
+src/pol_function/X_Double_Grid_setup.F90
+src/pol_function/X_mat_filling.F90
+src/qp/QP_driver.F90
+src/qp/QP_newton.F90
+src/qp/QP_mpa.F90
+src/qp/QP_interpolate_W.F90
+src/qp/QP_ppa_cohsex.F90
+src/qp/QP_ppa_EET_terminator.F90
+src/qp/QP_logicals.F90
+src/qp/QP_secant_driver.F90
+src/qp/QP_real_axis.F90
+src/qp/QP_W2Sc.F90
+src/qp/QP_life_transitions.F90
+src/qp/QP_secant.F90
+src/qp/QP_bracket.F90
+src/qp/QP_expand.F90
+src/qp/QP_descriptions.F90
+src/qp/QP_report_and_write.F90
+src/qp/QP_Green_Function.F90
+src/qp/QP_of.F90
+src/qp/QP_states_simmetrize.F90
+src/qp/XCo_driver.F90
+src/qp/XCo_Hartree_Fock.F90
+src/qp/XCo_local.F90
+src/qp/XCo_report.F90
+#src/real_time_control/RT_alloc.F90
+#src/real_time_control/RT_free.F90
+#src/real_time_control/RT_Dynamics_is_over.F90
+#src/real_time_control/RT_RESTART_database_copy.F90
+#src/real_time_control/RT_do_it.F90
+#src/real_time_control/RT_current_AND_polarization.F90
+#src/real_time_control/RT_Lifetimes_merge_intra_k.F90
+#src/real_time_control/RT_Lifetimes_merge_inter_k.F90
+#src/real_time_control/RT_Lifetimes_merge_driver.F90
+#src/real_time_control/RT_output_INIT.F90
+#src/real_time_control/RT_output.F90
+#src/real_time_control/RT_databases_IO.F90
+#src/real_time_control/RT_Observables.F90
+#src/real_time_control/RT_mean_lifetimes_and_temperatures.F90
+#src/real_time_control/RT_average_operator.F90
+#src/real_time_control/RT_occupations_FIT.F90
+#src/real_time_control/RT_carriers_object.F90
+#src/real_time_control/RT_k_grid.F90
+#src/real_time_control/RT_apply.F90
+#src/real_time_control/RT_interpolation_driver.F90
+#src/real_time_control/RT_interpolation_doit_and_transfer.F90
+#src/real_time_control/RT_update_TIME_CONF_descriptions.F90
+#src/real_time_control/RT_entropy.F90
+#src/real_time_control/RT_carriers_number.F90
+#src/real_time_control/RT_carriers_temperature.F90
+#src/real_time_control/RT_energy_components.F90
+#src/real_time_control/RT_output_and_IO_driver.F90
+#src/real_time_control/RT_Fluence_and_PI_kind.F90
+#src/real_time_control/RT_Rabi_frequency.F90
+#src/real_time_control/RT_Rabi_frequency_ALL_and_print.F90
+#src/hamiltonian/Bare_Hamiltonian.F90
+#src/hamiltonian/V_Hartree.F90
+#src/hamiltonian/XC_additional_SC_potentials.F90
+#src/hamiltonian/XC_potentials.F90
+#src/hamiltonian/V_qp_basis_to_H.F90
+#src/hamiltonian/V_real_space_to_H.F90
+#src/hamiltonian/Vgrad_real_space_to_H.F90
+#src/hamiltonian/Apply_W_field.F90
+#src/hamiltonian/Check_symmetries.F90
+#src/hamiltonian/WF_and_dipole_dimensions.F90
+src/wf_and_fft/fft_setup.F90
+src/wf_and_fft/fft_free.F90
+src/wf_and_fft/scatter_Bamp_using_the_gradient.F90
+src/wf_and_fft/fft_check_size.F90
+src/wf_and_fft/WF_free.F90
+src/wf_and_fft/WF_alloc.F90
+src/wf_and_fft/WF_shift_kpoint.F90
+src/wf_and_fft/WF_symm_kpoint_incl.F90
+src/wf_and_fft/scatter_Bamp_spin.F90
+src/wf_and_fft/scatter_Bamp_incl.F90
+src/wf_and_fft/scatter_Gamp_incl.F90
+src/wf_and_fft/WF_spatial_inversion.F90
+src/wf_and_fft/WF_load.F90
+src/wf_and_fft/WF_symm.F90
+src/wf_and_fft/WF_apply_symm_incl.F90
+src/wf_and_fft/eval_R_minus_R.F90
+src/wf_and_fft/scatter_Modscr.F90
+src/wf_and_fft/load_cc.F90
+src/wf_and_fft/PP_uspp_init.F90
+src/wf_and_fft/PP_addus_vloc_aug.F90
+src/wf_and_fft/PP_vloc_augment.F90
+src/wf_and_fft/PP_compute_becp.F90
+src/wf_and_fft/PP_becprod_calc.F90
+src/wf_and_fft/PP_scatterBamp_init.F90
+src/wf_and_fft/PP_rotate_becp.F90
+src/wf_and_fft/PP_addus_rhotw_aug.F90
+src/bse/K_blocks.F90
+src/bse/K_driver_init.F90
+src/bse/K_dipoles.F90
+src/bse/K_IP.F90
+src/bse/K_IP_sort.F90
+src/bse/K_Transitions_setup.F90
+src/bse/K_Transition_check.F90
+src/bse/K_driver.F90
+src/bse/BSE_utilities.F90
+src/bse/K_WF_phases.F90
+src/bse/K_fill_block_cyclic.F90
+#src/bse/YDIAGO_driver.F90
+src/bse/K_kernel.F90
+src/bse/K_correlation_collisions_dir.F90
+src/bse/K_correlation_collisions_std.F90
+src/bse/K_exchange_collisions.F90
+src/bse/K_correlation_kernel_dir.F90
+src/bse/K_correlation_kernel_std.F90
+src/bse/K_exchange_kernel.F90
+src/bse/K_restart.F90
+src/bse/K_solvers.F90
+src/bse/K_Haydock.F90
+src/bse/K_Haydock_response.F90
+src/bse/K_Haydock_gather.F90
+src/bse/K_Haydock_scatter.F90
+src/bse/K_screened_interaction.F90
+src/bse/K_inversion_do_it_full.F90
+src/bse/EPS_via_perturbative_inversion.F90
+src/bse/K_inversion_driver.F90
+src/bse/K_diagonal.F90
+src/bse/K_inversion_Lo.F90
+src/bse/K_inversion_restart.F90
+src/bse/K_inversion_engine.F90
+src/bse/K_diago_driver.F90
+src/bse/K_diago_left_residuals.F90
+src/bse/K_diago_right_residuals.F90
+src/bse/K_diago_overlap_matrix.F90
+src/bse/K_diago_perturbative.F90
+src/bse/K_diago_response_functions.F90
+src/bse/K_eps_interpolate.F90
+src/bse/K_observables.F90
+src/bse/K_multiply_by_V.F90
+src/bse/K_multiply_by_V_transpose.F90
+src/bse/K_dot_product.F90
+src/bse/K_components_folded_in_serial_arrays.F90
+src/bse/K_stored_in_a_big_matrix.F90
+src/bse/PL_diago_residual.F90
+src/bse/PL_via_perturbative_inversion.F90
+#src/sc/SC_driver.F90
+#src/sc/SC_start_and_restart.F90
+#src/sc/SC_Energy.F90
+#src/sc/OEP_exact_inversion.F90
+#src/sc/V_Mean_Potential.F90
+#src/sc/SC_add_XC.F90
+#src/sc/SC_precondition.F90
+#src/sc/SC_History.F90
+#src/sc/OEP_driver.F90
+#src/sc/OEP_Hole.F90
+#src/sc/OEP_iterative.F90
+#src/sc/OEP_app_inversion.F90
+#src/sc/OEP_Weighted_Density.F90
+#src/sc/OEP_ApplySigmaX.F90
+#src/sc/OEP_ApplySigmaCSX.F90
+#src/sc/ELECTR_initial_check.F90
+#src/sc/SC_add_efield.F90
+#src/parser/PARSER_math.F90
+#src/parser/PARSER_interface.F90
+#src/parser/PARSER.F90
+#src/parser/PARSER_exp.F90
+#src/parser/PARSER_symbols.F90
+src/parser/PARSER_lib.F90
+src/parser/mod_parser_m.F90
+src/parser/mod_itm.F90
+src/parser/mod_it_tools.F90
+src/parser/PARSER_close_G.F90
+src/parser/PARSER_convert_INT.F90
+src/parser/PARSER_convert_REAL.F90
+src/parser/PARSER_array.F90
+src/parser/PARSER_dump_the_additional_lines.F90
+src/parser/initinfio.F90
+src/parser/initactivate.F90
+src/parser/initverbosity.F90
+src/matrices/MATRIX_init.F90
+src/matrices/MATRIX_duplicate.F90
+src/matrices/MATRIX_transfer_side_crop.F90
+src/matrices/MATRIX_BSE_to_PAR.F90
+src/matrices/MATRIX_PAR_to_from_PAR.F90
+src/matrices/MATRIX_transfer.F90
+src/matrices/MATRIX_transpose.F90
+src/setup/setup.F90
+src/setup/PARALLEL_and_IO_Setup.F90
+src/setup/check_periodic_directions.F90
+src/setup/G_shells_finder.F90
+src/setup/eval_minus_G.F90
+src/setup/QP_state_table_setup.F90
+src/setup/External_corrections.F90
+src/setup/build_spin_sop.F90
+src/setup/build_xc_spin_map.F90
+src/setup/SET_job_strings_and_dirs.F90
+src/setup/eval_Mtot.F90
+src/bz_ops/k_lattice.F90
+src/bz_ops/k_expand.F90
+src/bz_ops/k_ibz2bz.F90
+src/bz_ops/k_reduce.F90
+src/bz_ops/k_build_up_BZ_tables.F90
+src/bz_ops/bz_samp_indexes.F90
+src/bz_ops/k_the_nearest.F90
+src/bz_ops/k_map_nearest_by_dir.F90
+src/output/OUTPUT_unit_conversion.F90
+src/output/OUTPUT_driver.F90
+src/output/X_OUTPUT_messages.F90
+src/output/X_OUTPUT_driver.F90
+src/output/K_OUTPUT.F90
+src/output/EPS_extend.F90
+src/output/EPS_2_trasmission_and_reflection.F90
+src/output/EPS_2_moke.F90
+#src/driver/driver.F90
+#src/driver/get_libraries.F90
+#src/driver/get_runlevel.F90
+#src/driver/get_running_project.F90
+#src/driver/get_running_tool.F90
+#src/driver/get_version.F90
+src/driver/mod_C_driver.F90
+src/driver/C_driver_transfer.F90
+#src/driver/input_file.F90
+#src/driver/launcher.F90
+#src/driver/load_environments.F90
+#src/driver/options_control.F90
+#src/driver/options_help.F90
+#src/driver/options_interfaces.F90
+#src/driver/options_maker.F90
+#src/driver/options_projects.F90
+#src/driver/options_yambo.F90
+#src/driver/options_ypp.F90
+#src/driver/title.F90
+#src/driver/tool_init.F90
+#src/driver/usage.F90
+#src/driver/use_me.F90
+#src/driver/winsize.F90
+#src/real_time_propagation/RT_Integrator_init.F90
+#src/real_time_propagation/RT_Integrator.F90
+#src/real_time_propagation/RT_INV_step_std.F90
+#src/real_time_propagation/RT_INV_step_accurate.F90
+#src/real_time_propagation/RT_INV_step_diago.F90
+#src/real_time_propagation/RT_EXP_step_std.F90
+#src/real_time_propagation/RT_EXP_step_accurate.F90
+#src/real_time_propagation/RT_EULER_step.F90
+#src/real_time_propagation/RT_Glesser_evolve.F90
+#src/real_time_propagation/RT_Glesser_rotate.F90
+#src/real_time_propagation/RT_Scattering_step.F90
+#src/real_time_propagation/RT_Dephasing_step.F90
+#src/real_time_propagation/RT_propagate_fields.F90
+#src/real_time_propagation/RT_apply_RWA.F90
+#src/real_time_propagation/RT_Ext_fields.F90
+#src/real_time_propagation/RT_occupations_eval.F90
+#src/real_time_propagation/RT_MEMORY_index.F90
+#src/real_time_propagation/RT_time_step_update.F90
+#src/real_time_propagation/RT_IO_type_time_steps.F90
+src/io/ver_is_gt_or_eq.F90
+src/io/io_Vnl.F90
+src/io/io_E_SOC_map.F90
+src/io/io_RIM.F90
+src/io/io_RIM_W.F90
+src/io/io_GROT.F90
+src/io/io_QINDX.F90
+src/io/io_QP_and_GF.F90
+src/io/io_X.F90
+src/io/io_MPA.F90
+src/io/io_DB1.F90
+src/io/io_WF.F90
+src/io/io_KB_abinit.F90
+src/io/io_KB_pwscf.F90
+src/io/io_HF_and_locXC.F90
+src/io/io_BS_Fxc.F90
+src/io/io_NLCC_pwscf.F90
+src/io/io_ATMPROJ_pwscf.F90
+src/io/io_descriptors.F90
+src/io/io_BSS_diago.F90
+src/io/io_BSS_Haydock.F90
+src/io/io_BSS_invert.F90
+src/io/io_USPP_pwscf.F90
+src/io/io_header.F90
+src/io/io_Double_Grid.F90
+src/io/io_COL_CUT.F90
+src/io/io_DB1_selective_scan.F90
+src/io/variables_X.F90
+src/io/variables_DIPOLES.F90
+src/io/variables_Overlaps.F90
+src/io/io_out_of_date.F90
+src/io/io_full_SYMMs.F90
+src/stop_and_restart/CLOSE_the_run.F90
+src/stop_and_restart/STOP_now.F90
+#lib/slatec/davint.f
+#lib/slatec/xermsg.f
+#lib/slatec/fdump.f
+#lib/slatec/j4save.f
+#lib/slatec/xercnt.f
+#lib/slatec/xerhlt.f
+#lib/slatec/xerprn.f
+#lib/slatec/xersve.f
+#lib/slatec/i1mach.f
+#lib/slatec/xgetua.f
+#lib/slatec/dpolft.f
+#lib/slatec/dpcoef.f
+#lib/slatec/dp1vlu.f
+#lib/slatec/dbesj0.f
+#lib/slatec/dbesj1.f
+#lib/slatec/dbesk0.f
+#lib/slatec/dbesk1.f
+#lib/slatec/dcsevl.f
+#lib/slatec/initds.f
+#lib/slatec/d1mach.f
+#lib/slatec/dbesi0.f
+#lib/slatec/dbsk0e.f
+#lib/slatec/dbesi1.f
+#lib/slatec/dbsk1e.f
+#lib/slatec/dbsi0e.f
+#lib/slatec/dbsi1e.f
+#lib/slatec/dqage.f
+#lib/slatec/dqag.f
+#lib/slatec/dqk15.f
+#lib/slatec/dqk21.f
+#lib/slatec/dqk31.f
+#lib/slatec/dqk41.f
+#lib/slatec/dqk51.f
+#lib/slatec/dqk61.f
+#lib/slatec/dqpsrt.f
+#lib/slatec/dqawo.f
+#lib/slatec/dqawoe.f
+#lib/slatec/dqc25f.f
+#lib/slatec/dqelg.f
+#lib/slatec/dqcheb.f
+#lib/slatec/dqwgtf.f
+#lib/slatec/dqk15w.f
+#lib/slatec/dqwgtf.f
+#lib/slatec/dgtsl.f
+#lib/slatec/d9b0mp.f
+#lib/slatec/d9b1mp.f
+lib/slatec/avint.f
+lib/slatec/xermsg.f
+lib/slatec/fdump.f
+lib/slatec/j4save.f
+lib/slatec/xercnt.f
+lib/slatec/xerhlt.f
+lib/slatec/xerprn.f
+lib/slatec/xersve.f
+lib/slatec/i1mach.f
+lib/slatec/xgetua.f
+lib/slatec/polfit.f
+lib/slatec/pcoef.f
+lib/slatec/pvalue.f
+lib/slatec/besj0.f
+lib/slatec/besj1.f
+lib/slatec/besk0.f
+lib/slatec/besk1.f
+lib/slatec/csevl.f
+lib/slatec/inits.f
+lib/slatec/r1mach.f
+lib/slatec/besi0.f
+lib/slatec/besk0e.f
+lib/slatec/besi1.f
+lib/slatec/besk1e.f
+lib/slatec/besi0e.f
+lib/slatec/besi1e.f
+lib/slatec/qage.f
+lib/slatec/qag.f
+lib/slatec/qk15.f
+lib/slatec/qk21.f
+lib/slatec/qk31.f
+lib/slatec/qk41.f
+lib/slatec/qk51.f
+lib/slatec/qk61.f
+lib/slatec/qpsrt.f
+lib/slatec/qawo.f
+lib/slatec/qawoe.f
+lib/slatec/qc25f.f
+lib/slatec/qelg.f
+lib/slatec/qcheb.f
+lib/slatec/qwgtf.f
+lib/slatec/qk15w.f
+lib/slatec/qwgtf.f
+lib/slatec/sgtsl.f
+#ypp/plotting/plot_and_project_1D.F90
+#ypp/plotting/plot_check_and_launch.F90
+#ypp/plotting/plot_gnuplot.F90
+#ypp/plotting/plot_xcrysden.F90
+#ypp/plotting/plot_cube.F90
+#ypp/plotting/plot_interpolated_values.F90
+#ypp/plotting/PROJECTION_plot.F90
+#ypp/plotting/PROJECTION_setup.F90
+#ypp/plotting/PROJECTION_perpendicular_sampling.F90
+#ypp/plotting/PROJECTION_axis.F90
+#ypp/plotting/PROJECTION_k_on_the_path_or_plane.F90
+#ypp/symmetries/symmetries_driver.F90
+#ypp/symmetries/fix_symmetries.F90
+#ypp/symmetries/k_build_map.F90
+#ypp/symmetries/fix_WFs_Gshells.F90
+#ypp/symmetries/fix_WFs_and_E.F90
+#ypp/symmetries/fix_PPs.F90
+#ypp/symmetries/fix_ATOMPROJs.F90
+#ypp/symmetries/fix_QP_DBs.F90
+#ypp/el-ph/ELPH_databases.F90
+#ypp/el-ph/ELPH_databases_IO_elemental.F90
+#ypp/el-ph/ELPH_databases_IO_pol_and_freqs.F90
+#ypp/el-ph/ELPH_databases_IO_grids_check.F90
+#ypp/el-ph/ELPH_databases_IO_transfer_and_write.F90
+#ypp/el-ph/ELPH_databases_IO_gkkp_expand.F90
+#ypp/el-ph/ELPH_databases_IO_freqs.F90
+#ypp/el-ph/ELPH_eliashberg_dos.F90
+#ypp/el-ph/ELPH_general_gFsq.F90
+#ypp/el-ph/ELPH_excitonic_gkkp.F90
+#ypp/el-ph/ELPH_databases_IO_modes.F90
+#ypp/el-ph/ELPH_atomic_amplitude.F90
+#ypp/el-ph/ELPH_double_grid.F90
+#ypp/el-ph/Eliashberg_Dos_Func.F90
+#ypp/el-ph/ELPH_plot_gkkp.F90
+#ypp/k-points/k_grids.F90
+#ypp/k-points/k_special.F90
+#ypp/k-points/k_map_fine_to_coarse_driver.F90
+#ypp/k-points/k_map_fine_to_coarse_init.F90
+#ypp/k-points/k_map_fine_to_coarse.F90
+#ypp/k-points/k_map_fine_to_coarse_reduce.F90
+#ypp/k-points/k_map_fine_to_coarse_engine.F90
+#ypp/k-points/k_map_E_fine.F90
+#ypp/k-points/k_circuit_driver.F90
+#ypp/k-points/k_circuit_made_of_special_points.F90
+#ypp/k-points/k_circuit_made_of_user_points.F90
+#ypp/k-points/k_FineGd_grid_consistency_check.F90
+#ypp/k-points/k_random.F90
+#ypp/k-points/k_find_border_and_merge.F90
+#ypp/k-points/k_grid_printer.F90
+#ypp/excitons/excitons_driver.F90
+#ypp/excitons/excitons_sort_and_report.F90
+#ypp/excitons/excitons_find_degeneracies.F90
+#ypp/excitons/excitons_spin.F90
+#ypp/excitons/excitons_read.F90
+#ypp/excitons/excitons_interpolate_setup.F90
+#ypp/excitons/excitons_bands.F90
+#ypp/excitons/excitons_amplitudes.F90
+#ypp/excitons/excitons_WFs.F90
+#ypp/excitons/excitons_degeneracy_average.F90
+#ypp/excitons/excitons_kinematics.F90
+#ypp/electrons/electrons_driver.F90
+#ypp/electrons/electrons_spin_factors.F90
+#ypp/electrons/electrons_pdos_factors.F90
+#ypp/electrons/electrons_magn_factors.F90
+#ypp/electrons/electrons_dos.F90
+#ypp/electrons/electrons_dos_elemental.F90
+#ypp/electrons/electrons_dos_setup.F90
+#ypp/electrons/electrons_density.F90
+#ypp/electrons/electrons_bands.F90
+#ypp/electrons/electrons_WFs.F90
+#ypp/electrons/electrons_current.F90
+#ypp/electrons/electrons_magnetization.F90
+#ypp/electrons/electrons_bands_interpolate.F90
+#ypp/electrons/electrons_spin_and_magn_interpolate.F90
+#interfaces/p2y/mod_pw_data.F90
+#interfaces/p2y/qexml.F90
+#interfaces/p2y/qexsd_p2y.F90
+#interfaces/p2y/qeh5_module.F90
+#interfaces/p2y/qexpt_p2y.F90
+#interfaces/p2y/atmproj_tools.F90
+#interfaces/p2y/pw_pseudo_read.F90
+#interfaces/p2y/mod_p2y.F90
+#interfaces/p2y/numrec_kinds.F90
+#interfaces/p2y/mod_numerical.F90
+#interfaces/p2y/numrec_module.F90
+#interfaces/p2y/numrec_locate.F90
+#interfaces/p2y/numrec_polint.F90
+#interfaces/p2y/numrec_polcof.F90
+#interfaces/p2y/numrec_ddpoly.F90
+#interfaces/p2y/num_interpolation_module.F90
+#interfaces/p2y/pw_struct_module.F90
+#interfaces/p2y/pw_basis_module.F90
+#interfaces/p2y/pw_wfc_module.F90
+#interfaces/p2y/pw_pseudo_module.F90
+#interfaces/p2y/pw_atoms_module.F90
+#interfaces/p2y/pw_setqf.F90
+#interfaces/p2y/qe_pseudo_init.F90
+#interfaces/p2y/p2y_atmproj.F90
+#interfaces/p2y/p2y_pseudo.F90
+#interfaces/p2y/PP_PWscf_comp.F90
+#interfaces/p2y/PP_PWscf_comp_nlcc.F90
+#interfaces/p2y/p2y_db1.F90
+#interfaces/p2y/p2y_wf.F90
+#interfaces/p2y/p2y.F90
+)
+# MAGMA sources
+if(WITH_MAGMA)
+  list(APPEND SOURCES_CORE
+    lib/magma/mod_magma.F90
+    lib/magma/magma_wrap.F90
+  )
+  add_compile_definitions(_MAGMA)
+endif()
+
+# ELPA sources
+if(WITH_ELPA)
+  list(APPEND SOURCES_CORE
+
+  )
+  add_compile_definitions(_ELPA)
+endif()
+
+# Combine final list:
+list(APPEND YAMBO_SOURCES
+  ${SOURCES_CORE}
+  #${SOURCES_SLEPC}
+)
+
+# Define folders in the correct compilation order
+
+if(ENABLE_PAR_IO)
+ set(IO_MODE "io_parallel")
+else()
+ set(IO_MODE "io_serial")
+endif()
+
+set(BASIC_COMPILE_ORDER
+  driver 
+  tools
+  modules
+  memory
+  allocations
+  matrices
+  linear_algebra
+  parallel
+  parser
+  communicate
+  output 
+  common
+  timing
+  Yio
+  io
+  ${IO_MODE}
+  xc_functionals 
+  interface 
+  stop_and_restart
+  wf_and_fft
+  bz_ops
+  coulomb
+)
+
+
+set(BASIC_OBJECT_LIBS
+  driver_src 
+  allocations_src 
+  communicate_src 
+  tools_src 
+  modules_src 
+  memory_src   
+  matrices_src 
+  linear_algebra_src 
+  bz_ops_src 
+  parallel_src
+  parser_src
+  output_src
+  common_src
+  timing_src
+  Yio_src
+  io_src 
+  ${IO_MODE}_src
+  xc_functionals_src 
+  interface_src 
+  stop_and_restart_src 
+  wf_and_fft_src 
+  coulomb_src
+)
+
+set(YAMBO_COMPILE_ORDER
+  ${BASIC_COMPILE_ORDER}
+  interpolate
+  qp_control
+  setup
+  tddft
+  dipoles
+  pol_function
+  qp
+  acfdt
+  bse
+)
+
+# Define libraries correct linking order
+set(YAMBO_OBJECT_LIBS
+  ${BASIC_OBJECT_LIBS}
+  interpolate_src
+  qp_control_src 
+  setup_src 
+  tddft_src 
+  dipoles_src 
+  pol_function_src 
+  qp_src 
+  acfdt_src 
+  bse_src
+  driver_yambo
+)
+
+
+set(YAMBO_OBJECT_LIBS_LD
+  ${CMAKE_BINARY_DIR}/src/bse/libbse_src.a 
+  ${CMAKE_BINARY_DIR}/src/io/libio_src.a 
+  ${CMAKE_BINARY_DIR}/src/${IO_MODE}/lib${IO_MODE}_src.a 
+  ${CMAKE_BINARY_DIR}/src/pol_function/libpol_function_src.a 
+  ${CMAKE_BINARY_DIR}/src/dipoles/libdipoles_src.a 
+  ${CMAKE_BINARY_DIR}/src/tddft/libtddft_src.a 
+  ${CMAKE_BINARY_DIR}/src/setup/libsetup_src.a 
+  ${CMAKE_BINARY_DIR}/src/qp_control/libqp_control_src.a 
+  ${CMAKE_BINARY_DIR}/src/interpolate/libinterpolate_src.a 
+  ${CMAKE_BINARY_DIR}/src/coulomb/libcoulomb_src.a 
+)
+
+
+# Define folders in the correct compilation order
+set(2Y_COMPILE_ORDER
+ ${BASIC_COMPILE_ORDER}
+  interpolate
+  qp_control
+  setup
+)
+# Define object libraries in the correct linking order
+set(2Y_OBJECT_LIBS
+  ${BASIC_OBJECT_LIBS}
+  #driver_src 
+  interpolate_src
+  qp_control_src
+  setup_src 
+)
+
+# Define folders in the correct compilation order
+set(YPP_COMPILE_ORDER
+  ${BASIC_COMPILE_ORDER}
+  interpolate 
+  qp_control 
+  setup 
+  interface 
+  tddft 
+  dipoles 
+  pol_function 
+  qp 
+  bse
+)
+set(YPP_BASIC_LIBS
+    YPPmodules
+    interface 
+    qp
+    plotting 
+    k-points 
+    symmetries 
+    bits 
+    electrons 
+    dipoles   
+    excitons  
+)
+# Define object libraries in the correct linking order
+set(YPP_BASIC_LIBS_LD
+    YPPmodules_ypp
+    interface_ypp
+    qp_ypp
+    plotting_ypp
+    k-points_ypp 
+    symmetries_ypp 
+    bits_ypp
+    electrons_ypp 
+    dipoles_ypp
+    excitons_ypp
+    driver_ypp
+)
+
+set(YPP_LIBS
+    ${YPP_BASIC_LIBS}
+    excitons
+)
+# Define object libraries in the correct linking order
+set(YPP_LIBS_LD
+    ${YPP_BASIC_LIBS_LD}
+    excitons_ypp
+)
+
+
+
+# === Libraries ===
+set(YAMBO_INTERNAL_LIBS
+  #-lmath77 -lslatec -lqe_pseudo
+  ${CMAKE_BINARY_DIR}/lib/qe_pseudo/libqe_pseudo.a
+  ${CMAKE_BINARY_DIR}/lib/slatec/libslatec.a
+  ${CMAKE_BINARY_DIR}/lib/math77/libmath77.a
+)
+
+set(YAMBO_EXTERNAL_LIBS
+	${LA_LIBRARIES}
+	${FFTW_LIBRARIES}
+	${NetCDF_LIBRARIES}
+	#${NETCDF_FORTRAN_LIBRARIES}
+	#${NETCDF_C_LIBRARIES}
+	${HDF5_LIBRARIES}
+	${LIBXC_LIBRARIES}
+)
+
+set(2Y_EXTERNAL_LIBS
+   -L${CMAKE_SOURCE_DIR}/lib/
+   -lint_modules -l_Y_bz_ops -l_Y_stop_and_restart -l_Y_interface -l_Y_setup
+   -l_Y_io_parallel -l_Y_io -l_Y_Yio -l_Y_timing -l_Y_common -l_Y_output 
+   -l_Y_parser -l_Y_parallel -l_Y_linear_algebra -l_Y_matrices -l_Y_modules 
+   -l_Y_communicate -l_Y_allocations -l_Y_memory -l_Y_tools -l_Y_driver
+)

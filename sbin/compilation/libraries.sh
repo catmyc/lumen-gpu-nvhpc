@@ -16,7 +16,7 @@ do
  esac
 done
 #
-llocal="-lqe_pseudo -lmath77 -lslatec -llocal"
+llocal="-lqe_pseudo -lmath77 -lslatec"
 lPLA="\$(lldiago) \$(lelpa) \$(lscalapack) \$(lblacs) \$(lmagma) \$(llapack) \$(lblas)"
 lSL="\$(lslepc) \$(lpetsc)"
 lIO="\$(liotk) \$(lnetcdff) \$(lnetcdf) \$(lhdf5)"

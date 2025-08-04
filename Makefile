@@ -45,10 +45,12 @@ EXE      = $(CORE) $(PH_PROJ) $(SC_PROJ) $(RT_PROJ) $(NL_PROJ) $(BROKEN) $(SCRIP
 #
 include lib/archive/package.list
 #
+INT_LIBS      = qe_pseudo slatec math77
+ifeq ($(do_intla),yes)
+  INT_LIBS += intla
+endif
 ifeq ($(do_magma_fmodules),yes)
-  INT_LIBS = qe_pseudo slatec math77 local magma_fmodules
-else
-  INT_LIBS = qe_pseudo slatec math77 local
+  INT_LIBS += magma_fmodules
 endif
 
 #
@@ -114,7 +116,8 @@ YPPRT_MAIN_LIBS_LD = $(PJ_RTLIBS_LD)
 YPPNL_MAIN_LIBS_LD = $(PJ_NLLIBS_LD)
 
 
-.PHONY: interfaces ham-libs ypp_sc
+#.PHONY: interfaces ham-libs ypp_sc
+.PHONY: interfaces ypp yambo a2y p2y c2y ham-libs
 
 nothing: 
 	@$(call yambo_help,"header")
@@ -265,8 +268,8 @@ slatec:
 	@+LIBS="slatec";    BASE="lib" ; ADF="$(STAMP_DBLE)"; LAB=""; $(todo_lib); $(mk_lib)
 math77: 
 	@+LIBS="math77";    BASE="lib" ; ADF="$(STAMP_DBLE)"; LAB=""; $(todo_lib); $(mk_lib)
-local: 
-	@+LIBS="local" ;    BASE="lib" ; ADF="$(STAMP_DBLE)"; LAB=""; $(todo_lib); $(mk_lib)
+intla: 
+	@+LIBS="intla" ;    BASE="lib" ; ADF="$(STAMP_DBLE)"; LAB=""; $(todo_lib); $(mk_lib)
 magma_fmodules: 
 	@+LIBS="magma_fmodules"; BASE="lib" ; ADF="$(STAMP_DBLE)"; LAB=""; $(todo_lib); $(mk_lib)
 
@@ -762,7 +765,7 @@ define clean_config
  rm -fr $(prefix)/include/version/version.h;\
  rm -fr $(prefix)/lib/archive/Makefile;\
  rm -fr $(prefix)/yambo_main/tools/.objects;\
- rm -fr $(prefix)/yambo_main/wf_and_fft/sgfft.F;\
+ rm -fr $(prefix)/yambo_main/wf_and_fft/sgfft.F90;\
  rm -fr $(prefix)/lib/archive/git.list;\
  rm -fr $(prefix)/sbin/compilation/helper.inc.sh
 endef

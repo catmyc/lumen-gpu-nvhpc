@@ -21,7 +21,7 @@ MAKEFLAGS = --no-print-directory
 .PHONY: uncompress configure compile install all
 
 #
-CONFFLAGS=--prefix=$(LIBPATH)
+CONFFLAGS=--prefix="$(LIBPATH)"
 #
 # MAIN target
 #

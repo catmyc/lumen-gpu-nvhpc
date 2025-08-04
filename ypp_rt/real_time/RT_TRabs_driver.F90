@@ -1,9 +1,9 @@
 !
 ! License-Identifier: GPL
 !
-! Copyright (C) 2015 The Yambo Team
+! Copyright (C) 2021 The Yambo Team
 !
-! Authors (see AUTHORS file for details): AM DV DS
+! Authors (see AUTHORS file for details): DS AM
 !
 ! headers
 !

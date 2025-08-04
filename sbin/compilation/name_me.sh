@@ -17,7 +17,7 @@ fi
 # Different kinds
 #
 file_o=`echo $file | sed 's/.$/o/'`
-file_F=`echo $file | sed 's/.$/F/'`
+file_F=`echo $file | sed 's/.$/F90/'`
 file_f=`echo $file | sed 's/.$/f/'`
 file_f90=`echo $file | sed 's/.$/f90/'`
 file_c=`echo $file | sed 's/.$/c/'`
@@ -35,14 +35,14 @@ else
 fi
 if [[ ! -z $file_F_src ]]; then 
  file_src=$file_F_src
- file_o_src=`echo $file_F_src | sed 's/\.F/\.o/'`
+ file_o_src=`echo $file_F_src | sed 's/\.F90/\.o/'`
  if [[ ! "$compdir" == "$srcdir" ]] ; then  
   file_o_src=`echo $file_o_src | sed 's/\//_SLASH_/g' | sed 's/\./_DOT_/g'`
   file_o_src=`echo $file_o_src | sed "s/$s_string/$c_string/g"`
   file_o_src=`echo $file_o_src | sed 's/_SLASH_/\//g' | sed 's/_DOT_/\./g'`
  fi
  if [[ -z $file_o_src ]] ; then file_o=""; fi
- file_f90_src=`echo $file_F_src | sed 's/.F/.f90/'`
+ file_f90_src=`echo $file_F_src | sed 's/.F90/.f90/'`
  if [[ -z $file_f90_src ]] ; then file_f90=""; fi
  file_c=""
  file_c_src=""

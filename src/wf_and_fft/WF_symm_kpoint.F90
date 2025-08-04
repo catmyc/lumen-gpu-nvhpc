@@ -7,7 +7,7 @@
 !
 subroutine DEV_SUB(WF_symm_kpoint)(b_to_load,ikbz,i_sp_pol,Xk,WF_k_out)
  !
- ! INCLUDED in: WF_symm_kpoint_incl.F 
+ ! INCLUDED in: WF_symm_kpoint_incl.F90 
  !
  use pars,          ONLY:SP,cZERO
  use electrons,     ONLY:n_sp_pol,n_spinor
