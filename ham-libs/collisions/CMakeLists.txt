@@ -3,6 +3,8 @@
 set(MODULE_NAME collisions)
 
 set(OBJS_MODULE
+mod_COLL_interfaces.F90
+mod_plasma.F90
 PLASMA_parallel_setup.F90
 COLLISIONS_basic_operations.F90
 PLASMA_build_up.F90

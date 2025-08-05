@@ -3,6 +3,7 @@
 set(MODULE_NAME coulomb)
 
 set(OBJS_MODULE
+mod_cutoff_ws.F90
 col_driver.F90
 rim.F90
 rim_integrate_v.F90

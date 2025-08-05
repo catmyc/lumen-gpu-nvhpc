@@ -3,6 +3,7 @@
 set(MODULE_NAME communicate)
 
 set(OBJS_MODULE
+mod_logo.F90
 acknowledge_yambo.F90
 REPORT_Occupations.F90
 section.F90

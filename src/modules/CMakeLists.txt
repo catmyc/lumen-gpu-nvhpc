@@ -22,14 +22,9 @@ mod_parallel.F90
 mod_parallel_interface.F90
 mod_matrix.F90
 mod_SLK.F90
-mod_linear_algebra.F90
-mod_wrapper.F90
-mod_wrapper_omp.F90
 mod_drivers.F90
 mod_FFT.F90
 mod_LIVE_t.F90
-mod_logo.F90
-mod_cutoff_ws.F90
 mod_descriptors.F90
 mod_com.F90
 mod_com_interfcs.F90
@@ -55,27 +50,16 @@ mod_MPA.F90
 mod_cusolverdn_y.F90
 mod_gpu.F90
 mod_collision_el.F90
-mod_collision_ext.F90
-mod_ALLOC.F90
 mod_BS.F90
 mod_BS_solvers.F90
 mod_QP_CTL.F90
 mod_TDDFT.F90
 mod_ACFDT.F90
-mod_MAGNONS.F90
-mod_DICHROISM.F90
 mod_PHOTOLUM.F90
 mod_IO.F90
 mod_IO_interfaces.F90
-mod_COLL_interfaces.F90
 mod_POL_FIT.F90
-mod_hamiltonian.F90
-mod_debug.F90
 mod_interfaces.F90
-mod_interpolate_tools.F90
-mod_interpolate.F90
-SET_logicals.F90
-SET_defaults.F90
 )
 
 file(GLOB MODULE_SOURCES

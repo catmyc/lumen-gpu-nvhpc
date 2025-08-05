@@ -1,22 +1,42 @@
 # yambo/CMakeLists.txt
 
-# set(C_OBJS
-# )
+set(C_OBJS
+#yambo_driver.c
+options_yambo.c
+yambo_launcher.c
+yambo_options_maker.c
+)
 
-# set(F_OBJS
-#   ${CMAKE_SOURCE_DIR}/src/driver/mod_C_driver.F90
-#   ${CMAKE_SOURCE_DIR}/src/driver/C_driver_transfer.F90
-# )
+set(F_OBJS
+yambo.F90
+)
+
+file(GLOB F90_SOURCES
+  CONFIGURE_DEPENDS
+  ${CMAKE_CURRENT_SOURCE_DIR}/*.F90
+)
+
+file(GLOB C_SOURCES
+  CONFIGURE_DEPENDS
+  ${CMAKE_CURRENT_SOURCE_DIR}/*.c
+)
+
+preprocess_fortran(PROCESSED_SOURCES ${F_OBJS})
 
 #add_driver_executable(yambo _yambo "${C_OBJS}" "${F_OBJS}")
-add_executable(yambo ${CMAKE_SOURCE_DIR}/yambo/yambo_driver.c)
+#add_executable(yambo ${C_OBJS} ${PROCESSED_SOURCES})
+add_executable(yambo yambo_driver.c)
+#add_executable(yambo ${CMAKE_SOURCE_DIR}/yambo/yambo_driver.c)
+
+target_sources(yambo PRIVATE ${C_OBJS} ${PROCESSED_SOURCES})
+
 # Include object libraries
 foreach(objlib IN LISTS GLOBAL_SRC_OBJECT_LIBS)
     target_sources(yambo PRIVATE $<TARGET_OBJECTS:${objlib}>)
 endforeach()
 # Optionally add additional object files
 #target_sources(yambo PRIVATE $<TARGET_OBJECTS:qe_pseudo>)
-target_sources(yambo PRIVATE $<TARGET_OBJECTS:driver_src>)
+#target_sources(yambo PRIVATE $<TARGET_OBJECTS:driver_src>)
 
 # Includes and compile flags
 target_include_directories(yambo PRIVATE ${YAMBO_INCLUDE_DIRS})

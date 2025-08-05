@@ -3,6 +3,8 @@
 set(MODULE_NAME hamiltonian)
 
 set(OBJS_MODULE
+mod_hamiltonian.F90
+mod_collision_ext.F90
 Bare_Hamiltonian.F90
 V_Hartree.F90
 XC_additional_SC_potentials.F90

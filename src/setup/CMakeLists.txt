@@ -3,6 +3,7 @@
 set(MODULE_NAME setup)
 
 set(OBJS_MODULE
+mod_debug.F90
 setup.F90
 PARALLEL_and_IO_Setup.F90
 check_periodic_directions.F90
@@ -13,6 +14,8 @@ External_corrections.F90
 build_spin_sop.F90
 build_xc_spin_map.F90
 SET_job_strings_and_dirs.F90
+SET_logicals.F90
+SET_defaults.F90
 eval_Mtot.F90
 )
 

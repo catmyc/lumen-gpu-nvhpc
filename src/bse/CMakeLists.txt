@@ -28,6 +28,8 @@ if(WITH_SCALAPACK)
 endif()
 
 set(OBJS_MODULE
+mod_MAGNONS.F90
+mod_DICHROISM.F90
 K_blocks.F90
 K_driver_init.F90
 K_dipoles.F90

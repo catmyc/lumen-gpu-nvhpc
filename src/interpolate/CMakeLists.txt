@@ -3,6 +3,8 @@
 set(MODULE_NAME interpolate)
 
 set(OBJS_MODULE
+mod_interpolate_tools.F90
+mod_interpolate.F90
 INTERPOLATION_driver_seed.F90
 INTERPOLATION_driver_do.F90
 INTERPOLATION_driver_end.F90

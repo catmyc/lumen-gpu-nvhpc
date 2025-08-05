@@ -3,6 +3,9 @@
 set(MODULE_NAME linear_algebra)
 
 set(OBJS_MODULE
+mod_linear_algebra.F90
+mod_wrapper.F90
+mod_wrapper_omp.F90
 LINEAR_ALGEBRA_driver.F90
 SERIAL_SVD.F90
 SERIAL_inversion.F90
