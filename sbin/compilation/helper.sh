@@ -102,13 +102,14 @@ EOF
 cat $cdir/.objects >> $cdir/Makefile
 #
 # Makefile (III): common vars
-rm_command="@rm -f \$*\$(f90suffix)"
-if [ "$KEEPSRC" == "yes" ]; then rm_command=" "; fi ;
-#
-# Makefile creation: (IV) special sources 
-source ./sbin/compilation/special_sources.sh
-#
 cat <<EOF >> $cdir/Makefile
+F77_NOOPT_SRC="xerbla.o slamch.o"
+FC_LOCAL_SRC="sgfft.o"
+FC_NOOPT_SRC="mod_parser_m.o mod_logo.o"
+ifeq (\$(findstring _PGI,\$(compiler)),_PGI)
+   FC_NOOPT_SRC="$FC_NOOPT_SRC bz_samp_indexes.o"
+endif
+
 STDLOG         =$compdir/log/compile_$goal.log
 libs           =$libs
 linclude       =$lf90include
@@ -117,7 +118,11 @@ lf90include    =$lf90include
 modinclude     =$INCLUDEDIR
 precomp_mpi    =$precomp_mpi
 precomp_flags  =$precomp_flags -D_\$(os)
-rm_command     =$rm_command
+ifeq (\$(KEEPSRC),yes)
+  rm_command     =
+else
+  rm_command     =@rm -f \$*\$(f90suffix)
+endif
 F77_NOOPT_SRC  =$F77_NOOPT_SRC
 FC_NOOPT_SRC   =$FC_NOOPT_SRC
 FC_LOCAL_SRC   =$FC_LOCAL_SRC
