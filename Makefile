@@ -40,6 +40,8 @@ BROKEN   =
 SCRIPTS  = ydb.pl
 EXE      = $(CORE) $(PH_PROJ) $(SC_PROJ) $(RT_PROJ) $(NL_PROJ) $(BROKEN) $(SCRIPTS)
 
+folders_list = yambo yambo_ph yambo_sc yambo_rt yambo_nl ypp ypp_ph ypp_sc ypp_rt ypp_nl a2y p2y e2y c2y int_modules ham-libs
+
 #
 # Libraries (ordered for compiling & linking)
 #
@@ -287,9 +289,6 @@ libs: ext-libs int-libs
 # Yambo 
 #
 yambo:
-	@rm -f ${compdir}/log/compile_yambo.log
-	@rm -f ${compdir}/config/stamps_and_lists/compilation_stop_yambo.stamp
-	@touch ${compdir}/config/stamps_and_lists/compiling_yambo.stamp
 	@$(MAKE) $(MAKEFLAGS) dependencies
 	@$(MAKE) $(MAKEFLAGS) ext-libs
 	@$(MAKE) $(MAKEFLAGS) int-libs
@@ -298,39 +297,24 @@ yambo:
 	@+X2DO="yambo";BASE=src;XLIBS="$(MAIN_LIBS_LD)";ADF="";$(mk_exe)
 
 yambo_ph: yambo
-	@rm -f ${compdir}/log/compile_yambo_ph.log
-	@rm -f ${compdir}/config/stamps_and_lists/compilation_stop_yambo_ph.stamp
-	@touch ${compdir}/config/stamps_and_lists/compiling_yambo_ph.stamp
 	@+LIBS="$(PJ_PHLIBS)";LAB="_Y_";BASE="yambo_ph";ADF="-D_yambo";$(todo_lib);$(mk_lib)
 	@+X2DO="yambo_ph";BASE=yambo_ph;XLIBS="$(PJ_PHLIBS_LD)";ADF="";$(todo_driver)
 	@+X2DO="yambo_ph";BASE=yambo_ph;XLIBS="$(PJ_PHLIBS_LD)";ADF="";$(mk_exe)
 
 ham-libs: yambo
-	@rm -f ${compdir}/log/compile_ham-libs.log
-	@rm -f ${compdir}/config/stamps_and_lists/compilation_stop_ham-libs.stamp
-	@touch ${compdir}/config/stamps_and_lists/compiling_ham-libs.stamp
 	@+LIBS="$(HAM_LIBS)";LAB="_Y_";BASE="ham-libs";ADF="-D_yambo";$(todo_lib);$(mk_lib)
 
 yambo_sc: ham-libs
-	@rm -f ${compdir}/log/compile_yambo_sc.log
-	@rm -f ${compdir}/config/stamps_and_lists/compilation_stop_yambo_sc.stamp
-	@touch ${compdir}/config/stamps_and_lists/compiling_yambo_sc.stamp
 	@+LIBS="$(PJ_SCLIBS)";LAB="_Y_";BASE="yambo_sc";ADF="-D_yambo";$(todo_lib);$(mk_lib)
 	@+X2DO="yambo_sc";BASE=yambo_sc;XLIBS="$(PJ_SCLIBS_LD)";ADF="";$(todo_driver)
 	@+X2DO="yambo_sc";BASE=yambo_sc;XLIBS="$(PJ_SCLIBS_LD)";ADF="";$(mk_exe)
 
 yambo_rt: ham-libs
-	@rm -f ${compdir}/log/compile_yambo_rt.log
-	@rm -f ${compdir}/config/stamps_and_lists/compilation_stop_yambo_rt.stamp
-	@touch ${compdir}/config/stamps_and_lists/compiling_yambo_rt.stamp
 	@+LIBS="$(PJ_RTLIBS)";LAB="_Y_";BASE="yambo_rt";ADF="-D_yambo";$(todo_lib);$(mk_lib)
 	@+X2DO="yambo_rt";BASE=yambo_rt;XLIBS="$(PJ_RTLIBS_LD)";ADF="";$(todo_driver)
 	@+X2DO="yambo_rt";BASE=yambo_rt;XLIBS="$(PJ_RTLIBS_LD)";ADF="";$(mk_exe)
 
 yambo_nl: yambo_rt
-	@rm -f ${compdir}/log/compile_yambo_nl.log
-	@rm -f ${compdir}/config/stamps_and_lists/compilation_stop_yambo_nl.stamp
-	@touch ${compdir}/config/stamps_and_lists/compiling_yambo_nl.stamp
 	@+LIBS="$(PJ_NLLIBS)";LAB="_Y_";BASE="yambo_nl";ADF="-D_yambo";$(todo_lib);$(mk_lib)
 	@+X2DO="yambo_nl";BASE=yambo_nl;XLIBS="$(PJ_NLLIBS_LD)";ADF="";$(todo_driver)
 	@+X2DO="yambo_nl";BASE=yambo_nl;XLIBS="$(PJ_NLLIBS_LD)";ADF="";$(mk_exe)
@@ -340,18 +324,12 @@ yambo_nl: yambo_rt
 # Interfaces 
 #
 a2y: yambo
-	@rm -f ${compdir}/log/compile_a2y.log
-	@rm -f ${compdir}/config/stamps_and_lists/compilation_stop_a2y.stamp
-	@touch ${compdir}/config/stamps_and_lists/compiling_a2y.stamp
 	@+LIBS="int_modules";BASE=".";ADF="$(I_PRECMP)";$(todo_lib);$(mk_lib)
 	@+X2DO="a2y";BASE="a2y";XLIBS="$(2Y_LIBS_LD)";ADF="";$(todo_driver)
 	@+X2DO="a2y";BASE="a2y";XLIBS="$(2Y_LIBS_LD)";ADF="";$(mk_exe)
 
 ifeq ($(do_p2y),yes)
 p2y: yambo
-	@rm -f ${compdir}/log/compile_p2y.log
-	@rm -f ${compdir}/config/stamps_and_lists/compilation_stop_p2y.stamp
-	@touch ${compdir}/config/stamps_and_lists/compiling_p2y.stamp
 	@+LIBS="int_modules";BASE=".";ADF="$(p2ycpp)";$(todo_lib);$(mk_lib)
 	@+X2DO="p2y";BASE="p2y";XLIBS="$(2Y_LIBS_LD)";ADF="$(p2ycpp)";$(todo_driver)
 	@+X2DO="p2y";BASE="p2y";XLIBS="$(2Y_LIBS_LD)";ADF="$(p2ycpp)";$(mk_exe)
@@ -359,9 +337,6 @@ endif
 
 ifeq ($(do_e2y),yes)
 e2y: yambo
-	@rm -f ${compdir}/log/compile_e2y.log
-	@rm -f ${compdir}/config/stamps_and_lists/compilation_stop_e2y.stamp
-	@touch ${compdir}/config/stamps_and_lists/compiling_e2y.stamp
 	@+LIBS="int_modules";BASE=".";ADF="";$(todo_lib);$(mk_lib)
 	@+X2DO="e2y";BASE="e2y";XLIBS="$(2Y_LIBS_LD)";ADF="";$(todo_driver)
 	@+X2DO="e2y";BASE="e2y";XLIBS="$(2Y_LIBS_LD)";ADF="";$(mk_exe)
@@ -372,41 +347,26 @@ endif
 # YPP 
 #
 ypp: yambo
-	@rm -f ${compdir}/log/compile_ypp.log
-	@rm -f ${compdir}/config/stamps_and_lists/compilation_stop_ypp.stamp
-	@touch ${compdir}/config/stamps_and_lists/compiling_ypp.stamp
 	@+LIBS="$(YPP_LIBS)";LAB="_YPP_";BASE="ypp";ADF="-D_ypp";$(todo_lib);$(mk_lib)
 	@+X2DO="ypp";BASE="ypp";XLIBS="$(YPP_MAIN_LIBS_LD)";X_ypp_LIBS="$(YPP_LIBS_LD)";ADF="";$(todo_driver)
 	@+X2DO="ypp";BASE="ypp";XLIBS="$(YPP_MAIN_LIBS_LD)";X_ypp_LIBS="$(YPP_LIBS_LD)";ADF="";$(mk_exe)
 
 ypp_ph: ypp yambo_ph
-	@rm -f ${compdir}/log/compile_ypp_ph.log
-	@rm -f ${compdir}/config/stamps_and_lists/compilation_stop_ypp_ph.stamp
-	@touch ${compdir}/config/stamps_and_lists/compiling_ypp_ph.stamp
 	@+LIBS="$(YPPPH_LIBS)";LAB="_YPP_";BASE="ypp_ph";ADF="-D_ypp";$(todo_lib);$(mk_lib)
 	@+X2DO="ypp_ph";BASE="ypp_ph";XLIBS="$(YPPPH_MAIN_LIBS_LD)";X_ypp_LIBS="$(YPPPH_LIBS_LD)";ADF="";$(todo_driver)
 	@+X2DO="ypp_ph";BASE="ypp_ph";XLIBS="$(YPPPH_MAIN_LIBS_LD)";X_ypp_LIBS="$(YPPPH_LIBS_LD)";ADF="";$(mk_exe)
 
 ypp_sc: ypp yambo_sc
-	@rm -f ${compdir}/log/"compile_"$@".log"
-	@rm -f ${compdir}/config/stamps_and_lists/compilation_stop_$@.stamp
-	@touch ${compdir}/config/stamps_and_lists/compiling_$@.stamp
 	@+LIBS="$(YPPSC_LIBS)";LAB="_YPP_";BASE="ypp_sc";ADF="-D_ypp";$(todo_lib);$(mk_lib)
 	@+X2DO="$@";BASE="ypp_sc";XLIBS="$(YPPSC_MAIN_LIBS_LD)";X_ypp_LIBS="$(YPPSC_LIBS_LD)";ADF="";$(todo_driver)
 	@+X2DO="$@";BASE="ypp_sc";XLIBS="$(YPPSC_MAIN_LIBS_LD)";X_ypp_LIBS="$(YPPSC_LIBS_LD)";ADF="";$(mk_exe)
 
 ypp_rt: ypp yambo_rt
-	@rm -f ${compdir}/log/"compile_"$@".log"
-	@rm -f ${compdir}/config/stamps_and_lists/compilation_stop_$@.stamp
-	@touch ${compdir}/config/stamps_and_lists/compiling_$@.stamp
 	@+LIBS="$(YPPRT_LIBS)";LAB="_YPP_";BASE="ypp_rt";ADF="-D_ypp";$(todo_lib);$(mk_lib)
 	@+X2DO="$@";BASE="ypp_rt";XLIBS="$(YPPRT_MAIN_LIBS_LD)";X_ypp_LIBS="$(YPPRT_LIBS_LD)";ADF="";$(todo_driver)
 	@+X2DO="$@";BASE="ypp_rt";XLIBS="$(YPPRT_MAIN_LIBS_LD)";X_ypp_LIBS="$(YPPRT_LIBS_LD)";ADF="";$(mk_exe)
 
 ypp_nl: ypp_rt yambo_nl
-	@rm -f ${compdir}/log/"compile_"$@".log"
-	@rm -f ${compdir}/config/stamps_and_lists/compilation_stop_$@.stamp
-	@touch ${compdir}/config/stamps_and_lists/compiling_$@.stamp
 	@+LIBS="$(YPPNL_LIBS)";LAB="_YPP_";BASE="ypp_nl";ADF="-D_ypp";$(todo_lib);$(mk_lib)
 	@+X2DO="$@";BASE="ypp_nl";XLIBS="$(YPPNL_MAIN_LIBS_LD)";X_ypp_LIBS="$(YPPNL_LIBS_LD)";ADF="";$(todo_driver)
 	@+X2DO="$@";BASE="ypp_nl";XLIBS="$(YPPNL_MAIN_LIBS_LD)";X_ypp_LIBS="$(YPPNL_LIBS_LD)";ADF="";$(mk_exe)
@@ -541,12 +501,10 @@ endef
 # 
 define mk_lib
  for lib in $$LIBS; do \
-  if test ! -f $(compdir)/config/stamps_and_lists/lib$$LAB$$lib.a.stamp; then \
    if test ! -d "$$BASE/$$lib" ; then mkdir -p "$$BASE/$$lib" ; fi ; \
    ./sbin/compilation/helper.sh -t lib$$LAB$$lib.a -d $$BASE/$$lib -o .objects -m l -g $@ -- "$(xcpp) $$ADF" ; \
    cd $$BASE/$$lib ; $(MAKE) $(MAKEFLAGS) VPATH=$(srcdir)/$$BASE/$$lib lib || { grep Error $(compdir)/log/compile_$@.log ; \
-   touch $(compdir)/config/stamps_and_lists/compilation_stop_$@.stamp;  exit "$$?"; } ; cd $(compdir); \
-  fi;\
+    exit "$$?"; } ; cd $(compdir); \
  done
 endef
 
@@ -569,15 +527,8 @@ define mk_exe
  LLIBS="";for lib in $$XLIBS; do if test -f $(compdir)/lib/lib_Y_$$lib.a; then LLIBS="$$LLIBS -l_Y_$$lib" ; fi; done ; \
  for lib in $$X_ypp_LIBS; do if test -f $(compdir)/lib/lib_YPP_$$lib.a; then LLIBS="$$LLIBS -l_YPP_$$lib" ; fi ; done ; \
  for exe in $$X2DO; do \
-  if test ! -f $(compdir)/config/stamps_and_lists/$$exe.stamp && test ! -f  $(compdir)/config/stamps_and_lists/compilation_stop_$$exe.stamp; then \
    ./sbin/compilation/helper.sh -t $$exe -d $$BASE -o .objects -m x -g $@ -- "$$LLIBS $(xcpp) $$ADF"; \
    cd $$BASE ; $(MAKE) $(MAKEFLAGS) VPATH=$(srcdir)/$$BASE exe || { grep Error $(compdir)/log/compile_$@.log ; exit "$$?"; } ; cd $(compdir); \
-  fi;\
-  if test ! -f $(compdir)/config/stamps_and_lists/$$exe.stamp; then \
-   echo "$$exe linking failed. Check log/compile_$$exe.log";\
-   grep Error $(compdir)/log/compile_$$exe.log;\
-   exit 1;\
-  fi;\
  done
 endef
 
@@ -588,7 +539,7 @@ define clean_driver
  if [ "$(1)" = "archive"   ] ||                  [ "$(1)" = "all" ] ; then $(clean_archive); fi ;\
  if [ "$(1)" = "bin"       ] || [ -z "$(1)" ] || [ "$(1)" = "all" ] ; then $(clean_bins); fi;\
  if [ "$(1)" = "int-libs"  ] ||                  [ "$(1)" = "all" ] ; then \
-   EXTS="\.f90 \.o \.lock \.mk \.mod \.tmp_source to_save";WDIR="$(libdir)";TARG="$(INT_LIBS)";$(clean_dir_driver); \
+   EXTS="\.f90 \.o \.mk \.mod \.tmp_source to_save";WDIR="$(libdir)";TARG="$(INT_LIBS)";$(clean_dir_driver); \
    WDIR="$(libdir)";TARG="$(INT_LIBS)";$(clean_lib_driver); \
    WDIR="$(libdir)";TARG="$(INT_LIBS)";$(clean_mod_driver); \
  fi;\
@@ -600,75 +551,20 @@ define clean_driver
    $(clean_ext_libs_bin_and_include); \
    EXTS="Makefile .stamp";WDIR="$(libdir)";TARG="$(EXT_LIBS)";$(clean_dir_driver); \
  fi; \
- if [ "$(1)" = "stamps"    ] || [ -z "$(1)" ] || [ "$(1)" = "all" ] ; then $(clean_stamps); fi; \
  if [ "$(1)" = "projects-stamp" ] ; then $(clean_projects_stamp); fi; \
- if [ "$(1)" = "src" ] || [ -z "$(1)" ] || [ "$(1)" = "all" ] ; then \
-  EXTS="\.f90 \.o \.lock \.mk \.mod \.save \.tmp_source to_save";WDIR="$(compdir)";TARG="src";$(clean_dir_driver);\
- fi
- if [ "$(1)" = "ypp" ] || [ -z "$(1)" ] || [ "$(1)" = "all" ] ; then \
-  EXTS="\.f90 \.o \.lock \.mk \.mod \.save \.tmp_source to_save";WDIR="$(compdir)";TARG="ypp";$(clean_dir_driver);\
- fi
- if [ "$(1)" = "yambo" ] || [ -z "$(1)" ] || [ "$(1)" = "all" ] ; then \
-  EXTS="\.f90 \.o \.lock \.mk \.mod \.save \.tmp_source to_save";WDIR="$(compdir)";TARG="yambo";$(clean_dir_driver);\
- fi
- if [ "$(1)" = "yambo_ph"  ] || [ -z "$(1)" ] || [ "$(1)" = "all" ] ; then \
-  EXTS="\.f90 \.o \.lock \.mk \.mod \.save \.tmp_source to_save";WDIR="$(compdir)";TARG="yambo_ph";$(clean_dir_driver);\
- fi
- if [ "$(1)" = "yambo_sc"  ] || [ -z "$(1)" ] || [ "$(1)" = "all" ] ; then \
-  EXTS="\.f90 \.o \.lock \.mk \.mod \.save \.tmp_source to_save";WDIR="$(compdir)";TARG="yambo_sc";$(clean_dir_driver);\
- fi
- if [ "$(1)" = "yambo_rt"  ] || [ -z "$(1)" ] || [ "$(1)" = "all" ] ; then \
-  EXTS="\.f90 \.o \.lock \.mk \.mod \.save \.tmp_source to_save";WDIR="$(compdir)";TARG="yambo_rt";$(clean_dir_driver);\
- fi
- if [ "$(1)" = "yambo_nl"  ] || [ -z "$(1)" ] || [ "$(1)" = "all" ] ; then \
-  EXTS="\.f90 \.o \.lock \.mk \.mod \.save \.tmp_source to_save";WDIR="$(compdir)";TARG="yambo_nl";$(clean_dir_driver);\
- fi
- if [ "$(1)" = "ypp"       ] || [ -z "$(1)" ] || [ "$(1)" = "all" ] ; then \
-  EXTS="\.f90 \.o \.lock \.mk \.mod \.save \.tmp_source to_save";WDIR="$(compdir)";TARG="ypp";$(clean_dir_driver);\
- fi
- if [ "$(1)" = "ypp_ph"  ] || [ -z "$(1)" ] || [ "$(1)" = "all" ] ; then \
-  EXTS="\.f90 \.o \.lock \.mk \.mod \.save \.tmp_source to_save";WDIR="$(compdir)";TARG="ypp_ph";$(clean_dir_driver);\
- fi
- if [ "$(1)" = "ypp_sc"  ] || [ -z "$(1)" ] || [ "$(1)" = "all" ] ; then \
-  EXTS="\.f90 \.o \.lock \.mk \.mod \.save \.tmp_source to_save";WDIR="$(compdir)";TARG="ypp_sc";$(clean_dir_driver);\
- fi
- if [ "$(1)" = "ypp_rt"  ] || [ -z "$(1)" ] || [ "$(1)" = "all" ] ; then \
-  EXTS="\.f90 \.o \.lock \.mk \.mod \.save \.tmp_source to_save";WDIR="$(compdir)";TARG="ypp_rt";$(clean_dir_driver);\
- fi
- if [ "$(1)" = "ypp_nl"  ] || [ -z "$(1)" ] || [ "$(1)" = "all" ] ; then \
-  EXTS="\.f90 \.o \.lock \.mk \.mod \.save \.tmp_source to_save";WDIR="$(compdir)";TARG="ypp_nl";$(clean_dir_driver);\
- fi
+ for folder in $(folders_list); do \
+   if [ "$(1)" = "$$folder" ] || [ -z "$(1)" ] || [ "$(1)" = "all" ] ; then \
+    EXTS="\.f90 \.o \.mk \.mod \.save \.tmp_source to_save";WDIR="$(compdir)";TARG="$$folder";$(clean_dir_driver);\
+   fi; \
+ done; \
  if                             [ -z "$(1)" ] || [ "$(1)" = "all" ] ; then \
-   $(clean_libs_using_stamps_driver); \
-   $(call clean_src_driver,"yambo");\
-   $(call clean_src_driver,"ypp");\
-   $(call clean_src_driver,"yambo_ph");\
-   $(call clean_src_driver,"ypp_ph");\
-   $(call clean_src_driver,"yambo_sc");\
-   $(call clean_src_driver,"ypp_sc");\
-   $(call clean_src_driver,"yambo_rt");\
-   $(call clean_src_driver,"ypp_rt");\
-   $(call clean_src_driver,"yambo_nl");\
-   $(call clean_src_driver,"ypp_nl");\
-   $(call clean_src_driver,"a2y");\
-   $(call clean_src_driver,"p2y");\
-   $(call clean_src_driver,"e2y");\
-   $(call clean_src_driver,"c2y");\
-   $(call clean_src_driver,"int_modules");\
-   $(call clean_src_driver,"ham-libs");\
+   for folder in $(folders_list); do \
+     $(call clean_src_driver,"$$folder");\
+   done; \
  fi; \
- if [ "$(1)" = "ypp"        ] ; then $(call clean_src_driver,"ypp"); fi; \
- if [ "$(1)" = "yambo"      ] ; then $(call clean_src_driver,"src"); fi; \
- if [ "$(1)" = "ypp_ph"     ] ; then $(call clean_src_driver,"ypp_ph"); fi; \
- if [ "$(1)" = "yambo_ph"   ] ; then $(call clean_src_driver,"yambo_ph"); fi; \
- if [ "$(1)" = "ypp_sc"     ] ; then $(call clean_src_driver,"ypp_sc"); fi; \
- if [ "$(1)" = "yambo_sc"   ] ; then $(call clean_src_driver,"yambo_sc"); fi; \
- if [ "$(1)" = "ypp_rt"     ] ; then $(call clean_src_driver,"ypp_rt"); fi; \
- if [ "$(1)" = "yambo_rt"   ] ; then $(call clean_src_driver,"yambo_rt"); fi; \
- if [ "$(1)" = "ypp_nl"     ] ; then $(call clean_src_driver,"ypp_nl"); fi; \
- if [ "$(1)" = "yambo_nl"   ] ; then $(call clean_src_driver,"yambo_nl"); fi; \
- if [ "$(1)" = "int_modules"] ; then $(call clean_src_driver,"int_modules"); fi; \
- if [ "$(1)" = "ham-libs"   ] ; then $(call clean_src_driver,"ham-libs"); fi; \
+ for folder in $(folders_list); do \
+   if [ "$(1)" = "$$folder" ] ; then $(call clean_src_driver,"$$folder"); fi; \
+ done; \
  if [ "$(1)" = "conf"      ] ||                  [ "$(1)" = "all" ] ; then $(clean_config); fi; \
  if [ "$(1)" = "dep"       ] ||                  [ "$(1)" = "all" ] ; then $(clean_dependencies); fi ; \
  if                                              [ "$(1)" = "all" ] ; then $(clean_log_folder); fi 
@@ -677,22 +573,10 @@ endef
 # Drivers (intermediate)
 #
 define clean_src_driver
- if [ "$(1)" = "src" ]        || [ "$(1)" = "ypp" ]      || \
-    [ "$(1)" = "yambo"    ]   || [ "$(1)" = "ypp" ]      || \
-    [ "$(1)" = "yambo_ph" ]   || [ "$(1)" = "ypp_ph" ]   || \
-    [ "$(1)" = "yambo_sc" ]   || [ "$(1)" = "ypp_sc" ]   || \
-    [ "$(1)" = "yambo_rt" ]   || [ "$(1)" = "ypp_rt" ]   || \
-    [ "$(1)" = "yambo_nl" ]   || [ "$(1)" = "ypp_nl" ]   || \
-    [ "$(1)" = "a2y     " ]   || [ "$(1)" = "p2y" ]   || \
-    [ "$(1)" = "e2y     " ]   || [ "$(1)" = "c2y" ]   || \
-    [ "$(1)" = "ham-libs" ]   || [ "$(1)" = "int_modules" ] ; then \
   if  test -f config/stamps_and_lists/active_directories.list; then \
-   TARG="";MSG="$(1)";EXTS="\.f90 \.o \.lock \.mk \.mod \.save \.tmp_source to_save";WDIR="$(compdir)";\
-   for FOLD in `cat config/stamps_and_lists/active_directories.list|grep $(1)`;do TARG="$$TARG $$FOLD";done;\
+   TARG="$(1)";MSG="$(1)";EXTS="\.f90 \.o \.mk \.mod \.save \.tmp_source to_save";WDIR="$(compdir)";\
    $(clean_dir_driver);$(clean_lib_driver);$(clean_mod_driver); \
-  fi;\
-  rm -f $(compdir)/config/stamps_and_lists/compilation_*.stamp; \
- fi
+  fi
 endef
 define clean_dir_driver
  if test -n "$$MSG"; then LMSG="$$MSG"; else LMSG="$$TARG";fi; \
@@ -727,14 +611,6 @@ define clean_mod_driver
   fi; \
  done
 endef
-define clean_libs_using_stamps_driver
- $(ECHO) "\t[CLEANING] Stamped Libraries" ; \
- for file in $(prefix)/config/stamps_and_lists/lib*stamp; do \
-  ldir=`basename $$file | sed 's/.stamp//'`; \
-  rm -f $(prefix)/lib/$$ldir; \
-  rm -f $$file; \
- done
-endef
 define clean_lib_driver
  if test -n "$$MSG"; then LMSG="$$MSG"; else LMSG="$$TARG";fi; \
  $(ECHO) "\t[CLEANING $$LMSG] Libraries" ; \
@@ -742,8 +618,6 @@ define clean_lib_driver
   ldir=`basename $$dirtoclean`;  \
   if test -d $$dirtoclean; then find $$dirtoclean \( -name '*'$$ldir'*.a' \) |  xargs rm -fr ; fi; \
   if test -d $$WDIR/$$dirtoclean; then find $$WDIR \( -name '*'$$ldir'*.a' \) |  xargs rm -fr ; fi; \
-  if [ "$$MSG" != "ypp"    ]; then rm -f $(prefix)/config/stamps_and_lists/lib"$$ldir.a.stamp"; fi; \
-  if [ "$$MSG"  = "ypp"    ]; then rm -f $(prefix)/config/stamps_and_lists/lib_ypp_"$$ldir.a.stamp"; fi; \
  done
 endef
 #
@@ -780,7 +654,6 @@ define clean_bins
  for file in $(prefix)/bin/*; do \
   exe=`basename $$file`;\
   rm -f $(prefix)/bin/$$exe; \
-  rm -f $(prefix)/config/stamps_and_lists/"$$exe.stamp"; \
  done
 endef
 define clean_ext_libs_bin_and_include
@@ -790,19 +663,6 @@ define clean_ext_libs_bin_and_include
  rm -fr $(prefix)/include/branch.inc; \
  rm -fr $(prefix)/include/driver/editor.h; \
  rm -fr $(prefix)/include/headers/common/have_malloc.h
-endef
-define clean_stamps
- $(ECHO) "\t[CLEANING] Stamps" ; \
- rm -fr $(prefix)/config/stamps_and_lists/*keep*.stamp; \
- rm -fr $(prefix)/config/stamps_and_lists/*2y.stamp; \
- rm -fr $(prefix)/config/stamps_and_lists/yambo*.stamp; \
- rm -fr $(prefix)/config/stamps_and_lists/ypp*.stamp; \
- rm -fr $(prefix)/config/stamps_and_lists/ham-libs*.stamp; \
- rm -fr $(prefix)/config/stamps_and_lists/int_modules*.stamp; \
- rm -fr $(prefix)/config/stamps_and_lists/compiling*.stamp; \
- rm -fr $(prefix)/config/stamps_and_lists/mods*.stamp; \
- rm -fr $(prefix)/config/stamps_and_lists/*.lock;\
- rm -fr $(prefix)/include/*.save
 endef
 define clean_projects_stamp
  $(ECHO) "\t[CLEANING] Project stamps" ; \
@@ -815,7 +675,7 @@ define clean_dependencies
  rm -fr $(prefix)/config/stamps_and_lists/dependencies.stamp
 endef
 define clean_project_dependencies_stamp
- if [ "$(1)" = "update"  ]; then $(ECHO) "\t[CLEANING] Project dependencies stamp" ; \
+ if [ "$(1)" = "update"  ] ; then $(ECHO) "\t[CLEANING] Project dependencies stamp" ; \
  rm -f $(prefix)/config/stamps_and_lists/dependencies.stamp; \
  rm -f $(prefix)/config/stamps_and_lists/project_dependencies.stamp; \
  fi

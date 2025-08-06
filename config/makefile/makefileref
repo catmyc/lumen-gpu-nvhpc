@@ -60,10 +60,7 @@ define link
  $(PREFIX)(echo "$(fc) $(fcflags) $(lf90include) $(lf90libinclude) -o $(target) $(objs) $(libs)" >> $(STDLOG)  ;\
  eval $(fc) $(fcflags) $(lf90include) $(lf90libinclude) -o $(target) $(objs) $(libs) >> $(STDLOG) 2>&1;\
  $(ECHO) "\t[$(wdir)] $(target) (link)";\
- if test -f $(target); then \
-   rm -f $(compdir)/config/stamps_and_lists/compiling_$(target).stamp; \
-   touch $(compdir)/config/stamps_and_lists/$(target).stamp; \
- fi )
+ )
 endef
 
 #
@@ -140,7 +137,6 @@ define mk_lib
   chmod u+x $(libdir)/$(target); \
   $(ECHO) "\t[$(wdir)] $(target) (lib)"; \
  fi)
- $(PREFIX)(touch $(compdir)/config/stamps_and_lists/$(target).stamp)
 endef
 
 #

@@ -22,52 +22,10 @@ source ./sbin/compilation/options.sh
 # Projects
 source ./sbin/compilation/projects.sh
 #
-if [ "$global" == "yes" ]  ; then
- source ./sbin/compilation/global_conf_check.sh
- exit 0
-fi
-#
-if [ "$target" == "$goal" ] ; then
- if [ ! -f bin/$goal ] ; then
-  source ./sbin/compilation/stamp_remove.sh "exe"
- fi
-fi
-#
 # IO(avoid)path
 #
 if [ "$IO_dir" == "io_serial"   ] ; then IO_no_dir="io_parallel"; fi
 if [ "$IO_dir" == "io_parallel" ] ; then IO_no_dir="io_serial"; fi
-#
-# Check what has to be done
-if [ "$setup_action" == "yes" ]  && [[ -f $compdir/config/stamps_and_lists/active_directories.list ]] ; then 
- dirs_to_check=`cat $compdir/config/stamps_and_lists/active_directories.list`
- for dir in $dirs_to_check
- do
-  if [[ "$dir" == "./$cdir" ]]; then
-   #
-   # Global logicals
-   #
-   DIR_saved=""
-   DIR_restored=""
-   DIR_is_to_recompile=0
-   source ./sbin/compilation/check_updated_sources.sh
-   if [ "$DIR_is_to_recompile" == 1 ] ; then
-     source ./sbin/compilation/stamp_remove.sh "goal"
-     source ./sbin/compilation/stamp_remove.sh "target.a"
-     source ./sbin/compilation/stamp_remove.sh "exe"
-   fi
-  fi
- done
- #
- # remove broken links
- #
- count_lib_files=`ls -1 lib/*.a 2>/dev/null | wc -l`
- if [ $count_lib_files -gt 0 ]; then
-  for lib_file in lib/*.a ; do
-   if [ ! -e $lib_file ]; then rm $lib_file ; fi
-  done
- fi
-fi
 #
 # Dependencies?
 if [ "$dep" == "yes" ] ; then
