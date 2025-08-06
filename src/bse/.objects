@@ -1,13 +1,16 @@
-#if defined _SLEPC
-SLEPC_objects = K_stored_in_a_slepc_matrix.o K_shell_matrix.o K_stored_in_a_nest_matrix.o \
-                K_multiply_by_V_slepc.o K_multiply_by_V_slepc_nest.o K_multiply_by_V_transpose_slepc.o
-#endif
-#if defined _PAR_IO
-PARIO_objects = K_compress.o
-#endif
-#if defined _SCALAPACK
-SLK_objects = K_inversion_do_it_SLK.o LDIAGO_driver.o  K_fill_block_cyclic.o
-#endif
+ifeq ($(slepc),-D_SLEPC)
+  SLEPC_objects = K_stored_in_a_slepc_matrix.o K_shell_matrix.o K_stored_in_a_nest_matrix.o \
+                  K_multiply_by_V_slepc.o K_multiply_by_V_slepc_nest.o K_multiply_by_V_transpose_slepc.o
+endif
+
+ifeq ($(findstring _PAR_IO,$(netcdf)),_PAR_IO)
+  PARIO_objects = K_compress.o
+endif
+
+ifeq ($(scalapack),-D_SCALAPACK)
+  SLK_objects = K_inversion_do_it_SLK.o LDIAGO_driver.o  K_fill_block_cyclic.o
+endif
+
 objs =	mod_DICHROISM.o mod_MAGNONS.o \
         K_blocks.o K_driver_init.o K_dipoles.o K_IP.o K_IP_sort.o \
         K_Transitions_setup.o K_Transition_check.o \

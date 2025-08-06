@@ -14,19 +14,26 @@ mod_R_lattice.o \
 mod_stderr.o \
 mod_units.o
 
-#if defined _OPENACC
-DEV_objects_BASE = mod_cudafor.o mod_cufft.o
-#endif
-#if defined _OPENMP_GPU && defined _MKLGPU
-DEV_objects_BASE = mod_mklfft_gpu.o
-#endif
-#if defined _OPENMP_GPU && defined _HIP
+ifeq ($(findstring _OPENACC,$(gpu)),_OPENACC)
+  DEV_objects_BASE = mod_cudafor.o mod_cufft.o
+endif
+
+ifeq ($(findstring _OPENMP_GPU,$(gpu)),_OPENMP_GPU)
+
+ifeq ($(findstring _MKLGPU,$(gpu)),_MKLGPU)
+  DEV_objects_BASE = mod_mklfft_gpu.o
+endif
+
+ifeq ($(findstring _HIP,$(gpu)),_HIP)
 DEV_objects_BASE = mod_hip.o mod_hipfft.o
-#endif
+endif
+
+endif
+
 DEV_objects = mod_cusolverdn_y.o mod_gpu.o 
 
 mod_memory = \
-$(DEV_objects_base) \
+$(DEV_objects_BASE) \
 $(DEV_objects) \
 mod_FFT.o \
 mod_wave_func.o \

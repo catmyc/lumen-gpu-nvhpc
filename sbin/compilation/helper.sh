@@ -99,10 +99,7 @@ include $compdir/config/setup
 EOF
 #
 # Makefile (II): OBJECTS list
-cp $cdir/.objects $cdir/objects.c
-DTARG=`echo $target | sed "s/\.a//" | sed "s/\-//"`
-$cpp $cppflags $precomp_flags -D_$DTARG $cdir/objects.c  >> $cdir/Makefile
-rm -f $cdir/objects.c 
+cat $cdir/.objects >> $cdir/Makefile
 #
 # Makefile (III): common vars
 rm_command="@rm -f \$*\$(f90suffix)"

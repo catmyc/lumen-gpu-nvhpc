@@ -1,12 +1,12 @@
-#if defined _QED
-QED_objs= SCATTERING_QED_transverse_matrix.o COLLISIONS_momentum.o
-#endif
+ifeq ($(qed),_QED)
+  QED_objs= SCATTERING_QED_transverse_matrix.o COLLISIONS_momentum.o
+endif
 
-#if defined _PAR_IO
-COLL_objects = io_COLLISIONS_header.o io_COLLISIONS.o COLLISIONS_dbname.o COLLISIONS_compress.o
-#else
-COLL_objects = io_COLLISIONS_serial.o
-#endif
+ifeq ($(findstring _PAR_IO,$(netcdf)),_PAR_IO)
+  COLL_objects = io_COLLISIONS_header.o io_COLLISIONS.o COLLISIONS_dbname.o COLLISIONS_compress.o
+else
+  COLL_objects = io_COLLISIONS_serial.o
+endif
 
 objs= mod_COLL_interfaces.o mod_plasma.o \
       PLASMA_parallel_setup.o COLLISIONS_basic_operations.o \
