@@ -40,7 +40,8 @@ BROKEN   =
 SCRIPTS  = ydb.pl
 EXE      = $(CORE) $(PH_PROJ) $(SC_PROJ) $(RT_PROJ) $(NL_PROJ) $(BROKEN) $(SCRIPTS)
 
-folders_list = yambo yambo_ph yambo_sc yambo_rt yambo_nl ypp ypp_ph ypp_sc ypp_rt ypp_nl a2y p2y e2y c2y int_modules ham-libs
+#folders_list = yambo yambo_ph yambo_sc yambo_rt yambo_nl ypp ypp_ph ypp_sc ypp_rt ypp_nl a2y p2y e2y c2y int_modules ham-libs include
+folders_list = src yambo_ph yambo_sc yambo_rt yambo_nl ypp ypp_ph ypp_sc ypp_rt ypp_nl a2y p2y e2y c2y int_modules ham-libs include
 
 #
 # Libraries (ordered for compiling & linking)
@@ -374,22 +375,10 @@ ypp_nl: ypp_rt yambo_nl
 #
 # Cleans
 #
-veryclean: 
-	@FILES=`git ls-files --others|grep -v .tar.gz|grep -v .swp`; for target in $$FILES ; do rm -fr $$target; done
-	@find . -empty -type d| xargs rm -fr
-clean_all: distclean 
-	@$(call clean_driver,"projects-stamp")
 distclean:
 	@$(call clean_driver,all)
 clean: 
 	@$(call clean_driver,$(what))
-	@$(call clean_driver,"stamps")
-reset:
-	@$(call clean_driver,"")
-	@$(call clean_driver,"int-libs")
-check-files: 
-	@FILES=`git ls-files --others|grep -v .tar.gz|grep -v .swp`; for target in $$FILES ; do echo $$target; done
-	@find . -empty -type d
 
 #
 #===========
@@ -467,13 +456,8 @@ define yambo_help
    $(ECHO)  " make check-files               =  list all git untracked files and empty directories.";\
    $(ECHO)  " make dependencies what=update  =  clean and update the .mod dependencies files.";\
    $(ECHO)  "\n *** Cleaning ***" ;\
-   $(ECHO)  " The cleaning procedure of yambo is divided in several modules: bin int-libs driver src ypp a2y p2y e2y c2y int_modules conf dep";\
-   $(ECHO)  " Each of these module can be called by using";\
-   $(ECHO)  " make clean what=<MODULE> \n";\
    $(ECHO)  " make clean               =  remove all modules except int-libs, ext-libs, dependencies and configure files.";\
-   $(ECHO)  " make clean_all           =  remove all modules. Complete cleaning.";\
-   $(ECHO)  " make reset               =  clean + int-libs.";\
-   $(ECHO)  " make gitclean            =  clean all git untracked files.";\
+   $(ECHO)  " make distclean           =  remove all modules. Complete cleaning.";\
    $(ECHO);\
   fi
   if [ "$(1)" = "intro" ] ; then \
@@ -536,51 +520,47 @@ endef
 # CLEANING
 #
 define clean_driver
- if [ "$(1)" = "archive"   ] ||                  [ "$(1)" = "all" ] ; then $(clean_archive); fi ;\
- if [ "$(1)" = "bin"       ] || [ -z "$(1)" ] || [ "$(1)" = "all" ] ; then $(clean_bins); fi;\
- if [ "$(1)" = "int-libs"  ] ||                  [ "$(1)" = "all" ] ; then \
-   EXTS="\.f90 \.o \.mk \.mod \.tmp_source to_save";WDIR="$(libdir)";TARG="$(INT_LIBS)";$(clean_dir_driver); \
-   WDIR="$(libdir)";TARG="$(INT_LIBS)";$(clean_lib_driver); \
-   WDIR="$(libdir)";TARG="$(INT_LIBS)";$(clean_mod_driver); \
- fi;\
- if [ "$(1)" = "ext-libs"  ] || [ -z "$(1)" ]                       ; then \
-   ACTION="clean";WDIR="$(libdir)";TARG="$(EXT_LIBS)";$(clean_ext_lib_dir); \
- fi; \
- if [ "$(1)" = "ext-libs"  ] ||                  [ "$(1)" = "all" ] ; then \
-   ACTION="clean_all";WDIR="$(libdir)";TARG="$(EXT_LIBS)";$(clean_ext_lib_dir); \
-   $(clean_ext_libs_bin_and_include); \
-   EXTS="Makefile .stamp";WDIR="$(libdir)";TARG="$(EXT_LIBS)";$(clean_dir_driver); \
- fi; \
- if [ "$(1)" = "projects-stamp" ] ; then $(clean_projects_stamp); fi; \
- for folder in $(folders_list); do \
-   if [ "$(1)" = "$$folder" ] || [ -z "$(1)" ] || [ "$(1)" = "all" ] ; then \
-    EXTS="\.f90 \.o \.mk \.mod \.save \.tmp_source to_save";WDIR="$(compdir)";TARG="$$folder";$(clean_dir_driver);\
+ $(clean_bins); \
+ for folder in $(folders_list) ; do \
+  EXTS="\.f90 \.o \.mk \.smod \.mod \.save \.tmp_source";WDIR="$(compdir)";\
+  TARG="$$folder";MSG="$$folder";\
+  $(clean_dir_driver);$(clean_lib_driver);$(clean_mod_driver); \
+  for dir in $$folder/*/ ; do \
+   if [ -d "$$dir" ]; then \
+    TARG="$$dir";MSG="";\
+    $(clean_dir_driver);$(clean_lib_driver);$(clean_mod_driver); \
    fi; \
+  done; \
  done; \
- if                             [ -z "$(1)" ] || [ "$(1)" = "all" ] ; then \
-   for folder in $(folders_list); do \
-     $(call clean_src_driver,"$$folder");\
-   done; \
+ if [ -z "$(1)" ]; then \
+   ACTION="clean";WDIR="$(libdir)";TARG="$(EXT_LIBS)"; \
+   $(clean_ext_lib_dir); \
  fi; \
- for folder in $(folders_list); do \
-   if [ "$(1)" = "$$folder" ] ; then $(call clean_src_driver,"$$folder"); fi; \
- done; \
- if [ "$(1)" = "conf"      ] ||                  [ "$(1)" = "all" ] ; then $(clean_config); fi; \
- if [ "$(1)" = "dep"       ] ||                  [ "$(1)" = "all" ] ; then $(clean_dependencies); fi ; \
- if                                              [ "$(1)" = "all" ] ; then $(clean_log_folder); fi 
+ if [ "$(1)" = "all" ] ; then \
+   $(clean_archive) ;\
+   EXTS="\.f90 \.o \.mk \.mod \.tmp_source";WDIR="$(libdir)";TARG="$(INT_LIBS)"; \
+   $(clean_dir_driver); \
+   WDIR="$(libdir)";TARG="$(INT_LIBS)"; \
+   $(clean_lib_driver); \
+   WDIR="$(libdir)";TARG="$(INT_LIBS)"; \
+   $(clean_mod_driver); \
+   ACTION="clean_all";WDIR="$(libdir)";TARG="$(EXT_LIBS)";\
+   $(clean_ext_lib_dir); \
+   $(clean_ext_libs_bin_and_include); \
+   EXTS="Makefile .stamp";WDIR="$(libdir)";TARG="$(EXT_LIBS)";\
+   $(clean_dir_driver); \
+   $(clean_config); \
+   $(clean_dependencies); \
+   $(clean_log_folder); \
+ fi
 endef
 #
 # Drivers (intermediate)
 #
-define clean_src_driver
-  if  test -f config/stamps_and_lists/active_directories.list; then \
-   TARG="$(1)";MSG="$(1)";EXTS="\.f90 \.o \.mk \.mod \.save \.tmp_source to_save";WDIR="$(compdir)";\
-   $(clean_dir_driver);$(clean_lib_driver);$(clean_mod_driver); \
-  fi
-endef
 define clean_dir_driver
- if test -n "$$MSG"; then LMSG="$$MSG"; else LMSG="$$TARG";fi; \
- $(ECHO) "\t[CLEANING $$LMSG] Extension(s): $$EXTS" ; \
+ if test -n "$$MSG"; then \
+   $(ECHO) "\t[CLEANING $$MSG] Extension(s): $$EXTS" ; \
+ fi; \
  for ext in $$EXTS; do \
   for dirtoclean in $$TARG; do \
    if test -d $$WDIR/$$dirtoclean; then\
@@ -603,8 +583,9 @@ define clean_ext_lib_dir
  $(ECHO)
 endef
 define clean_mod_driver
- if test -n "$$MSG"; then LMSG="$$MSG"; else LMSG="$$TARG";fi; \
- $(ECHO) "\t[CLEANING $$LMSG] Modules" ; \
+ if test -n "$$MSG"; then \
+   $(ECHO) "\t[CLEANING $$MSG] Modules" ; \
+ fi; \
  for dirtoclean in $$TARG; do \
   if test -f $$WDIR/$$dirtoclean/modules.list; then \
    for file in `cat $$WDIR/$$dirtoclean/modules.list`; do rm -fr $(includedir)/$$file".mod"; done; \
@@ -612,8 +593,9 @@ define clean_mod_driver
  done
 endef
 define clean_lib_driver
- if test -n "$$MSG"; then LMSG="$$MSG"; else LMSG="$$TARG";fi; \
- $(ECHO) "\t[CLEANING $$LMSG] Libraries" ; \
+ if test -n "$$MSG"; then \
+   $(ECHO) "\t[CLEANING $$MSG] Libraries" ; \
+ fi; \
  for dirtoclean in $$TARG; do \
   ldir=`basename $$dirtoclean`;  \
   if test -d $$dirtoclean; then find $$dirtoclean \( -name '*'$$ldir'*.a' \) |  xargs rm -fr ; fi; \
@@ -625,10 +607,9 @@ endef
 #
 define clean_config
  $(ECHO) "\t[CLEANING] Configure, Make-related files and lists"; \
- if test -f $(prefix)/config/stamps_and_lists/autoconf_generated_files.list; then \
-  for file in `cat $(prefix)/config/stamps_and_lists/autoconf_generated_files.list` ; do rm -fr $$file; done; fi; \
  if test -f $(prefix)/config/stamps_and_lists/active_directories.list; then \
   for dir in `cat $(prefix)/config/stamps_and_lists/active_directories.list` ; do \
+   rm -fr $$file; \
    rm -fr $$dir/Makefile; \
    rm -fr $$dir/*.mk; \
   done;\
