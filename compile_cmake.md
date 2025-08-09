@@ -98,6 +98,7 @@ Here are some of the CMake options you can toggle when configuring:
 
 Option	Description	Default
 
+```bash
 -DWITH_DOUBLE_PRECISION=ON	Use double precision	ON
 -DENABLE_YPP_RT=ON	Enable YPP real-time features	OFF
 -DENABLE_YPP_NL=ON	Enable YPP nonlinear optics	OFF
@@ -107,6 +108,7 @@ Option	Description	Default
 -DENABLE_RT=ON	Enable real-time propagation	OFF
 -DENABLE_CUDA=ON	Enable CUDA GPU support	OFF
 -DENABLE_HIP=ON	Enable AMD HIP GPU support	OFF
+```
 
 ### Need Help or Want to contribute?
 Open an issue on the official GitLab or contact the maintainers. If you're transitioning from Makefile-based builds, expect minor differences in library handling and modularity.
