@@ -24,7 +24,7 @@ subroutine K_driver_init(what,iq,Ken,Xk,BSE_occ_mode,l_neq_carriers_in_use)
  use TDDFT,        ONLY:FXC_is_retarded,FXC_n_g_corr,l_Fxc_from_Vxc
  use drivers,      ONLY:l_col_cut,l_rpa_IP,l_alda_fxc,l_bs_fxc
  use D_lattice,    ONLY:i_time_rev,i_space_inv,l_3D
- use BS,           ONLY:NEQ_Kernel,EQ_Transitions,EQ_NoOcc,ALL_NoOcc,NEQ_Residuals
+ use BS,           ONLY:NEQ_Kernel,NEQ_Residuals
 #if defined _CUDA
  use TDDFT,        ONLY:FXC_mode
 #endif
@@ -246,10 +246,6 @@ subroutine K_driver_init(what,iq,Ken,Xk,BSE_occ_mode,l_neq_carriers_in_use)
  !-----------------
  NEQ_Kernel   =STRING_match(BSE_Occ_Mode,"k").and.allocated(Ken%fo)
  NEQ_Residuals=STRING_match(BSE_Occ_Mode,"r").and.allocated(Ken%fo)
- !
- call parser('ForceEqTrans',EQ_Transitions)
- call parser('ForceEqNoOcc',EQ_NoOcc)
- call parser('ForceAllNoOcc',ALL_NoOcc)
  !
  ! SLEPC
  !=======

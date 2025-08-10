@@ -339,11 +339,16 @@ subroutine K_set_bands_ranges(Ken,V_bands,C_bands)
  use electrons,   ONLY:levels
  use parser_m,    ONLY:parser
  use BS,          ONLY:BS_bands
+ use BS,          ONLY:EQ_Transitions,EQ_NoOcc,ALL_NoOcc
  !
  implicit none
  !
  type(levels), intent(in) :: Ken
  integer,     intent(out) :: V_bands(2),C_bands(2)
+ !
+ call parser('ForceEqTrans',EQ_Transitions)
+ call parser('ForceEqNoOcc',EQ_NoOcc)
+ call parser('ForceAllNoOcc',ALL_NoOcc)
  !
  V_bands=(/BS_bands(1),maxval(Ken%nbm)/)
  C_bands=(/minval(Ken%nbf)+1,BS_bands(2)/)

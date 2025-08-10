@@ -5,7 +5,7 @@
 !
 ! Authors (see AUTHORS file for details): AM DS
 !
-subroutine External_corrections(en,Xen,Ken,DIPen,Xk,k,X)
+subroutine External_corrections_rt(en,Xen,Ken,DIPen,Xk,k,X)
  !
  use drivers,       ONLY:l_optics,l_chi,l_em1s,l_em1d,l_acfdt,l_ppa,l_bss,l_gw0,l_bse,l_alda_fxc
  use pars,          ONLY:schlen

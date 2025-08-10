@@ -158,7 +158,7 @@ integer function yambo_rt(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,co
  ! QP and RT CORRECTIONS
  !=======================
  !
- call External_corrections(en,Xen,Ken,DIPen,Xk,k,X)
+ call External_corrections_rt(en,Xen,Ken,DIPen,Xk,k,X)
  !
  ! DIPOLES
  !=========

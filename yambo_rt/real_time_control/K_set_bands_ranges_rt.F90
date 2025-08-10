@@ -20,7 +20,12 @@ subroutine K_set_bands_ranges_rt(Ken,V_bands,C_bands)
  !
  call K_set_bands_ranges(Ken,V_bands,C_bands)
  !
- ! Bands range. In the _RT case %nbf and %nbm turn metallic when carriers are used.
+ ! Bands range.
+ ! In case l_rt_carriers_in_use %nbf and %nbm turn metallic and bands
+ ! range imposed by call to K_set_bands_ranges also include valence to valence
+ ! and conduction to conduction transitions. Instead n_met_bands and n_full_bands
+ ! are not touched.
+ ! Accordingly, the followin line recover only valence to conduction transitions
  if (l_rt_carriers_in_use.and.EQ_Transitions) then
    V_bands=(/BS_bands(1),maxval(n_met_bands)/)
    C_bands=(/minval(n_full_bands)+1,BS_bands(2)/)
