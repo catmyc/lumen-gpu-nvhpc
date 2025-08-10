@@ -16,6 +16,7 @@ subroutine External_corrections_ph(en,Xen,Ken,DIPen,Xk,k,X)
  use IO_m,          ONLY:OP_IF_START_RD_CL_IF_END,manage_action,NONE,DUMP,OP_RD_CL
  use drivers,       ONLY:l_elph_corr
  use ELPH,          ONLY:GKKP,elph_nQ,elph_branches,QP_PH_n_G_bands
+ use QP_CTL_m,      ONLY:QP_apply
  !
  implicit none
  !
