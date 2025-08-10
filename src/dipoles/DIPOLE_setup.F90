@@ -25,6 +25,8 @@ subroutine DIPOLE_setup(Dip)
  !
  ! Work Space
  !
+ logical           :: l_flag
+ !
  call section('+','Setup: observables and procedures')
  !=====================================================
  !
@@ -41,10 +43,11 @@ subroutine DIPOLE_setup(Dip)
  l_BS_magnons=   (index(BSE_prop,'magn')/=0)
  l_BS_dichroism= (index(BSE_prop,'dich')/=0)
  l_BS_photolum=  (index(BSE_prop,'photolum')/=0)
+ call parser('ImposeAsymBSE',l_flag)
  !
  ! Bands ordering
  !----------------
- if (l_BS_dichroism.or.l_BS_magnons .or. l_BS_photolum) Dip%bands_ordered=.false.
+ if (l_BS_dichroism.or.l_BS_magnons .or. l_BS_photolum .or. l_flag) Dip%bands_ordered=.false.
 #if defined _SLEPC
  !if ( index(BSS_mode,'s')/=0 )  Dip%bands_ordered=.false.
 #endif

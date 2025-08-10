@@ -137,12 +137,6 @@ subroutine K_driver_init(what,iq,Ken,Xk,BSE_occ_mode,l_neq_carriers_in_use)
  if (STRING_match(BSE_mode,'causal').or.STRING_match(BSE_mode,'retarded')) BS_K_anti_resonant=.TRUE.
  if (l_neq_carriers_in_use) BS_K_anti_resonant=.TRUE.
  !
- ! Is ARES derivable from RES?
- !-----------------------------
- ! Developer options. Without the code works in default mode
- ! With the user can switch to experimental coding
- call parser('ImposeFullBSE',l_BSE_kernel_full)
- call parser('ImposeAsymBSE',l_flag)
 
  ! In the resonat only case l_BSE_ares_from_res=.true.
  ! This is needed to switch off all the lines related to the excplicit calculation of the ARES part
@@ -154,6 +148,13 @@ subroutine K_driver_init(what,iq,Ken,Xk,BSE_occ_mode,l_neq_carriers_in_use)
  if (l_BS_photolum) l_BS_res_from_E=.TRUE.
  call parser('SelectResFromF',l_flag)
  if (l_flag)        l_BS_res_from_E=.FALSE.
+ !
+ ! Is ARES derivable from RES?
+ !-----------------------------
+ ! Developer options. Without the code works in default mode
+ ! With the user can switch to experimental coding
+ call parser('ImposeFullBSE',l_BSE_kernel_full)
+ call parser('ImposeAsymBSE',l_flag)
  !
  ! In all other cases the code checks what to do
  if (.not.trim(BSE_mode)=="resonant") then
