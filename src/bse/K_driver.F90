@@ -42,9 +42,9 @@ subroutine K_driver(Xen,Ken,Xk,q,X_static_pp,Xw,Dip,VB,CB,BSE_occ_mode,l_neq_car
  type(DIPOLE_t)::Dip
  type(w_samp)  ::Xw
  !
- character, intent(in) :: BSE_occ_mode 
- integer,   intent(in) :: VB(2),CB(2)
- logical,   intent(in) :: l_neq_carriers_in_use
+ character(*), intent(in) :: BSE_occ_mode 
+ integer,      intent(in) :: VB(2),CB(2)
+ logical,      intent(in) :: l_neq_carriers_in_use
  !
  ! Work Space
  !
