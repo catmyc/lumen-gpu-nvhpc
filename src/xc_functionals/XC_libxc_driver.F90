@@ -9,7 +9,7 @@
 !
 #include<y_memory.h>
 !
-subroutine XC_libxc_driver(en,Xk,rho_in,magn,FUNCTIONAL,ORDER,EXX_FRACTION,EXX_SCREENING)
+subroutine XC_libxc_driver(en,Xk,rho_in,magn_in,FUNCTIONAL,ORDER,EXX_FRACTION,EXX_SCREENING)
  !
  ! This routine evaluates the xc functional in yambo 
  !   - 03/05/12: LDA OK, GGA OK => EXTENSIVE TESTS NEEDED) 
@@ -28,7 +28,7 @@ subroutine XC_libxc_driver(en,Xk,rho_in,magn,FUNCTIONAL,ORDER,EXX_FRACTION,EXX_S
  use wrapper,        ONLY:V_dot_V
  use BS,             ONLY:l_BS_magnons
  use TDDFT,          ONLY:l_Fxc_from_Vxc
- use xc_functionals, ONLY:E_xc,E_xc_val,F_xc,V_xc,xc_setup_hyb,&
+ use xc_functionals, ONLY:E_xc,E_xc_val,magn,F_xc,V_xc,xc_setup_hyb,&
 &                         XC_LDA_C_KP,xc_fnctl_t,xc_setup_fnctl,xc_f03_func_end, &
 &                         xc_spin,xc_spin_map1, &
 &                         XC_HYB_GGA_XC_GAUPBE,XC_FACTOR,&
@@ -45,7 +45,7 @@ subroutine XC_libxc_driver(en,Xk,rho_in,magn,FUNCTIONAL,ORDER,EXX_FRACTION,EXX_S
  type(levels) ::en
  type(bz_samp)::Xk
  real(SP), intent(in) :: rho_in(fft_size)
- real(SP), intent(in) :: magn(fft_size,3)
+ real(SP), intent(in) :: magn_in(fft_size,3)
  integer,  intent(in) :: ORDER
  integer,  intent(inout) :: FUNCTIONAL
  real(SP), optional   :: EXX_FRACTION, EXX_SCREENING
@@ -119,6 +119,7 @@ subroutine XC_libxc_driver(en,Xk,rho_in,magn,FUNCTIONAL,ORDER,EXX_FRACTION,EXX_S
  !
  if(n_spin==1) spin_rho_SP(:,1)=rho(:)
  if(n_spin> 1) then
+   magn=magn_in
    if (n_spinor==1) then
      !$omp parallel do default(shared), private(ifft)
      do ifft=1,fft_size
