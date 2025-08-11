@@ -45,7 +45,7 @@ subroutine RT_driver(E,X,k,q,Dip)
  use fields,          ONLY:A_tot,Efield
  use collision_ext,   ONLY:HXC_COLL_element,GW_NEQ_COLL_element,COLLISIONS_have_HARTREE
  use QP_CTL_m,        ONLY:QP_apply
- use parallel_int,    ONLY:PP_bcast,PP_wait,PARALLEL_WF_index
+ use parallel_int,    ONLY:PP_bcast,PP_wait,PARALLEL_WF_index,PARALLEL_WF_distribute
  use RT_control,      ONLY:PARALLEL_global_indexes_rt
  use parallel_m,      ONLY:PAR_IND_WF_b,PAR_IND_WF_k,PAR_IND_DIPk_ibz,PAR_IND_B_mat,PAR_COM_Xk_ibz_INDEX
  use units,           ONLY:FS2AUT
@@ -151,7 +151,7 @@ if (l_phel_scatt)                   sec_title=trim(sec_title)//'+ph-el'
  !=============
  if ( .not. l_RT_is_WFfree ) then
    !
-   call PARALLEL_WF_distribute_ham(PAR_IND_WF_k,PAR_IND_WF_b,.TRUE.)
+   call PARALLEL_WF_distribute(K_index=PAR_IND_WF_k,B_index=PAR_IND_WF_b,CLEAN_UP=.TRUE.)
    call PARALLEL_WF_index( )
    !
    if(n_spinor==2.and.l_update_SOC) call WF_derivative(RT_bands,(/1,k%nibz/),(/1,n_sp_pol/),(/.true.,.true.,.true./),.true.)
