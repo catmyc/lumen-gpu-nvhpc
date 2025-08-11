@@ -68,6 +68,9 @@ subroutine INIT_load_sc(defs,en,q,k,X,Xw,Dip)
  ! SC
  !
  call it(defs,'SCBands',   '[SC] Bands',SC_bands)
+ !This is already loaded in INIT_load.F
+ !call it('f',defs,'ALLGexx', '[XX] Force the use use all RL vectors for the exchange part',verb_level=V_sc)
+ call it('f',defs,'ALLGHAR', '[HA] Force the use use all RL vectors for the Hartree potential',verb_level=V_sc)
  !
  call it(defs,'SCIter',    '[SC] SC Iterations',SC_iterations)
  call it(defs,'SCRhoTresh','[SC] Rho convergence threshold',SC_rho_threshold)
