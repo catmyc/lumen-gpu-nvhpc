@@ -57,11 +57,15 @@ subroutine XCo_driver(E,k,Xk,q,l_Vxc,l_Vnl_xc,l_sc_mode,it_now)
  if (l_Vxc.and..not.l_Vnl_xc) sec_mode_and_message(2)='Local Exchange-Correlation'
  if (l_acfdt)   sec_mode_and_message(1)='p'
  !
- if (.not.l_sc_mode) call section(trim(sec_mode_and_message(1)),trim(sec_mode_and_message(2)))
- !
- ! QP states setup
- !
- call QP_state_table_setup(E,1,1,.true.)
+ if (.not.l_sc_mode) then
+   !
+   call section(trim(sec_mode_and_message(1)),trim(sec_mode_and_message(2)))
+   !
+   ! QP states setup
+   !
+   call QP_state_table_setup(E,1,1,.true.)
+   !
+ endif
  !
  ! Allocation
  !
