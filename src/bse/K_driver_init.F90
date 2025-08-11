@@ -246,7 +246,6 @@ subroutine K_driver_init(what,iq,Ken,Xk,BSE_occ_mode,l_neq_carriers_in_use)
  !-----------------
  NEQ_Kernel   =STRING_match(BSE_Occ_Mode,"k").and.allocated(Ken%fo)
  NEQ_Residuals=STRING_match(BSE_Occ_Mode,"r").and.allocated(Ken%fo)
- write(*,*) trim(BSE_Occ_Mode),allocated(Ken%fo)
  !
  ! SLEPC
  !=======

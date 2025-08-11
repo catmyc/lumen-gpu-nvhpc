@@ -37,6 +37,8 @@ subroutine External_corrections_ph(en,Xen,Ken,DIPen,Xk,k,X)
  logical       ::l_apply_QP_corrections,l_dynamical
  integer       ::X_kind,bands_to_correct(2)
  !
+ call External_corrections(en,Xen,Ken,DIPen,Xk,k,X)
+ !
  ! AM, March 2024. When levels are corrected it may happen that the databases used to correct (QP or carriers)
  ! have been produced WITHOUT e-p. In this case the E-P related variables may be erroneously overwritten
  !
