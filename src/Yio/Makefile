@@ -1,5 +1,5 @@
 target  =lib_Y_Yio.a
-wdir    =yambo/Yio
+wdir    =src/Yio
 
 include ../../config/defs
 include ../../config/setup

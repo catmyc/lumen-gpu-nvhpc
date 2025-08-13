@@ -1,5 +1,5 @@
 target  =lib_Y_parser.a
-wdir    =yambo/parser
+wdir    =src/parser
 
 include ../../config/defs
 include ../../config/setup

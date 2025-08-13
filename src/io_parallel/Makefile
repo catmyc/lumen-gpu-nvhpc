@@ -1,5 +1,5 @@
 target  =lib_Y_io_parallel.a
-wdir    =yambo/io_parallel
+wdir    =src/io_parallel
 
 include ../../config/defs
 include ../../config/setup

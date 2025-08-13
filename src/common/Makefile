@@ -1,5 +1,5 @@
 target  =lib_Y_common.a
-wdir    =yambo/common
+wdir    =src/common
 
 include ../../config/defs
 include ../../config/setup

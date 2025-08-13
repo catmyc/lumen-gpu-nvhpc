@@ -1,5 +1,5 @@
 target  =lib_Y_matrices.a
-wdir    =yambo/matrices
+wdir    =src/matrices
 
 include ../../config/defs
 include ../../config/setup

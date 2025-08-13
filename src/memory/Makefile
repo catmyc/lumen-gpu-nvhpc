@@ -1,5 +1,5 @@
 target  =lib_Y_memory.a
-wdir    =yambo/memory
+wdir    =src/memory
 
 include ../../config/defs
 include ../../config/setup

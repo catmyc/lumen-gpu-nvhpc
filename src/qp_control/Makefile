@@ -1,5 +1,5 @@
 target  =lib_Y_qp_control.a
-wdir    =yambo/qp_control
+wdir    =src/qp_control
 
 include ../../config/defs
 include ../../config/setup

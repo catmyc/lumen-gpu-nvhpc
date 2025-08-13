@@ -1,0 +1,135 @@
+LINEAR_ALGEBRA_driver.o : 
+LINEAR_ALGEBRA_driver.o : 
+LINEAR_ALGEBRA_driver.o : 
+LINEAR_ALGEBRA_driver.o : 
+LINEAR_ALGEBRA_driver.o : 
+LINEAR_ALGEBRA_driver.o : mod_linear_algebra.o
+LINEAR_ALGEBRA_driver.o : mod_wrapper.o
+LINEAR_ALGEBRA_driver.o : 
+LINEAR_ALGEBRA_driver.o : 
+LINEAR_ALGEBRA_driver.o : 
+LINEAR_ALGEBRA_driver.o : 
+LINEAR_ALGEBRA_driver.o : 
+MATRIX_slepc.o : 
+MATRIX_slepc.o : 
+MATRIX_slepc.o : 
+MATRIX_slepc.o : 
+MATRIX_slepc.o : 
+MATRIX_slepc.o : 
+MATRIX_slepc.o : 
+MATRIX_slepc.o : 
+MATRIX_slepc.o : 
+MATRIX_slepc.o : 
+MATRIX_slepc.o : 
+MATRIX_slepc.o : 
+MATRIX_slepc.o : 
+MATRIX_slepc.o : 
+mod_linear_algebra.o : 
+mod_linear_algebra.o : 
+mod_linear_algebra.o : 
+mod_linear_algebra.o : 
+mod_linear_algebra.o : 
+mod_linear_algebra.o : 
+mod_linear_algebra.o : 
+mod_linear_algebra.o : 
+mod_wrapper.o : 
+mod_wrapper.o : 
+mod_wrapper.o : 
+mod_wrapper.o : 
+mod_wrapper_omp.o : mod_wrapper.o
+mod_wrapper_omp.o : 
+mod_wrapper_omp.o : 
+mod_wrapper.o : 
+PARALLEL_HERMITIAN_diagonalization.o : 
+PARALLEL_HERMITIAN_diagonalization.o : mod_linear_algebra.o
+PARALLEL_HERMITIAN_diagonalization.o : 
+PARALLEL_HERMITIAN_diagonalization.o : 
+PARALLEL_HERMITIAN_diagonalization.o : 
+PARALLEL_HERMITIAN_diagonalization.o : 
+PARALLEL_HERMITIAN_diagonalization.o : 
+PARALLEL_HERMITIAN_diagonalization.o : 
+PARALLEL_inversion.o : 
+PARALLEL_inversion.o : mod_linear_algebra.o
+PARALLEL_inversion.o : 
+PARALLEL_inversion.o : 
+PARALLEL_inversion.o : 
+PARALLEL_inversion.o : 
+PARALLEL_lin_system.o : 
+PARALLEL_lin_system.o : mod_linear_algebra.o
+PARALLEL_lin_system.o : 
+PARALLEL_lin_system.o : 
+PARALLEL_lin_system.o : 
+PARALLEL_lin_system.o : 
+PARALLEL_M_by_M.o : 
+PARALLEL_M_by_M.o : 
+PARALLEL_M_by_M.o : 
+PARALLEL_M_by_M.o : 
+PARALLEL_M_by_V.o : 
+PARALLEL_M_by_V.o : mod_wrapper_omp.o
+PARALLEL_M_by_V.o : 
+PARALLEL_M_by_V.o : 
+PARALLEL_M_by_V.o : 
+PARALLEL_M_by_V.o : 
+SERIAL_diagonalization.o : 
+SERIAL_diagonalization.o : 
+SERIAL_diagonalization.o : mod_linear_algebra.o
+SERIAL_diagonalization.o : 
+SERIAL_diagonalization.o : 
+SERIAL_diagonalization.o : 
+SERIAL_diagonalization.o : 
+SERIAL_diagonalization.o : 
+SERIAL_HERMITIAN_diagonalization.o : 
+SERIAL_HERMITIAN_diagonalization.o : 
+SERIAL_HERMITIAN_diagonalization.o : 
+SERIAL_HERMITIAN_diagonalization.o : mod_linear_algebra.o
+SERIAL_HERMITIAN_diagonalization.o : 
+SERIAL_HERMITIAN_diagonalization.o : 
+SERIAL_HERMITIAN_diagonalization.o : 
+SERIAL_HERMITIAN_diagonalization.o : 
+SERIAL_HERMITIAN_diagonalization.o : 
+SERIAL_inversion.o : 
+SERIAL_inversion.o : mod_linear_algebra.o
+SERIAL_inversion.o : 
+SERIAL_inversion.o : 
+SERIAL_inversion.o : 
+SERIAL_inversion.o : 
+SERIAL_lin_system_gpu.o : 
+SERIAL_lin_system_gpu.o : 
+SERIAL_lin_system_gpu.o : 
+SERIAL_lin_system_gpu.o : mod_linear_algebra.o
+SERIAL_lin_system_gpu.o : 
+SERIAL_lin_system_gpu.o : 
+SERIAL_lin_system_gpu.o : 
+SERIAL_lin_system_gpu.o : 
+SERIAL_lin_system.o : 
+SERIAL_lin_system.o : mod_linear_algebra.o
+SERIAL_lin_system.o : 
+SERIAL_lin_system.o : 
+SERIAL_lin_system.o : 
+SERIAL_lin_system.o : 
+SERIAL_SVD.o : mod_linear_algebra.o
+SERIAL_SVD.o : mod_wrapper.o
+SERIAL_SVD.o : 
+SERIAL_SVD.o : 
+SERIAL_SVD.o : 
+SERIAL_SVD.o : 
+SLK_ORTHO_group.o : 
+SLK_ORTHO_group.o : 
+SLK_ORTHO_init.o : 
+SLK_setup.o : 
+SLK_setup.o : mod_linear_algebra.o
+SLK_setup.o : 
+SLK_setup.o : 
+SLK_test.o : 
+SLK_test.o : 
+SLK_test.o : 
+SLK_test.o : 
+SLK_test.o : mod_linear_algebra.o
+SLK_test.o : mod_wrapper.o
+SLK_test.o : 
+SLK_test.o : 
+SLK_test.o : 
+SLK_test.o : 
+SLK_test.o : 
+SLK_test.o : 
+SLK_test.o : 

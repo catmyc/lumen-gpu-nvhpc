@@ -1,5 +1,5 @@
 target  =lib_Y_stop_and_restart.a
-wdir    =yambo/stop_and_restart
+wdir    =src/stop_and_restart
 
 include ../../config/defs
 include ../../config/setup

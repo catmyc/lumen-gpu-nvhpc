@@ -1,5 +1,5 @@
 target  =lib_Y_tddft.a
-wdir    =yambo/tddft
+wdir    =src/tddft
 
 include ../../config/defs
 include ../../config/setup

@@ -1,5 +1,5 @@
 target  =lib_Y_linear_algebra.a
-wdir    =yambo/linear_algebra
+wdir    =src/linear_algebra
 
 include ../../config/defs
 include ../../config/setup

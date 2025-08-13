@@ -1,0 +1,11 @@
+mod_data.o : 
+mod_data.o : mod_dev_memory.o
+mod_data.o : 
+mod_dev_linalg.o : 
+mod_dev_linalg.o : 
+mod_dev_linalg.o : 
+mod_dev_linalg.o : 
+mod_dev_memory.o : 
+mod_dev_memory.o : 
+mod_gpu_loc.o : 
+mod_gpu_loc.o : 

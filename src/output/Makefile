@@ -1,5 +1,5 @@
 target  =lib_Y_output.a
-wdir    =yambo/output
+wdir    =src/output
 
 include ../../config/defs
 include ../../config/setup

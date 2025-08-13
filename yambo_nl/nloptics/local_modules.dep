@@ -1,0 +1,291 @@
+DIPOLE_symmetrize.o : 
+DIPOLE_symmetrize.o : 
+DIPOLE_symmetrize.o : 
+DIPOLE_symmetrize.o : 
+DIPOLE_symmetrize.o : 
+DIPOLE_symmetrize.o : 
+DIPOLE_symmetrize.o : mod_nl_optics.o
+DIPOLE_symmetrize.o : 
+DIPOLE_symmetrize.o : 
+DIPOLE_symmetrize.o : 
+DIPOLE_symmetrize.o : 
+DIPOLE_symmetrize.o : 
+DIPOLE_symmetrize.o : 
+DIP_polarization.o : 
+DIP_polarization.o : 
+DIP_polarization.o : 
+DIP_polarization.o : mod_NL_interfaces.o
+DIP_polarization.o : mod_nl_optics.o
+DIP_polarization.o : 
+DIP_polarization.o : 
+DIP_polarization.o : 
+DIP_polarization.o : 
+el_density_vbands.o : 
+el_density_vbands.o : 
+el_density_vbands.o : 
+el_density_vbands.o : 
+el_density_vbands.o : 
+el_density_vbands.o : 
+el_density_vbands.o : 
+EXC_macroscopic_JGM.o : 
+EXC_macroscopic_JGM.o : 
+EXC_macroscopic_JGM.o : 
+EXC_macroscopic_JGM.o : mod_nl_optics.o
+EXC_macroscopic_JGM.o : 
+EXC_macroscopic_JGM.o : 
+EXC_macroscopic_JGM.o : 
+EXP_op.o : mod_nl_optics.o
+EXP_op.o : 
+EXP_step.o : mod_nl_optics.o
+EXP_step.o : 
+INVINT_step.o : mod_nl_optics.o
+INVINT_step.o : 
+INVINT_step.o : 
+INVINT_step.o : 
+io_NL.o : 
+io_NL.o : 
+io_NL.o : 
+io_NL.o : mod_nl_optics.o
+io_NL.o : 
+io_NL.o : 
+io_NL.o : 
+io_NL.o : 
+io_NL.o : 
+io_NL.o : 
+io_NL.o : 
+io_NL.o : 
+io_RT_components_V_bands.o : 
+io_RT_components_V_bands.o : 
+io_RT_components_V_bands.o : 
+io_RT_components_V_bands.o : 
+io_RT_components_V_bands.o : 
+io_RT_components_V_bands.o : mod_nl_optics.o
+io_RT_components_V_bands.o : 
+io_RT_components_V_bands.o : 
+io_RT_components_V_bands.o : 
+io_RT_components_V_bands.o : 
+io_RT_components_V_bands.o : 
+mod_NL_interfaces.o : 
+mod_NL_interfaces.o : 
+mod_NL_interfaces.o : 
+mod_NL_interfaces.o : mod_nl_optics.o
+mod_NL_interfaces.o : 
+mod_NL_interfaces.o : 
+mod_NL_interfaces.o : 
+mod_NL_interfaces.o : 
+mod_nl_optics.o : 
+mod_nl_optics.o : 
+mod_nl_optics.o : 
+mod_nl_optics.o : 
+mod_nl_optics.o : 
+mod_nl_optics.o : 
+mod_nl_optics.o : 
+mod_nl_optics.o : 
+mod_nl_optics.o : 
+mod_nl_optics.o : 
+mod_nl_optics.o : 
+mod_nl_optics.o : 
+mod_nl_optics.o : 
+NL_average_operator.o : 
+NL_average_operator.o : 
+NL_average_operator.o : 
+NL_average_operator.o : 
+NL_average_operator.o : 
+NL_average_operator.o : mod_nl_optics.o
+NL_average_operator.o : 
+NL_average_operator.o : 
+NL_average_operator.o : 
+NL_average_operator.o : 
+NL_average_operator.o : 
+NL_average_operator.o : 
+NL_average_operator.o : 
+NL_Berry_current.o : 
+NL_Berry_current.o : 
+NL_Berry_current.o : 
+NL_Berry_current.o : mod_nl_optics.o
+NL_Berry_current.o : 
+NL_Berry_current.o : 
+NL_Berry_current.o : 
+NL_Berry_current.o : 
+NL_Berry_current.o : 
+NL_Berry_current.o : 
+NL_build_dG_lesser.o : 
+NL_build_dG_lesser.o : mod_nl_optics.o
+NL_build_dG_lesser.o : 
+NL_build_dG_lesser.o : 
+NL_build_dG_lesser.o : 
+NL_build_dG_lesser.o : 
+NL_build_dG_lesser.o : 
+NL_build_dG_lesser.o : 
+NL_build_valence_bands.o : 
+NL_build_valence_bands.o : 
+NL_build_valence_bands.o : mod_nl_optics.o
+NL_build_valence_bands.o : 
+NL_build_valence_bands.o : 
+NL_build_valence_bands.o : 
+NL_build_valence_bands.o : 
+NL_carriers_number.o : 
+NL_carriers_number.o : mod_nl_optics.o
+NL_carriers_number.o : 
+NL_carriers_number.o : 
+NL_carriers_number.o : 
+NL_current.o : 
+NL_current.o : 
+NL_current.o : 
+NL_current.o : 
+NL_current.o : mod_NL_interfaces.o
+NL_current.o : mod_nl_optics.o
+NL_current.o : 
+NL_current.o : 
+NL_current.o : 
+NL_current.o : 
+NL_current.o : 
+NL_current.o : 
+NL_damping.o : 
+NL_damping.o : mod_nl_optics.o
+NL_damping.o : 
+NL_damping.o : 
+NL_damping.o : 
+NL_damping.o : 
+NL_databases_IO.o : 
+NL_databases_IO.o : 
+NL_databases_IO.o : mod_nl_optics.o
+NL_databases_IO.o : 
+NL_driver.o : 
+NL_driver.o : 
+NL_driver.o : 
+NL_driver.o : 
+NL_driver.o : 
+NL_driver.o : 
+NL_driver.o : 
+NL_driver.o : 
+NL_driver.o : 
+NL_driver.o : 
+NL_driver.o : 
+NL_driver.o : 
+NL_driver.o : 
+NL_driver.o : mod_NL_interfaces.o
+NL_driver.o : mod_nl_optics.o
+NL_driver.o : 
+NL_driver.o : 
+NL_driver.o : 
+NL_driver.o : 
+NL_driver.o : 
+NL_driver.o : 
+NL_driver.o : 
+NL_driver.o : 
+NL_driver.o : 
+NL_driver.o : 
+NL_driver.o : 
+NL_driver.o : 
+NL_driver.o : 
+NL_Hamiltonian.o : 
+NL_Hamiltonian.o : 
+NL_Hamiltonian.o : 
+NL_Hamiltonian.o : 
+NL_Hamiltonian.o : 
+NL_Hamiltonian.o : 
+NL_Hamiltonian.o : 
+NL_Hamiltonian.o : 
+NL_Hamiltonian.o : mod_nl_optics.o
+NL_Hamiltonian.o : 
+NL_Hamiltonian.o : 
+NL_Hamiltonian.o : 
+NL_Hamiltonian.o : 
+NL_Hamiltonian.o : 
+NL_Hamiltonian.o : 
+NL_Hamiltonian.o : 
+NL_Hamiltonian.o : 
+NL_Hamiltonian.o : 
+NL_Hamiltonian.o : 
+NL_Hamiltonian.o : 
+NL_initialize.o : 
+NL_initialize.o : 
+NL_initialize.o : 
+NL_initialize.o : 
+NL_initialize.o : 
+NL_initialize.o : 
+NL_initialize.o : 
+NL_initialize.o : 
+NL_initialize.o : mod_nl_optics.o
+NL_initialize.o : 
+NL_initialize.o : 
+NL_initialize.o : 
+NL_initialize.o : 
+NL_initialize.o : 
+NL_initialize.o : 
+NL_initialize.o : 
+NL_initialize.o : 
+NL_initialize.o : 
+NL_initialize.o : 
+NL_initialize.o : 
+NL_initialize.o : 
+NL_initialize.o : 
+NL_Integrator.o : 
+NL_Integrator.o : mod_nl_optics.o
+NL_Integrator.o : 
+NL_Integrator.o : 
+NL_Integrator.o : 
+NL_Integrator.o : 
+NL_Integrator.o : 
+NL_Integrator.o : 
+NL_Integrator.o : 
+NL_Integrator.o : 
+NL_output.o : 
+NL_output.o : 
+NL_output.o : 
+NL_output.o : mod_nl_optics.o
+NL_output.o : 
+NL_output.o : 
+NL_output.o : 
+NL_output.o : 
+NL_start_and_restart.o : 
+NL_start_and_restart.o : 
+NL_start_and_restart.o : 
+NL_start_and_restart.o : 
+NL_start_and_restart.o : 
+NL_start_and_restart.o : 
+NL_start_and_restart.o : 
+NL_start_and_restart.o : 
+NL_start_and_restart.o : 
+NL_start_and_restart.o : mod_nl_optics.o
+NL_start_and_restart.o : 
+NL_start_and_restart.o : 
+NL_start_and_restart.o : 
+NL_start_and_restart.o : 
+NL_start_and_restart.o : 
+NL_start_and_restart.o : 
+NL_start_and_restart.o : 
+NL_start_and_restart.o : 
+NL_start_and_restart.o : 
+NL_start_and_restart.o : 
+NL_start_and_restart.o : 
+NL_start_and_restart.o : 
+NL_start_and_restart.o : 
+NL_test_collisions.o : 
+NL_test_collisions.o : 
+NL_test_collisions.o : 
+NL_test_collisions.o : mod_nl_optics.o
+NL_test_collisions.o : 
+NL_test_collisions.o : 
+RK_basestep.o : mod_nl_optics.o
+RK_basestep.o : 
+SET_defaults_nl.o : 
+SET_defaults_nl.o : 
+SET_defaults_nl.o : 
+SET_defaults_nl.o : mod_nl_optics.o
+SET_defaults_nl.o : 
+SET_defaults_nl.o : 
+SET_defaults_nl.o : 
+variables_NL.o : 
+variables_NL.o : 
+variables_NL.o : 
+variables_NL.o : 
+variables_NL.o : 
+variables_NL.o : 
+variables_NL.o : mod_nl_optics.o
+variables_NL.o : 
+variables_NL.o : 
+variables_NL.o : 
+variables_NL.o : 
+variables_NL.o : 

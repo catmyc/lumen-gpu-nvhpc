@@ -1,5 +1,5 @@
 target  =lib_Y_allocations.a
-wdir    =yambo/allocations
+wdir    =src/allocations
 
 include ../../config/defs
 include ../../config/setup

@@ -1,5 +1,5 @@
 target  =lib_Y_driver.a
-wdir    =yambo/driver
+wdir    =src/driver
 
 include ../../config/defs
 include ../../config/setup

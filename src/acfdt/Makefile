@@ -1,5 +1,5 @@
 target  =lib_Y_acfdt.a
-wdir    =yambo/acfdt
+wdir    =src/acfdt
 
 include ../../config/defs
 include ../../config/setup

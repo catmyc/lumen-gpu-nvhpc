@@ -1,5 +1,5 @@
 target  =lib_Y_coulomb.a
-wdir    =yambo/coulomb
+wdir    =src/coulomb
 
 include ../../config/defs
 include ../../config/setup

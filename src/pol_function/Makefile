@@ -1,5 +1,5 @@
 target  =lib_Y_pol_function.a
-wdir    =yambo/pol_function
+wdir    =src/pol_function
 
 include ../../config/defs
 include ../../config/setup

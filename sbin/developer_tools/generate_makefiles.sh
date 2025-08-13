@@ -158,11 +158,12 @@ cat config/makefile/makefileref >> $1/Makefile
 }
 
 
-folders_list="yambo yambo_ph yambo_sc yambo_rt yambo_nl"
+folders_list="src yambo_ph yambo_sc yambo_rt yambo_nl"
 
 for folder in $folders_list ; do
   target=$(basename $folder)
-  lib=$(basename $folder)
+  if [ "$target" == "src" ]; then target=yambo; fi
+  lib=$target
   ext_libs="$(define_ext_libs $lib)"
   precomp_flags="$(define_precomp_flags $lib)"
   echo "generating makefile for $lib"

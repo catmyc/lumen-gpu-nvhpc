@@ -1,5 +1,5 @@
 target  =lib_Y_gpu_test_mod.a
-wdir    =yambo/gpu_test_mod
+wdir    =src/gpu_test_mod
 
 include ../../config/defs
 include ../../config/setup

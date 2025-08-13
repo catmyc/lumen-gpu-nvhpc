@@ -1,0 +1,37 @@
+initactivate.o : mod_itm.o
+initactivate.o : mod_it_tools.o
+initinfio.o : 
+initinfio.o : 
+initinfio.o : mod_itm.o
+initinfio.o : mod_it_tools.o
+initinfio.o : 
+initinfio.o : 
+initverbosity.o : mod_itm.o
+initverbosity.o : mod_it_tools.o
+mod_itm.o : 
+mod_it_tools.o : 
+mod_it_tools.o : 
+mod_it_tools.o : mod_itm.o
+mod_it_tools.o : mod_parser_m.o
+mod_it_tools.o : 
+mod_it_tools.o : PARSER_lib.o
+mod_it_tools.o : 
+mod_parser_m.o : 
+mod_parser_m.o : 
+mod_parser_m.o : PARSER_lib.o
+mod_parser_m.o : 
+PARSER_array.o : mod_itm.o
+PARSER_array.o : mod_parser_m.o
+PARSER_array.o : 
+PARSER_array.o : 
+PARSER_close_G.o : 
+PARSER_close_G.o : 
+PARSER_close_G.o : 
+PARSER_convert_REAL.o : 
+PARSER_convert_REAL.o : 
+PARSER_dump_the_additional_lines.o : 
+PARSER_dump_the_additional_lines.o : 
+PARSER_dump_the_additional_lines.o : mod_itm.o
+PARSER_dump_the_additional_lines.o : 
+PARSER_lib.o : 
+PARSER_lib.o : 

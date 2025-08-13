@@ -1,5 +1,5 @@
 target  =lib_Y_bse.a
-wdir    =yambo/bse
+wdir    =src/bse
 
 include ../../config/defs
 include ../../config/setup

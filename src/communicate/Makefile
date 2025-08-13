@@ -1,5 +1,5 @@
 target  =lib_Y_communicate.a
-wdir    =yambo/communicate
+wdir    =src/communicate
 
 include ../../config/defs
 include ../../config/setup

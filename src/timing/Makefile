@@ -1,5 +1,5 @@
 target  =lib_Y_timing.a
-wdir    =yambo/timing
+wdir    =src/timing
 
 include ../../config/defs
 include ../../config/setup

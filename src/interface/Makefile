@@ -1,5 +1,5 @@
 target  =lib_Y_interface.a
-wdir    =yambo/interface
+wdir    =src/interface
 
 include ../../config/defs
 include ../../config/setup

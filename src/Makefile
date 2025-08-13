@@ -1,5 +1,5 @@
 target  =yambo
-wdir    =yambo
+wdir    =src
 
 include ../config/defs
 include ../config/setup

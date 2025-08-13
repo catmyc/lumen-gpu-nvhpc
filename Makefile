@@ -265,8 +265,8 @@ libs: ext-libs int-libs
 yambo:
 	@$(MAKE) $(MAKEFLAGS) ext-libs
 	@$(MAKE) $(MAKEFLAGS) int-libs
-	@+LIBS="$(MAIN_LIBS)";BASE="yambo";$(mk_lib_nohelper)
-	@+X2DO="yambo";BASE=yambo;XLIBS="$(MAIN_LIBS_LD)";$(mk_exe_nohelper)
+	@+LIBS="$(MAIN_LIBS)";BASE="src";$(mk_lib_nohelper)
+	@+X2DO="yambo";BASE=src;XLIBS="$(MAIN_LIBS_LD)";$(mk_exe_nohelper)
 
 
 #yambo_nofunc:

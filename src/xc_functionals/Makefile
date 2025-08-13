@@ -1,5 +1,5 @@
 target  =lib_Y_xc_functionals.a
-wdir    =yambo/xc_functionals
+wdir    =src/xc_functionals
 
 include ../../config/defs
 include ../../config/setup

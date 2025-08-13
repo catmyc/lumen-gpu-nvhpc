@@ -1,5 +1,5 @@
 target  =lib_Y_parallel.a
-wdir    =yambo/parallel
+wdir    =src/parallel
 
 include ../../config/defs
 include ../../config/setup

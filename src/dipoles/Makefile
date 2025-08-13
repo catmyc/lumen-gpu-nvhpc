@@ -1,5 +1,5 @@
 target  =lib_Y_dipoles.a
-wdir    =yambo/dipoles
+wdir    =src/dipoles
 
 include ../../config/defs
 include ../../config/setup

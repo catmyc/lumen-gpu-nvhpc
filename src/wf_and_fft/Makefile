@@ -1,5 +1,5 @@
 target  =lib_Y_wf_and_fft.a
-wdir    =yambo/wf_and_fft
+wdir    =src/wf_and_fft
 
 include ../../config/defs
 include ../../config/setup

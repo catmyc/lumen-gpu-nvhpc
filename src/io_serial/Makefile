@@ -1,5 +1,5 @@
 target  =lib_Y_io_serial.a
-wdir    =yambo/io_serial
+wdir    =src/io_serial
 
 include ../../config/defs
 include ../../config/setup

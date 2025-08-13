@@ -1,5 +1,5 @@
 target  =lib_Y_modules.a
-wdir    =yambo/modules
+wdir    =src/modules
 
 include ../../config/defs
 include ../../config/setup

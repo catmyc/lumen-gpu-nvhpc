@@ -1,5 +1,5 @@
 target  =lib_Y_tools.a
-wdir    =yambo/tools
+wdir    =src/tools
 
 include ../../config/defs
 include ../../config/setup

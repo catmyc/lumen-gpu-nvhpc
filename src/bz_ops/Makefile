@@ -1,5 +1,5 @@
 target  =lib_Y_bz_ops.a
-wdir    =yambo/bz_ops
+wdir    =src/bz_ops
 
 include ../../config/defs
 include ../../config/setup

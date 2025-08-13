@@ -1,5 +1,5 @@
 target  =lib_Y_interpolate.a
-wdir    =yambo/interpolate
+wdir    =src/interpolate
 
 include ../../config/defs
 include ../../config/setup
