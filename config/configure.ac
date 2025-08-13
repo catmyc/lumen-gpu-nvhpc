@@ -257,9 +257,6 @@ m4_include([config/m4/device_xlib.m4])
 #
 AC_LANG_PUSH(Fortran)
 # ============================================================================
-# YDB/YAMBOpy
-ACX_SCRIPTS
-# ============================================================================
 # BLAS/Lapack
 ACX_BLAS 
 ACX_LAPACK
@@ -319,7 +316,6 @@ AC_CONFIG_HEADERS([include/headers/common/have_malloc.h:include/headers/common/h
 AC_CONFIG_FILES([
  config/setup config/defs config/report
  src/wf_and_fft/sgfft.F90 
- sbin/compilation/helper.inc.sh
  include/branch.inc include/driver/editor.h lib/archive/git.list ])
 #
 AC_OUTPUT

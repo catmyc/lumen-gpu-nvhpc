@@ -4,7 +4,7 @@ wdir    =int_modules
 include ../config/defs
 include ../config/setup
 
-STDLOG         =../log/compile_ham-libs.log
+STDLOG         =../log/compile_int_modules.log
 
 objs = mod_com2y.o mod_wf2y.o mod_xc2y.o
 F77_NOOPT_SRC="xerbla.o slamch.o"
@@ -80,7 +80,7 @@ $(FC_LOCAL_SRC):
 #---------
 define link
  $(PREFIX)(echo "$(fc) $(fcflags) $(lf90include) $(lf90libinclude) -o $(target) $(objs) $(yambo_libs) $(ext_libs)" >> $(STDLOG)  ;\
- eval $(fc) $(fcflags) $(lf90include) $(lf90libinclude) -o $(target) $(objs) $(libs) >> $(STDLOG) 2>&1;\
+ eval $(fc) $(fcflags) $(lf90include) $(lf90libinclude) -o $(target) $(objs) $(yambo_libs) $(ext_libs) >> $(STDLOG) 2>&1;\
  $(ECHO) "\t[$(wdir)] $(target) (link)";\
  )
 endef

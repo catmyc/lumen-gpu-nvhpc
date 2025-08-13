@@ -7,6 +7,9 @@ include ../config/setup
 STDLOG         =../log/compile_e2y.log
 
 ext_libs=-lqe_pseudo -lmath77 -lslatec $(lldiago) $(lelpa) $(lscalapack) $(lblacs) $(lmagma) $(llapack) $(lblas) $(liotk) $(lnetcdff) $(lnetcdf) $(lhdf5) $(llibxc) $(lfft) $(lfutile) $(lyaml)  $(ldevxlib) $(llapack) $(lblas) $(lcudalib) -lm
+ifeq ($(do_intla),yes)
+  ext_libs="intla $(ext_libs)"
+endif
 
 objs = etsf_data.o e2y.o e2y_db1.o e2y_wf_components.o e2y_wf.o e2y_kb_pp.o \
        e2y_driver.o launcher.o options_interfaces.o options_maker.o
@@ -83,7 +86,7 @@ $(FC_LOCAL_SRC):
 #---------
 define link
  $(PREFIX)(echo "$(fc) $(fcflags) $(lf90include) $(lf90libinclude) -o $(target) $(objs) $(yambo_libs) $(ext_libs)" >> $(STDLOG)  ;\
- eval $(fc) $(fcflags) $(lf90include) $(lf90libinclude) -o $(target) $(objs) $(libs) >> $(STDLOG) 2>&1;\
+ eval $(fc) $(fcflags) $(lf90include) $(lf90libinclude) -o $(target) $(objs) $(yambo_libs) $(ext_libs) >> $(STDLOG) 2>&1;\
  $(ECHO) "\t[$(wdir)] $(target) (link)";\
  )
 endef

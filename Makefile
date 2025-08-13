@@ -25,7 +25,7 @@ ifeq ($(do_e2y),yes)
 endif
 INTERFCS = a2y $(p2y) $(e2y)
 CORE     = yambo ypp $(INTERFCS)
-UTILS    = help dependencies ham-libs ind_modules
+UTILS    = help ham-libs int_modules download
 CLEANS   = clean distclean
 PH_PROJ  = yambo_ph ypp_ph 
 SC_PROJ  = yambo_sc ypp_sc
@@ -117,12 +117,12 @@ YPPNL_MAIN_LIBS_LD = $(PJ_NLLIBS_LD)
 
 
 #.PHONY: interfaces ham-libs ypp_sc
-.PHONY: ypp yambo a2y p2y c2y ham-libs
+.PHONY: ypp yambo a2y p2y c2y ham-libs int_modules
 
 nothing: 
-	@$(call yambo_help,"header")
+	@$(call yambo_help)
 help:           
-	@$(call yambo_help,"$(what)")
+	@$(call yambo_help)
 interfaces:
 	@for target in $(INTERFCS) ; do $(MAKE) $(MAKEFLAGS) $$target; if test ! -f "$(bindir)/$$target"; then echo "$$target build failed"; exit 1;fi ; done
 core:
@@ -146,21 +146,6 @@ ext-libs:
 int-libs:
 	@for target in $(INT_LIBS) ; do $(MAKE) $(MAKEFLAGS) $$target; \
 	if test ! -f "lib/lib$$target."*; then echo "$$target build failed"; exit 1; fi done
-yambo-int-libs: 
-	@for target in $(YAMBO_INT_LIBS) ; do $(MAKE) $(MAKEFLAGS) $$target; done
-check-packages:
-	@$(global_check)
-#
-#=====================
-# DOUBLE PRECISION?
-#=====================
-#
-# int-libs are compiled via an internal make call where MAKECMDGOALS is the lib itself.
-#
-STAMP_DBLE=
-ifneq (,$(wildcard $(compdir)/config/stamps_and_lists/compilation_objects_in_DOUBLE_precision.stamp))
- STAMP_DBLE=-D_DOUBLE
-endif
 #
 #==============
 # COMPILATIONS
@@ -227,7 +212,7 @@ devxlib:
 fftw: 
 	@+if test "$(do_fftw)" = yes ; then LIBS="fftw" ; BASE="lib" ; $(MAKE) $(MAKEFLAGS) fftw-dl; $(mk_external_lib); fi
 fftqe: 
-	@+if test "$(do_fftqe)" = yes ; then LIBS="fftqe" ; BASE="lib"; $(MAKE) $(MAKEFLAGS) fftqe-dl; $(mk_external_lib); $(mk_lib); fi
+	@+if test "$(do_fftqe)" = yes ; then LIBS="fftqe" ; BASE="lib"; $(MAKE) $(MAKEFLAGS) fftqe-dl; $(mk_external_lib); $(mk_lib_nohelper); fi
 yaml: 
 	@+if test "$(do_yaml)" = yes ; then LIBS="yaml" ; BASE="lib"; $(MAKE) $(MAKEFLAGS) yaml-dl; $(mk_external_lib); fi
 futile: 
@@ -261,23 +246,16 @@ ldiago: scalapack blacs elpa
 # Internal libraries
 #
 qe_pseudo: 
-	@+LIBS="qe_pseudo"; BASE="lib" ; ADF="$(STAMP_DBLE)"; LAB=""; $(todo_lib); $(mk_lib)
+	@+LIBS="qe_pseudo"; BASE="lib" ; $(mk_lib_nohelper)
 slatec: 
-	@+LIBS="slatec";    BASE="lib" ; ADF="$(STAMP_DBLE)"; LAB=""; $(todo_lib); $(mk_lib)
+	@+LIBS="slatec";    BASE="lib" ; $(mk_lib_nohelper)
 math77: 
-	@+LIBS="math77";    BASE="lib" ; ADF="$(STAMP_DBLE)"; LAB=""; $(todo_lib); $(mk_lib)
+	@+LIBS="math77";    BASE="lib" ; $(mk_lib_nohelper)
 intla: 
-	@+LIBS="intla" ;    BASE="lib" ; ADF="$(STAMP_DBLE)"; LAB=""; $(todo_lib); $(mk_lib)
+	@+LIBS="intla" ;    BASE="lib" ; $(mk_lib_nohelper)
 magma_fmodules: 
-	@+LIBS="magma_fmodules"; BASE="lib" ; ADF="$(STAMP_DBLE)"; LAB=""; $(todo_lib); $(mk_lib)
+	@+LIBS="magma_fmodules"; BASE="lib" ; $(mk_lib_nohelper)
 
-#
-# Yambo libs 
-#
-Yio: ext-libs int-libs
-	@+LIBS="$(YLIBIO)"; BASE="src"; ADF="-D_io_lib"; $(todo_lib); $(mk_lib)
-
-#
 # All libs 
 libs: ext-libs int-libs
 
@@ -285,72 +263,63 @@ libs: ext-libs int-libs
 # Yambo 
 #
 yambo:
-	@$(MAKE) $(MAKEFLAGS) dependencies
 	@$(MAKE) $(MAKEFLAGS) ext-libs
 	@$(MAKE) $(MAKEFLAGS) int-libs
-	@+LIBS="$(MAIN_LIBS)";LAB="_Y_";BASE="src";$(mk_lib_nohelper)
+	@+LIBS="$(MAIN_LIBS)";BASE="yambo";$(mk_lib_nohelper)
 	@+X2DO="yambo";BASE=yambo;XLIBS="$(MAIN_LIBS_LD)";$(mk_exe_nohelper)
 
 
-yambo_nofunc:
-	@$(MAKE) $(MAKEFLAGS) dependencies
-	@$(MAKE) $(MAKEFLAGS) ext-libs
-	@$(MAKE) $(MAKEFLAGS) int-libs
-	@+for target in $(MAIN_LIBS) ; do \
-		cd yambo/$$target; \
-		$(MAKE) $(MAKEFLAGS) lib; \
-		cd ../../; \
-		if test ! -f "lib/lib_Y_$$target.a"; then echo "$$target build failed"; exit 1;fi ; \
-	done
-	@+X2DO="yambo";BASE=yambo;$(mk_driver_nohelper)
-	@cd yambo/; \
-	$(MAKE) $(MAKEFLAGS) VPATH=$(srcdir)/yambo yambo_libs="-L$(libdir) $(MAIN_LIBS_LD)" exe ; \
-	cd ../
+#yambo_nofunc:
+#	@$(MAKE) $(MAKEFLAGS) ext-libs
+#	@$(MAKE) $(MAKEFLAGS) int-libs
+#	@+for target in $(MAIN_LIBS) ; do \
+#		cd yambo/$$target; \
+#		$(MAKE) $(MAKEFLAGS) lib; \
+#		cd ../../; \
+#		if test ! -f "lib/lib_Y_$$target.a"; then echo "$$target build failed"; exit 1;fi ; \
+#	done
+#	@+X2DO="yambo";BASE=yambo;$(mk_driver_nohelper)
+#	@cd yambo/; \
+#	$(MAKE) $(MAKEFLAGS) VPATH=$(srcdir)/yambo yambo_libs="-L$(libdir) $(MAIN_LIBS_LD)" exe ; \
+#	cd ../
 
 yambo_ph: yambo
-	@+LIBS="$(PJ_PHLIBS)";LAB="_Y_";BASE="yambo_ph";ADF="-D_yambo";$(todo_lib);$(mk_lib)
-	@+X2DO="yambo_ph";BASE=yambo_ph;XLIBS="$(PJ_PHLIBS_LD)";ADF="";$(todo_driver)
-	@+X2DO="yambo_ph";BASE=yambo_ph;XLIBS="$(PJ_PHLIBS_LD)";ADF="";$(mk_exe)
+	@+LIBS="$(PJ_PHLIBS)";BASE="yambo_ph";$(mk_lib_nohelper)
+	@+X2DO="yambo_ph";BASE=yambo_ph;XLIBS="$(PJ_PHLIBS_LD)";$(mk_exe_nohelper)
 
 ham-libs: yambo
-	@+LIBS="$(HAM_LIBS)";LAB="_Y_";BASE="ham-libs";ADF="-D_yambo";$(todo_lib);$(mk_lib)
+	@+LIBS="$(HAM_LIBS)";BASE="ham-libs";$(mk_lib_nohelper)
 
 yambo_sc: ham-libs
-	@+LIBS="$(PJ_SCLIBS)";LAB="_Y_";BASE="yambo_sc";ADF="-D_yambo";$(todo_lib);$(mk_lib)
-	@+X2DO="yambo_sc";BASE=yambo_sc;XLIBS="$(PJ_SCLIBS_LD)";ADF="";$(todo_driver)
-	@+X2DO="yambo_sc";BASE=yambo_sc;XLIBS="$(PJ_SCLIBS_LD)";ADF="";$(mk_exe)
+	@+LIBS="$(PJ_SCLIBS)";BASE="yambo_sc";$(mk_lib_nohelper)
+	@+X2DO="yambo_sc";BASE=yambo_sc;XLIBS="$(PJ_SCLIBS_LD)";$(mk_exe_nohelper)
 
 yambo_rt: ham-libs
-	@+LIBS="$(PJ_RTLIBS)";LAB="_Y_";BASE="yambo_rt";ADF="-D_yambo";$(todo_lib);$(mk_lib)
-	@+X2DO="yambo_rt";BASE=yambo_rt;XLIBS="$(PJ_RTLIBS_LD)";ADF="";$(todo_driver)
-	@+X2DO="yambo_rt";BASE=yambo_rt;XLIBS="$(PJ_RTLIBS_LD)";ADF="";$(mk_exe)
+	@+LIBS="$(PJ_RTLIBS)";BASE="yambo_rt";$(mk_lib_nohelper)
+	@+X2DO="yambo_rt";BASE=yambo_rt;XLIBS="$(PJ_RTLIBS_LD)";$(mk_exe_nohelper)
 
 yambo_nl: yambo_rt
-	@+LIBS="$(PJ_NLLIBS)";LAB="_Y_";BASE="yambo_nl";ADF="-D_yambo";$(todo_lib);$(mk_lib)
-	@+X2DO="yambo_nl";BASE=yambo_nl;XLIBS="$(PJ_NLLIBS_LD)";ADF="";$(todo_driver)
-	@+X2DO="yambo_nl";BASE=yambo_nl;XLIBS="$(PJ_NLLIBS_LD)";ADF="";$(mk_exe)
+	@+LIBS="$(PJ_NLLIBS)";BASE="yambo_nl";$(mk_lib_nohelper)
+	@+X2DO="yambo_nl";BASE=yambo_nl;XLIBS="$(PJ_NLLIBS_LD)";$(mk_exe_nohelper)
 
 
 #
 # Interfaces 
 #
-a2y: yambo
-	@+LIBS="int_modules";BASE=".";ADF="$(I_PRECMP)";$(todo_lib);$(mk_lib)
-	@+X2DO="a2y";BASE="a2y";XLIBS="$(2Y_LIBS_LD)";ADF="";$(todo_driver)
-	@+X2DO="a2y";BASE="a2y";XLIBS="$(2Y_LIBS_LD)";ADF="";$(mk_exe)
+int_modules:
+	@+LIBS="int_modules";BASE="./";$(mk_lib_nohelper)
+
+a2y: yambo int_modules
+	@+X2DO="a2y";BASE="a2y";XLIBS="$(2Y_LIBS_LD)";$(mk_exe_nohelper)
 
 ifeq ($(do_p2y),yes)
-p2y: yambo
-	@+LIBS="int_modules";BASE=".";ADF="$(p2ycpp)";$(todo_lib);$(mk_lib)
-	@+X2DO="p2y";BASE="p2y";XLIBS="$(2Y_LIBS_LD)";ADF="$(p2ycpp)";$(todo_driver)
-	@+X2DO="p2y";BASE="p2y";XLIBS="$(2Y_LIBS_LD)";ADF="$(p2ycpp)";$(mk_exe)
+p2y: yambo int_modules
+	@+X2DO="p2y";BASE="p2y";XLIBS="$(2Y_LIBS_LD)";$(mk_exe_nohelper)
 endif
 
 ifeq ($(do_e2y),yes)
-e2y: yambo
-	@+LIBS="int_modules";BASE=".";ADF="";$(todo_lib);$(mk_lib)
-	@+X2DO="e2y";BASE="e2y";XLIBS="$(2Y_LIBS_LD)";ADF="";$(todo_driver)
-	@+X2DO="e2y";BASE="e2y";XLIBS="$(2Y_LIBS_LD)";ADF="";$(mk_exe)
+e2y: yambo int_modules
+	@+X2DO="e2y";BASE="e2y";XLIBS="$(2Y_LIBS_LD)";$(mk_exe_nohelper)
 endif
 
 
@@ -358,29 +327,24 @@ endif
 # YPP 
 #
 ypp: yambo
-	@+LIBS="$(YPP_LIBS)";LAB="_YPP_";BASE="ypp";ADF="-D_ypp";$(todo_lib);$(mk_lib)
-	@+X2DO="ypp";BASE="ypp";XLIBS="$(YPP_MAIN_LIBS_LD)";X_ypp_LIBS="$(YPP_LIBS_LD)";ADF="";$(todo_driver)
-	@+X2DO="ypp";BASE="ypp";XLIBS="$(YPP_MAIN_LIBS_LD)";X_ypp_LIBS="$(YPP_LIBS_LD)";ADF="";$(mk_exe)
+	@+LIBS="$(YPP_LIBS)";BASE="ypp";$(mk_lib_nohelper)
+	@+X2DO="ypp";BASE=ypp;XLIBS="$(YPP_MAIN_LIBS_LD)";X_ypp_LIBS="$(YPP_LIBS_LD)";$(mk_exe_nohelper)
 
 ypp_ph: ypp yambo_ph
-	@+LIBS="$(YPPPH_LIBS)";LAB="_YPP_";BASE="ypp_ph";ADF="-D_ypp";$(todo_lib);$(mk_lib)
-	@+X2DO="ypp_ph";BASE="ypp_ph";XLIBS="$(YPPPH_MAIN_LIBS_LD)";X_ypp_LIBS="$(YPPPH_LIBS_LD)";ADF="";$(todo_driver)
-	@+X2DO="ypp_ph";BASE="ypp_ph";XLIBS="$(YPPPH_MAIN_LIBS_LD)";X_ypp_LIBS="$(YPPPH_LIBS_LD)";ADF="";$(mk_exe)
+	@+LIBS="$(YPPPH_LIBS)";BASE="ypp_ph";$(mk_lib_nohelper)
+	@+X2DO="ypp_ph";BASE=ypp_ph;XLIBS="$(YPPPH_MAIN_LIBS_LD)";X_ypp_LIBS="$(YPPPH_LIBS_LD)";$(mk_exe_nohelper)
 
 ypp_sc: ypp yambo_sc
-	@+LIBS="$(YPPSC_LIBS)";LAB="_YPP_";BASE="ypp_sc";ADF="-D_ypp";$(todo_lib);$(mk_lib)
-	@+X2DO="$@";BASE="ypp_sc";XLIBS="$(YPPSC_MAIN_LIBS_LD)";X_ypp_LIBS="$(YPPSC_LIBS_LD)";ADF="";$(todo_driver)
-	@+X2DO="$@";BASE="ypp_sc";XLIBS="$(YPPSC_MAIN_LIBS_LD)";X_ypp_LIBS="$(YPPSC_LIBS_LD)";ADF="";$(mk_exe)
+	@+LIBS="$(YPPSC_LIBS)";BASE="ypp_sc";$(mk_lib_nohelper)
+	@+X2DO="ypp_sc";BASE=ypp_sc;XLIBS="$(YPPSC_MAIN_LIBS_LD)";X_ypp_LIBS="$(YPPSC_LIBS_LD)";$(mk_exe_nohelper)
 
 ypp_rt: ypp yambo_rt
-	@+LIBS="$(YPPRT_LIBS)";LAB="_YPP_";BASE="ypp_rt";ADF="-D_ypp";$(todo_lib);$(mk_lib)
-	@+X2DO="$@";BASE="ypp_rt";XLIBS="$(YPPRT_MAIN_LIBS_LD)";X_ypp_LIBS="$(YPPRT_LIBS_LD)";ADF="";$(todo_driver)
-	@+X2DO="$@";BASE="ypp_rt";XLIBS="$(YPPRT_MAIN_LIBS_LD)";X_ypp_LIBS="$(YPPRT_LIBS_LD)";ADF="";$(mk_exe)
+	@+LIBS="$(YPPRT_LIBS)";BASE="ypp_rt";$(mk_lib_nohelper)
+	@+X2DO="ypp_rt";BASE=ypp_rt;XLIBS="$(YPPRT_MAIN_LIBS_LD)";X_ypp_LIBS="$(YPPRT_LIBS_LD)";$(mk_exe_nohelper)
 
 ypp_nl: ypp_rt yambo_nl
-	@+LIBS="$(YPPNL_LIBS)";LAB="_YPP_";BASE="ypp_nl";ADF="-D_ypp";$(todo_lib);$(mk_lib)
-	@+X2DO="$@";BASE="ypp_nl";XLIBS="$(YPPNL_MAIN_LIBS_LD)";X_ypp_LIBS="$(YPPNL_LIBS_LD)";ADF="";$(todo_driver)
-	@+X2DO="$@";BASE="ypp_nl";XLIBS="$(YPPNL_MAIN_LIBS_LD)";X_ypp_LIBS="$(YPPNL_LIBS_LD)";ADF="";$(mk_exe)
+	@+LIBS="$(YPPNL_LIBS)";BASE="ypp_nl";$(mk_lib_nohelper)
+	@+X2DO="ypp_nl";BASE=ypp_nl;XLIBS="$(YPPNL_MAIN_LIBS_LD)";X_ypp_LIBS="$(YPPNL_LIBS_LD)";$(mk_exe_nohelper)
 
 #
 # Cleans
@@ -394,12 +358,8 @@ clean:
 #===========
 # Functions
 #===========
-#
-# Global Configuration Check 
-define global_check
- ./sbin/check_packages.sh
-endef
 
+#
 #
 # Libraries download/clone/checkout
 define get_external_libraries
@@ -413,37 +373,11 @@ define get_external_libraries
 endef
 
 #
-# Internal code dependencies (function 1 of helper)
-dependencies: 
-	@$(call clean_project_dependencies_stamp,$(what))
-	@if ! test -e $(compdir)/config/stamps_and_lists/dependencies.stamp; then ./sbin/compilation/helper.sh -D -N $(MAKEFLAGS);\
-	touch $(compdir)/config/stamps_and_lists/dependencies.stamp; fi
-
-#
-# New sources to be compiled
-#
-define todo_lib
- for lib in $$LIBS; do \
-  $(ECHO) "\t[$$BASE/$$lib] $$lib (setup)"; \
-  ./sbin/compilation/helper.sh -s -t lib$$LAB$$lib -d $$BASE/$$lib -N $(MAKEFLAGS) -m $(fast) -g $@  -- $(xcpp) $$ADF;\
- done
-endef
-define todo_driver
- $(ECHO) "\t[$$BASE] $$X2DO (setup)";\
- ./sbin/compilation/helper.sh -s -t $$X2DO -d $$BASE -N $(MAKEFLAGS) -g $@  -- $(xcpp) $$ADF
-endef
-
-#
 # Messages
 #
 define yambo_help
-  $(ECHO) "\n This is $(y_version)\n";
-  if [ "$(1)" = "header" ] || [ -z "$(1)" ] ; then \
-    $(ECHO) "\n Use the following commands to get specific help:\n" ;\
-    $(ECHO) "  to get general info on the Yambo projects included in this source use:\n   >make help what=intro" ;\
-    $(ECHO) "  to get info on the compilation targets use:\n   >make help what=compilation\n" ;\
-  fi;\
-  if [ "$(1)" = "compilation" ] ; then \
+  $(ECHO) "\n This is the lumen project\n";
+  $(ECHO) "\n Available compilation options\n";
    $(ECHO) "\n *** Collective components *** ";\
    $(ECHO) " [all]            all";\
    $(ECHO) "\n *** Main components *** ";\
@@ -458,19 +392,14 @@ define yambo_help
    $(ECHO) -n " [libs]           int-libs ext-libs download";$(ECHO) ;\
    $(ECHO) -n " [int-libs]      "; for target in $(INT_LIBS); do $(ECHO) -n " $$target" ; done;$(ECHO) ;\
    $(ECHO) -n " [ext-libs]      "; for target in $(EXT_LIBS); do $(ECHO) -n " $$target" ; done;$(ECHO) ;\
-   $(ECHO) -n " [yambo-int-libs]"; for target in $(YAMBO_INT_LIBS); do $(ECHO) -n " $$target" ; done;$(ECHO) ;\
    $(ECHO) "\n *** Utils ***";\
    $(ECHO) -n " [utils]         "; for target in $(UTILS); do $(ECHO) -n " $$target" ; done;$(ECHO) ;\
-   $(ECHO)  "\n *** Files & Packages ***" ;\
-   $(ECHO)  " make check-packages            =  check the packages required (and optional) for Yambo to compile correctly";\
-   $(ECHO)  " make check-files               =  list all git untracked files and empty directories.";\
-   $(ECHO)  " make dependencies what=update  =  clean and update the .mod dependencies files.";\
+   $(ECHO) -n " [donwload]      "; for target in $(EXT_LIBS); do $(ECHO) -n " $$target-dl" ; done;$(ECHO) ;\
    $(ECHO)  "\n *** Cleaning ***" ;\
-   $(ECHO)  " make clean               =  remove all modules except int-libs, ext-libs, dependencies and configure files.";\
+   $(ECHO)  " make clean               =  remove all modules except int-libs, ext-libs, and configure files.";\
    $(ECHO)  " make distclean           =  remove all modules. Complete cleaning.";\
    $(ECHO);\
-  fi
-  if [ "$(1)" = "intro" ] ; then \
+  $(ECHO) "\n Brief description of the executables\n";
    $(ECHO)  "\n *** Interfaces ***\n " ; \
    $(ECHO)  " a2y =  ABINIT to Yambo interface ";\
    $(ECHO)  " p2y =  QuantumEspresso to Yambo interface ";\
@@ -486,22 +415,12 @@ define yambo_help
    $(ECHO)  " yambo_nl =  Non-linear optics project ";\
    $(ECHO)  "             http://www.yambo-code.eu/wiki/index.php?title=Tutorials#Non_linear_response";\
    $(ECHO)  " yambo_ph =  Electron-phonon coupling project ";\
-   $(ECHO)  "             http://www.yambo-code.eu/wiki/index.php?title=Tutorials#Electron_phonon_coupling\n";\
-  fi
+   $(ECHO)  "             http://www.yambo-code.eu/wiki/index.php?title=Tutorials#Electron_phonon_coupling\n"
 endef
 
 #
 # LIBs internal
 # 
-define mk_lib
- for lib in $$LIBS; do \
-   if test ! -d "$$BASE/$$lib" ; then mkdir -p "$$BASE/$$lib" ; fi ; \
-   ./sbin/compilation/helper.sh -t lib$$LAB$$lib.a -d $$BASE/$$lib -o .objects -m l -g $@ -- "$(xcpp) $$ADF" ; \
-   cd $$BASE/$$lib ; $(MAKE) $(MAKEFLAGS) VPATH=$(srcdir)/$$BASE/$$lib lib || { grep Error $(compdir)/log/compile_$@.log ; \
-    exit "$$?"; } ; cd $(compdir); \
- done
-endef
-
 define mk_lib_nohelper
  for lib in $$LIBS; do \
    if test ! -d "$$BASE/$$lib" ; then mkdir -p "$$BASE/$$lib" ; fi ; \
@@ -525,18 +444,9 @@ endef
 
 #
 # Linker
-define mk_exe
- LLIBS="";for lib in $$XLIBS; do if test -f $(compdir)/lib/lib_Y_$$lib.a; then LLIBS="$$LLIBS -l_Y_$$lib" ; fi; done ; \
- for lib in $$X_ypp_LIBS; do if test -f $(compdir)/lib/lib_YPP_$$lib.a; then LLIBS="$$LLIBS -l_YPP_$$lib" ; fi ; done ; \
- for exe in $$X2DO; do \
-   ./sbin/compilation/helper.sh -t $$exe -d $$BASE -o .objects -m x -g $@ -- "$$LLIBS $(xcpp) $$ADF"; \
-   cd $$BASE ; $(MAKE) $(MAKEFLAGS) VPATH=$(srcdir)/$$BASE exe || { grep Error $(compdir)/log/compile_$@.log ; exit "$$?"; } ; cd $(compdir); \
- done
-endef
-
 define mk_exe_nohelper
- LLIBS="";for lib in $$XLIBS; do if test -f $(compdir)/lib/lib_Y_$$lib.a; then LLIBS="-l_Y_$$lib $$LLIBS " ; fi; done ; \
- for lib in $$X_ypp_LIBS; do if test -f $(compdir)/lib/lib_YPP_$$lib.a; then LLIBS="-l_YPP_$$lib $$LLIBS" ; fi ; done ; \
+ LLIBS=" ";for lib in $$XLIBS; do if test -f $(compdir)/lib/lib_Y_$$lib.a; then LLIBS=" -l_Y_$$lib$$LLIBS" ; fi; done ; \
+ for lib in $$X_ypp_LIBS; do if test -f $(compdir)/lib/lib_YPP_$$lib.a; then LLIBS=" -l_YPP_$$lib$$LLIBS" ; fi ; done ; \
  for exe in $$X2DO; do \
    cd $$BASE ; $(MAKE) $(MAKEFLAGS) VPATH=$(srcdir)/$$BASE yambo_libs="-L$(libdir) $$LLIBS" exe ; cd $(compdir); \
  done
@@ -573,10 +483,9 @@ define clean_driver
    ACTION="clean_all";WDIR="$(libdir)";TARG="$(EXT_LIBS)";\
    $(clean_ext_lib_dir); \
    $(clean_ext_libs_bin_and_include); \
-   EXTS="Makefile .stamp";WDIR="$(libdir)";TARG="$(EXT_LIBS)";\
+   EXTS=".stamp";WDIR="$(libdir)";TARG="$(EXT_LIBS)";\
    $(clean_dir_driver); \
    $(clean_config); \
-   $(clean_dependencies); \
    $(clean_log_folder); \
  fi
 endef
@@ -653,8 +562,7 @@ define clean_config
  rm -fr $(prefix)/include/version/version.h;\
  rm -fr $(prefix)/lib/archive/Makefile;\
  rm -fr $(prefix)/yambo/wf_and_fft/sgfft.F90;\
- rm -fr $(prefix)/lib/archive/git.list;\
- rm -fr $(prefix)/sbin/compilation/helper.inc.sh
+ rm -fr $(prefix)/lib/archive/git.list
 endef
 define clean_bins
  $(ECHO) "\t[CLEANING] bin(s)" ;\
@@ -666,27 +574,13 @@ endef
 define clean_ext_libs_bin_and_include
  $(ECHO) "\t[CLEANING external-libraries] bin(s) and include(s)" ; \
  rm -fr $(prefix)/lib/bin/*; \
- rm -fr $(prefix)/lib/*/Makefile; \
+ for elib in $(EXT_LIBS); do \
+   rm -fr $(prefix)/lib/$$elib/Makefile; \
+ done; \
  rm -fr $(prefix)/include/system; \
  rm -fr $(prefix)/include/branch.inc; \
  rm -fr $(prefix)/include/driver/editor.h; \
  rm -fr $(prefix)/include/headers/common/have_malloc.h
-endef
-define clean_projects_stamp
- $(ECHO) "\t[CLEANING] Project stamps" ; \
- rm -fr $(prefix)/config/stamps_and_lists/project_dependencies.stamp
-endef
-define clean_dependencies
- $(ECHO) "\t[CLEANING] Dependencies" ; \
- find . \( -name '*.rules' -o -name 'modules.list' -o -name 'modulesdep.list'\
-           -o -name 'global_modules_dep.list' -o -name 'local_modules*.dep' \) | xargs rm -f ;\
- rm -fr $(prefix)/config/stamps_and_lists/dependencies.stamp
-endef
-define clean_project_dependencies_stamp
- if [ "$(1)" = "update"  ] ; then $(ECHO) "\t[CLEANING] Project dependencies stamp" ; \
- rm -f $(prefix)/config/stamps_and_lists/dependencies.stamp; \
- rm -f $(prefix)/config/stamps_and_lists/project_dependencies.stamp; \
- fi
 endef
 define clean_log_folder
  $(ECHO) "\t[CLEANING] log" ; \

@@ -7,6 +7,9 @@ include ../config/setup
 STDLOG         =../log/compile_ypp.log
 
 ext_libs=-lqe_pseudo -lmath77 -lslatec $(lslepc) $(lpetsc) $(lldiago) $(lelpa) $(lscalapack) $(lblacs) $(lmagma) $(llapack) $(lblas) $(liotk) $(lnetcdff) $(lnetcdf) $(lhdf5) $(llibxc) $(lfft) $(lfutile) $(lyaml)  $(ldevxlib) $(llapack) $(lblas) $(lcudalib) -lm
+ifeq ($(do_intla),yes)
+  ext_libs="intla $(ext_libs)"
+endif
 
 objs = ypp_driver.o ypp_launcher.o ypp_options_maker.o options_ypp.o ypp.o 
 F77_NOOPT_SRC="xerbla.o slamch.o"
@@ -82,7 +85,7 @@ $(FC_LOCAL_SRC):
 #---------
 define link
  $(PREFIX)(echo "$(fc) $(fcflags) $(lf90include) $(lf90libinclude) -o $(target) $(objs) $(yambo_libs) $(ext_libs)" >> $(STDLOG)  ;\
- eval $(fc) $(fcflags) $(lf90include) $(lf90libinclude) -o $(target) $(objs) $(libs) >> $(STDLOG) 2>&1;\
+ eval $(fc) $(fcflags) $(lf90include) $(lf90libinclude) -o $(target) $(objs) $(yambo_libs) $(ext_libs) >> $(STDLOG) 2>&1;\
  $(ECHO) "\t[$(wdir)] $(target) (link)";\
  )
 endef

@@ -40,8 +40,17 @@ echo "$ext_libs"
 
 }
 
+define_precomp_flags () {
 
-generate_makefile1a () {
+precomp_flags="\$(xcpp) -D_\$(os)"
+if [ "$1" == "p2y" ]; then
+  precomp_flags="\$(xcpp) \$(xcpp) \$(p2ycpp) -D_\$(os)"
+fi
+echo "$precomp_flags"
+}
+
+
+generate_makefile1_exe () {
 #
 # Makefile (I): variables
 cat <<EOF > $1/Makefile
@@ -54,11 +63,14 @@ include ../config/setup
 STDLOG         =../log/compile_$3.log
 
 ext_libs=$4
+ifeq (\$(do_intla),yes)
+  ext_libs="intla \$(ext_libs)"
+endif
 
 EOF
 }
 
-generate_makefile1b () {
+generate_makefile1_yambo () {
 #
 # Makefile (I): variables
 cat <<EOF > $1/Makefile
@@ -73,7 +85,22 @@ STDLOG         =../../log/compile_$3.log
 EOF
 }
 
-generate_makefile1c () {
+generate_makefile1_ypp () {
+#
+# Makefile (I): variables
+cat <<EOF > $1/Makefile
+target  =lib_YPP_$2.a
+wdir    =$1
+
+include ../../config/defs
+include ../../config/setup
+
+STDLOG         =../../log/compile_$3.log
+
+EOF
+}
+
+generate_makefile1_int () {
 #
 # Makefile (I): variables
 cat <<EOF > $1/Makefile
@@ -88,6 +115,21 @@ STDLOG         =../log/compile_$3.log
 EOF
 }
 
+
+generate_makefile1_lib () {
+#
+# Makefile (I): variables
+cat <<EOF > $1/Makefile
+target  =lib$2.a
+wdir    =$1
+
+include ../../config/defs
+include ../../config/setup
+
+STDLOG         =../../log/compile_$2.log
+
+EOF
+}
 
 generate_makefile2 () {
 #
@@ -103,7 +145,7 @@ ifeq (\$(findstring _PGI,\$(compiler)),_PGI)
    FC_NOOPT_SRC="$FC_NOOPT_SRC bz_samp_indexes.o"
 endif
 
-precomp_flags  =\$(xcpp) -D_\$(os)
+precomp_flags  =$2
 ifeq (\$(KEEPSRC),yes)
   rm_command     =
 else
@@ -116,31 +158,88 @@ cat config/makefile/makefileref >> $1/Makefile
 }
 
 
-
-#folders_list = src yambo_ph yambo_sc yambo_rt yambo_nl ypp ypp_ph ypp_sc ypp_rt ypp_nl a2y p2y e2y c2y int_modules ham-libs include
-folders_list="yambo yambo_ph yambo_sc yambo_rt yambo_nl ypp ypp_ph ypp_sc ypp_rt ypp_nl a2y p2y e2y c2y ham-libs"
+folders_list="yambo yambo_ph yambo_sc yambo_rt yambo_nl"
 
 for folder in $folders_list ; do
   target=$(basename $folder)
-  if [ "$folder" != "ham-libs" ]; then
-    lib=$(basename $folder)
-    ext_libs="$(define_ext_libs $lib)"
-    echo "generating makefile for $lib"
-    generate_makefile1a $folder $lib $target "$ext_libs"
-    generate_makefile2 $folder $lib $target
-  fi
-  for dir in $folder/*/ ; do
+  lib=$(basename $folder)
+  ext_libs="$(define_ext_libs $lib)"
+  precomp_flags="$(define_precomp_flags $lib)"
+  echo "generating makefile for $lib"
+  generate_makefile1_exe $folder $lib $target "$ext_libs"
+  generate_makefile2 $folder "$precomp_flags"
+  for dir in $folder/* ; do
     if test -d $dir; then
       lib=$(basename $dir)
       echo "generating makefile for $lib"
-      generate_makefile1b $dir $lib $target
-      generate_makefile2  $dir $lib $target
+      generate_makefile1_yambo $dir $lib $target
+      generate_makefile2  $dir "$precomp_flags"
     fi
   done
 done
 
+
+folders_list="ypp ypp_ph ypp_sc ypp_rt ypp_nl"
+
+for folder in $folders_list ; do
+  target=$(basename $folder)
+  lib=$(basename $folder)
+  ext_libs="$(define_ext_libs $lib)"
+  precomp_flags="$(define_precomp_flags $lib)"
+  echo "generating makefile for $lib"
+  generate_makefile1_exe $folder $lib $target "$ext_libs"
+  generate_makefile2 $folder "$precomp_flags"
+  for dir in $folder/* ; do
+    if test -d $dir; then
+      lib=$(basename $dir)
+      echo "generating makefile for $lib"
+      generate_makefile1_ypp $dir $lib $target
+      generate_makefile2  $dir "$precomp_flags"
+    fi
+  done
+done
+
+folders_list="a2y p2y e2y c2y"
+
+for folder in $folders_list ; do
+  target=$(basename $folder)
+  lib=$(basename $folder)
+  ext_libs="$(define_ext_libs $lib)"
+  precomp_flags="$(define_precomp_flags $lib)"
+  echo "generating makefile for $lib"
+  generate_makefile1_exe $folder $lib $target "$ext_libs"
+  generate_makefile2 $folder "$precomp_flags"
+done
+
+
+folder=ham_libs
+target=$(basename $folder)
+for dir in $folder/* ; do
+  if test -d $dir; then
+    lib=$(basename $dir)
+    precomp_flags="$(define_precomp_flags $lib)"
+    echo "generating makefile for $lib"
+    generate_makefile1_yambo $dir $lib $target
+    generate_makefile2  $dir "$precomp_flags"
+  fi
+done
+
 folder=int_modules
+target=$(basename $folder)
 lib=$(basename $folder)
+precomp_flags="$(define_precomp_flags $lib)"
 echo "generating makefile for $lib"
-generate_makefile1c $folder $lib $target
-generate_makefile2 $folder $lib $target
+generate_makefile1_int $folder $lib $target
+generate_makefile2 $folder "$precomp_flags"
+
+libs_list="lib/qe_pseudo lib/slatec lib/math77 lib/intla"
+
+for folder in $libs_list ; do
+  target=$(basename $folder)
+  lib=$(basename $folder)
+  ext_libs=""
+  precomp_flags="$(define_precomp_flags $lib)"
+  echo "generating makefile for $lib"
+  generate_makefile1_lib $folder $target
+  generate_makefile2 $folder "$precomp_flags"
+done

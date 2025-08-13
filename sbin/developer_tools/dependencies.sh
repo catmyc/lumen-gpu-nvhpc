@@ -11,13 +11,24 @@
 #
 # Directories to process
 #========================
+N=`grep -c ^processor /proc/cpuinfo`
+
+BASE=$PWD
+#echo $BASE
+#exit 0
+
+directories=" "
+
 dot_files=`find . -name '.objects'`
 for file in $dot_files
 do
  if [[ "$file" == *"archive"* ]]; then continue ; fi
- directories+=" "
- directories+=`dirname $file`
+ dirname=`dirname $file`
+ dirname=${dirname/.\//}
+ #echo $dirname
+ directories+=" $dirname"
 done
+#exit 0
 #
 Nd=`echo $directories | wc -w`
 Nd=$((Nd-1))
@@ -31,7 +42,7 @@ do
  echo -n " ] $idir/$Nd " $'\r'
  ((i=i%N)); ((i++==0)) && wait
  idir=$((idir+1))
- source ./sbin/compilation/dependencies_element.sh  &
+ source ./sbin/developer_tools/dependencies_element.sh  &
 done
 wait
 echo
@@ -53,10 +64,10 @@ do
  #===============================================================
  # replace module names with file names
  # by applying the file of substitution patterns just created
- sed -f $compdir/config/stamps_and_lists/modules.rules modulesdep.list |
+ sed -f $BASE/config/stamps_and_lists/modules.rules modulesdep.list |
  awk '{if ($1 != $3) print}' |         # remove self dependencies
  sort  | uniq |                        # remove duplicates
- sed 's/@.*@//' >> $compdir/config/stamps_and_lists/global_modules_dep.list
+ sed 's/@.*@//' >> $BASE/config/stamps_and_lists/global_modules_dep.list
  if test `cat modules.rules | wc -l` -gt 0; then
   sed -f modules.rules modulesdep.list |
   awk '{if ($1 != $3) print}' |         # remove self dependencies

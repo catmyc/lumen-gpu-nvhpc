@@ -7,6 +7,9 @@ include ../config/setup
 STDLOG         =../log/compile_p2y.log
 
 ext_libs=-lqe_pseudo -lmath77 -lslatec $(lslepc) $(lpetsc) $(lldiago) $(lelpa) $(lscalapack) $(lblacs) $(lmagma) $(llapack) $(lblas) $(liotk) $(lnetcdff) $(lnetcdf) $(lhdf5) $(llibxc) $(lfft) $(lfutile) $(lyaml)  $(ldevxlib) $(llapack) $(lblas) $(lcudalib) -lm
+ifeq ($(do_intla),yes)
+  ext_libs="intla $(ext_libs)"
+endif
 
 objs = mod_pw_data.o qexml.o qexsd_p2y.o qeh5_module.o qexpt_p2y.o atmproj_tools.o \
        pw_pseudo_read.o mod_p2y.o numrec_kinds.o mod_numerical.o \
@@ -22,7 +25,7 @@ ifeq ($(findstring _PGI,$(compiler)),_PGI)
    FC_NOOPT_SRC=" bz_samp_indexes.o"
 endif
 
-precomp_flags  =$(xcpp) -D_$(os)
+precomp_flags  =$(xcpp) $(xcpp) $(p2ycpp) -D_$(os)
 ifeq ($(KEEPSRC),yes)
   rm_command     =
 else
@@ -88,7 +91,7 @@ $(FC_LOCAL_SRC):
 #---------
 define link
  $(PREFIX)(echo "$(fc) $(fcflags) $(lf90include) $(lf90libinclude) -o $(target) $(objs) $(yambo_libs) $(ext_libs)" >> $(STDLOG)  ;\
- eval $(fc) $(fcflags) $(lf90include) $(lf90libinclude) -o $(target) $(objs) $(libs) >> $(STDLOG) 2>&1;\
+ eval $(fc) $(fcflags) $(lf90include) $(lf90libinclude) -o $(target) $(objs) $(yambo_libs) $(ext_libs) >> $(STDLOG) 2>&1;\
  $(ECHO) "\t[$(wdir)] $(target) (link)";\
  )
 endef

@@ -1,5 +1,5 @@
 target  =lib_Y_io_parallel.a
-wdir    =yambo/io_parallel/
+wdir    =yambo/io_parallel
 
 include ../../config/defs
 include ../../config/setup
@@ -82,7 +82,7 @@ $(FC_LOCAL_SRC):
 #---------
 define link
  $(PREFIX)(echo "$(fc) $(fcflags) $(lf90include) $(lf90libinclude) -o $(target) $(objs) $(yambo_libs) $(ext_libs)" >> $(STDLOG)  ;\
- eval $(fc) $(fcflags) $(lf90include) $(lf90libinclude) -o $(target) $(objs) $(libs) >> $(STDLOG) 2>&1;\
+ eval $(fc) $(fcflags) $(lf90include) $(lf90libinclude) -o $(target) $(objs) $(yambo_libs) $(ext_libs) >> $(STDLOG) 2>&1;\
  $(ECHO) "\t[$(wdir)] $(target) (link)";\
  )
 endef
