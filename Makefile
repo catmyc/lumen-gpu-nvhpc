@@ -8,9 +8,6 @@
 ifeq ($(wildcard config/defs),config/defs)
  include config/defs
 else ifeq ($(MAKECMDGOALS), download)
-else ifeq ($(MAKECMDGOALS), veryclean)
-else ifeq ($(MAKECMDGOALS), check-files)
-else ifeq ($(MAKECMDGOALS), check-packages)
 else
  include config/mk/no_configure_help.mk
 endif
@@ -28,8 +25,8 @@ ifeq ($(do_e2y),yes)
 endif
 INTERFCS = a2y $(p2y) $(e2y)
 CORE     = yambo ypp $(INTERFCS)
-UTILS    = help changelog dependencies ham-libs
-CLEANS   = clean distclean clean_all gitclean
+UTILS    = help dependencies ham-libs ind_modules
+CLEANS   = clean distclean
 PH_PROJ  = yambo_ph ypp_ph 
 SC_PROJ  = yambo_sc ypp_sc
 RT_PROJ  = yambo_rt ypp_rt
@@ -126,8 +123,6 @@ nothing:
 	@$(call yambo_help,"header")
 help:           
 	@$(call yambo_help,"$(what)")
-changelog:
-	./sbin/gitchangelog.py > ChangeLog
 interfaces:
 	@for target in $(INTERFCS) ; do $(MAKE) $(MAKEFLAGS) $$target; if test ! -f "$(bindir)/$$target"; then echo "$$target build failed"; exit 1;fi ; done
 core:
@@ -293,9 +288,24 @@ yambo:
 	@$(MAKE) $(MAKEFLAGS) dependencies
 	@$(MAKE) $(MAKEFLAGS) ext-libs
 	@$(MAKE) $(MAKEFLAGS) int-libs
-	@+LIBS="$(MAIN_LIBS)";LAB="_Y_";BASE="src";ADF="-D_yambo";$(todo_lib);$(mk_lib)
-	@+X2DO="yambo";BASE=src;XLIBS="$(MAIN_LIBS_LD)";ADF="";$(todo_driver)
-	@+X2DO="yambo";BASE=src;XLIBS="$(MAIN_LIBS_LD)";ADF="";$(mk_exe)
+	@+LIBS="$(MAIN_LIBS)";LAB="_Y_";BASE="src";$(mk_lib_nohelper)
+	@+X2DO="yambo";BASE=yambo;XLIBS="$(MAIN_LIBS_LD)";$(mk_exe_nohelper)
+
+
+yambo_nofunc:
+	@$(MAKE) $(MAKEFLAGS) dependencies
+	@$(MAKE) $(MAKEFLAGS) ext-libs
+	@$(MAKE) $(MAKEFLAGS) int-libs
+	@+for target in $(MAIN_LIBS) ; do \
+		cd yambo/$$target; \
+		$(MAKE) $(MAKEFLAGS) lib; \
+		cd ../../; \
+		if test ! -f "lib/lib_Y_$$target.a"; then echo "$$target build failed"; exit 1;fi ; \
+	done
+	@+X2DO="yambo";BASE=yambo;$(mk_driver_nohelper)
+	@cd yambo/; \
+	$(MAKE) $(MAKEFLAGS) VPATH=$(srcdir)/yambo yambo_libs="-L$(libdir) $(MAIN_LIBS_LD)" exe ; \
+	cd ../
 
 yambo_ph: yambo
 	@+LIBS="$(PJ_PHLIBS)";LAB="_Y_";BASE="yambo_ph";ADF="-D_yambo";$(todo_lib);$(mk_lib)
@@ -403,7 +413,7 @@ define get_external_libraries
 endef
 
 #
-# Internal code dependencies
+# Internal code dependencies (function 1 of helper)
 dependencies: 
 	@$(call clean_project_dependencies_stamp,$(what))
 	@if ! test -e $(compdir)/config/stamps_and_lists/dependencies.stamp; then ./sbin/compilation/helper.sh -D -N $(MAKEFLAGS);\
@@ -492,6 +502,14 @@ define mk_lib
  done
 endef
 
+define mk_lib_nohelper
+ for lib in $$LIBS; do \
+   if test ! -d "$$BASE/$$lib" ; then mkdir -p "$$BASE/$$lib" ; fi ; \
+   cd $$BASE/$$lib ; $(MAKE) $(MAKEFLAGS) VPATH=$(srcdir)/$$BASE/$$lib lib || { grep Error $(compdir)/log/compile_$@.log ; \
+    exit "$$?"; } ; cd $(compdir); \
+ done
+endef
+
 #
 # LIBs external
 define mk_external_lib
@@ -513,6 +531,14 @@ define mk_exe
  for exe in $$X2DO; do \
    ./sbin/compilation/helper.sh -t $$exe -d $$BASE -o .objects -m x -g $@ -- "$$LLIBS $(xcpp) $$ADF"; \
    cd $$BASE ; $(MAKE) $(MAKEFLAGS) VPATH=$(srcdir)/$$BASE exe || { grep Error $(compdir)/log/compile_$@.log ; exit "$$?"; } ; cd $(compdir); \
+ done
+endef
+
+define mk_exe_nohelper
+ LLIBS="";for lib in $$XLIBS; do if test -f $(compdir)/lib/lib_Y_$$lib.a; then LLIBS="-l_Y_$$lib $$LLIBS " ; fi; done ; \
+ for lib in $$X_ypp_LIBS; do if test -f $(compdir)/lib/lib_YPP_$$lib.a; then LLIBS="-l_YPP_$$lib $$LLIBS" ; fi ; done ; \
+ for exe in $$X2DO; do \
+   cd $$BASE ; $(MAKE) $(MAKEFLAGS) VPATH=$(srcdir)/$$BASE yambo_libs="-L$(libdir) $$LLIBS" exe ; cd $(compdir); \
  done
 endef
 
@@ -607,13 +633,14 @@ endef
 #
 define clean_config
  $(ECHO) "\t[CLEANING] Configure, Make-related files and lists"; \
- if test -f $(prefix)/config/stamps_and_lists/active_directories.list; then \
-  for dir in `cat $(prefix)/config/stamps_and_lists/active_directories.list` ; do \
-   rm -fr $$file; \
-   rm -fr $$dir/Makefile; \
-   rm -fr $$dir/*.mk; \
+ for folder in $(folders_list) ; do \
+  for dir in $$folder/*/ ; do \
+   if [ -d "$$dir" ]; then \
+     rm -fr $$file; \
+     rm -fr $$dir/*.mk; \
+   fi ; \
   done;\
- fi;\
+ done;\
  rm -fr $(prefix)/config/stamps_and_lists/*.list;\
  rm -fr $(prefix)/config/msg_ydb;\
  rm -fr $(prefix)/config/setup;\
@@ -625,7 +652,6 @@ define clean_config
  rm -fr $(prefix)/autom4te.cache;\
  rm -fr $(prefix)/include/version/version.h;\
  rm -fr $(prefix)/lib/archive/Makefile;\
- rm -fr $(prefix)/yambo/tools/.objects;\
  rm -fr $(prefix)/yambo/wf_and_fft/sgfft.F90;\
  rm -fr $(prefix)/lib/archive/git.list;\
  rm -fr $(prefix)/sbin/compilation/helper.inc.sh
@@ -640,6 +666,7 @@ endef
 define clean_ext_libs_bin_and_include
  $(ECHO) "\t[CLEANING external-libraries] bin(s) and include(s)" ; \
  rm -fr $(prefix)/lib/bin/*; \
+ rm -fr $(prefix)/lib/*/Makefile; \
  rm -fr $(prefix)/include/system; \
  rm -fr $(prefix)/include/branch.inc; \
  rm -fr $(prefix)/include/driver/editor.h; \

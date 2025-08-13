@@ -22,6 +22,7 @@ magma       = @def_magma@
 double      = @def_dp@
 gpu         = @def_gpu@
 compiler    = @def_compiler@
+timer       = @TIMER@
 xcpp        = @def_netcdf@ @def_mpi@ @def_fft@ @def_slepc@ @def_scalapack@ @def_elpa@ @def_magma@ @def_compiler@ @def_dp@ @def_openmp@ @def_time_profile@ @def_memory_profile@ @def_uspp@ @def_gpu@ @def_yaml@
 p2ycpp      = @PW_CPP@
 keep_objs   = @enable_keep_objects@

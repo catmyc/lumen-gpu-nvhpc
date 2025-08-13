@@ -39,9 +39,6 @@ if [ ! -f $cdir/$ofile ]; then
  exit 0 
 fi
 #
-# Pre-compiler flags
-precomp_string=`echo $precomp_flags | sed "s/ /_/g" | sed "s/\-D_//g"`
-#
 # Libraries
 source ./sbin/compilation/libraries.sh
 #

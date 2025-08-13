@@ -180,8 +180,6 @@ if test "$use_libcuda" = "yes" ; then LIBCUDA_check="E"; fi
 GPU_libinfo=""
 if test "$GPU_SUPPORT" = "cudaf" && test "$LIBCUDA_check" = "-" ; then GPU_libinfo="with internal cuda library"; fi 
 #
-YDB_check="-";
-if test "$enable_ydb" = "yes" ; then YDB_check="X"; fi
 YPY_check="-";
 if test "$enable_yambopy" = "yes" ; then YPY_check="X"; fi
 #

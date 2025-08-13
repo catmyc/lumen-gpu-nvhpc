@@ -3,6 +3,7 @@
 set(MODULE_NAME real_time_initialize)
 
 set(OBJS_MODULE
+${CMAKE_CURRENT_SOURCE_DIR}/RT_driver.F90
 ${CMAKE_CURRENT_SOURCE_DIR}/RT_occupations_and_levels_init.F90
 )
 

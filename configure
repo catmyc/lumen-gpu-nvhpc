@@ -873,8 +873,6 @@ enable_openmp_int_linalg
 enable_int_linalg
 internal_blas
 FLIBS
-YDB_dir
-GIT
 MPI_LIB_DIR
 MPI_INC_DIR
 MPI_LIBS
@@ -1033,7 +1031,6 @@ with_mpi_libs
 with_mpi_path
 with_mpi_libdir
 with_mpi_includedir
-enable_ydb
 with_blas_libs
 enable_int_linalg
 enable_openmp_int_linalg
@@ -1793,7 +1790,6 @@ Optional Features:
   --enable-openmp5        Enable OPENMP5 support [default=no]
   --enable-open-mp        Enable OpenMP support
   --enable-mpi            Enable mpi parallelization . Default is yes.
-  --enable-ydb            Activate the YDB support
   --enable-int-linalg     Force internal linear algebra. Default is no
   --enable-openmp-int-linalg
                           Use openmp internal linear algebra for few selected
@@ -9435,19 +9431,7 @@ ac_link='$CC -o conftest$ac_exeext $CFLAGS $CPPFLAGS $LDFLAGS conftest.$ac_ext $
 ac_compiler_gnu=$ac_cv_c_compiler_gnu
 
 #
-# ============================================================================
-#  Scripts
-#
-#
-# License-Identifier: GPL
-#
-# Copyright (C) 2016 The Yambo Team
-#
-# Authors (see AUTHORS file for details): AM
-#
 
-
-#
 # ============================================================================
 # MPI
 #
@@ -10698,152 +10682,7 @@ ac_compiler_gnu=$ac_cv_fc_compiler_gnu
 
 # ============================================================================
 # YDB/YAMBOpy
-
-#
-# Check whether --enable-ydb was given.
-if test ${enable_ydb+y}
-then :
-  enableval=$enable_ydb;
-fi
-
-#
-enable_yambopy="no"
-#
-# AC_ARG_ENABLE(yambopy, AS_HELP_STRING([--enable-yambopy],[Activate the Yambo PY project]))
-#
-if test "x$enable_ydb" = "xyes"; then
- #
- if test -n "$ac_tool_prefix"; then
-  # Extract the first word of "${ac_tool_prefix}git", so it can be a program name with args.
-set dummy ${ac_tool_prefix}git; ac_word=$2
-{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking for $ac_word" >&5
-printf %s "checking for $ac_word... " >&6; }
-if test ${ac_cv_prog_GIT+y}
-then :
-  printf %s "(cached) " >&6
-else $as_nop
-  if test -n "$GIT"; then
-  ac_cv_prog_GIT="$GIT" # Let the user override the test.
-else
-as_save_IFS=$IFS; IFS=$PATH_SEPARATOR
-for as_dir in $PATH
-do
-  IFS=$as_save_IFS
-  case $as_dir in #(((
-    '') as_dir=./ ;;
-    */) ;;
-    *) as_dir=$as_dir/ ;;
-  esac
-    for ac_exec_ext in '' $ac_executable_extensions; do
-  if as_fn_executable_p "$as_dir$ac_word$ac_exec_ext"; then
-    ac_cv_prog_GIT="${ac_tool_prefix}git"
-    printf "%s\n" "$as_me:${as_lineno-$LINENO}: found $as_dir$ac_word$ac_exec_ext" >&5
-    break 2
-  fi
-done
-  done
-IFS=$as_save_IFS
-
-fi
-fi
-GIT=$ac_cv_prog_GIT
-if test -n "$GIT"; then
-  { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: $GIT" >&5
-printf "%s\n" "$GIT" >&6; }
-else
-  { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: no" >&5
-printf "%s\n" "no" >&6; }
-fi
-
-
-fi
-if test -z "$ac_cv_prog_GIT"; then
-  ac_ct_GIT=$GIT
-  # Extract the first word of "git", so it can be a program name with args.
-set dummy git; ac_word=$2
-{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking for $ac_word" >&5
-printf %s "checking for $ac_word... " >&6; }
-if test ${ac_cv_prog_ac_ct_GIT+y}
-then :
-  printf %s "(cached) " >&6
-else $as_nop
-  if test -n "$ac_ct_GIT"; then
-  ac_cv_prog_ac_ct_GIT="$ac_ct_GIT" # Let the user override the test.
-else
-as_save_IFS=$IFS; IFS=$PATH_SEPARATOR
-for as_dir in $PATH
-do
-  IFS=$as_save_IFS
-  case $as_dir in #(((
-    '') as_dir=./ ;;
-    */) ;;
-    *) as_dir=$as_dir/ ;;
-  esac
-    for ac_exec_ext in '' $ac_executable_extensions; do
-  if as_fn_executable_p "$as_dir$ac_word$ac_exec_ext"; then
-    ac_cv_prog_ac_ct_GIT="git"
-    printf "%s\n" "$as_me:${as_lineno-$LINENO}: found $as_dir$ac_word$ac_exec_ext" >&5
-    break 2
-  fi
-done
-  done
-IFS=$as_save_IFS
-
-fi
-fi
-ac_ct_GIT=$ac_cv_prog_ac_ct_GIT
-if test -n "$ac_ct_GIT"; then
-  { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: $ac_ct_GIT" >&5
-printf "%s\n" "$ac_ct_GIT" >&6; }
-else
-  { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: no" >&5
-printf "%s\n" "no" >&6; }
-fi
-
-  if test "x$ac_ct_GIT" = x; then
-    GIT="false"
-  else
-    case $cross_compiling:$ac_tool_warned in
-yes:)
-{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: WARNING: using cross tools not prefixed with host triplet" >&5
-printf "%s\n" "$as_me: WARNING: using cross tools not prefixed with host triplet" >&2;}
-ac_tool_warned=yes ;;
-esac
-    GIT=$ac_ct_GIT
-  fi
-else
-  GIT="$ac_cv_prog_GIT"
-fi
-
- #
- if test  "$GIT" = "false"; then
-  enable_ydb="no"
-  { printf "%s\n" "$as_me:${as_lineno-$LINENO}: WARNING: Git not found. Impossible to install YDB." >&5
-printf "%s\n" "$as_me: WARNING: Git not found. Impossible to install YDB." >&2;}
- fi
- #
- if test "x$enable_ydb" = "xyes" && ! test -d "scripts/ydb"; then
-  #
-  { printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking YDB from $url_ydb" >&5
-printf %s "checking YDB from $url_ydb... " >&6; }
-  mkdir -p scripts
-  git clone $url_ydb scripts/ydb
-  #
-  if test -d "scripts/ydb"; then
-   cd $exec_prefix/bin
-   ln -s ../scripts/ydb/ydb.pl .
-   cd $srcdir
-  else
-   enable_ydb="no"
-   { printf "%s\n" "$as_me:${as_lineno-$LINENO}: WARNING: Impossible to install YDB." >&5
-printf "%s\n" "$as_me: WARNING: Impossible to install YDB." >&2;}
-  fi
- fi
- #
- YDB_dir="$PWD/scripts/ydb"
-
-fi
-
+ACX_SCRIPTS
 # ============================================================================
 # BLAS/Lapack
 ac_ext=f
@@ -17322,8 +17161,6 @@ if test "$use_libcuda" = "yes" ; then LIBCUDA_check="E"; fi
 GPU_libinfo=""
 if test "$GPU_SUPPORT" = "cudaf" && test "$LIBCUDA_check" = "-" ; then GPU_libinfo="with internal cuda library"; fi
 #
-YDB_check="-";
-if test "$enable_ydb" = "yes" ; then YDB_check="X"; fi
 YPY_check="-";
 if test "$enable_yambopy" = "yes" ; then YPY_check="X"; fi
 #
@@ -17948,7 +17785,7 @@ LAPACK_PETSC_INCS_R=$STRIPE
 # ============================================================================
 ac_config_headers="$ac_config_headers include/headers/common/have_malloc.h:include/headers/common/have_malloc.h.in"
 
-ac_config_files="$ac_config_files config/setup config/defs config/report config/msg_ydb src/wf_and_fft/sgfft.F90 src/tools/.objects sbin/compilation/helper.inc.sh include/branch.inc include/driver/editor.h lib/archive/git.list"
+ac_config_files="$ac_config_files config/setup config/defs config/report src/wf_and_fft/sgfft.F90 sbin/compilation/helper.inc.sh include/branch.inc include/driver/editor.h lib/archive/git.list"
 
 #
 cat >confcache <<\_ACEOF
@@ -18644,9 +18481,7 @@ do
     "config/setup") CONFIG_FILES="$CONFIG_FILES config/setup" ;;
     "config/defs") CONFIG_FILES="$CONFIG_FILES config/defs" ;;
     "config/report") CONFIG_FILES="$CONFIG_FILES config/report" ;;
-    "config/msg_ydb") CONFIG_FILES="$CONFIG_FILES config/msg_ydb" ;;
     "src/wf_and_fft/sgfft.F90") CONFIG_FILES="$CONFIG_FILES src/wf_and_fft/sgfft.F90" ;;
-    "src/tools/.objects") CONFIG_FILES="$CONFIG_FILES src/tools/.objects" ;;
     "sbin/compilation/helper.inc.sh") CONFIG_FILES="$CONFIG_FILES sbin/compilation/helper.inc.sh" ;;
     "include/branch.inc") CONFIG_FILES="$CONFIG_FILES include/branch.inc" ;;
     "include/driver/editor.h") CONFIG_FILES="$CONFIG_FILES include/driver/editor.h" ;;
@@ -19374,10 +19209,4 @@ fi
 
 #
 cat config/report
-#
-# Messages
-#
-if test "x$enable_ydb" = "xyes"; then
- cat config/msg_ydb
-fi
 

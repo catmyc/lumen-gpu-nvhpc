@@ -94,9 +94,6 @@ build/*
 ##########
 src/external_c/.objects
 .check_configure
-Makefile.locks
-Makefile.archive
-*Makefile
 commit.msg
 
 # Packages #

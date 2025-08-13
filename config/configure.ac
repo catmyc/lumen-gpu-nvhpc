@@ -231,11 +231,7 @@ AC_COMPILE_IFELSE(AC_LANG_PROGRAM([],[       integer ierr]),
 AC_MSG_ERROR(Fortran 77 compiler does not work. Impossible to continue.)])
 AC_LANG_POP(Fortran 77)
 # 
-# ============================================================================
-#  Scripts
-#
-m4_include([config/m4/scripts.m4])
-#
+
 # ============================================================================
 # MPI
 m4_include([config/m4/mpi.m4])
@@ -321,8 +317,8 @@ AC_SUBST(compdir)
 # ============================================================================
 AC_CONFIG_HEADERS([include/headers/common/have_malloc.h:include/headers/common/have_malloc.h.in])
 AC_CONFIG_FILES([
- config/setup config/defs config/report config/msg_ydb
- src/wf_and_fft/sgfft.F90 src/tools/.objects  
+ config/setup config/defs config/report
+ src/wf_and_fft/sgfft.F90 
  sbin/compilation/helper.inc.sh
  include/branch.inc include/driver/editor.h lib/archive/git.list ])
 #
@@ -333,9 +329,3 @@ AC_OUTPUT
 m4_include([config/m4/yambo_folders.m4])
 #
 cat config/report
-#
-# Messages
-#
-if test "x$enable_ydb" = "xyes"; then
- cat config/msg_ydb
-fi
