@@ -74,7 +74,18 @@ do
   sort  | uniq |                        # remove duplicates
   sed 's/@.*@//' > local_modules.dep
  fi
+ #
+ # Here I remove files which are produced by the script, but are not to be used during the compilation
+ rm modulesdep.list
+ rm modules.rules
+ rm modules.list
+ #
  cd $BASE
 done
 echo
+
+#
+# Here I remove files which are produced by the script, but are not to be used during the compilation
+rm config/stamps_and_lists/global_modules_dep.list
+rm config/stamps_and_lists/modules.rules
 

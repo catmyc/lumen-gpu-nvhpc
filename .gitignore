@@ -1,12 +1,12 @@
 # DEPS #
 ########
-modulesdep.list
-modules.list
-modules.rules
-config/stamps_and_lists/*.stamp
-global_modules_dep.list
-autoconf_generated_files.list
-active_directories.list
+#modulesdep.list
+#modules.list
+#modules.rules
+#config/stamps_and_lists/*.stamp
+#global_modules_dep.list
+#autoconf_generated_files.list
+#active_directories.list
 static_variables.mk
 *.lock
 dyn_variables.mk
@@ -14,8 +14,9 @@ helper.inc.sh
 
 # AUTO-generated #
 ##################
-config/compilation_helper.sh.inc
+#config/compilation_helper.sh.inc
 lib/archive/git.list
+
 # Compiled source #
 ###################
 *.com
@@ -38,9 +39,6 @@ lib/archive/git.list
 
 # source #
 ##########
-lib/archive/Ydriver
-lib/yambo/Ydriver/yambo/include/editor.h
-lib/yambo/Ydriver/yambo/include/version.h
 include/version/version.h
 include/driver/editor.h
 include/branch.inc
@@ -83,8 +81,6 @@ lib/*/Ldiago*
 lib/*/devicexlib*
 lib/hdf5/hdf5*
 lib/external/*
-compile.sh
-gfortran_*
 src/wf_and_fft/sgfft.F90
 bin/*
 lib/bin/*
@@ -93,7 +89,6 @@ build/*
 # source #
 ##########
 src/external_c/.objects
-.check_configure
 commit.msg
 
 # Packages #
@@ -130,11 +125,15 @@ nohup.out
 autom4te.cache
 
 #Scripts
+######################
 compile_yambo_gcc
 gfortran*.sh
 pgi*.sh
 nvidia*.sh
 git_nmd.sh
+compile.sh
+gfortran_*.sh
 
 #Configuation files
+######################
 .vscode/*.json
