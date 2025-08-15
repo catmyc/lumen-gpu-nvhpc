@@ -14,7 +14,7 @@ subroutine NL_Hamiltonian(E,k,q,X,Time,i_time,V_bands)
  use pars,           ONLY:SP,cZERO,pi,cONE
  use units,          ONLY:SPEED_OF_LIGHT
  use FFT_m,          ONLY:fft_size
- use electrons,      ONLY:levels,n_sp_pol
+ use electrons,      ONLY:levels,n_sp_pol,n_spin
  use R_lattice,      ONLY:bz_samp
  use drivers,        ONLY:l_use_Hxc_collisions
  use hamiltonian,    ONLY:rho_n,H_nl_sc,V_hartree_sc,V_xc_sc,H_ref_bands
@@ -77,6 +77,9 @@ subroutine NL_Hamiltonian(E,k,q,X,Time,i_time,V_bands)
    ! Reconstruct the full density
    !
    call XC_potential_driver(E,k,WF_kind,WF_xc_functional,1)
+   if(n_spin==1) call XC_potential_driver(E,k,WF_kind,WF_xc_functional,1,l_msg_off=.true.,rho=rho_n)
+   !if(n_spin> 1) call XC_potential_driver(E,k,WF_kind,WF_xc_functional,1,l_msg_off=.true.,rho=rho_n,magn=magn_n)
+   if(n_spin> 1) call error("TDDFT not coded in yambo_nl for n_spin>1")
 !$omp parallel do default(shared), private(ir,i_sp_pol), collapse(2)
    do ir=1,fft_size
      do i_sp_pol=1,n_sp_pol
