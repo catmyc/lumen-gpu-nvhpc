@@ -105,14 +105,6 @@ subroutine bz_samp_indexes(en,k,Xk,q,use_q_grid,compute_X_scattering,compute_sig
  !
  q%description='q'
  !
- call io_control(ACTION=OP_RD_CL,COM=REP,SEC=(/1/),MODE=VERIFY,ID=io_db)
- io_err=io_kpts(k,Xk,q,io_db)
- !
- if (io_err/=0) then
-   call io_control(ACTION=OP_WR_CL,COM=REP,SEC=(/1,2/),MODE=VERIFY,ID=io_db)
-   io_err=io_kpts(k,Xk,q,io_db)
- endif
- !
  call io_control(ACTION=OP_RD_CL,COM=REP,SEC=(/1,2,3,4,6/),MODE=VERIFY,ID=io_db)
  !
  io_err=io_QINDX(Xk,q,io_db)
@@ -130,6 +122,14 @@ subroutine bz_samp_indexes(en,k,Xk,q,use_q_grid,compute_X_scattering,compute_sig
  ! First I map the Xk grid in a simple cubic Net
  !
  call k_ibz2bz(Xk,'a',.false.)  
+ !
+ call io_control(ACTION=OP_RD_CL,COM=REP,SEC=(/1/),MODE=VERIFY,ID=io_db)
+ io_err=io_kpts(k,Xk,q,io_db)
+ !
+ if (io_err/=0) then
+   call io_control(ACTION=OP_WR_CL,COM=REP,SEC=(/1,2/),MODE=VERIFY,ID=io_db)
+   io_err=io_kpts(k,Xk,q,io_db)
+ endif
  !
  ! Parallelization without Memory distribution
  !=============================================
