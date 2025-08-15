@@ -253,7 +253,7 @@ subroutine MAG_Hamiltonian(Xk,en)
  Hmagn=Hmagn+H_pseudo
  deallocate(H_pseudo)
  !
- call PP_redux_wait(Hmagn)
+ !call PP_redux_wait(Hmagn)
  !
  Hzero=Hzero+Hmagn
  !
@@ -267,7 +267,7 @@ subroutine MAG_Hamiltonian(Xk,en)
      integer :: level
      select case(level)
        case(0)
-        YAMBO_ALLOC(r_cell_cc,(fft_size,3))
+         YAMBO_ALLOC(r_cell_cc,(fft_size,3))
          if (MAG_landau) then
            if(H_magn_x_on) then
              YAMBO_ALLOC(H_paramagn_x,(fft_size))
