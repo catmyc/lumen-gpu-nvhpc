@@ -23,7 +23,9 @@ subroutine SC_rotate_WFs(E,Xk)
  use IO_m,                ONLY:REP,OP_WR_CL,OP_RD_CL,OP_APP_CL,OP_IF_START_RD_CL_IF_END,&
  &                             NONE,manage_action,frag_WF,cp_file
  use hamiltonian,         ONLY:H_rotation !H_rotation_ref
- use sc,                  ONLY:SC_bands
+ use xc_functionals,      ONLY:GS_xc_KIND,GS_xc_FUNCTIONAL,GS_PERTURBATION
+ use sc,                  ONLY:SC_bands,SC_kind,SC_neq_kind,&
+&                              SC_xc_functional,SC_perturbation
  use LIVE_t,              ONLY:live_timing
  use y_memory_alloc
  !
@@ -79,6 +81,10 @@ subroutine SC_rotate_WFs(E,Xk)
  call io_control(ACTION=OP_RD_CL,COM=NONE,SEC=(/1/),ID=ID_SC)
  io_err=io_SC_components('WF',E,ID_SC)
  if (io_err/=0) call error("loading of SC WFs failed")
+ !
+ GS_xc_KIND=SC_kind
+ GS_xc_FUNCTIONAL=SC_xc_functional
+ GS_PERTURBATION=SC_perturbation
  !
  YAMBO_ALLOC(H_rotation,(SC_bands(1):SC_bands(2),SC_bands(1):SC_bands(2),Xk%nibz,n_sp_pol))
  !if (trim(SC_neq_kind)=="matsubara") then

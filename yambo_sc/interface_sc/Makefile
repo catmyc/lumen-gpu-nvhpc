@@ -16,8 +16,7 @@ INIT_activate_sc.o \
 INIT_load_sc.o \
 INIT_sc.o \
 INIT_read_command_line_sc.o \
-INIT_check_databases_sc.o \
-setup_sc.o
+INIT_check_databases_sc.o
 F77_NOOPT_SRC="xerbla.o slamch.o"
 FC_LOCAL_SRC="sgfft.o"
 FC_NOOPT_SRC="mod_parser_m.o mod_logo.o"

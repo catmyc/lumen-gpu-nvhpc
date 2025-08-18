@@ -845,9 +845,10 @@ contains
  !---------------------------------------------------------------------*
  !
  subroutine get_xc
-   use xc_functionals, ONLY: GS_xc_FUNCTIONAL, GS_xc_KIND, GS_exx_FRACTION, GS_exx_SCREENING,&
+   use xc_functionals, ONLY: GS_xc_FUNCTIONAL, GS_xc_KIND, GS_PERTURBATION, GS_exx_FRACTION, GS_exx_SCREENING,&
 &                            XC_FACTOR,XC_HYB_GGA_XC_GAUPBE,XC_HYB_GGA_XC_PBEH,XC_HYB_GGA_XC_B3LYP      
    use mod_xc2y,       ONLY: XC_yamboID,  XC_yamboID2kind
+   use global_XC,      ONLY: EXT_NONE
    implicit none
    select case (trim(dftdata_fmt))
    case ("pw_export")
@@ -934,6 +935,7 @@ contains
    case default
      call errore("get_xc"," Invalid dftdata fmt "//trim(dftdata_fmt),1)
    end select
+   GS_PERTURBATION = EXT_NONE
 
  end subroutine get_xc
  !

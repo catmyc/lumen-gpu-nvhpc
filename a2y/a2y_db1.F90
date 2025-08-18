@@ -776,8 +776,9 @@ contains
     !
     use D_lattice,            only : input_GS_Tel, n_atomic_species, n_atoms_species
     use electrons,            only : l_spin_orbit, default_nel
-    use xc_functionals,       only : GS_xc_KIND,GS_xc_FUNCTIONAL
+    use xc_functionals,       only : GS_xc_KIND,GS_xc_FUNCTIONAL,GS_PERTURBATION
     use mod_xc2y,             only : XC_yamboID, XC_yamboID2kind
+    use global_XC,            only : EXT_NONE
     integer                       :: i1, varid, ixc_
     !
     ! Temperature (Abinit)
@@ -798,6 +799,7 @@ contains
 
     GS_xc_FUNCTIONAL = XC_yamboID('abinit',abinit_func=ixc_)
     GS_xc_KIND = XC_yamboID2kind(GS_xc_FUNCTIONAL)
+    GS_PERTURBATION = EXT_NONE
     return
   end subroutine import_miscellaneous_data
 

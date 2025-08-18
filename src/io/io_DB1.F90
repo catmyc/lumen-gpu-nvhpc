@@ -13,7 +13,7 @@
 !
 integer function io_DB1(E,k,ID)
  !
- use pars,             ONLY:SP
+ use pars,             ONLY:SP,IP_YIO
  use units,            ONLY:HA2EV
  use com,              ONLY:msg
  use C_driver,         ONLY:code_version,code_revision,code_GPL_revision
@@ -24,13 +24,15 @@ integer function io_DB1(E,k,ID)
  use R_lattice,        ONLY:ng_vec,g_vec,bz_samp,nkibz,QP_states_k,nXkibz,ng_closed
  use wave_func,        ONLY:wf_ncx,wf_nc_k,wf_igk,wf_igk_d,wf_ng
  use LIVE_t,           ONLY:live_timing_is_on
- use IO_int,           ONLY:io_connect,io_disconnect,io_elemental,io_bulk,ver_is_gt_or_eq
+ use IO_int,           ONLY:io_connect,io_disconnect,io_elemental,io_bulk,&
+ &                          def_variable_elemental,io_variable_elemental,ver_is_gt_or_eq
  use IO_m,             ONLY:io_sec,variable_exist,io_status,read_is_on,&
 &                           serial_number,io_serial_number,io_code_revision,&
 &                           DUMP,io_mode,write_is_on,io_code_version
  use QP_m,             ONLY:QP_nk,QP_nb,QP_n_G_bands
  use BS,               ONLY:BS_bands
- use xc_functionals,   ONLY:GS_xc_KIND,GS_xc_FUNCTIONAL,GS_exx_FRACTION,GS_exx_SCREENING
+ use global_XC,        ONLY:EXT_NONE
+ use xc_functionals,   ONLY:GS_xc_KIND,GS_xc_FUNCTIONAL,GS_PERTURBATION,GS_exx_FRACTION,GS_exx_SCREENING
  use gpu_m,            ONLY:have_gpu
  use devxlib,          ONLY:devxlib_memcpy_h2d
  use y_memory_alloc
@@ -135,7 +137,7 @@ integer function io_DB1(E,k,ID)
 &                    VAR=' Electrons                       ')
    call io_elemental(ID, I0=GS_xc_KIND)
    call io_elemental(ID, I0=GS_xc_FUNCTIONAL)
-   call io_elemental(ID, VAR="",VAR_SZ=0,MENU=0) 
+   call io_elemental(ID, VAR="",VAR_SZ=0,MENU=0)
    !
    !=------------ DIMENSIONS END -----------------=
    !
@@ -183,6 +185,15 @@ integer function io_DB1(E,k,ID)
        call io_elemental(ID,R0=GS_exx_SCREENING,   CHECK=.true.,OP=(/"=="/),&
 &                              VAR=' Exact exchange screening in XC  ')
      endif
+   endif
+   !
+   ! Perturbation
+   !
+   if (variable_exist(ID,"Perturbation").or.write_is_on(ID)) then
+     call def_variable_elemental(ID,"Perturbation",1,IP_YIO,0)
+     call io_variable_elemental(ID,VAR="External Perturbation",I0=GS_PERTURBATION)
+   else
+     GS_PERTURBATION=EXT_NONE
    endif
    !
    if (ver_is_gt_or_eq(ID,revision=1240).and.ver_is_gt_or_eq(ID,(/3,2,5/))) then
@@ -328,10 +339,12 @@ subroutine init_variables(k,E)
  use electrons,      ONLY:levels,n_bands,nel,default_nel
  use D_lattice,      ONLY:Tel,input_GS_Tel
  use R_lattice,      ONLY:bz_samp,ng_closed,QP_states_k,ng_closed,ng_vec,nkibz,nXkibz
- use global_XC,      ONLY:setup_global_XC,EXT_NONE
+ use global_XC,      ONLY:setup_global_XC
  use BS,             ONLY:BS_bands
  use QP_m,           ONLY:QP_n_G_bands,QP_nb,QP_nk
- use xc_functionals, ONLY:GS_xc_KIND,GS_xc_FUNCTIONAL,GS_exx_FRACTION,GS_exx_SCREENING
+ use global_XC,      ONLY:EXT_NONE
+ use xc_functionals, ONLY:GS_xc_KIND,GS_xc_FUNCTIONAL,GS_PERTURBATION,&
+ &                        GS_exx_FRACTION,GS_exx_SCREENING
  use wave_func,      ONLY:wf_nb_io
  !
  implicit none
@@ -357,7 +370,7 @@ subroutine init_variables(k,E)
  !
  ng_closed=ng_vec
  !
- call setup_global_XC('preset',GS_xc_KIND,xc_functional=GS_xc_functional,perturbation=EXT_NONE,&
+ call setup_global_XC('preset',GS_xc_KIND,xc_functional=GS_xc_FUNCTIONAL,perturbation=GS_PERTURBATION,&
                        exx_fraction=GS_exx_FRACTION,exx_screening=GS_exx_SCREENING)
   !
 end subroutine init_variables

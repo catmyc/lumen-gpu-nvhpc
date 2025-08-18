@@ -62,7 +62,7 @@ integer function variables_DIPOLES(Dip,ID)
  ! Wavefunctions xc 
  call def_variable_elemental(ID,'WAVE_FUNC_XC',1,CR_YIO,0)
  call  io_variable_elemental(ID,DB_CH0=Dipole_WF_xc_string,CH0=loaded_WF_xc_string,VAR=' Wavefunctions',CHECK=.true.,OP=(/"=="/),&
-&                           DESCRIPTOR=DIP_desc)
+&                           DESCRIPTOR=DIP_desc,DO_NOT_DUMP=.TRUE.)
  call io_elemental(ID,VAR="",VAR_SZ=0)
  !
  variables_DIPOLES=io_status(ID)
