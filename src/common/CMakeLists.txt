@@ -27,14 +27,13 @@ OCCUPATIONS_Fermi.F90
 OCCUPATIONS_Extend.F90
 OCCUPATIONS_Gaps.F90
 OCCUPATIONS_Extend_Double_Grid.F90
-LEVELS_respect_degenerations.F90
-LEVELS_mirror.F90
 f_build_ext.F90
 crystal_lattice.F90
 QP_state_print.F90
 QP_state_group.F90
 #spline_fit.F90
 OBS_rotate.F90
+HyperbolicSecant_FT.F90
 )
 
 file(GLOB MODULE_SOURCES
@@ -61,4 +60,4 @@ target_include_directories(${MODULE_NAME}_src PRIVATE ${CMAKE_CURRENT_SOURCE_DIR
 # === Wrapper flags ===
 target_compile_definitions(${MODULE_NAME}_src PRIVATE _FORTRAN_US _C_US ${PRECISION_DEFINITION})
 target_link_libraries(${MODULE_NAME}_src PRIVATE modules_src driver_src parser_src)
-target_include_directories(${MODULE_NAME}_src PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_BINARY_DIR}/src/modules/ ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_BINARY_DIR}/src/parser/ ${CMAKE_BINARY_DIR}/src/driver/)
+target_include_directories(${MODULE_NAME}_src PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_BINARY_DIR}/src/modules/ ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_BINARY_DIR}/src/parser/ ${CMAKE_BINARY_DIR}/src/linear_algebra/)

@@ -8,6 +8,7 @@ DIPOLE_setup.F90
 OVERLAPS_IO.F90
 DIPOLE_IO.F90
 DIPOLE_orb_magn_forCD.F90
+DIPOLE_orbital_magnetization.F90
 DIPOLE_driver.F90
 DIPOLE_covariant.F90
 DIPOLE_x_real_space.F90
@@ -43,4 +44,4 @@ target_include_directories(${MODULE_NAME}_src PRIVATE ${CMAKE_CURRENT_SOURCE_DIR
 
 #final linking
 target_link_libraries(${MODULE_NAME}_src PRIVATE modules_src parser_src qe_pseudo)
-target_include_directories(${MODULE_NAME}_src PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_BINARY_DIR}/src/modules/ ${CMAKE_BINARY_DIR}/src/parser/ ${DEVXLIB_INCLUDE_DIR})
+target_include_directories(${MODULE_NAME}_src PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_BINARY_DIR}/src/modules/ ${CMAKE_BINARY_DIR}/src/parser/ ${CMAKE_BINARY_DIR}/src/allocations/ ${CMAKE_BINARY_DIR}/src/linear_algebra/  ${DEVXLIB_INCLUDE_DIR})

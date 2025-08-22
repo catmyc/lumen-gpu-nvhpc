@@ -16,7 +16,7 @@ X_redux.F90
 X_AVERAGE_do_it.F90
 X_AVERAGE_setup.F90
 X_OUTPUT.F90
-#$(ELPH_objects)
+X_GreenF_remap.F90
 X_GreenF_convoluted.F90
 X_delta_part.F90
 X_GreenF_analytical.F90
@@ -38,4 +38,4 @@ target_include_directories(${MODULE_NAME}_src PRIVATE ${CMAKE_CURRENT_SOURCE_DIR
 target_include_directories(${MODULE_NAME}_src PRIVATE ${DEVXLIB_INCLUDE_DIR})
 
 target_link_libraries(${MODULE_NAME}_src PRIVATE modules_src parser_src qe_pseudo)
-target_include_directories(${MODULE_NAME}_src PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_BINARY_DIR}/src/modules/ ${CMAKE_BINARY_DIR}/src/parser/)
+target_include_directories(${MODULE_NAME}_src PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_BINARY_DIR}/src/modules/ ${CMAKE_BINARY_DIR}/src/linear_algebra/ ${CMAKE_BINARY_DIR}/src/allocations/ ${CMAKE_BINARY_DIR}/src/parser/)

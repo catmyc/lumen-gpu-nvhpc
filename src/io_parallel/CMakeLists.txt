@@ -27,4 +27,4 @@ target_include_directories(${MODULE_NAME}_src PRIVATE ${CMAKE_CURRENT_SOURCE_DIR
 target_compile_definitions(${MODULE_NAME}_src PRIVATE ${EXECUTABLE_NAMES} _FORTRAN_US _C_US ${PRECISION_DEFINITION})
 set_source_files_properties(PARALLEL_global_Oscillators.F90 PROPERTIES COMPILE_DEFINITIONS ${EXECUTABLE_NAMES} _FORTRAN_US)
 target_link_libraries(${MODULE_NAME}_src PRIVATE modules_src driver_src)
-target_include_directories(${MODULE_NAME}_src PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_BINARY_DIR}/src/modules/ ${CMAKE_BINARY_DIR}/src/driver/)
+target_include_directories(${MODULE_NAME}_src PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_BINARY_DIR}/src/modules/ ${CMAKE_BINARY_DIR}/src/driver/ ${CMAKE_BINARY_DIR}/src/allocations/ )

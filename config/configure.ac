@@ -19,7 +19,7 @@ if test "$prefix" = "NONE" ;      then prefix="$PWD" ; fi
 if test "$exec_prefix" = "NONE" ; then exec_prefix="$prefix" ; fi
 #
 AC_CONFIG_AUX_DIR(config)
-AC_CONFIG_SRCDIR([yambo/yambo.F90])
+AC_CONFIG_SRCDIR([src/yambo.F90])
 #
 # YAMBO SPECIFIC
 #

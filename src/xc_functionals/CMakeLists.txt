@@ -41,4 +41,4 @@ if(WITH_LIBXC)
 endif()
 #final linking
 target_link_libraries(${MODULE_NAME}_src PRIVATE modules_src parser_src qe_pseudo)
-target_include_directories(${MODULE_NAME}_src PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_BINARY_DIR}/src/modules/ ${CMAKE_BINARY_DIR}/src/parser/ ${DEVXLIB_INCLUDE_DIR})
+target_include_directories(${MODULE_NAME}_src PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_BINARY_DIR}/src/modules/ ${CMAKE_BINARY_DIR}/src/parser/ ${CMAKE_BINARY_DIR}/src/linear_algebra/ ${DEVXLIB_INCLUDE_DIR})

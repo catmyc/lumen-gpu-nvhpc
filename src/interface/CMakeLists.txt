@@ -17,6 +17,8 @@ INIT_q_points.F90
 INIT_barriers.F90
 INIT_QP_ctl_load.F90
 INIT_QP_ctl_switch.F90
+LEVELS_mirror.F90
+LEVELS_respect_degenerations.F90
 )
 
 file(GLOB MODULE_SOURCES

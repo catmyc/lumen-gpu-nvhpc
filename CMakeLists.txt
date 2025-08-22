@@ -77,7 +77,7 @@ endforeach()
 
 if(BUILD_YAMBO)
   #add_subdirectory(yambo)
-  add_subdirectory(${CMAKE_SOURCE_DIR}/yambo ${CMAKE_BINARY_DIR}/yambo)
+  add_subdirectory(${CMAKE_SOURCE_DIR}/src ${CMAKE_BINARY_DIR}/src)
 endif()
 if(BUILD_YPP)
   add_subdirectory(${CMAKE_SOURCE_DIR}/ypp ${CMAKE_BINARY_DIR}/ypp)

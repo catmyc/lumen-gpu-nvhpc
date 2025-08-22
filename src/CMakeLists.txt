@@ -1,31 +1,31 @@
 # yambo/CMakeLists.txt
 
 set(C_OBJS
-#yambo_driver.c
-options_yambo.c
+yambo_driver.c
 yambo_launcher.c
 yambo_options_maker.c
+options_yambo.c
 )
 
 set(F_OBJS
 yambo.F90
 )
 
-file(GLOB F90_SOURCES
-  CONFIGURE_DEPENDS
-  ${CMAKE_CURRENT_SOURCE_DIR}/*.F90
-)
-
-file(GLOB C_SOURCES
-  CONFIGURE_DEPENDS
-  ${CMAKE_CURRENT_SOURCE_DIR}/*.c
-)
+#file(GLOB F90_SOURCES
+#  CONFIGURE_DEPENDS
+#  ${CMAKE_CURRENT_SOURCE_DIR}/*.F90
+#)
+#
+#file(GLOB C_SOURCES
+#  CONFIGURE_DEPENDS
+#  ${CMAKE_CURRENT_SOURCE_DIR}/*.c
+#)
 
 preprocess_fortran(PROCESSED_SOURCES ${F_OBJS})
 
 #add_driver_executable(yambo _yambo "${C_OBJS}" "${F_OBJS}")
-#add_executable(yambo ${C_OBJS} ${PROCESSED_SOURCES})
-add_executable(yambo yambo_driver.c)
+add_executable(yambo ${C_OBJS} ${PROCESSED_SOURCES})
+#add_executable(yambo yambo_driver.c)
 #add_executable(yambo ${CMAKE_SOURCE_DIR}/yambo/yambo_driver.c)
 
 target_sources(yambo PRIVATE ${C_OBJS} ${PROCESSED_SOURCES})
