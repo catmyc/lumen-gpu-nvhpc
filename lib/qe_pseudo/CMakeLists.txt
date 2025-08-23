@@ -6,6 +6,7 @@ include(${CMAKE_SOURCE_DIR}/config/cmake/ParseObjectsToSources.cmake)
 #  "${CMAKE_CURRENT_SOURCE_DIR}"
 #)
 
+# All modules in dependency order (kind.F90 must be first)
 set(OBJS_MODULE
 kind.F90
 atom.F90
@@ -49,7 +50,26 @@ sum_bec.F90
 d_matrix.F90
 )
 
+# First compile kind.F90 separately to create the kinds.mod file
+preprocess_fortran(KIND_SOURCE kind.F90)
+add_library(qe_kinds OBJECT ${KIND_SOURCE})
+target_include_directories(qe_kinds PUBLIC ${CMAKE_CURRENT_BINARY_DIR} ${IOTK_INCLUDE_DIRS})
+
+# Add MPI support to qe_kinds if enabled
+if(ENABLE_MPI)
+  target_include_directories(qe_kinds PUBLIC ${MPI_Fortran_INCLUDE_DIRS})
+endif()
+
+# Then compile the rest, which can now find kinds.mod
+list(REMOVE_AT OBJS_MODULE 0)  # Remove kind.F90 from the list
 preprocess_fortran(PROCESSED_SOURCES ${OBJS_MODULE})
-add_library(qe_pseudo STATIC ${PROCESSED_SOURCES})
+add_library(qe_pseudo STATIC ${PROCESSED_SOURCES} $<TARGET_OBJECTS:qe_kinds>)
+add_dependencies(qe_pseudo qe_kinds)
 target_include_directories(qe_pseudo PUBLIC ${CMAKE_CURRENT_BINARY_DIR} ${IOTK_INCLUDE_DIRS})
 target_link_libraries(qe_pseudo PUBLIC ${IOTK_LIBRARIES})
+
+# Add MPI support if enabled
+if(ENABLE_MPI)
+  target_include_directories(qe_pseudo PUBLIC ${MPI_Fortran_INCLUDE_DIRS})
+  target_link_libraries(qe_pseudo PUBLIC ${MPI_Fortran_LIBRARIES})
+endif()

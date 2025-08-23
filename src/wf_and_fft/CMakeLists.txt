@@ -34,8 +34,9 @@ set(OBJS_MODULE
 # === Conditional Sources ===
 
 # FFT_more - always include these based on .objects file
-list(APPEND OBJS_MODULE fft_1d.F90 fft_singleton.F90)
-
+if(WITH_FFTMORE)
+  list(APPEND OBJS_MODULE fft_1d.F90 fft_singleton.F90)
+endif()
 # FFT_object - conditional based on FFT backend
 if(WITH_FFTW)
   list(APPEND OBJS_MODULE fft_3d_fftw.F90)

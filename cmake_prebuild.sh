@@ -14,6 +14,7 @@ export CMAKE_CXX_COMPILER=g++
 
 # Fortran preprocessor settings
 export CMAKE_Fortran_PREPROCESSOR=${CMAKE_Fortran_COMPILER}
+export CMAKE_Fortran_PREPROCESSOR_FLAGS="-E"
 
 # Build type (Debug, Release, RelWithDebInfo, MinSizeRel)
 CMAKE_BUILD_TYPE="Release"
@@ -27,6 +28,7 @@ ENABLE_LIBXC=ON
 ENABLE_PAR_IO=ON
 ENABLE_DOUBLE=OFF
 WITH_FFTW=ON
+WITH_FFTMORE=OFF
 WITH_FFTQE=OFF
 
 # Optional features (set to OFF if not needed)
@@ -51,6 +53,11 @@ fi
 # Clean build directory (uncomment if you want to start fresh)
 # rm -rf ${BUILD_DIR}/*
 
+#Defined according to variable names in Find*.cmake files.
+# NETCDF_DIR=/opt/netcdf
+# HDF5_DIR=/opt/hdf5
+# MPI_DIR=/opt/mpi
+
 # Run CMake with all options
 cmake -B ${BUILD_DIR} \
     -DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE} \
@@ -58,6 +65,11 @@ cmake -B ${BUILD_DIR} \
     -DCMAKE_C_COMPILER=${CMAKE_C_COMPILER} \
     -DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER} \
     -DCMAKE_Fortran_PREPROCESSOR=${CMAKE_Fortran_PREPROCESSOR} \
+    -DCMAKE_Fortran_PREPROCESSOR_FLAGS="${CMAKE_Fortran_PREPROCESSOR_FLAGS}" \
+    # -DCMAKE_PREFIX_PATH="${NETCDF_DIR};${HDF5_DIR};${MPI_DIR}" \
+    # -DNetCDF_DIR=${NETCDF_DIR} \
+    # -DHDF5_ROOT=${HDF5_DIR} \
+    # -DMPI_HOME=${MPI_DIR} \
     -DENABLE_MPI=${ENABLE_MPI} \
     -DENABLE_OPENMP=${ENABLE_OPENMP} \
     -DENABLE_HDF5=${ENABLE_HDF5} \
@@ -66,6 +78,7 @@ cmake -B ${BUILD_DIR} \
     -DENABLE_PAR_IO=${ENABLE_PAR_IO} \
     -DENABLE_DOUBLE=${ENABLE_DOUBLE} \
     -DWITH_FFTW=${WITH_FFTW} \
+    -DWITH_FFTMORE=${WITH_FFTMORE} \    
     -DWITH_FFTQE=${WITH_FFTQE} \
     -DENABLE_GPU=${ENABLE_GPU} \
     -DENABLE_CUDA=${ENABLE_CUDA} \

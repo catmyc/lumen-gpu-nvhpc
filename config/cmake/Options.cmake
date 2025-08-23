@@ -9,6 +9,7 @@ option(WITH_ETSF_IO      "Enable ETSF_IO support" OFF)
 option(WITH_FFTQE        "Enable FFTQE backend for FFTs" OFF)
 option(WITH_FFTSG        "Enable FFTSG backend for FFTs" OFF)
 option(WITH_FFTW         "Enable FFTW backend for FFTs" ON)  # default to FFTW if nothing else
+option(WITH_FFTMORE         "Enable FFTW backend for FFTs" OFF)  # default to FFTW if nothing else
 option(WITH_HDF5         "Enable HDF5" ON)  
 option(WITH_MKL          "Link with Intel MKL" ON)
 option(WITH_SYSTEM_LIBS  "Link with system-level libraries (m, pthread, curl...)" ON)

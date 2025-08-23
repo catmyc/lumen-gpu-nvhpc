@@ -55,3 +55,8 @@ target_include_directories(${MODULE_NAME}_src PRIVATE ${CMAKE_CURRENT_SOURCE_DIR
 target_compile_definitions(${MODULE_NAME}_src PRIVATE ${EXECUTABLE_NAMES} _FORTRAN_US _C_US ${PRECISION_DEFINITION})
 target_link_libraries(${MODULE_NAME}_src PRIVATE modules_src driver_src)
 target_include_directories(${MODULE_NAME}_src PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_BINARY_DIR}/src/modules/ ${CMAKE_BINARY_DIR}/src/driver/  ${CMAKE_BINARY_DIR}/src/linear_algebra/)
+
+# MPI support
+if(ENABLE_MPI)
+  target_link_libraries(${MODULE_NAME}_src PRIVATE MPI::MPI_Fortran)
+endif()

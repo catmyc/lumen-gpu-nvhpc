@@ -85,7 +85,8 @@ src/wf_and_fft/sgfft.F90
 bin/*
 lib/bin/*
 build/*
-
+*/*/*.list
+*/*/*.rules
 # source #
 ##########
 src/external_c/.objects

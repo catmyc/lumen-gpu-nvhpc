@@ -36,6 +36,10 @@ endif()
 set(DEV_objects "")
 if(ENABLE_GPU)
     list(APPEND DEV_objects mod_cusolverdn_y.F90 mod_gpu.F90)
+else()
+    # Always include these modules even when GPU is disabled, as other modules depend on them
+    # These modules have conditional compilation and provide dummy implementations when GPU is off
+    list(APPEND DEV_objects mod_cusolverdn_y.F90 mod_gpu.F90)
 endif()
 
 # Memory modules
