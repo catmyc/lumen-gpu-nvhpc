@@ -2,9 +2,9 @@
 
 set(MODULE_NAME tddft)
 
-set(OBJS_MODULE
-TDDFT_BSK_2_FXC.F90
-TDDFT_BSK_disk_2_FXC.F90
+set(OBJS_MODULE 
+#TDDFT_BSK_2_FXC.F90       # Old nanoquanta kernel. Broken feature
+#TDDFT_BSK_disk_2_FXC.F90  # Old nanoquanta kernel. Broken feature
 TDDFT_do_X_W_typs.F90
 TDDFT_ALDA_G_space.F90
 TDDFT_ALDA_lower_cutoff.F90
