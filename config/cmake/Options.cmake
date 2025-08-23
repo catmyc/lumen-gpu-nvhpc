@@ -45,15 +45,23 @@ set(EXECUTABLE_TARGETS "${EXECUTABLE_TARGETS}" CACHE STRING "Executable targets 
 
 
 # ========= Compilation options ========== 
-option(ENABLE_MPI    "Enable MPI support" ON)
-option(ENABLE_OPENMP "Enable _OPENMP" ON)
-option(ENABLE_PAR_IO "Enable PAR_IO support" ON)
+option(ENABLE_MPI    "Enable MPI support" OFF)
+option(ENABLE_OPENMP "Enable _OPENMP" OFF)
+option(ENABLE_PAR_IO "Enable PAR_IO support" OFF)
 option(ENABLE_GPU    "Enable GPU support" OFF)
 #option(ENABLE_FFTW   "Enable _FFTW"   ON)
 #option(ENABLE_FFTSG  "Enable _FFTSG"  OFF)
 option(ENABLE_CUDA   "Enable _CUDA"   OFF)
 option(ENABLE_HIP    "Enable _HIP"    OFF)
 option(ENABLE_DOUBLE "Enable _DOUBLE (double precision compilation)" OFF)
+
+# ========= Additional conditional compilation options ==========
+option(WITH_SCALAPACK "Enable SCALAPACK support" OFF)
+option(WITH_QED       "Enable QED support" OFF)
+option(ENABLE_PGI     "Enable PGI compiler specific code" OFF)
+option(ENABLE_OPENACC "Enable OpenACC GPU support" OFF)
+option(ENABLE_OPENMP_GPU "Enable OpenMP GPU support" OFF)
+option(ENABLE_MKLGPU  "Enable MKL GPU support" OFF)
 
 # ========= Projects Options ========== 
 option(Y_RT      "Enable RT support" ON)

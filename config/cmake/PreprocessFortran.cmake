@@ -68,6 +68,11 @@ if(WITH_FFTQE)
 	add_definitions(-D_FFTQE)
 endif()
 
+# Set the Fortran preprocessor to the Fortran compiler if not already set
+if(NOT CMAKE_Fortran_PREPROCESSOR)
+  set(CMAKE_Fortran_PREPROCESSOR ${CMAKE_Fortran_COMPILER})
+endif()
+
 message(STATUS "Fortran flags: '${CMAKE_Fortran_FLAGS}' ")
 message(STATUS "Fortran preprocessor flags: '${CMAKE_Fortran_PREPROCESSOR_FLAGS}' ")
 message(STATUS "C flags: '${CMAKE_C_FLAGS}' ")

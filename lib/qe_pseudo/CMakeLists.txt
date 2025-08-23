@@ -6,12 +6,11 @@ include(${CMAKE_SOURCE_DIR}/config/cmake/ParseObjectsToSources.cmake)
 #  "${CMAKE_CURRENT_SOURCE_DIR}"
 #)
 
-
 set(OBJS_MODULE
+kind.F90
 atom.F90
 becmod.F90
 constants.F90
-kind.F90
 parameters.F90
 pseudo_types.F90
 s_psi.F90
@@ -52,5 +51,5 @@ d_matrix.F90
 
 preprocess_fortran(PROCESSED_SOURCES ${OBJS_MODULE})
 add_library(qe_pseudo STATIC ${PROCESSED_SOURCES})
-target_include_directories(qe_pseudo PUBLIC ${CMAKE_CURRENT_BINARY_DIR}  ${IOTK_INCLUDE_DIRS})
+target_include_directories(qe_pseudo PUBLIC ${CMAKE_CURRENT_BINARY_DIR} ${IOTK_INCLUDE_DIRS})
 target_link_libraries(qe_pseudo PUBLIC ${IOTK_LIBRARIES})

@@ -16,15 +16,18 @@ file(GLOB C_SOURCES
   ${CMAKE_CURRENT_SOURCE_DIR}/*.c
 )
 
+# Base C objects
 set(C_OBJS
-#${CMAKE_CURRENT_SOURCE_DIR}/ct_cclock.c 
-${CMAKE_CURRENT_SOURCE_DIR}/ct_cptimer.c 
-#${CMAKE_CURRENT_SOURCE_DIR}/ct_etime.c
 ${CMAKE_CURRENT_SOURCE_DIR}/c_printing.c
 ${CMAKE_CURRENT_SOURCE_DIR}/io.c
 ${CMAKE_CURRENT_SOURCE_DIR}/memstat.c
 ${CMAKE_CURRENT_SOURCE_DIR}/stack.c
 )
+
+# Conditional C objects based on OpenMP support
+if(ENABLE_OPENMP)
+    list(APPEND C_OBJS ${CMAKE_CURRENT_SOURCE_DIR}/ct_cptimer.c)
+endif()
 
 preprocess_fortran(PROCESSED_SOURCES ${OBJS_MODULE})
 

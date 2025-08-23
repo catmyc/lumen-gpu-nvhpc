@@ -3,8 +3,8 @@
 set(MODULE_NAME acfdt)
 
 set(OBJS_MODULE
-${CMAKE_CURRENT_SOURCE_DIR}/acfdt_tot_energy.F90 
-${CMAKE_CURRENT_SOURCE_DIR}/gauss_leg_grid.F90
+acfdt_tot_energy.F90
+gauss_leg_grid.F90
 )
 
 file(GLOB MODULE_SOURCES
@@ -14,7 +14,7 @@ file(GLOB MODULE_SOURCES
 
 preprocess_fortran(PROCESSED_SOURCES ${OBJS_MODULE})
 
-add_library(${MODULE_NAME}_src  ${PROCESSED_SOURCES})
+add_library(${MODULE_NAME}_src OBJECT ${PROCESSED_SOURCES})
 set(GLOBAL_SRC_OBJECT_LIBS ${GLOBAL_SRC_OBJECT_LIBS} ${MODULE_NAME}_src CACHE INTERNAL "")
 
 target_include_directories(${MODULE_NAME}_src PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})

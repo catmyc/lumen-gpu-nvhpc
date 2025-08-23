@@ -2,7 +2,15 @@
 
 set(MODULE_NAME matrices)
 
+# Conditional objects based on SCALAPACK support
+if(WITH_SCALAPACK)
+    set(SLK_objects
+        SLK_matrix_init.F90
+    )
+endif()
+
 set(OBJS_MODULE
+${SLK_objects}
 MATRIX_init.F90
 MATRIX_duplicate.F90
 MATRIX_transfer_side_crop.F90
