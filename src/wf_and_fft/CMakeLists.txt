@@ -33,35 +33,20 @@ set(OBJS_MODULE
 
 # === Conditional Sources ===
 
-# FFT_more
-if(ENABLE_YPP_RT OR ENABLE_YPP_NL)
-  list(APPEND OBJS_MODULE fft_1d.F90)
+# FFT_more - always include these based on .objects file
+if(WITH_FFTMORE)
+  list(APPEND OBJS_MODULE fft_1d.F90 fft_singleton.F90)
 endif()
-
-if((ENABLE_YPP_RT AND NOT ENABLE_FFTW) OR (ENABLE_YPP_NL AND NOT ENABLE_FFTW))
-  list(APPEND OBJS_MODULE fft_singleton.F90)
-endif()
-
-# FFT_object
-if(ENABLE_FFTW)
+# FFT_object - conditional based on FFT backend
+if(WITH_FFTW)
   list(APPEND OBJS_MODULE fft_3d_fftw.F90)
-elseif(ENABLE_FFTSG)
+elseif(WITH_FFTSG)
   list(APPEND OBJS_MODULE fft_3d_sg.F90 sgfft.F90)
 else()
   list(APPEND OBJS_MODULE fft_3d_qe.F90 fft_desc_init.F90)
 endif()
 
-# WF_rot_object
-if(ENABLE_SC)
-  list(APPEND OBJS_MODULE WF_rotate.F90)
-endif()
-
-# WF_der_objects
-if(ENABLE_SC OR ENABLE_RT)
-  list(APPEND OBJS_MODULE WF_derivative.F90)
-endif()
-
-# FFT_gpu
+# FFT_gpu - conditional based on GPU backend
 if(ENABLE_CUDA)
   list(APPEND OBJS_MODULE fft_3d_cuda.F90)
 elseif(ENABLE_HIP)

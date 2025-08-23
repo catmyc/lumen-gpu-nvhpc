@@ -2,6 +2,14 @@
 
 set(MODULE_NAME qp)
 
+# Conditional objects based on QED support
+if(WITH_QED)
+    set(QED_objects
+        QED_Radiative_Lifetimes.F90
+        QED_Sigma_c.F90
+    )
+endif()
+
 set(OBJS_MODULE
 QP_driver.F90
 QP_newton.F90
@@ -26,6 +34,7 @@ XCo_driver.F90
 XCo_Hartree_Fock.F90
 XCo_local.F90
 XCo_report.F90
+${QED_objects}
 )
 
 file(GLOB MODULE_SOURCES

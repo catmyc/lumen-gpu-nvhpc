@@ -40,7 +40,7 @@ endforeach()
 
 # Includes and compile flags
 target_include_directories(yambo PRIVATE ${YAMBO_INCLUDE_DIRS})
-target_compile_definitions(yambo PRIVATE _yambo)
+target_compile_definitions(yambo PRIVATE _yambo ${PRECISION_DEFINITION} _C_US _FORTRAN_US)
 set_target_properties(yambo PROPERTIES LINK_FLAGS "-no-pie")
 
 #Linking libraries
@@ -69,4 +69,7 @@ if(DevXlib_FOUND)
   target_link_libraries(yambo PRIVATE DevXlib::DevXlib)
 endif()
 
-
+# MPI support
+if(ENABLE_MPI)
+  target_link_libraries(yambo PRIVATE MPI::MPI_Fortran)
+endif()
