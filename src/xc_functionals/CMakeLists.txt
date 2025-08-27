@@ -28,17 +28,12 @@ preprocess_fortran(PROCESSED_SOURCES ${OBJS_MODULE})
 add_library(${MODULE_NAME}_src OBJECT ${PROCESSED_SOURCES})
 set(GLOBAL_SRC_OBJECT_LIBS ${GLOBAL_SRC_OBJECT_LIBS} ${MODULE_NAME}_src CACHE INTERNAL "")
 
-target_include_directories(${MODULE_NAME}_src PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-
-# === Try to use find_package (not likely to succeed on most distros) ===
-list(APPEND CMAKE_PREFIX_PATH "/usr/lib/x86_64-linux-gnu") # ? Is this needed?
 #libxc
 if(WITH_LIBXC)
-	#find_package(libxc QUIET)
   message(STATUS "Libxc in Target ${MODULE_NAME}")
   target_include_directories(${MODULE_NAME}_src PRIVATE ${LIBXC_INCLUDE_DIR})
-  target_link_libraries(${MODULE_NAME}_src PRIVATE ${LIBXC_LIBRARY_PATH})
+  #target_link_libraries(${MODULE_NAME}_src PRIVATE ${LIBXC_LIBRARY_PATH})
 endif()
 #final linking
-target_link_libraries(${MODULE_NAME}_src PRIVATE modules_src parser_src qe_pseudo)
-target_include_directories(${MODULE_NAME}_src PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_BINARY_DIR}/src/modules/ ${CMAKE_BINARY_DIR}/src/parser/ ${CMAKE_BINARY_DIR}/src/linear_algebra/ ${DEVXLIB_INCLUDE_DIR})
+target_link_libraries(${MODULE_NAME}_src PRIVATE modules_src parser_src linear_algebra_src qe_pseudo)
+target_include_directories(${MODULE_NAME}_src PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_BINARY_DIR}/src/modules/ ${CMAKE_BINARY_DIR}/src/parser/ ${CMAKE_BINARY_DIR}/src/linear_algebra/ ${CMAKE_BINARY_DIR}/lib/qe_pseudo/ ${DEVXLIB_INCLUDE_DIR})

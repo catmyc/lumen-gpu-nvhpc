@@ -1,69 +1,60 @@
-include(${CMAKE_SOURCE_DIR}/config/cmake/YppDriverShared.cmake)
-include(${CMAKE_SOURCE_DIR}/config/cmake/DriverShared.cmake)
-include(${CMAKE_SOURCE_DIR}/config/cmake/Macros.cmake)  # Make sure macros like link_optional_dependency() are available
+# ypp/CMakeLists.txt
 
-# Source files for the C driver code
 set(C_OBJS
-  ${CMAKE_SOURCE_DIR}/src/driver/command_line.c
-  ${CMAKE_SOURCE_DIR}/src/driver/get_libraries.c
-  ${CMAKE_SOURCE_DIR}/src/driver/get_runlevel.c
-  ${CMAKE_SOURCE_DIR}/src/driver/get_running_project.c
-  ${CMAKE_SOURCE_DIR}/src/driver/get_running_tool.c
-  ${CMAKE_SOURCE_DIR}/src/driver/get_version.c
-  ${CMAKE_SOURCE_DIR}/src/driver/input_file.c
-  ${CMAKE_SOURCE_DIR}/src/driver/launcher.c
-  ${CMAKE_SOURCE_DIR}/src/driver/load_environments.c
-  ${CMAKE_SOURCE_DIR}/src/driver/options_control.c
-  ${CMAKE_SOURCE_DIR}/src/driver/options_help.c
-  ${CMAKE_SOURCE_DIR}/src/driver/options_interfaces.c
-  ${CMAKE_SOURCE_DIR}/src/driver/options_maker.c
-  ${CMAKE_SOURCE_DIR}/src/driver/options_projects.c
-  ${CMAKE_SOURCE_DIR}/src/driver/options_ypp.c
-  ${CMAKE_SOURCE_DIR}/src/driver/title.c
-  ${CMAKE_SOURCE_DIR}/src/driver/tool_init.c
-  ${CMAKE_SOURCE_DIR}/src/driver/usage.c
-  ${CMAKE_SOURCE_DIR}/src/driver/use_me.c
+ypp_driver.c
+ypp_launcher.c
+ypp_options_maker.c
+options_ypp.c
 )
 
 set(F_OBJS
-  ${CMAKE_SOURCE_DIR}/src/driver/mod_C_driver.F90
-  ${CMAKE_SOURCE_DIR}/src/driver/C_driver_transfer.F90
+ypp.F90
 )
 
-# Create the ypp executable target
-add_driver_executable(ypp _ypp "${C_OBJS}" "${F_OBJS}")
+preprocess_fortran(PROCESSED_SOURCES ${F_OBJS})
 
-# Link the internal object libraries for ypp
-target_sources(ypp PRIVATE $<TARGET_OBJECTS:driver_ypp>)
+add_executable(ypp ${C_OBJS} ${PROCESSED_SOURCES})
 
-foreach(lib IN LISTS GLOBAL_YPP_OBJECT_LIBS)
-  target_sources(ypp PRIVATE $<TARGET_OBJECTS:${lib}>)
+target_sources(ypp PRIVATE ${C_OBJS} ${PROCESSED_SOURCES})
+
+# Include object libraries
+foreach(objlib IN LISTS GLOBAL_SRC_OBJECT_LIBS)
+    target_sources(yambo PRIVATE $<TARGET_OBJECTS:${objlib}>)
 endforeach()
 
-foreach(lib IN LISTS GLOBAL_SRC_OBJECT_LIBS)
-  target_sources(ypp PRIVATE $<TARGET_OBJECTS:${lib}>)
+# Includes and compile flags
+target_include_directories(ypp PRIVATE ${YAMBO_INCLUDE_DIRS})
+target_compile_definitions(ypp PRIVATE _yambo ${PRECISION_DEFINITION} _C_US _FORTRAN_US)
+set_target_properties(ypp PROPERTIES LINK_FLAGS "-no-pie")
+
+#Linking libraries
+target_include_directories(ypp PRIVATE 
+${HDF5_INCLUDE_DIRS}
+${LIBXC_INCLUDE_DIRS}
+${LIBXC_INCLUDE_DIR}
+)
+target_link_libraries(ypp PRIVATE 
+	#${YAMBO_OBJECT_LIBS_LD} 
+	#${YPP_OBJECT_LIBS_LD} 
+	${YAMBO_INTERNAL_LIBS}
+	${YAMBO_EXTERNAL_LIBS} 
+)
+target_link_libraries(ypp PRIVATE blas)
+
+target_link_libraries(ypp PRIVATE modules_src driver_src parser_src YPPmodules_ypp)
+target_include_directories(ypp PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_BINARY_DIR}/src/modules/ ${CMAKE_BINARY_DIR}/src/parser/ ${CMAKE_BINARY_DIR}/src/driver/ ${CMAKE_BINARY_DIR}/ypp/YPPmodules)
+
+foreach(dep IN_LISTS OPTIONAL_DEPENDENCIES)
+  link_optional_dependency(ypp ${dep})
 endforeach()
 
-# Link 2Y external libs (like yambo-related libs)
-target_link_libraries(ypp PRIVATE ${2Y_EXTERNAL_LIBS})
-
-# Link YPP internal libs only if target exists (better than checking in two loops separately)
-foreach(lib IN LISTS 2Y_OBJECT_LIBS YPP_BASIC_LIBS_LD)
-  if(TARGET ${lib})
-    target_link_libraries(ypp PRIVATE ${lib})
-  endif()
-endforeach()
-
-# Link optional external dependencies using your macro
-foreach(_dep IN LISTS OPTIONAL_DEPENDENCIES)
-  link_optional_dependency(ypp ${_dep})
-endforeach()
-
-# System libs and options (example: OpenMP, MPI, etc.)
-if(ENABLE_OPENMP)
-  target_link_libraries(ypp PRIVATE OpenMP::OpenMP_C)
-endif()
-# devxlib
+target_link_libraries(ypp PRIVATE SystemDeps)
+#devxlib
 if(DevXlib_FOUND)
   target_link_libraries(ypp PRIVATE DevXlib::DevXlib)
+endif()
+
+# MPI support
+if(ENABLE_MPI)
+  target_link_libraries(ypp PRIVATE MPI::MPI_Fortran)
 endif()

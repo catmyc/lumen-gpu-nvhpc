@@ -47,7 +47,5 @@ preprocess_fortran(PROCESSED_SOURCES ${OBJS_MODULE})
 add_library(${MODULE_NAME}_src OBJECT ${PROCESSED_SOURCES})
 set(GLOBAL_SRC_OBJECT_LIBS ${GLOBAL_SRC_OBJECT_LIBS} ${MODULE_NAME}_src CACHE INTERNAL "")
 
-target_include_directories(${MODULE_NAME}_src PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-
-target_link_libraries(${MODULE_NAME}_src PRIVATE modules_src parser_src qe_pseudo)
+target_link_libraries(${MODULE_NAME}_src PRIVATE modules_src parser_src allocations_src linear_algebra_src qe_pseudo)
 target_include_directories(${MODULE_NAME}_src PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_BINARY_DIR}/src/modules/ ${CMAKE_BINARY_DIR}/src/allocations/ ${CMAKE_BINARY_DIR}/src/linear_algebra/ ${CMAKE_BINARY_DIR}/lib/qe_pseudo/ ${CMAKE_BINARY_DIR}/src/parser/ ${DEVXLIB_INCLUDE_DIR})

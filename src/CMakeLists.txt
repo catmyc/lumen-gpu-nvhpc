@@ -56,7 +56,7 @@ target_link_libraries(yambo PRIVATE
 )
 target_link_libraries(yambo PRIVATE blas)
 
-target_link_libraries(yambo PRIVATE modules_src driver_src parser_src)
+target_link_libraries(yambo PRIVATE modules_src driver_src parser_src qe_pseudo slatec math77)
 target_include_directories(yambo PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_BINARY_DIR}/src/modules/ ${CMAKE_BINARY_DIR}/src/parser/ ${CMAKE_BINARY_DIR}/src/driver/)
 
 foreach(dep IN_LISTS OPTIONAL_DEPENDENCIES)

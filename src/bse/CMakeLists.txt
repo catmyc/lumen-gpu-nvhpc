@@ -91,8 +91,6 @@ preprocess_fortran(PROCESSED_SOURCES ${OBJS_MODULE})
 add_library(${MODULE_NAME}_src ${PROCESSED_SOURCES})
 set(GLOBAL_SRC_OBJECT_LIBS ${GLOBAL_SRC_OBJECT_LIBS} ${MODULE_NAME}_src CACHE INTERNAL "")
 
-target_include_directories(${MODULE_NAME}_src PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-
 #ldiago
 #set(LDIAGO_INCLUDE_DIR "${CMAKE_SOURCE_DIR}/lib/external/gfortran/mpifort/diago/no_gpu/include/" CACHE PATH "Path to ldiago include directory")
 #set(LDIAGO_LIBRARY_PATH "${CMAKE_SOURCE_DIR}/lib/external/gfortran/mpifort/diago/no_gpu/lib//libldiago.a" CACHE FILEPATH "Path to ldiago library")
@@ -100,5 +98,6 @@ target_include_directories(${MODULE_NAME}_src PRIVATE ${CMAKE_CURRENT_SOURCE_DIR
 #target_link_libraries(${MODULE_NAME}_src PRIVATE ${LDIAGO_LIBRARY_PATH})
 
 #final linking
-target_link_libraries(${MODULE_NAME}_src PRIVATE modules_src parser_src qe_pseudo driver_src)
-target_include_directories(${MODULE_NAME}_src PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_BINARY_DIR}/src/modules/ ${CMAKE_BINARY_DIR}/src/parser/  ${CMAKE_BINARY_DIR}/src/modules/ ${CMAKE_BINARY_DIR}/src/communicate/ ${CMAKE_BINARY_DIR}/src/allocations/ ${CMAKE_BINARY_DIR}/src/linear_algebra/ ${DEVXLIB_INCLUDE_DIR})
+target_link_libraries(${MODULE_NAME}_src PRIVATE modules_src parser_src allocations_src qe_pseudo driver_src)
+#target_link_libraries(${MODULE_NAME}_src PRIVATE modules_src parser_src communicate_src allocations_src qe_pseudo driver_src)
+target_include_directories(${MODULE_NAME}_src PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_BINARY_DIR}/src/modules/ ${CMAKE_BINARY_DIR}/src/parser/  ${CMAKE_BINARY_DIR}/src/communicate/ ${CMAKE_BINARY_DIR}/src/allocations/ ${CMAKE_BINARY_DIR}/src/linear_algebra/ ${DEVXLIB_INCLUDE_DIR})

@@ -1,4 +1,5 @@
 # Find modules
+cmake_policy(SET CMP0144 NEW)
 
 if(ENABLE_MPI)
 	find_package(MPI REQUIRED)
