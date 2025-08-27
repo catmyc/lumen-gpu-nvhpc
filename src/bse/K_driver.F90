@@ -201,7 +201,7 @@ subroutine K_driver(Xen,Ken,Xk,q,X_static_pp,Xw,Dip,VB,CB,BSE_occ_mode,l_neq_car
    call K_Transitions_setup(iq,Ken,Xk,Dip,VB,CB,l_neq_carriers_in_use)
    !
    !... Blocks build-up
-   if (.not.l_rpa_IP) call K_blocks()
+   if (.not.l_rpa_IP) call K_blocks(iq)
    !
    ! Wave Functions distribution 
    !=============================
