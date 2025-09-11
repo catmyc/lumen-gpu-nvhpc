@@ -154,7 +154,7 @@ endif
 EOF
 #
 # Makefile (V): copy makefile
-cat config/makefile/makefileref >> $1/Makefile
+cat config/makefileref >> $1/Makefile
 }
 
 
