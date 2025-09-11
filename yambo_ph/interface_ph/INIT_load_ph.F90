@@ -86,20 +86,25 @@ subroutine INIT_load_ph(defs,en,q,k,X,Xw,Dip)
    !
    subroutine CPU_structure_load()
      use parallel_m, ONLY:n_CPU_str_max,CPU_structure,PARALLEL_default_mode
-     integer           :: i_s
+     integer           :: i1,i_s,indexes(2)
      character(schlen) :: name,possible_fields
      !
-     i_s=10
+     indexes=(/5,10/)
      !
-     possible_fields='(q,k,b) '    ! PH_SE
-     !
-     if (len_trim(CPU_structure(i_s)%Short_Description)==0) return
-     name=trim(CPU_structure(i_s)%Short_Description)//"_CPU"
-     call it(defs,trim(name),'[PARALLEL] CPUs for each role',&
-&            CPU_structure(i_s)%CPU_string,verb_level=V_parallel)
-     name=trim(CPU_structure(i_s)%Short_Description)//"_ROLEs"
-     call it(defs,trim(name),'[PARALLEL] CPUs roles '//trim(possible_fields),&
-&            CPU_structure(i_s)%ROLE_string,verb_level=V_parallel)
+     do i1=1,2
+       i_s=indexes(i1)
+       if (i_s==5)  possible_fields='(q,g,qp,b)'  ! SE
+       if (i_s==10) possible_fields='(q,k,b) '    ! PH_SE
+       !
+       if (len_trim(CPU_structure(i_s)%Short_Description)==0) return
+       name=trim(CPU_structure(i_s)%Short_Description)//"_CPU"
+       call it(defs,trim(name),'[PARALLEL] CPUs for each role',&
+       &       CPU_structure(i_s)%CPU_string,verb_level=V_parallel)
+       name=trim(CPU_structure(i_s)%Short_Description)//"_ROLEs"
+       call it(defs,trim(name),'[PARALLEL] CPUs roles '//trim(possible_fields),&
+       &       CPU_structure(i_s)%ROLE_string,verb_level=V_parallel)
+       !
+     enddo
      !
    end subroutine
    !

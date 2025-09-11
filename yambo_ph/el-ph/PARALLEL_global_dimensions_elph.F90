@@ -32,9 +32,8 @@ subroutine PARALLEL_global_dimensions_elph(E,Xk,q,ENVIRONMENT)
  ! Work Space
  !
  integer              :: i_k
- logical :: computing_Fock
  !
- computing_Fock= ( l_HF_and_locXC .and. index(secnm,"Non-Local Fock")/=0 )
+ call PARALLEL_global_dimensions(E,Xk,q,ENVIRONMENT)
  !
 #if defined _PHEL
  if (ENVIRONMENT=="Phonon_Self_Energy")        PAR_Q_ibz_range=PH_Q
