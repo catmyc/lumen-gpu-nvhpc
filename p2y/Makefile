@@ -41,17 +41,12 @@ endif
 idriver=$(IFLAG)$(includedir)/driver $(IFLAG)$(includedir)/version
 lf90include=$(IFLAG)$(includedir) $(IFLAG)$(includedir)/headers/common $(IFLAG)$(includedir)/headers/parser $(idriver)
 lf90libinclude=$(iiotk) $(inetcdff) $(inetcdf) $(ipetsc) $(islepc) $(imagma) $(ielpa) $(ildiago) $(ihdf5) $(ilibxc) $(idevxlib) $(icudalib) $(ifft) $(ifutile) $(iyaml) $(idriver)
-mfiles=find . -maxdepth 1 -name '*.mod'
 
 #
 # OPERATIONS
 #
 exe: $(objs)
-	$(driver)
-	$(link)
-	$(modmove)
-	$(bindir)
-	$(PREFIX)(if test -f $(target); then mv $(target) $(exec_prefix);fi)
+	$(mk_exe)
 #
 lib: $(objs) 
 	$(mk_lib) 
@@ -89,9 +84,11 @@ $(FC_LOCAL_SRC):
 #
 # Linking
 #---------
-define link
+define mk_exe
  $(PREFIX)(echo "$(fc) $(fcflags) $(lf90include) $(lf90libinclude) -o $(target) $(objs) $(yambo_libs) $(ext_libs)" >> $(STDLOG)  ;\
  eval $(fc) $(fcflags) $(lf90include) $(lf90libinclude) -o $(target) $(objs) $(yambo_libs) $(ext_libs) >> $(STDLOG) 2>&1;\
+ if test ! -d $(exec_prefix); then mkdir $(exec_prefix); fi; \
+ if test ! -L $(exec_prefix)/$(target); then ln -sr $(target) $(exec_prefix); fi; \
  $(ECHO) "\t[$(wdir)] $(target) (link)";\
  )
 endef
@@ -175,9 +172,6 @@ endef
 #
 # Utils
 #-------
-define bindir
- $(PREFIX)if test ! -d $(exec_prefix); then mkdir $(exec_prefix);fi
-endef
 define msg
  $(PREFIX)($(ECHO) "\t[$(wdir)] $*" )
 endef
