@@ -21,19 +21,10 @@ mod_collision_el.o : mod_gpu.o
 mod_collision_el.o : mod_memory.o
 mod_collision_el.o : mod_parallel.o
 mod_collision_el.o : mod_pars.o
-mod_collision_el.o : 
-mod_com_interfcs.o : 
 mod_com_interfcs.o : mod_pars.o
 mod_com.o : mod_com_interfcs.o
 mod_com.o : mod_electrons.o
 mod_com.o : mod_pars.o
-mod_cudafor.o : 
-mod_cudafor.o : 
-mod_cufft.o : 
-mod_cufft.o : 
-mod_cufft.o : 
-mod_cusolverdn_y.o : 
-mod_cusolverdn_y.o : 
 mod_cusolverdn_y.o : mod_cudafor.o
 mod_descriptors.o : mod_pars.o
 mod_DIPOLES.o : mod_descriptors.o
@@ -41,20 +32,17 @@ mod_DIPOLES.o : mod_gpu.o
 mod_DIPOLES.o : mod_memory.o
 mod_DIPOLES.o : mod_pars.o
 mod_DIPOLES.o : mod_units.o
-mod_D_lattice.o : 
 mod_D_lattice.o : mod_com.o
 mod_D_lattice.o : mod_matrix_operate.o
 mod_D_lattice.o : mod_memory.o
 mod_D_lattice.o : mod_pars.o
 mod_electrons.o : mod_memory.o
 mod_electrons.o : mod_pars.o
-mod_FFT.o : 
 mod_FFT.o : mod_mklfft_gpu.o
 mod_FFT.o : mod_pars.o
 mod_frequency.o : mod_memory.o
 mod_frequency.o : mod_pars.o
 mod_frequency.o : mod_units.o
-mod_functions.o : 
 mod_functions.o : mod_D_lattice.o
 mod_functions.o : mod_drivers.o
 mod_functions.o : mod_electrons.o
@@ -63,22 +51,11 @@ mod_functions.o : mod_R_lattice.o
 mod_functions.o : mod_units.o
 mod_global_XC.o : mod_pars.o
 mod_global_XC.o : mod_xc_functionals.o
-mod_gpu.o : 
-mod_gpu.o : 
-mod_gpu.o : 
-mod_gpu.o : 
-mod_gpu.o : 
-mod_gpu.o : 
-mod_gpu.o : 
-mod_gpu.o : 
 mod_gpu.o : mod_cufft.o
 mod_gpu.o : mod_cusolverdn_y.o
 mod_gpu.o : mod_hipfft.o
 mod_gpu.o : mod_hip.o
 mod_gpu.o : mod_parallel.o
-mod_gpu.o : 
-mod_hipfft.o : 
-mod_hip.o : 
 mod_interfaces.o : mod_BS.o
 mod_interfaces.o : mod_BS_solvers.o
 mod_interfaces.o : mod_descriptors.o
@@ -92,35 +69,25 @@ mod_interfaces.o : mod_QP.o
 mod_interfaces.o : mod_R_lattice.o
 mod_interfaces.o : mod_TDDFT.o
 mod_interfaces.o : mod_wave_func.o
-mod_interfaces.o : 
-mod_IO_interfaces.o : 
 mod_IO_interfaces.o : mod_descriptors.o
 mod_IO_interfaces.o : mod_parallel.o
 mod_IO_interfaces.o : mod_pars.o
-mod_IO.o : 
 mod_IO.o : mod_IO_interfaces.o
 mod_IO.o : mod_parallel.o
 mod_IO.o : mod_pars.o
 mod_IO.o : mod_stderr.o
-mod_IO.o : 
-mod_LIVE_t.o : 
 mod_LIVE_t.o : mod_openmp.o
 mod_LIVE_t.o : mod_parallel.o
 mod_LIVE_t.o : mod_pars.o
 mod_LIVE_t.o : mod_stderr.o
-mod_matrix.o : 
 mod_matrix.o : mod_gpu.o
 mod_matrix.o : mod_memory.o
 mod_matrix.o : mod_parallel.o
 mod_matrix.o : mod_pars.o
 mod_matrix_operate.o : mod_pars.o
-mod_memory.o : 
-mod_memory.o : 
 mod_memory.o : mod_openmp.o
 mod_memory.o : mod_pars.o
 mod_memory.o : mod_stderr.o
-mod_mklfft_gpu.o : 
-mod_mklfft_gpu.o : 
 mod_mklfft_gpu.o : mod_gpu.o
 mod_mklfft_gpu.o : mod_memory.o
 mod_mklfft_gpu.o : mod_pars.o
@@ -129,7 +96,6 @@ mod_MPA.o : mod_gpu.o
 mod_MPA.o : mod_matrix.o
 mod_MPA.o : mod_memory.o
 mod_MPA.o : mod_pars.o
-mod_openmp.o : 
 mod_OUTPUT.o : mod_pars.o
 mod_parallel_interface.o : mod_DIPOLES.o
 mod_parallel_interface.o : mod_electrons.o
@@ -137,15 +103,11 @@ mod_parallel_interface.o : mod_parallel.o
 mod_parallel_interface.o : mod_pars.o
 mod_parallel_interface.o : mod_R_lattice.o
 mod_parallel_interface.o : mod_X.o
-mod_parallel_interface.o : 
 mod_parallel.o : mod_lexical_sort.o
 mod_parallel.o : mod_memory.o
 mod_parallel.o : mod_openmp.o
 mod_parallel.o : mod_pars.o
 mod_parallel.o : mod_stderr.o
-mod_parallel.o : 
-mod_pars.o : 
-mod_pars.o : 
 mod_PHOTOLUM.o : mod_BS.o
 mod_PHOTOLUM.o : mod_BS_solvers.o
 mod_PHOTOLUM.o : mod_memory.o
@@ -162,8 +124,6 @@ mod_pseudo.o : mod_memory.o
 mod_pseudo.o : mod_pars.o
 mod_pseudo.o : mod_R_lattice.o
 mod_pseudo.o : mod_wave_func.o
-mod_pseudo.o : 
-mod_QP_CTL.o : 
 mod_QP_CTL.o : mod_electrons.o
 mod_QP_CTL.o : mod_global_XC.o
 mod_QP_CTL.o : mod_memory.o
@@ -204,7 +164,6 @@ mod_vec_operate.o : mod_D_lattice.o
 mod_vec_operate.o : mod_matrix_operate.o
 mod_vec_operate.o : mod_pars.o
 mod_vec_operate.o : mod_R_lattice.o
-mod_wave_func.o : 
 mod_wave_func.o : mod_electrons.o
 mod_wave_func.o : mod_FFT.o
 mod_wave_func.o : mod_gpu.o
@@ -215,7 +174,6 @@ mod_xc_functionals.o : mod_electrons.o
 mod_xc_functionals.o : mod_FFT.o
 mod_xc_functionals.o : mod_pars.o
 mod_xc_functionals.o : mod_R_lattice.o
-mod_xc_functionals.o : 
 mod_X.o : mod_descriptors.o
 mod_X.o : mod_frequency.o
 mod_X.o : mod_gpu.o

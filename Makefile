@@ -556,6 +556,18 @@ define clean_config
  rm -fr $(prefix)/config/report;\
  rm -fr $(prefix)/config/defs;   \
  rm -fr $(prefix)/bin;\
+ rm -fr $(prefix)/src/yambo;\
+ rm -fr $(prefix)/ypp/ypp;\
+ rm -fr $(prefix)/yambo_ph/yambo_ph;\
+ rm -fr $(prefix)/yambo_sc/yambo_sc;\
+ rm -fr $(prefix)/yambo_rt/yambo_rt;\
+ rm -fr $(prefix)/yambo_nl/yambo_nl;\
+ rm -fr $(prefix)/ypp_ph/ypp_ph;\
+ rm -fr $(prefix)/ypp_sc/ypp_sc;\
+ rm -fr $(prefix)/ypp_rt/ypp_rt;\
+ rm -fr $(prefix)/ypp_nl/ypp_nl;\
+ rm -fr $(prefix)/p2y/p2y;\
+ rm -fr $(prefix)/a2y/a2y;\
  rm -fr $(prefix)/*.log;\
  rm -fr $(prefix)/*.status;\
  rm -fr $(prefix)/autom4te.cache;\

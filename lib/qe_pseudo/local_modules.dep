@@ -21,8 +21,6 @@ init_run.o : uspp.o
 init_us_0.o : atom.o
 init_us_0.o : constants.o
 init_us_0.o : kind.o
-init_us_0.o : 
-init_us_0.o : 
 init_us_0.o : qe_auxdata.o
 init_us_0.o : recvec.o
 init_us_0.o : us_module.o
@@ -47,7 +45,6 @@ pseudo_types.o : kind.o
 pseudo_types.o : radial_grids.o
 qe_auxdata.o : kind.o
 qe_auxdata.o : parameters.o
-qe_errore.o : 
 qe_pseudo_module.o : atom.o
 qe_pseudo_module.o : becmod.o
 qe_pseudo_module.o : kind.o
@@ -81,7 +78,6 @@ read_pseudo.o : uspp.o
 read_upf_v1.o : kind.o
 read_upf_v1.o : pseudo_types.o
 read_upf_v1.o : radial_grids.o
-read_upf_v2.o : 
 read_upf_v2.o : kind.o
 read_upf_v2.o : pseudo_types.o
 read_upf_v2.o : radial_grids.o
@@ -113,7 +109,6 @@ sum_bec.o : kind.o
 sum_bec.o : qe_auxdata.o
 sum_bec.o : spin_orb.o
 sum_bec.o : uspp.o
-upf.o : 
 upf.o : kind.o
 upf.o : pseudo_types.o
 upf.o : radial_grids.o

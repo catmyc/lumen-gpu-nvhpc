@@ -70,9 +70,11 @@ do
  sed 's/@.*@//' >> $BASE/config/stamps_and_lists/global_modules_dep.list
  if test `cat modules.rules | wc -l` -gt 0; then
   sed -f modules.rules modulesdep.list |
+  sed -f modules.rules modulesdep.list |
   awk '{if ($1 != $3) print}' |         # remove self dependencies
   sort  | uniq |                        # remove duplicates
-  sed 's/@.*@//' > local_modules.dep
+  sed 's/@.*@//' |                      # replace moldule name
+  awk '{if (length($3) != 0) print}'  > local_modules.dep   # remove empty lines
  fi
  #
  # Here I remove files which are produced by the script, but are not to be used during the compilation
@@ -86,6 +88,6 @@ echo
 
 #
 # Here I remove files which are produced by the script, but are not to be used during the compilation
-rm config/stamps_and_lists/global_modules_dep.list
-rm config/stamps_and_lists/modules.rules
+#rm config/stamps_and_lists/global_modules_dep.list
+#rm config/stamps_and_lists/modules.rules
 
