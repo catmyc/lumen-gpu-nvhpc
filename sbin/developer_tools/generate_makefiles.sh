@@ -54,6 +54,11 @@ generate_makefile1_exe () {
 #
 # Makefile (I): variables
 cat <<EOF > $1/Makefile
+#
+# Warning: this makefile is generated via the script sbin/developer_tools/generate_makefiles.sh
+# Any dire change in the file will be lost.
+# Please edit the generation script or the reference file config/makefileref
+#
 target  =$2
 wdir    =$1
 
@@ -74,6 +79,11 @@ generate_makefile1_yambo () {
 #
 # Makefile (I): variables
 cat <<EOF > $1/Makefile
+#
+# Warning: this makefile is generated via the script sbin/developer_tools/generate_makefiles.sh
+# Any dire change in the file will be lost.
+# Please edit the generation script or the reference file config/makefileref
+#
 target  =lib_Y_$2.a
 wdir    =$1
 
@@ -89,6 +99,11 @@ generate_makefile1_ypp () {
 #
 # Makefile (I): variables
 cat <<EOF > $1/Makefile
+#
+# Warning: this makefile is generated via the script sbin/developer_tools/generate_makefiles.sh
+# Any dire change in the file will be lost.
+# Please edit the generation script or the reference file config/makefileref
+#
 target  =lib_YPP_$2.a
 wdir    =$1
 
@@ -104,6 +119,11 @@ generate_makefile1_int () {
 #
 # Makefile (I): variables
 cat <<EOF > $1/Makefile
+#
+# Warning: this makefile is generated via the script sbin/developer_tools/generate_makefiles.sh
+# Any dire change in the file will be lost.
+# Please edit the generation script or the reference file config/makefileref
+#
 target  =lib_Y_$2.a
 wdir    =$1
 
@@ -119,6 +139,11 @@ EOF
 generate_makefile1_lib () {
 #
 # Makefile (I): variables
+#
+# Warning: this makefile is generated via the script sbin/developer_tools/generate_makefiles.sh
+# Any dire change in the file will be lost.
+# Please edit the generation script or the reference file config/makefileref
+#
 cat <<EOF > $1/Makefile
 target  =lib$2.a
 wdir    =$1
@@ -146,11 +171,6 @@ ifeq (\$(findstring _PGI,\$(compiler)),_PGI)
 endif
 
 precomp_flags  =$2
-ifeq (\$(KEEPSRC),yes)
-  rm_command     =
-else
-  rm_command     =@rm -f \$*\$(f90suffix)
-endif
 EOF
 #
 # Makefile (V): copy makefile
@@ -213,7 +233,7 @@ for folder in $folders_list ; do
 done
 
 
-folder=ham_libs
+folder=ham-libs
 target=$(basename $folder)
 for dir in $folder/* ; do
   if test -d $dir; then

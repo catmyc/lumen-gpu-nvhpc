@@ -1,3 +1,8 @@
+#
+# Warning: this makefile is generated via the script sbin/developer_tools/generate_makefiles.sh
+# Any dire change in the file will be lost.
+# Please edit the generation script or the reference file config/makefileref
+#
 target  =lib_Y_real_time_propagation.a
 wdir    =yambo_rt/real_time_propagation
 
@@ -22,11 +27,6 @@ ifeq ($(findstring _PGI,$(compiler)),_PGI)
 endif
 
 precomp_flags  =$(xcpp) -D_$(os)
-ifeq ($(KEEPSRC),yes)
-  rm_command     =
-else
-  rm_command     =@rm -f $*$(f90suffix)
-endif
 #
 # Module dependencies
 #
@@ -81,40 +81,37 @@ $(FC_LOCAL_SRC):
 # Linking
 #---------
 define mk_exe
- $(PREFIX)(echo "$(fc) $(fcflags) $(lf90include) $(lf90libinclude) -o $(target) $(objs) $(yambo_libs) $(ext_libs)" >> $(STDLOG)  ;\
- eval $(fc) $(fcflags) $(lf90include) $(lf90libinclude) -o $(target) $(objs) $(yambo_libs) $(ext_libs) >> $(STDLOG) 2>&1;\
- if test ! -d $(exec_prefix); then mkdir $(exec_prefix); fi; \
- if test ! -L $(exec_prefix)/$(target); then ln -sr $(target) $(exec_prefix); fi; \
+ $(PREFIX)(echo "$(fc) $(fcflags) $(lf90include) $(lf90libinclude) -o $(target) $(objs) $(yambo_libs) $(ext_libs)" >> $(STDLOG) )
+ eval $(fc) $(fcflags) $(lf90include) $(lf90libinclude) -o $(target) $(objs) $(yambo_libs) $(ext_libs)
+ $(PREFIX)(if test ! -d $(exec_prefix); then mkdir $(exec_prefix); fi; \
+ if test ! -L $(exec_prefix)/$(target); then \
+ ln -sr $(target) $(exec_prefix); \
  $(ECHO) "\t[$(wdir)] $(target) (link)";\
- )
+ fi)
 endef
 
 #
 # Compilation
 #-------------
 define c_elemental_compilation
- $(rm_command)
  $(PREFIX)(echo "$(cc) $(cflags) $(precomp_flags) $(lf90include) -c $(srcdir)/$(wdir)/$*.c" >> $(STDLOG) )
  $(PREFIX)(eval $(cc) $(cflags) $(precomp_flags) $(lf90include) -c $(srcdir)/$(wdir)/$*.c  >> $(STDLOG) 2>&1 )
  $(msg)
 endef
 
 define f77_elemental_compilation
- $(rm_command)
  $(PREFIX)(echo "$(f77) -c $(fflags) $(srcdir)/$(wdir)/$*.f"   >> $(STDLOG) )
  $(PREFIX)(eval $(f77) -c $(fflags) $(srcdir)/$(wdir)/$*.f   >> $(STDLOG) 2>&1 )
  $(msg)
 endef
 
 define f77_no_opt_elemental_compilation
- $(rm_command)
  $(PREFIX)(echo "$(f77) -c $(fuflags) $(srcdir)/$(wdir)/$*.f"  >> $(STDLOG) )
  $(PREFIX)(eval $(f77) -c $(fuflags) $(srcdir)/$(wdir)/$*.f  >> $(STDLOG) 2>&1 )
  $(msg)
 endef
 
 define F90_no_opt_elemental_compilation
- $(rm_command)
  $(PREFIX)(echo "$(fpp) $(precomp_flags) $(lf90include) $(lf90libinclude) $(srcdir)/$(wdir)/$*.F90 >> $*.tmp_source" >> $(STDLOG) )
  $(PREFIX)(eval $(fpp) $(precomp_flags) $(lf90include) $(lf90libinclude) $(srcdir)/$(wdir)/$*.F90 >> $*.tmp_source)
  $(PREFIX)($(compdir)/sbin/replacer.sh $*.tmp_source)
@@ -125,7 +122,6 @@ define F90_no_opt_elemental_compilation
 endef
 
 define F90_local_elemental_compilation
- $(rm_command)
  $(PREFIX)(echo "$(fpp) $(precomp_flags) $*.F90 > $*$(f90suffix)" >> $(STDLOG) )
  $(PREFIX)(eval $(fpp) $(precomp_flags) $*.F90 > $*$(f90suffix) >>& $(STDLOG) 2>&1 )
  $(PREFIX)($(fc) -c $(fcflags) $(lf90include) $(lf90libinclude) $*$(f90suffix) >>& $(STDLOG) 2>&1 )
@@ -133,7 +129,6 @@ define F90_local_elemental_compilation
 endef
 
 define F90_elemental_compilation
- $(rm_command)
  $(PREFIX)(echo "$(fpp) $(precomp_flags) $(lf90include) $(lf90libinclude) $(srcdir)/$(wdir)/$*.F90 >> $*.tmp_source" >> $(STDLOG) )
  $(PREFIX)(eval $(fpp) $(precomp_flags) $(lf90include) $(lf90libinclude) $(srcdir)/$(wdir)/$*.F90 > $*.tmp_source)
  $(PREFIX)($(compdir)/sbin/replacer.sh $*.tmp_source)
@@ -147,20 +142,21 @@ define modmove
  $(PREFIX)(MODS=`find $(compdir)/$(wdir) -name '*.mod'`;\
  for modfile in $$MODS ; do \
   modfname=`basename $$modfile` ;\
-  rm -f $(compdir)/include/$$modfname ;\
-  cp $$modfile $(compdir)/include/ ;\
+  if test ! -L $(compdir)/include/$$modfname; then \
+  ln -sr $$modfile $(compdir)/include/ ;\
+  fi; \
  done)
 endef
 
 define mk_lib
  $(PREFIX)(for object in $(objs); do if test -f $$object; then \
   echo "$(ar) $(arflags) $(target) $$object" >> $(STDLOG); \
-  eval $(ar) $(arflags) $(target) $$object  >> $(STDLOG) 2>&1 ; \
+  eval $(ar) $(arflags) $(target) $$object; \
  fi; done)
- $(PREFIX)(if test -f $(target); then \
-  echo "mv $(target) $(libdir)" >> $(STDLOG); \
-  mv $(target) $(libdir); \
-  chmod u+x $(libdir)/$(target); \
+ $(PREFIX)(if test -f $(target) && test ! -L $(libdir)/$(target); then \
+  echo "ln -sr $(target) $(libdir)" >> $(STDLOG); \
+  ln -sr $(target) $(libdir); \
+  chmod u+x $(target); \
   $(ECHO) "\t[$(wdir)] $(target) (lib)"; \
  fi)
 endef

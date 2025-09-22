@@ -16,20 +16,6 @@ if test x"$extlibs_path" = "x"; then extlibs_path="${PWD}/lib/external"; fi
 AC_SUBST(extlibs_path)
 #
 # ============================================================================
-# DEBUG
-AC_ARG_ENABLE(keep-objects, AS_HELP_STRING([--enable-keep-objects],[Objects are not removed but saved in appropriate directories. Default is yes.]))
-if test x"$enable_keep_objects" = "xno"; then enable_keep_objects="no"; fi
-if test x"$enable_keep_objects" = "x"; then enable_keep_objects="yes"; fi
-AC_SUBST(enable_keep_objects)
-#
-# ============================================================================= 
-# KEEP SOURCE FILES 
-AC_ARG_ENABLE(keep-src, AS_HELP_STRING([--enable-keep-src],[Keep preprocessed.f90 file. Default is yes.]))
-if test x"$enable_keep_src" = "x";    then enable_keep_src="yes" ; fi
-if test x"$enable_keep_src" = "xyes"; then enable_keep_src="yes"; fi
-AC_SUBST(enable_keep_src)
-#
-# ============================================================================
 # KEEP EXT LIBS
 AC_ARG_ENABLE(keep-extlibs, AS_HELP_STRING([--enable-keep-extlibs],[Keep downloaded packages as tar.gz . Default is yes.]))
 if test x"$enable_keep_extlibs" = "x"; then enable_keep_extlibs="yes"; fi

@@ -729,7 +729,6 @@ OPENMP_check
 CUDA_check
 MEM_profile_check
 TIME_profile_check
-KEEP_OBJS_check
 DP_check
 internal_magma
 compile_magma_fmodules
@@ -958,8 +957,6 @@ build_precision
 def_dp
 enable_dp
 enable_keep_extlibs
-enable_keep_src
-enable_keep_objects
 extlibs_path
 SHASH
 SREVISION
@@ -1009,8 +1006,6 @@ ac_subst_files=''
 ac_user_opts='
 enable_option_checking
 with_extlibs_path
-enable_keep_objects
-enable_keep_src
 enable_keep_extlibs
 enable_dp
 enable_time_profile
@@ -1772,9 +1767,6 @@ Optional Features:
   --disable-option-checking  ignore unrecognized --enable/--with options
   --disable-FEATURE       do not include FEATURE (same as --enable-FEATURE=no)
   --enable-FEATURE[=ARG]  include FEATURE [ARG=yes]
-  --enable-keep-objects   Objects are not removed but saved in appropriate
-                          directories. Default is yes.
-  --enable-keep-src       Keep preprocessed.f90 file. Default is yes.
   --enable-keep-extlibs   Keep downloaded packages as tar.gz . Default is yes.
   --enable-dp             Double-precision build. Default is no.
   --enable-time-profile   Extended timing profile of specific sections.
@@ -3495,30 +3487,6 @@ fi
 
 if test x"$extlibs_path" = "xyes"; then extlibs_path="${PWD}/lib/external"; fi
 if test x"$extlibs_path" = "x"; then extlibs_path="${PWD}/lib/external"; fi
-
-#
-# ============================================================================
-# DEBUG
-# Check whether --enable-keep-objects was given.
-if test ${enable_keep_objects+y}
-then :
-  enableval=$enable_keep_objects;
-fi
-
-if test x"$enable_keep_objects" = "xno"; then enable_keep_objects="no"; fi
-if test x"$enable_keep_objects" = "x"; then enable_keep_objects="yes"; fi
-
-#
-# =============================================================================
-# KEEP SOURCE FILES
-# Check whether --enable-keep-src was given.
-if test ${enable_keep_src+y}
-then :
-  enableval=$enable_keep_src;
-fi
-
-if test x"$enable_keep_src" = "x";    then enable_keep_src="yes" ; fi
-if test x"$enable_keep_src" = "xyes"; then enable_keep_src="yes"; fi
 
 #
 # ============================================================================
@@ -16991,9 +16959,6 @@ fi
 DP_check="-"
 if test "$enable_dp" = "yes" ; then DP_check="X"; fi
 #
-KEEP_OBJS_check="-"
-if test "$enable_keep_objects" = "yes" ; then KEEP_OBJS_check="X"; fi
-#
 TIME_profile_check="-"
 if test "$enable_time_profile" = "yes" ; then TIME_profile_check="X"; fi
 #
@@ -17200,7 +17165,6 @@ if test "$hdf5" = "yes" ; then
   fi
 fi
 #
-
 
 
 

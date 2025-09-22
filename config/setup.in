@@ -15,7 +15,6 @@
 package_string    = @PACKAGE_STRING@
 cpu         = @build_cpu@
 os          = @build_os@
-keep_objs   = @enable_keep_objects@
 make        = @MAKE@
 ar          = @AR@
 arflags     = @AR_FLAGS@
