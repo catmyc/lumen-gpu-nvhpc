@@ -40,7 +40,7 @@ subroutine electrons_driver_ph(Xk,Xen,Xq)
  ! Doing something?
  !==================
  !
- if ( .not. l_sp_wf ) return
+ if ( .not. any((/l_sp_wf,l_bands/)) ) return
  !
  INTERP_input_mode=INTERP_mode
  !
@@ -85,6 +85,10 @@ subroutine electrons_driver_ph(Xk,Xen,Xq)
    !
  endif
  !
+ !
+ ! BANDS interpolation
+ !======================
+ if (l_bands) call electrons_bands_ph(Xk,Xen)
  !
  ! WAVEFUNCTIONS 
  !===============

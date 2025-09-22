@@ -11,13 +11,15 @@ include ../../config/setup
 
 STDLOG         =../../log/compile_ypp_ph.log
 
-objs = mod_YPP_ELPH.o electrons_driver_ph.o \
-       excitons_driver_ph.o excitons_ph_ass_dos.o \
+objs = mod_YPP_ELPH.o electrons_driver_ph.o electrons_bands_ph.o \
        polaronic_WFs.o k_map_fine_to_coarse_init_ph.o \
        ELPH_databases.o ELPH_databases_IO_elemental.o ELPH_databases_IO_pol_and_freqs.o ELPH_databases_IO_grids_check.o \
        ELPH_databases_IO_transfer_and_write.o ELPH_databases_IO_gkkp_expand.o ELPH_databases_IO_freqs.o \
        ELPH_eliashberg_dos.o ELPH_general_gFsq.o ELPH_excitonic_gkkp.o ELPH_databases_IO_modes.o \
-       ELPH_atomic_amplitude.o ELPH_double_grid.o Eliashberg_Dos_Func.o ELPH_plot_gkkp.o 
+       ELPH_atomic_amplitude.o ELPH_double_grid.o Eliashberg_Dos_Func.o ELPH_plot_gkkp.o ELPH_sngl_db.o \
+       ELPH_load_indexes.o ELPH_databases_COPY_gkkp.o \
+       excitons_driver_ph.o excitons_ph_ass_dos.o \
+       excitons_bands_ph.o excitons_interpolate_setup_ph.o 
 F77_NOOPT_SRC="xerbla.o slamch.o"
 FC_LOCAL_SRC="sgfft.o"
 FC_NOOPT_SRC="mod_parser_m.o mod_logo.o"
@@ -83,10 +85,9 @@ define mk_exe
  $(PREFIX)(echo "$(fc) $(fcflags) $(lf90include) $(lf90libinclude) -o $(target) $(objs) $(yambo_libs) $(ext_libs)" >> $(STDLOG) )
  eval $(fc) $(fcflags) $(lf90include) $(lf90libinclude) -o $(target) $(objs) $(yambo_libs) $(ext_libs)
  $(PREFIX)(if test ! -d $(exec_prefix); then mkdir $(exec_prefix); fi; \
- if test ! -L $(exec_prefix)/$(target); then \
- ln -sr $(target) $(exec_prefix); \
- $(ECHO) "\t[$(wdir)] $(target) (link)";\
- fi)
+ if test ! -L $(exec_prefix)/$(target); then ln -sr $(target) $(exec_prefix); fi; \
+ $(ECHO) "\t[$(wdir)] $(target) (link)"; \
+ )
 endef
 
 #
@@ -156,8 +157,9 @@ define mk_lib
   echo "ln -sr $(target) $(libdir)" >> $(STDLOG); \
   ln -sr $(target) $(libdir); \
   chmod u+x $(target); \
+  fi; \
   $(ECHO) "\t[$(wdir)] $(target) (lib)"; \
- fi)
+ )
 endef
 
 #

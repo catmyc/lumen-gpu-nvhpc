@@ -17,7 +17,7 @@ integer function yambo_ph(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,co
  use drivers,       ONLY:l_HF_and_locXC,l_sc_run,l_eval_collisions,l_real_time,&
 &                        l_optics,l_chi,l_em1s,l_ppa,l_mpa,l_bss,l_bse,l_em1d,l_X,&
 &                        l_gw0,l_life,l_acfdt,l_dipoles,l_nl_optics,l_elel_corr
- use drivers,       ONLY:l_elph_Hamiltonian
+ use drivers,       ONLY:l_elph_Hamiltonian,l_EXCPH_gkkp,l_EXCPH_optics,l_EXCPH_lifetime,l_EXCPH_gkkp
  use gpu_m,         ONLY:GPU_test_dim
  use X_m,           ONLY:X_t,i_X_kind_existing_DB
  use DIPOLES,       ONLY:DIPOLE_t
@@ -121,7 +121,7 @@ integer function yambo_ph(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,co
  ! BZ sampling
  !==============
  !
- call bz_samp_indexes(en,k,Xk,q,elph_use_q_grid,.true.,.true.) 
+ call bz_samp_indexes(en,k,Xk,q,elph_use_q_grid,.true.,.true.,l_EXCPH_gkkp) 
  !
  ! COLOUMB DRIVER
  !================

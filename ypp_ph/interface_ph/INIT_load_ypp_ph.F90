@@ -9,10 +9,14 @@ subroutine INIT_ypp_load_ph(defs)
  !
  use pars,          ONLY:SP
  use it_tools,      ONLY:it
- use it_m,          ONLY:initdefs,E_unit,G_unit,V_general,V_RL
+ use it_m,          ONLY:initdefs,E_unit,T_unit,G_unit,V_general,V_RL
+ use D_lattice,     ONLY:Boltz_Temp
+ use electrons,     ONLY:nel_cond
+ use YPPm,          ONLY:EXC_min
  use YPP_ELPH,      ONLY:elph_dbs_path,elph_Ef,elph_gamma_broad,elph_residual_treshold,elph_steps,&
 &                        ph_broad,ph_freqs_file,ph_modes_file
- use ELPH,          ONLY:EkplusQ_mode,elph_branches
+ use ELPH,          ONLY:EkplusQ_mode,elph_bands,elph_branches
+ use EXCPH,         ONLY:alphaQ
  !
  implicit none
  !
@@ -28,6 +32,7 @@ subroutine INIT_ypp_load_ph(defs)
  !
  call it('r',defs,'eliashberg', '[R] Eliashberg')
  call it('r',defs,'gkkp_db',    '[R] GKKP database')
+ call it('r',defs,'gkkp_sngl',  '[R] GKKP single q-database')
  call it('r',defs,'gkkp_dg',    '[R] GKKP double grid')
  call it('r',defs,'gkkp_plot',  '[R] GKKP plot')
  call it('r',defs,'ph_ass_dos', '[R] Phonon-assisted DOS')
@@ -35,6 +40,13 @@ subroutine INIT_ypp_load_ph(defs)
  ! Variables...
  !==============
  call it(defs,'ResTresh', '[o/o] Treshold on processed polaronic residuals',elph_residual_treshold)
+ !
+ ! Electrons/Exciton Occupations
+ ! 
+ call it(defs,'NelCond' ,'Number of electrons in conduction (Quasi-Fermi distribution)',nel_cond,verb_level=V_general)
+ call it(defs,'ExcMin' ,'Minimum excitonic energy',EXC_min,unit=E_unit,verb_level=V_general)
+ call it(defs,'EXCTemp','Excitonic Temperature (for luminescence spectra)',Boltz_Temp,T_unit,verb_level=V_general)
+ call it(defs,'AlphaQ',"Distortion of excitonic dispersion E'(Q)=E(Q)+\alpha*|Q| ",alphaQ,verb_level=V_general)
  ! 
  !EL-PH
  !
@@ -47,10 +59,12 @@ subroutine INIT_ypp_load_ph(defs)
  call it(defs,'PhBroad','Phonon broadening (Eliashberg & DOS)',ph_broad,E_unit)
  call it(defs,'EE_Fermi','External Fermi Level (Eliashberg)',elph_Ef,E_unit)
  call it(defs,'PhStps', 'Energy steps',elph_steps)
+ call it(defs,'GkkpBands', 'Bands to be used',elph_bands)
  call it('f',defs,'TestPHDGrid','Test double-grid: set all values of the fine grid equal to the couse ones')
  call it('f',defs,'GkkpReadBare','Read the bare gkkp')
  call it('f',defs,'GkkpExpand','Expand the gkkp in the whole BZ')
- call it('f',defs,'GkkpNoDW','Do not store the DW part (for testing purposes)')
+ call it('f',defs,'GkkpExpOnlyK','Expand only k-points and not the q-points (that should be already in BZ)')
+ call it('f',defs,'GkkpSkipDW','Do not include the DW factor in the databases')
  call it('f',defs,'UseQindxB','Use qindx_B to expand gkkp (for testing purposes)')
  !
 end subroutine

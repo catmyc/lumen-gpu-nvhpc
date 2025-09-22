@@ -26,7 +26,7 @@ integer function ypp_ph(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_
 &                              alat_used_for_output,l_QP_DB_expand,coo_out,coo_in,l_dipoles,&
 &                              DIPs_kind,l_sp_wf,l_mean_potential
  use YPP_ELPH,            ONLY:l_atomic_amplitude,l_eliashberg,l_phonons,l_gkkp,ELPH_general_gFsq, &
-&                              l_gkkp_dg,l_gkkp_plot,l_gkkp_db
+&                              l_gkkp_dg,l_gkkp_plot,l_gkkp_db,l_gkkp_sngl
  !
  implicit none
  !
@@ -155,7 +155,7 @@ integer function ypp_ph(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_
  else
    call io_control(ACTION=OP_RD_CL,COM=NONE,SEC=(/1,2,3/),MODE=DUMP,ID=ID)
  endif
- i_err=io_QINDX(k,q,ID)
+ i_err=io_QINDX(k,q,ID,"minus_q")
  if(i_err/=0) call error(' Error reading K-point grid, please run setup again!')
  !
  ! Rim energies and kpts
@@ -207,6 +207,7 @@ integer function ypp_ph(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_
  !
  if (l_fix_syms) then
    call symmetries_driver(en,k,k_save)
+   call ELPH_databases_COPY_gkkp()
    call bz_samp_reset(k_save)
    deallocate(kpoints_map)
  endif
@@ -219,7 +220,8 @@ integer function ypp_ph(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_
  !
  if ((l_gkkp.and..not.l_excitons).or.l_phonons) then
    ! =====     ========
-   if (l_gkkp)                call ELPH_databases(k,en,q)
+   if (l_gkkp_db)             call ELPH_databases(k,en,q)
+   if (l_gkkp_sngl)           call ELPH_sngl_db(k,en,q)
    if (l_eliashberg.or.l_dos) call ELPH_eliashberg_dos(k,en,q)
    if (l_atomic_amplitude)    call ELPH_atomic_amplitude(q)
    if (l_gkkp_dg)             call ELPH_double_grid(k,en,q)

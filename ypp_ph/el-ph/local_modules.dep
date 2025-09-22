@@ -7,6 +7,8 @@ ELPH_databases.o : mod_YPP_ELPH.o
 ELPH_double_grid.o : mod_YPP_ELPH.o
 ELPH_eliashberg_dos.o : mod_YPP_ELPH.o
 ELPH_general_gFsq.o : mod_YPP_ELPH.o
+ELPH_load_indexes.o : mod_YPP_ELPH.o
+ELPH_sngl_db.o : mod_YPP_ELPH.o
 excitons_driver_ph.o : mod_YPP_ELPH.o
 excitons_ph_ass_dos.o : mod_YPP_ELPH.o
 k_map_fine_to_coarse_init_ph.o : mod_YPP_ELPH.o

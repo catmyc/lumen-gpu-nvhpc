@@ -1,4 +1,5 @@
-objs = INIT_load_ph.o \
+objs = SET_defaults_ph.o \
+INIT_load_ph.o \
 INIT_ph.o \
 INIT_read_command_line_ph.o \
 INIT_check_databases_ph.o \

@@ -75,8 +75,8 @@ subroutine symmetries_driver(E,Xk,Xk_save)
  !
  ! Expansion of default k-points
  call k_ibz2bz(Xk,'i',.false.)
- YAMBO_FREE(Xk%pt)
- call k_reduce(Xk,.false.)
+ !AMBO_FREE(Xk%pt)
+ !call k_reduce(Xk,.false.)
  !
  call fix_symmetries(old_nsym,old_dl_sop,old_sop_inv,old_S_contains_TR)
  !

@@ -27,6 +27,5 @@ io_QP_and_GF_ph.o : mod_ELPH.o
 mod_ELPH_intfcs.o : mod_ELPH.o
 PARALLEL_global_dimensions_elph.o : mod_ELPH.o
 PARALLEL_global_indexes_ph.o : mod_ELPH.o
-SET_defaults_ph.o : mod_ELPH.o
 variables_ELPH.o : mod_ELPH_intfcs.o
 variables_ELPH.o : mod_ELPH.o

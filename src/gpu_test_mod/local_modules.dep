@@ -1,1 +1,0 @@
-mod_data.o : mod_dev_memory.o

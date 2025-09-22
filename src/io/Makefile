@@ -15,7 +15,7 @@ objs = ver_is_gt_or_eq.o \
        io_E_SOC_map.o \
        io_RIM.o io_RIM_W.o    io_GROT.o \
        io_QINDX.o  io_kpts.o  io_QP_and_GF.o  io_X.o  io_MPA.o  \
-       io_DB1.o       io_WF.o       io_KB_abinit.o   io_KB_pwscf.o   io_HF_and_locXC.o \
+       io_DB1.o io_WF.o io_WF_phases.o io_KB_abinit.o io_KB_pwscf.o io_HF_and_locXC.o \
        io_BS_Fxc.o  io_NLCC_pwscf.o \
        io_ATMPROJ_pwscf.o  io_descriptors.o \
        io_BSS_diago.o  io_BSS_Haydock.o io_BSS_invert.o io_USPP_pwscf.o \
@@ -87,10 +87,9 @@ define mk_exe
  $(PREFIX)(echo "$(fc) $(fcflags) $(lf90include) $(lf90libinclude) -o $(target) $(objs) $(yambo_libs) $(ext_libs)" >> $(STDLOG) )
  eval $(fc) $(fcflags) $(lf90include) $(lf90libinclude) -o $(target) $(objs) $(yambo_libs) $(ext_libs)
  $(PREFIX)(if test ! -d $(exec_prefix); then mkdir $(exec_prefix); fi; \
- if test ! -L $(exec_prefix)/$(target); then \
- ln -sr $(target) $(exec_prefix); \
- $(ECHO) "\t[$(wdir)] $(target) (link)";\
- fi)
+ if test ! -L $(exec_prefix)/$(target); then ln -sr $(target) $(exec_prefix); fi; \
+ $(ECHO) "\t[$(wdir)] $(target) (link)"; \
+ )
 endef
 
 #
@@ -160,8 +159,9 @@ define mk_lib
   echo "ln -sr $(target) $(libdir)" >> $(STDLOG); \
   ln -sr $(target) $(libdir); \
   chmod u+x $(target); \
+  fi; \
   $(ECHO) "\t[$(wdir)] $(target) (lib)"; \
- fi)
+ )
 endef
 
 #

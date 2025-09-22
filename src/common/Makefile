@@ -18,6 +18,7 @@ objs = eval_G_minus_G.o G_rot_grid.o G_index.o G_index_energy_factor.o eval_Grad
        Kramers_Kronig.o Convolve.o RIntegrate.o Laplace_transform.o \
        CIntegrate.o QPartilize.o Lorentzian_FT.o \
        OCCUPATIONS_Fermi.o OCCUPATIONS_Extend.o OCCUPATIONS_Gaps.o OCCUPATIONS_Extend_Double_Grid.o \
+       OCCUPATIONS_Merge.o OCCUPATIONS_Quasi_Fermi.o \
        f_build_ext.o \
        crystal_lattice.o QP_state_print.o QP_state_group.o \
        spline_fit.o OBS_rotate.o HyperbolicSecant_FT.o
@@ -86,10 +87,9 @@ define mk_exe
  $(PREFIX)(echo "$(fc) $(fcflags) $(lf90include) $(lf90libinclude) -o $(target) $(objs) $(yambo_libs) $(ext_libs)" >> $(STDLOG) )
  eval $(fc) $(fcflags) $(lf90include) $(lf90libinclude) -o $(target) $(objs) $(yambo_libs) $(ext_libs)
  $(PREFIX)(if test ! -d $(exec_prefix); then mkdir $(exec_prefix); fi; \
- if test ! -L $(exec_prefix)/$(target); then \
- ln -sr $(target) $(exec_prefix); \
- $(ECHO) "\t[$(wdir)] $(target) (link)";\
- fi)
+ if test ! -L $(exec_prefix)/$(target); then ln -sr $(target) $(exec_prefix); fi; \
+ $(ECHO) "\t[$(wdir)] $(target) (link)"; \
+ )
 endef
 
 #
@@ -159,8 +159,9 @@ define mk_lib
   echo "ln -sr $(target) $(libdir)" >> $(STDLOG); \
   ln -sr $(target) $(libdir); \
   chmod u+x $(target); \
+  fi; \
   $(ECHO) "\t[$(wdir)] $(target) (lib)"; \
- fi)
+ )
 endef
 
 #

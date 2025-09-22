@@ -17,7 +17,7 @@ integer function yambo_rt(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,co
  use drivers,       ONLY:l_HF_and_locXC,l_sc_run,l_eval_collisions,l_real_time,&
 &                        l_optics,l_chi,l_em1s,l_ppa,l_mpa,l_bss,l_bse,l_em1d,l_X,&
 &                        l_gw0,l_life,l_acfdt,l_dipoles,l_nl_optics,l_elel_corr,&
-&                        l_rt_carriers_in_use,l_elphoton_scatt
+&                        l_rt_carriers_in_use,l_elphoton_scatt,l_elel_scatt
  use gpu_m,         ONLY:GPU_test_dim
  use X_m,           ONLY:X_t,i_X_kind_existing_DB
  use DIPOLES,       ONLY:DIPOLE_t
@@ -131,7 +131,7 @@ integer function yambo_rt(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,co
  ! BZ sampling
  !==============
  !
- call bz_samp_indexes(en,k,Xk,q,.false.,.true.,.true.) 
+ call bz_samp_indexes(en,k,Xk,q,.false.,.true.,.true.,l_elel_scatt) 
  !
  ! COLOUMB DRIVER
  !================

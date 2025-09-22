@@ -44,7 +44,10 @@ define_precomp_flags () {
 
 precomp_flags="\$(xcpp) -D_\$(os)"
 if [ "$1" == "p2y" ]; then
-  precomp_flags="\$(xcpp) \$(xcpp) \$(p2ycpp) -D_\$(os)"
+  precomp_flags="\$(xcpp) \$(p2ycpp) -D_\$(os)"
+fi
+if [ "$1" == "a2y" ]; then
+  precomp_flags="\$(xcpp) \$(a2ycpp) -D_\$(os)"
 fi
 echo "$precomp_flags"
 }

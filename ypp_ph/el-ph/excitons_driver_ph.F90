@@ -35,11 +35,12 @@ subroutine excitons_driver_ph(k,Xk,en,Xen,q)
  !... I/0
  integer              :: iq,io_err
  !
- l_flag=l_eliashberg .or. l_gkkp .or. l_ph_ass_dos
+ l_flag=l_eliashberg .or. l_gkkp .or. l_ph_ass_dos .or. l_interp
  !
  if(.not.l_flag) return
  !
- call section('*','Elph Excitonic Properties @ Q-index #'//trim(intc(BSiq)))
+ if(.not.l_interp) call section('*','Excitonic Properties @ Q-index #'//trim(intc(BSiq)))
+ if(     l_interp) call section('*','Excitonic Properties')
  !
  iq = BSiq
  !
@@ -62,6 +63,13 @@ subroutine excitons_driver_ph(k,Xk,en,Xen,q)
    !=========================================
    call get_user_excitonic_states( )
    !
+ !
+ ! Exciton dispersion interpolation
+ ! =======================================
+ if(l_interp) then
+   call excitons_bands_ph(k,Xk,en,Xen,q)
+   return
+ endif
  !
  ! Phonon assisted exciton density of states
  ! =========================================

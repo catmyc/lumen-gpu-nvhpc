@@ -38,7 +38,7 @@ SCRIPTS  = ydb.pl
 EXE      = $(CORE) $(PH_PROJ) $(SC_PROJ) $(RT_PROJ) $(NL_PROJ) $(BROKEN) $(SCRIPTS)
 
 #folders_list = yambo yambo_ph yambo_sc yambo_rt yambo_nl ypp ypp_ph ypp_sc ypp_rt ypp_nl a2y p2y e2y c2y int_modules ham-libs include
-folders_list = src yambo_ph yambo_sc yambo_rt yambo_nl ypp ypp_ph ypp_sc ypp_rt ypp_nl a2y p2y e2y c2y int_modules ham-libs include
+folders_list = src yambo_ph yambo_sc yambo_rt yambo_nl ypp ypp_ph ypp_sc ypp_rt ypp_nl a2y p2y e2y int_modules ham-libs include
 
 #
 # Libraries (ordered for compiling & linking)
@@ -59,14 +59,14 @@ endif
 #
 BASIC_LIBS   = driver tools modules parser memory matrices allocations linear_algebra parallel communicate output common timing Yio io $(IO_MODE) \
                xc_functionals interface stop_and_restart wf_and_fft bz_ops coulomb
-BASIC_LIBS_LD= driver tools memory allocations communicate modules matrices linear_algebra parallel Yio io $(IO_MODE) bz_ops parser output common timing \
+BASIC_LIBS_LD= driver tools memory allocations communicate modules matrices linear_algebra parallel Yio io $(IO_MODE) common bz_ops parser output timing \
                xc_functionals interface stop_and_restart wf_and_fft coulomb
 
 MAIN_LIBS    = $(BASIC_LIBS) interpolate qp_control setup tddft dipoles pol_function qp acfdt bse
 MAIN_LIBS_LD = $(BASIC_LIBS_LD) interpolate qp_control setup tddft dipoles pol_function qp acfdt bse
 
-PJ_PHLIBS    = el-ph interface_ph qp_ph
-PJ_PHLIBS_LD = $(MAIN_LIBS_LD) interface_ph el-ph qp_ph
+PJ_PHLIBS    = el-ph exc-ph interface_ph qp_ph
+PJ_PHLIBS_LD = $(MAIN_LIBS_LD) exc-ph interface_ph el-ph qp_ph
 
 HAM_LIBS    = hamiltonian common_sc_rt collisions
 HAM_LIBS_LD = common_sc_rt hamiltonian common_sc_rt collisions
@@ -117,7 +117,7 @@ YPPNL_MAIN_LIBS_LD = $(PJ_NLLIBS_LD)
 
 
 #.PHONY: interfaces ham-libs ypp_sc
-.PHONY: ypp yambo a2y p2y c2y ham-libs int_modules
+.PHONY: ypp yambo a2y p2y ham-libs int_modules
 
 nothing: 
 	@$(call yambo_help)
@@ -309,8 +309,14 @@ yambo_nl: yambo_rt
 int_modules:
 	@+LIBS="int_modules";BASE="./";$(mk_lib_nohelper)
 
-a2y: yambo int_modules
+a2y_deps=yambo int_modules
+ifeq ($(do_a2y_gkkp),yes)
+a2y_deps=yambo int_modules yambo_ph
+endif
+ifeq ($(do_a2y),yes)
+a2y: $(a2y_deps)
 	@+X2DO="a2y";BASE="a2y";XLIBS="$(2Y_LIBS_LD)";$(mk_exe_nohelper)
+endif
 
 ifeq ($(do_p2y),yes)
 p2y: yambo int_modules
@@ -404,7 +410,6 @@ define yambo_help
    $(ECHO)  " a2y =  ABINIT to Yambo interface ";\
    $(ECHO)  " p2y =  QuantumEspresso to Yambo interface ";\
    $(ECHO)  "        http://www.yambo-code.eu/wiki/index.php?title=Bulk_material:_h-BN ";\
-   $(ECHO)  " c2y =  CPMD to Yambo interface";\
    $(ECHO)  "\n *** Main Components***\n" ;\
    $(ECHO)  " yambo =  main Yambo code ";\
    $(ECHO)  " ypp   =  Yambo Post Processing utility ";\

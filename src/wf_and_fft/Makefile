@@ -26,12 +26,13 @@ ifeq ($(findstring _HIP,$(gpu)),_HIP)
   FFT_gpu = fft_3d_hip.o
 endif
 objs = fft_setup.o fft_free.o $(FFT_object) $(FFT_more) $(FFT_gpu) scatter_Bamp_using_the_gradient.o \
-       fft_check_size.o WF_free.o WF_alloc.o WF_shift_kpoint.o WF_symm_kpoint_incl.o \
+       fft_check_size.o WF_free.o WF_alloc.o WF_shift_kpoint.o WF_symm_kpoint_g.o WF_symm_kpoint_incl.o \
        scatter_Bamp_spin.o scatter_Bamp_incl.o scatter_Gamp_incl.o WF_spatial_inversion.o \
-       WF_load.o WF_apply_symm_incl.o \
+       WF_phase_matrices.o WF_load.o WF_apply_symm_incl.o \
        eval_R_minus_R.o scatter_Modscr.o load_cc.o \
        PP_uspp_init.o PP_addus_vloc_aug.o PP_vloc_augment.o PP_compute_becp.o \
-       PP_becprod_calc.o PP_scatterBamp_init.o PP_rotate_becp.o PP_addus_rhotw_aug.o
+       PP_becprod_calc.o PP_scatterBamp_init.o PP_rotate_becp.o PP_addus_rhotw_aug.o \
+       EXC_WF_symm_qpoint.o
 
 F77_NOOPT_SRC="xerbla.o slamch.o"
 FC_LOCAL_SRC="sgfft.o"
@@ -98,10 +99,9 @@ define mk_exe
  $(PREFIX)(echo "$(fc) $(fcflags) $(lf90include) $(lf90libinclude) -o $(target) $(objs) $(yambo_libs) $(ext_libs)" >> $(STDLOG) )
  eval $(fc) $(fcflags) $(lf90include) $(lf90libinclude) -o $(target) $(objs) $(yambo_libs) $(ext_libs)
  $(PREFIX)(if test ! -d $(exec_prefix); then mkdir $(exec_prefix); fi; \
- if test ! -L $(exec_prefix)/$(target); then \
- ln -sr $(target) $(exec_prefix); \
- $(ECHO) "\t[$(wdir)] $(target) (link)";\
- fi)
+ if test ! -L $(exec_prefix)/$(target); then ln -sr $(target) $(exec_prefix); fi; \
+ $(ECHO) "\t[$(wdir)] $(target) (link)"; \
+ )
 endef
 
 #
@@ -171,8 +171,9 @@ define mk_lib
   echo "ln -sr $(target) $(libdir)" >> $(STDLOG); \
   ln -sr $(target) $(libdir); \
   chmod u+x $(target); \
+  fi; \
   $(ECHO) "\t[$(wdir)] $(target) (lib)"; \
- fi)
+ )
 endef
 
 #

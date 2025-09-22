@@ -72,7 +72,7 @@ subroutine excitons_driver(k,Xk,en,Xen,q)
    call excitons_bands(k,Xk,en,Xen,q)
    return
  endif
- ! !
+ !
  if(.not.l_sort)   call excitons_read(k,Xk,en,Xen,BSiq,"eigenvectors",io_err)
  ! 
  ! Exciton's spin

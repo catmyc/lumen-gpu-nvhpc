@@ -224,6 +224,16 @@ subroutine INIT_read_command_line_ph(rstr,init_)
        !
      endif
      !
+     ! Exciton-phonon
+     !
+     if ( trim(rstr_piece(i1)) == 'excph' ) then
+       !
+       call initactivate(1,'ExcGkkp')
+       if ( trim(rstr_piece(i1+1)) == 'o'   ) call initactivate(1,'ExcPhOptics') 
+       if ( trim(rstr_piece(i1+1)) == 'l'   ) call initactivate(1,'ExcPhLifeT')  
+       !
+     endif
+     !
      ! Lifetimes
      !
      if ( i_cycle==2 .and. trim(rstr_piece(i1)) == 'life' )  then

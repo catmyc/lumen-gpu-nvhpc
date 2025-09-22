@@ -133,7 +133,7 @@ integer function yambo_sc(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,co
  ! BZ sampling
  !==============
  !
- if(launch_me) call bz_samp_indexes(en,k,Xk,q,.false.,.true.,.true.) 
+ if(launch_me) call bz_samp_indexes(en,k,Xk,q,.false.,.true.,.true.,.false.) 
  !
  ! COLOUMB DRIVER
  !================
