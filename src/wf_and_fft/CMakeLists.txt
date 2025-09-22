@@ -11,11 +11,13 @@ set(OBJS_MODULE
   WF_free.F90
   WF_alloc.F90
   WF_shift_kpoint.F90
+  WF_symm_kpoint_g.F90
   WF_symm_kpoint_incl.F90
   scatter_Bamp_spin.F90
   scatter_Bamp_incl.F90
   scatter_Gamp_incl.F90
   WF_spatial_inversion.F90
+  WF_phase_matrices.F90
   WF_load.F90
   WF_apply_symm_incl.F90
   eval_R_minus_R.F90 
@@ -29,6 +31,7 @@ set(OBJS_MODULE
   PP_scatterBamp_init.F90
   PP_rotate_becp.F90
   PP_addus_rhotw_aug.F90
+  EXC_WF_symm_qpoint.F90
 )
 
 # === Conditional Sources ===

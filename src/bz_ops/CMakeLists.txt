@@ -9,6 +9,7 @@ k_ibz2bz.F90
 k_reduce.F90
 k_build_up_BZ_tables.F90
 bz_samp_indexes.F90
+k_small_group.F90
 k_the_nearest.F90
 k_map_nearest_by_dir.F90
 )

@@ -27,6 +27,8 @@ OCCUPATIONS_Fermi.F90
 OCCUPATIONS_Extend.F90
 OCCUPATIONS_Gaps.F90
 OCCUPATIONS_Extend_Double_Grid.F90
+OCCUPATIONS_Merge.F90
+OCCUPATIONS_Quasi_Fermi.F90
 f_build_ext.F90
 crystal_lattice.F90
 QP_state_print.F90
