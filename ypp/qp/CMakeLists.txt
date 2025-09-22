@@ -24,5 +24,5 @@ target_include_directories(${MODULE_NAME}_ypp PRIVATE ${CMAKE_CURRENT_SOURCE_DIR
 if(TARGET qp_src)
   target_sources(qp_ypp PRIVATE $<TARGET_OBJECTS:qp_src>)
 endif()
-target_link_libraries(${MODULE_NAME}_ypp PRIVATE modules_src driver_src)
-target_include_directories(${MODULE_NAME}_ypp PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_BINARY_DIR}/src/modules/ ${CMAKE_BINARY_DIR}/src/driver/)
+target_link_libraries(${MODULE_NAME}_ypp PRIVATE modules_src YPPmodules_ypp)
+target_include_directories(${MODULE_NAME}_ypp PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_BINARY_DIR}/src/modules/ ${CMAKE_BINARY_DIR}/ypp/YPPmodules/)

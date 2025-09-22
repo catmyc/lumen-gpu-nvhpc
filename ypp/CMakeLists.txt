@@ -19,7 +19,10 @@ target_sources(ypp PRIVATE ${C_OBJS} ${PROCESSED_SOURCES})
 
 # Include object libraries
 foreach(objlib IN LISTS GLOBAL_SRC_OBJECT_LIBS)
-    target_sources(yambo PRIVATE $<TARGET_OBJECTS:${objlib}>)
+    target_sources(ypp PRIVATE $<TARGET_OBJECTS:${objlib}>)
+endforeach()
+foreach(objlib IN LISTS GLOBAL_YPP_OBJECT_LIBS)
+    target_sources(ypp PRIVATE $<TARGET_OBJECTS:${objlib}>)
 endforeach()
 
 # Includes and compile flags
@@ -35,7 +38,7 @@ ${LIBXC_INCLUDE_DIR}
 )
 target_link_libraries(ypp PRIVATE 
 	#${YAMBO_OBJECT_LIBS_LD} 
-	#${YPP_OBJECT_LIBS_LD} 
+	#${YPP_LIBS_LD} 
 	${YAMBO_INTERNAL_LIBS}
 	${YAMBO_EXTERNAL_LIBS} 
 )

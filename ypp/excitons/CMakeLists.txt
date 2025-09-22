@@ -28,9 +28,5 @@ set(GLOBAL_YPP_OBJECT_LIBS ${GLOBAL_YPP_OBJECT_LIBS} ${MODULE_NAME}_ypp CACHE IN
 
 target_include_directories(${MODULE_NAME}_ypp PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 
-# Add dependency from src/qp
-if(TARGET dipole_src)
-  target_sources(${MODULE_NAME}_ypp PRIVATE $<TARGET_OBJECTS:dipole_src>)
-endif()
-target_link_libraries(${MODULE_NAME}_ypp PRIVATE modules_src driver_src)
-target_include_directories(${MODULE_NAME}_ypp PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_BINARY_DIR}/src/modules/ ${CMAKE_BINARY_DIR}/src/driver/)
+target_link_libraries(${MODULE_NAME}_ypp PRIVATE modules_src linear_algebra_src interpolate_src allocations_src parser_src YPPmodules_ypp)
+target_include_directories(${MODULE_NAME}_ypp PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_BINARY_DIR}/src/modules/ ${CMAKE_BINARY_DIR}/src/interpolate/ ${CMAKE_BINARY_DIR}/src/linear_algebra/ ${CMAKE_BINARY_DIR}/src/allocations ${CMAKE_BINARY_DIR}/src/parser ${CMAKE_BINARY_DIR}/ypp/YPPmodules/)
