@@ -64,12 +64,16 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
  !
  ! Work Space
  !
- type(w_samp)     :: Sc_W(qp%n_states)
  integer          :: i_qp,i_w,iqbz,iqibz,ib,i_v,i_c,i_k,i_kmq,i_kmq_Go,i_kmq_bz,i_kmq_s,&
 &                    i_sp_pol,ig1,ig2,iqs,i_qp_to_start,iq_to_start,is,iq_mem,&
 &                    X_range(2),io_err,ID,IO_ACT,timing_steps
  !
- character(schlen):: ch,SECTION_name
+ complex(SP), allocatable          :: W_(:),dc(:)
+ type(elemental_collision), target :: isc,iscp
+ !
+ type(w_samp)      :: Sc_W(qp%n_states)
+ character(schlen) :: ch,SECTION_name
+ !
  integer           :: X_mpa_npoles,X_ng
  logical           :: X_is_TR_rotated,l_X_ALLOC_elemental,l_rim_w_g,l_para_G_MPA
  real(SP)          :: E_kmq,f_kmq
@@ -80,9 +84,6 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
 #else
  complex(DP), allocatable :: dp_dummy(:),ctmp(:),poles(:),fract_sum(:)
 #endif
- !
- complex(SP), allocatable          :: W_(:),dc(:)
- type(elemental_collision), target :: isc,iscp
  !
  complex(SP), pointer DEV_ATTR :: isc_rhotw_p(:)
  complex(SP), pointer DEV_ATTR :: iscp_rhotw_p(:)
@@ -309,16 +310,9 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
    iqs  =q%sstar(iqbz,2)
    iqibz=q%sstar(iqbz,1)
    !
-<<<<<<< HEAD
    if (.not.PAR_IND_Q_ibz%element_1D(iqibz)) cycle
    !
    isc%qs(2:3)=(/iqibz,iqs/)
-=======
-   !
-   isc%qs(2:)=(/q%sstar(iqbz,1),q%sstar(iqbz,2)/)
-   iqibz=isc%qs(2)
-   iqs  =isc%qs(3)
->>>>>>> yambo-devel/devel-interpolate-screening
    !
    if (iqibz/=isc%iqref) then
      !
