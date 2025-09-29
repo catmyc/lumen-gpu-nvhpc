@@ -12,7 +12,7 @@ subroutine INIT_activate()
  use stderr,         ONLY:STRING_match
  use global_XC,      ONLY:WF_exx_fraction,WF_exx_screening
  use drivers,        ONLY:l_em1s,l_acfdt,l_HF_and_locXC,l_col_cut,l_alda_fxc,l_bs_fxc,l_optics,l_bse,l_bss,&
-&                         l_chi,l_cohsex,l_life,l_rpa_IP,l_td_hf,l_setup,l_sc_run,l_rim,l_rim_w,&
+&                         l_chi,l_cohsex,l_life,l_rpa_IP,l_td_hf,l_setup,l_sc_run,l_rim,l_rim_w, &
 &                         l_real_time,l_ppa,l_mpa,l_lrc_fxc,l_gw0,l_elel_corr,l_elel_scatt,l_elph_corr,l_td_sex,&
 &                         l_elph_Hamiltonian,l_elph_scatt,l_elphoton_corr,l_elphoton_scatt,l_em1d,l_eval_collisions,&
 &                         l_sc_magnetic,l_sc_electric,l_dipoles,l_pf_fxc,l_nl_optics,l_phel_corr,l_nl_p_and_p, &
@@ -76,7 +76,11 @@ subroutine INIT_activate()
    call CPU_activate("X_and_IO")  ! Required for finite E-field, l_sc_exx, SC_up_W_iter
  endif
  !
- if ( (l_HF_and_locXC.or.l_gw0.or.l_cohsex.or.l_life) .and. .not.(l_sc_run.or.l_eval_collisions.or.l_phel_corr) ) then
+ if ( l_HF_and_locXC .and. .not.(l_sc_run.or.l_eval_collisions.or.l_phel_corr) ) then
+   call CPU_activate("SX")
+   call initactivate(1,'SX_Threads')
+ endif
+ if ( (l_gw0.or.l_cohsex.or.l_life) .and. .not.(l_sc_run.or.l_eval_collisions.or.l_phel_corr) ) then
    call CPU_activate("SE")
    call initactivate(1,'SE_Threads')
  endif
@@ -141,8 +145,6 @@ subroutine INIT_activate()
  !RIM
  !
  if (l_rim) call initactivate(1,'RandQpts RandGvec QpgFull Em1Anys IDEm1Ref')
- !
- !RIM_W
  !
  if (l_rim_w) call initactivate(1,'RandQpts RandGvecW rimw_type')
  !
@@ -367,7 +369,7 @@ subroutine INIT_activate()
 #if defined _QED
    if (l_elphoton_corr) then
      if (l_gw0) then
-       call initactivate(1,'FFTGvecs RandQptsSphe QEDRLvcs GbndRnge GDamping dScStep DysSolver') 
+       call initactivate(1,'FFTGvecs RandQptsSphe QEDRLvcs GbndRnge GDamping G_mprop dScStep DysSolver') 
        if (trim(QP_solver)=="g") then
          call initactivate(1,'GEnSteps GEnRnge GEnMode GDmRnge GreenFTresh GreenF2QP') 
        else
@@ -398,7 +400,7 @@ subroutine INIT_activate()
      !
      if (l_gw0) then
        if ((.not.l_cohsex).or.COHSEX_use_empties) call initactivate(1,'GbndRnge') 
-       if (.not.l_cohsex.and.trim(QP_solver)/='g') call initactivate(1,'GDamping') 
+       if ((.not.l_cohsex).and.trim(QP_solver)/='g') call initactivate(1,'GDamping G_mprop') 
        if (.not.l_cohsex) call initactivate(1,'dScStep') 
        if (.not.l_elphoton_corr) then
          if (.not.l_ppa.and..not.l_mpa.and..not.l_cohsex) &
@@ -430,8 +432,11 @@ subroutine INIT_activate()
    if (l_phel_corr) then
      call initactivate(1,'ElecTemp BoseTemp PH_SE_mode GphBRnge GDamping PHELQpts ElPhModes PHDbGdsize DbGdQsize GDamping')
      call initactivate(1,'ExtendOut OnMassShell')
-     if (      l_gw0) call initactivate(1,'DysSolver GEnSteps GEnRnge PHEL_QPH_En')
-     if (.not. l_gw0) call initactivate(1,'GDamping PHELTrans') 
+     if (      l_gw0) then
+       call initactivate(1,'DysSolver GEnSteps GEnRnge PHEL_QPH_En')
+       if (trim(QP_solver)=="g") call initactivate(1,'GEnSteps GEnRnge')
+     else
+       call initactivate(1,'GDamping PHELTrans') 
    endif
    !
 #endif

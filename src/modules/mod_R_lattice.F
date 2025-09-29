@@ -169,9 +169,17 @@ module R_lattice
  logical :: RIM_W_is_diagonal
  real(SP),   allocatable, target          :: RIM_W_E(:,:)
  complex(SP),allocatable, target          :: RIM_W  (:,:,:,:)
- complex(SP),allocatable, target DEV_ATTR :: RIM_W_d(:,:,:,:)
- complex(DP),allocatable :: f_coeff(:,:,:,:,:)
- character(schlen)       :: RIMW_type
+ complex(SP),allocatable, target DEV_ATTR :: RIM_W_d  (:,:,:,:)
+ complex(SP),allocatable, target          :: aux_RIM_W(:,:,:)
+ complex(SP),allocatable, target DEV_ATTR :: aux_RIM_W_d(:,:,:)
+ complex(DP),allocatable, target          :: f_coeff(:,:,:,:,:)
+ complex(DP),allocatable, target DEV_ATTR :: f_coeff_d(:,:,:,:,:)
+ character(schlen)  :: rimw_type
+ !
+ ! System-dependent screening terms
+ logical :: l_graph, l_graph_dop
+ real(SP):: graph_v_f       ! graph Fermi velocity   (x 10^6 m/s)
+ real(SP):: graph_e_f   ! graph dop Fermi energy (eV)
  !
  ! Coulomb (including Cutoff)
  !
