@@ -505,9 +505,11 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
           !======
           !
 
-          if ((igr==1.and.igc==1) .or. ( (igr==1) .and. (igc .ne. 1) .and. (cut_is_slab) .and. (g_vec(igc,idir(2))==g_vec(igc,idir(3))) &
-&             .and. (g_vec(igc,idir(2))==0) .and. (iomega==1) ) .or. ( (igr==1) .and. (igc .ne. 1) .and. (cut_is_slab) .and.            &
-&             (g_vec(igc,idir(2))==g_vec(igc,idir(3))) .and. (g_vec(igc,idir(2))==0) .and. (iomega==1) ) ) then
+          if ( (igr==1.and.igc==1) &
+&            .or. ( (igr==1) .and. (igc/= 1) .and. (cut_is_slab) &
+&                   .and. (g_vec(igc,idir(2))==g_vec(igc,idir(3))) .and. (g_vec(igc,idir(2))==0) .and. (iomega==1) ) &
+&            .or. ( (igr==1) .and. (igc .ne. 1) .and. (cut_is_slab) .and. (g_vec(igc,idir(2))==g_vec(igc,idir(3))) &
+&                   .and. (g_vec(igc,idir(2))==0) .and. (iomega==1) ) ) then
           !
           ! Special treatment of the q-->0 term
           !=====================================
@@ -902,16 +904,16 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
                      ! 
                      ! We need the second order neighbours along the left and right direction
                      do nn=2,3
-                     iq2 = idx_q_2(igr,1,idir(nn)+1)
-                     ig1 = idx_G_2(igr,1,idir(nn)+1)
-                     ig2 = idx_G_2(igc,1,idir(nn)+1)
-                     f_func(idir(nn)+7) = real(bare_qpg(iq2,ig1)*bare_qpg(iq2,ig2),kind=DP)/(4._DP*pi)*&
-&                                vX_nnn(idir(nn)+1,1,igr,igc,iomega)/(vX_nnn(idir(nn)+1,1,igr,igc,iomega)+1._DP)
-                     iq2 = idx_q_2(igr,1,idir(nn)+4)
-                     ig1 = idx_G_2(igr,1,idir(nn)+4)
-                     ig2 = idx_G_2(igc,1,idir(nn)+4)
-                     f_func(idir(nn)+10) = real(bare_qpg(iq2,ig1)*bare_qpg(iq2,ig2),kind=DP)/(4._DP*pi)*&
-&                                vX_nnn(idir(nn)+4,1,igr,igc,iomega)/(vX_nnn(idir(nn)+4,1,igr,igc,iomega)+1._DP)
+                       iq2 = idx_q_2(igr,1,idir(nn)+1)
+                       ig1 = idx_G_2(igr,1,idir(nn)+1)
+                       ig2 = idx_G_2(igc,1,idir(nn)+1)
+                       f_func(idir(nn)+7) = real(bare_qpg(iq2,ig1)*bare_qpg(iq2,ig2),kind=DP)/(4._DP*pi)*&
+&                                  vX_nnn(idir(nn)+1,1,igr,igc,iomega)/(vX_nnn(idir(nn)+1,1,igr,igc,iomega)+1._DP)
+                       iq2 = idx_q_2(igr,1,idir(nn)+4)
+                       ig1 = idx_G_2(igr,1,idir(nn)+4)
+                       ig2 = idx_G_2(igc,1,idir(nn)+4)
+                       f_func(idir(nn)+10) = real(bare_qpg(iq2,ig1)*bare_qpg(iq2,ig2),kind=DP)/(4._DP*pi)*&
+&                                  vX_nnn(idir(nn)+4,1,igr,igc,iomega)/(vX_nnn(idir(nn)+4,1,igr,igc,iomega)+1._DP)
                      end do
                      !
                      if ( (igr==1 .and. (g_vec(igc,idir(2))==g_vec(igc,idir(3))) .and. (g_vec(igc,idir(2))==0)) .or.  &
@@ -920,30 +922,46 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
                       ! Out of plane plane wings quadratic + cubic (1-3 positive 5-7 negative quadratic direction)
                       ! (8-10 positive 11-13 negative cubic direction)
                       f_coeff(1:13,igr,igc,1,iomega) = 0._DP 
-                      f_coeff(idir(2)+1,igr,igc,1,iomega) = (8*f_func(idir(2)+1)-f_func(idir(2)+7))/(4*q_grid_b_rlu(idir(2),idir(2))**2)    ! f idir22 r
-                      f_coeff(idir(3)+1,igr,igc,1,iomega) = (8*f_func(idir(3)+1)-f_func(idir(3)+7))/(4*q_grid_b_rlu(idir(3),idir(3))**2)    ! f idir33 r
-                      f_coeff(idir(2)+7,igr,igc,1,iomega) = (f_func(idir(2)+7)-4*f_func(idir(2)+1))/(4*q_grid_b_rlu(idir(2),idir(2))**3)    ! f idir222 r
-                      f_coeff(idir(3)+7,igr,igc,1,iomega) = (f_func(idir(3)+7)-4*f_func(idir(3)+1))/(4*q_grid_b_rlu(idir(3),idir(3))**3)    ! f idir333 r
+                      f_coeff(idir(2)+1,igr,igc,1,iomega) = (8*f_func(idir(2)+1)-f_func(idir(2)+7)) / &
+&                                                           (4*q_grid_b_rlu(idir(2),idir(2))**2)    ! f idir22 r
+                      f_coeff(idir(3)+1,igr,igc,1,iomega) = (8*f_func(idir(3)+1)-f_func(idir(3)+7)) / &
+&                                                           (4*q_grid_b_rlu(idir(3),idir(3))**2)    ! f idir33 r
+                      f_coeff(idir(2)+7,igr,igc,1,iomega) = (f_func(idir(2)+7)-4*f_func(idir(2)+1)) / &
+&                                                           (4*q_grid_b_rlu(idir(2),idir(2))**3)    ! f idir222 r
+                      f_coeff(idir(3)+7,igr,igc,1,iomega) = (f_func(idir(3)+7)-4*f_func(idir(3)+1)) / &
+                                                            (4*q_grid_b_rlu(idir(3),idir(3))**3)    ! f idir333 r
                       ! 
-                      f_coeff(idir(2)+4,igr,igc,1,iomega) = (8*f_func(idir(2)+4)-f_func(idir(2)+10))/(4*q_grid_b_rlu(idir(2),idir(2))**2)   ! f idir22 l
-                      f_coeff(idir(3)+4,igr,igc,1,iomega) = (8*f_func(idir(3)+4)-f_func(idir(3)+10))/(4*q_grid_b_rlu(idir(3),idir(3))**2)   ! f idir33 l
-                      f_coeff(idir(2)+10,igr,igc,1,iomega) = -(f_func(idir(2)+10)-4*f_func(idir(2)+4))/(4*q_grid_b_rlu(idir(2),idir(2))**3) ! f idir222 l
-                      f_coeff(idir(3)+10,igr,igc,1,iomega) = -(f_func(idir(3)+10)-4*f_func(idir(3)+4))/(4*q_grid_b_rlu(idir(3),idir(3))**3) ! f idir333 l
+                      f_coeff(idir(2)+4,igr,igc,1,iomega) = (8*f_func(idir(2)+4)-f_func(idir(2)+10)) / &
+&                                                           (4*q_grid_b_rlu(idir(2),idir(2))**2)    ! f idir22 l
+                      f_coeff(idir(3)+4,igr,igc,1,iomega) = (8*f_func(idir(3)+4)-f_func(idir(3)+10)) / &
+&                                                           (4*q_grid_b_rlu(idir(3),idir(3))**2)    ! f idir33 l
+                      f_coeff(idir(2)+10,igr,igc,1,iomega) = -(f_func(idir(2)+10)-4*f_func(idir(2)+4)) / &
+&                                                             (4*q_grid_b_rlu(idir(2),idir(2))**3)  ! f idir222 l
+                      f_coeff(idir(3)+10,igr,igc,1,iomega) = -(f_func(idir(3)+10)-4*f_func(idir(3)+4)) / &
+&                                                             (4*q_grid_b_rlu(idir(3),idir(3))**3) ! f idir333 l
                       !
                      else
                       ! Coefficients kept in rlu
                       ! In plane wings linear + quadratic (1-3 positive 5-7 negative linear direction)
                       ! (7-9 positive 10-12 negative quadratic direction)
                       f_coeff(1:13,igr,igc,1,iomega) = 0._DP 
-                      f_coeff(idir(2)+1,igr,igc,1,iomega) = (4*f_func(idir(2)+1)-f_func(idir(2)+7))/(2*q_grid_b_rlu(idir(2),idir(2)))       ! f idir2 r
-                      f_coeff(idir(3)+1,igr,igc,1,iomega) = (4*f_func(idir(3)+1)-f_func(idir(3)+7))/(2*q_grid_b_rlu(idir(3),idir(3)))       ! f idir3 r
-                      f_coeff(idir(2)+7,igr,igc,1,iomega) = (f_func(idir(2)+1)-2*f_func(idir(2)+7))/(2*q_grid_b_rlu(idir(2),idir(2))**2)    ! f idir22 r
-                      f_coeff(idir(3)+7,igr,igc,1,iomega) = (f_func(idir(3)+1)-2*f_func(idir(3)+7))/(2*q_grid_b_rlu(idir(3),idir(3))**2)    ! f idir33 r
+                      f_coeff(idir(2)+1,igr,igc,1,iomega) = (4*f_func(idir(2)+1)-f_func(idir(2)+7)) / &
+&                                                           (2*q_grid_b_rlu(idir(2),idir(2)))       ! f idir2 r
+                      f_coeff(idir(3)+1,igr,igc,1,iomega) = (4*f_func(idir(3)+1)-f_func(idir(3)+7)) / &
+&                                                           (2*q_grid_b_rlu(idir(3),idir(3)))       ! f idir3 r
+                      f_coeff(idir(2)+7,igr,igc,1,iomega) = (f_func(idir(2)+1)-2*f_func(idir(2)+7)) / &
+&                                                           (2*q_grid_b_rlu(idir(2),idir(2))**2)    ! f idir22 r
+                      f_coeff(idir(3)+7,igr,igc,1,iomega) = (f_func(idir(3)+1)-2*f_func(idir(3)+7)) / &
+&                                                           (2*q_grid_b_rlu(idir(3),idir(3))**2)    ! f idir33 r
                       ! 
-                      f_coeff(idir(2)+4,igr,igc,1,iomega) = -(4*f_func(idir(2)+4)-f_func(idir(2)+10))/(2*q_grid_b_rlu(idir(2),idir(2)))     ! f idir2 l
-                      f_coeff(idir(3)+4,igr,igc,1,iomega) = -(4*f_func(idir(3)+4)-f_func(idir(3)+10))/(2*q_grid_b_rlu(idir(3),idir(3)))     ! f idir3 l
-                      f_coeff(idir(2)+10,igr,igc,1,iomega) = (f_func(idir(2)+10)-2*f_func(idir(2)+4))/(2*q_grid_b_rlu(idir(2),idir(2))**2)  ! f idir22 l
-                      f_coeff(idir(3)+10,igr,igc,1,iomega) = (f_func(idir(3)+10)-2*f_func(idir(3)+4))/(2*q_grid_b_rlu(idir(3),idir(3))**2)  ! f idir33 l
+                      f_coeff(idir(2)+4,igr,igc,1,iomega) = -(4*f_func(idir(2)+4)-f_func(idir(2)+10)) / &
+&                                                            (2*q_grid_b_rlu(idir(2),idir(2)))     ! f idir2 l
+                      f_coeff(idir(3)+4,igr,igc,1,iomega) = -(4*f_func(idir(3)+4)-f_func(idir(3)+10)) / &
+&                                                            (2*q_grid_b_rlu(idir(3),idir(3)))     ! f idir3 l
+                      f_coeff(idir(2)+10,igr,igc,1,iomega) = (f_func(idir(2)+10)-2*f_func(idir(2)+4)) / &
+&                                                            (2*q_grid_b_rlu(idir(2),idir(2))**2)  ! f idir22 l
+                      f_coeff(idir(3)+10,igr,igc,1,iomega) = (f_func(idir(3)+10)-2*f_func(idir(3)+4)) / &
+&                                                            (2*q_grid_b_rlu(idir(3),idir(3))**2)  ! f idir33 l
                      end if
                      ! keep the coefficients in rlu
                      cycle
