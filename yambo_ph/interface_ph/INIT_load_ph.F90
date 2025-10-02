@@ -53,7 +53,6 @@ subroutine INIT_load_ph(defs,en,q,k,X,Xw,Dip)
 #endif
  !
  call it(defs,'NelCond' ,'Number of electrons in conduction (Quasi-Fermi distribution)',nel_cond,verb_level=V_general)
- call it(defs,'BoseTemp','Bosonic Temperature',Bose_Temp,T_unit)
  !
  !=======
  ! CPU's
@@ -96,6 +95,10 @@ subroutine INIT_load_ph(defs,en,q,k,X,Xw,Dip)
  call it('f',defs,'ExtendOutput', '[EXCPH] Print additional output with q-resolved lifetimes and resonances')
  call it('f',defs,'DbGdWEIGHTs', '[EXCPH] Use Double-grid also for satellite weights and renormalization')
  call it('f',defs,'PLqres', '[EXCPH] Write contribution from each q-point')
+ call it('f',defs,'BSEscatt', '[KPT] Compute extended k/q scatering',verb_level=V_kpt)
+ !
+ call it(defs,'ElPhRndNq',  '[ELPH] Read random Q-points',elph_nQ_used,verb_level=V_ph) 
+ call it(defs,'EkpqShFact', '[ELPH] E(k+q) Interpolation shell factor (used only with double-grid)',E_kpq_sh_fact,verb_level=V_ph)
  !
  ! Testing only zone <
  call it('f',defs,'ConstElph' , '[EXCPH] Set all electron-phonon matrix elements to one (for testing purpose)')
