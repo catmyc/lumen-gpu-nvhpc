@@ -11,7 +11,7 @@ subroutine INIT_load_ph(defs,en,q,k,X,Xw,Dip)
  use electrons,     ONLY:levels,nel_cond
  use frequency,     ONLY:w_samp
  use it_tools,      ONLY:it
- use it_m,          ONLY:initdefs,T_unit,E_unit,V_ph,V_qp,V_parallel,V_general
+ use it_m,          ONLY:initdefs,T_unit,E_unit,V_kpt,V_ph,V_qp,V_parallel,V_general
  use X_m,           ONLY:X_t
  use DIPOLES,       ONLY:DIPOLE_t
  use QP_m,          ONLY:QP_G_damp
