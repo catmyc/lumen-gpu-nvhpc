@@ -19,8 +19,8 @@ subroutine rim(mode,Xw)
  use R_lattice,     ONLY:RL_vol,k_grid_uc_vol,k_grid_b,nqbz,&
 &                        nqibz,RIM_epsm1,RIM_is_diagonal,RIM_RL_vol,&
 &                        RIM_n_rand_pts,RIM_ng,RIM_W_ng,RIM_qpg,RIM_W_is_diagonal,&
-&                        RIM_id_epsm1_reference,RIM_anisotropy,RIM_W,RIM_W_d,aux_RIM_W, &
-&                        aux_RIM_W_d,cut_is_slab,idir,f_coeff,f_coeff_d
+&                        RIM_id_epsm1_reference,RIM_anisotropy,RIM_W,RIM_W_d,aux_RIM_W,& ! aux_RIM_W_d,&
+&                        cut_is_slab,idir,f_coeff,f_coeff_d
  use timing_m,      ONLY:timing
  use frequency,     ONLY:w_samp
  use gpu_m,         ONLY:have_gpu 
@@ -180,13 +180,14 @@ subroutine rim(mode,Xw)
    RIM_W=0._SP
    ! 
    ! AF: need to cp f_coeff on GPU mem before calling rim_integrate_w
+   !
+   YAMBO_ALLOC(aux_RIM_W,(Xw%n_freqs,RIM_W_ng,RIM_W_ng))
 #ifdef _GPU
-     YAMBO_ALLOC(aux_RIM_W,(Xw%n_freqs,RIM_W_ng,RIM_W_ng))
-     YAMBO_ALLOC_GPU_SOURCE(DEV_VAR(aux_RIM_W),aux_RIM_W)
-     YAMBO_ALLOC_GPU_SOURCE(DEV_VAR(RIM_W),RIM_W)
-     YAMBO_ALLOC_GPU_SOURCE(DEV_VAR(f_coeff),f_coeff)
+   !AMBO_ALLOC_GPU_SOURCE(DEV_VAR(aux_RIM_W),aux_RIM_W)
+   YAMBO_ALLOC_GPU_SOURCE(DEV_VAR(RIM_W),RIM_W)
+   YAMBO_ALLOC_GPU_SOURCE(DEV_VAR(f_coeff),f_coeff)
 #endif
- end if
+ endif
  !
  call PARALLEL_index(px,(/nqibz/))
  call live_timing('Momenta loop',px%n_of_elements(myid+1))
@@ -234,11 +235,11 @@ subroutine rim(mode,Xw)
  call PP_indexes_reset(px)
  !
  if (mode == "c") then
+ YAMBO_FREE(aux_RIM_W)
 #ifdef _GPU
  YAMBO_FREE_GPU(DEV_VAR(f_coeff))
  YAMBO_FREE_GPU(DEV_VAR(qr))
- YAMBO_FREE_GPU(DEV_VAR(aux_RIM_W))
- YAMBO_FREE(aux_RIM_W)
+ !AMBO_FREE_GPU(DEV_VAR(aux_RIM_W))
 #endif
  YAMBO_FREE(qr)
  end if

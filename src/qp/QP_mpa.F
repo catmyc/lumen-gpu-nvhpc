@@ -73,7 +73,7 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
  logical           :: X_is_TR_rotated,l_X_ALLOC_elemental,l_rim_w_g,l_para_G_MPA
  real(SP)          :: E_kmq,f_kmq
  real(DP)          :: dp_dummy_r,dp_dummy_i
- complex(DP)       :: W_1,W_i,cmplx_phase,prefac
+ complex(DP)       :: W_i,cmplx_phase,prefac
 #ifdef _GPU
  complex(DP)       :: dp_dummy,ctmp,poles,fract_sum
 #else
@@ -370,7 +370,7 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
      endif
 
      !
-     !$omp parallel default(shared),private(ig1,ig2,MPred,PPcond_rate,MP_err,cond_num,i_np,MPA_Xo,l_RIM_W_g), &
+     !$omp parallel default(shared),private(ig1,ig2,MPred,PPcond_rate,MP_err,cond_num,i_np,MPA_Xo,l_rim_w_g), &
      !$omp &        reduction(+:MPred_rate,PPcond_Qrate,MP_Qerr,cond_numQ)
      !
      YAMBO_ALLOC(MPA_Xo,(Xw%n_freqs))
@@ -380,11 +380,12 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
        do ig1=X_rows(1),X_rows(2)
          !
          l_rim_w_g=(l_rim_w.and.ig1<=RIM_W_ng.and.ig2<=RIM_W_ng)
+         !
          if(l_rim_w_g) then
-           !MPA_Xo(1:Xw%n_freqs)=RIM_W(1:Xw%n_freqs,iqibz,ig1,ig2)/RIM_qpg(iqibz,ig1,ig2)   
-           MPA_Xo(1:Xw%n_freqs)=RIM_W(1:Xw%n_freqs,iqibz,ig1,ig2)/2._SP                              
+           MPA_Xo(1:Xw%n_freqs)=RIM_W(1:Xw%n_freqs,iqibz,ig1,ig2)/2._SP
          else
-           MPA_Xo(1:Xw%n_freqs)=X_par(iq_mem)%blc(ig1,ig2,1:Xw%n_freqs)*isc%gamp(ig1,ig2) ! GS the multiplication by isc%gamp(ig1,ig2) was moved later when not doing rimw
+           ! GS the multiplication by isc%gamp(ig1,ig2) was moved later when not doing rimw
+           MPA_Xo(1:Xw%n_freqs)=X_par(iq_mem)%blc(ig1,ig2,1:Xw%n_freqs)*isc%gamp(ig1,ig2)
          endif
          !
          MPred=.false.
@@ -501,7 +502,6 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
      !
      ! DALV: here the grid is center in E0
      ! GS: Damping of G used later directly when computing the self-energy
-     ! forall (i_w=1:QP_dSc_steps) W_(i_w)=Sc_W(i_qp)%p(i_w)+cI*QP_G_damp  
      forall (i_w=1:QP_dSc_steps) W_(i_w)=Sc_W(i_qp)%p(i_w)
      !
      do ib=QP_n_G_bands(1),QP_n_G_bands(2)
@@ -532,6 +532,7 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
        if ((QP_G_mprop>1) .and. (abs(E_kmq) >= abs(cos(pi/(2._DP*QP_G_mprop))*QP_G_damp))) then
           QP_G_mprop_temp=QP_G_mprop
        end if
+       !
 #if defined _GPU
        !
        do i_w=1,QP_dSc_steps
@@ -539,7 +540,6 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
          dp_dummy_r = 0.0_DP
          dp_dummy_i = 0.0_DP
          !
-         W_1=W_(1)
          W_i=W_(i_w)
          !
          !DEV_ACC_DEBUG data present(MPA_E_par_p,MPA_R_par_p,isc_rhotw_p,iscp_rhotw_p)
@@ -571,33 +571,34 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
                    bose_PPA_E=spin_occ*Bose_Temp/epsilon(1._SP)
                  endif
                endif
-                !
-                ! DALV: the factor isc%gamp(ig1,ig2) was included here
-                !
-                ctmp=0._DP              
-                !
-                ! GS : Loop for the higher order propagator. 
-                !      The higher order propagator is implemented as from  
-                !         Chiarotti Marzari Ferretti, Phys. Rev. Res. 4, 013242 (2022)
-                !
-                !      The poles with energy close to zero are always treated 
-                !      with a first order propagator 
-                !
+               !
+               ! DALV: the factor isc%gamp(ig1,ig2) was included here
+               !
+               ctmp=0._DP
+               !
+               ! GS : Loop for the higher order propagator.
+               !      The higher order propagator is implemented as from
+               !         Chiarotti Marzari Ferretti, Phys. Rev. Res. 4, 013242 (2022)
+               !
+               !      The poles with energy close to zero are always treated
+               !      with a first order propagator
+               !
                do m_idx=0,QP_G_mprop_temp-1
-                 cmplx_phase=exp(cI*pi*(1._SP+2._SP*m_idx)/(2._SP*QP_G_mprop_temp))  
-                 prefac=-cI*pi*4._DP/spin_occ*cmplx_phase*sin(pi/2._SP*QP_G_mprop_temp)                             
-                 poles= W_i+cmplx_phase*QP_G_damp-E_kmq
-                 fract_sum=(spin_occ-f_kmq+bose_PPA_E)/ &
-&                          (poles+sign(1._SP,imag(MPA_E_par_p(ig1,ig2,i_np)))*MPA_E_par_p(ig1,ig2,i_np))  &
-&                         +(f_kmq+bose_PPA_E)/ &
-&                          (conjg(poles)-sign(1._SP,imag(MPA_E_par_p(ig1,ig2,i_np)))*MPA_E_par_p(ig1,ig2,i_np)) 
-                 ctmp = ctmp-prefac*isc_rhotw_p(ig1)*conjg(iscp_rhotw_p(ig2))*  &
-&                                   (sign(1._SP,imag(MPA_E_par_p(ig1,ig2,i_np)))*MPA_R_par_p(ig1,ig2,i_np))*fract_sum
-               end do 
+                 !
+                 cmplx_phase = exp(cI*pi*(1._SP+2._SP*m_idx)/(2._SP*QP_G_mprop_temp))
+                 prefac      = cI*cmplx_phase*sin(pi/2._SP*QP_G_mprop_temp)
+                 poles       = W_i+cmplx_phase*QP_G_damp-E_kmq
+                 fract_sum   = (spin_occ-f_kmq+bose_PPA_E)/ &
+&                              (poles+sign(1._SP,aimag(MPA_E_par_p(ig1,ig2,i_np)))*MPA_E_par_p(ig1,ig2,i_np))  &
+&                            + (f_kmq+bose_PPA_E)/ &
+&                              (conjg(poles)-sign(1._SP,aimag(MPA_E_par_p(ig1,ig2,i_np)))*MPA_E_par_p(ig1,ig2,i_np))
+                 ctmp        = ctmp-prefac*isc_rhotw_p(ig1)*conjg(iscp_rhotw_p(ig2))*  &
+&                              (sign(1._SP,imag(MPA_E_par_p(ig1,ig2,i_np)))*MPA_R_par_p(ig1,ig2,i_np))*fract_sum
+               enddo
                !
                dp_dummy_r=dp_dummy_r+real(ctmp,DP)
-               dp_dummy_i=dp_dummy_i+imag(ctmp)        
-                !
+               dp_dummy_i=dp_dummy_i+imag(ctmp)
+               !
              enddo
            enddo
          enddo
@@ -608,7 +609,7 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
          !
          dp_dummy=cmplx(dp_dummy_r,dp_dummy_i,kind=DP)
          !
-         dc(i_w) = cmplx(dp_dummy,KIND=SP)
+         dc(i_w) = -4._DP/spin_occ*pi*cmplx(dp_dummy,KIND=SP)
          !
        enddo
        !
@@ -621,9 +622,12 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
          !
          dp_dummy(:) = 0.0_DP
          !
-         !DEV_OMP parallel default(shared), private(i_np,ig1,ig2,bose_PPA_E,ctmp,l_RIM_W_g)
+         !DEV_OMP parallel default(shared), private(i_np,ig1,ig2,bose_PPA_E,ctmp,&
+         !DEV_OMP &                                 m_idx,cmplx_phase,prefac,poles,fract_sum)
          !
          YAMBO_ALLOC(ctmp,(QP_dSc_steps))
+         YAMBO_ALLOC(poles,(QP_dSc_steps))
+         YAMBO_ALLOC(fract_sum,(QP_dSc_steps))
          !
          !DEV_OMP do reduction(+:dp_dummy), collapse(2)
          !
@@ -652,16 +656,18 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
                endif
                !
                do m_idx=0,QP_G_mprop_temp-1
-                 cmplx_phase=exp(cI*pi*(1._SP+2._SP*m_idx)/(2._SP*QP_G_mprop_temp))  
-                 prefac=-cI*pi*4._DP/spin_occ*cmplx_phase*sin(pi/2._SP*QP_G_mprop_temp)                             
-                 poles= W_(:)+cmplx_phase*QP_G_damp-E_kmq
-                 fract_sum=(spin_occ-f_kmq+bose_PPA_E)/ &
-&                          (poles(:)+sign(1._SP,imag(MPA_E_par_p(ig1,ig2,i_np)))*MPA_E_par_p(ig1,ig2,i_np))  &
-&                         +(f_kmq+bose_PPA_E)/ &
-&                          (conjg(poles(:))-sign(1._SP,imag(MPA_E_par_p(ig1,ig2,i_np)))*MPA_E_par_p(ig1,ig2,i_np)) 
-                 ctmp(:) = ctmp(:)-prefac*isc_rhotw_p(ig1)*conjg(iscp_rhotw_p(ig2))*  &
-&                                   (sign(1._SP,imag(MPA_E_par_p(ig1,ig2,i_np)))*MPA_R_par_p(ig1,ig2,i_np))*fract_sum(:)
-               end do 
+                 !
+                 cmplx_phase = exp(cI*pi*(1._SP+2._SP*m_idx)/(2._SP*QP_G_mprop_temp))  
+                 prefac      = cI*cmplx_phase*sin(pi/2._SP*QP_G_mprop_temp)                             
+                 poles(:)    = W_(:)+cmplx_phase*QP_G_damp-E_kmq
+                 fract_sum(:)= (spin_occ-f_kmq+bose_PPA_E)/ &
+&                              (poles(:)+sign(1._SP,aimag(MPA_E_par_p(ig1,ig2,i_np)))*MPA_E_par_p(ig1,ig2,i_np))  &
+&                            + (f_kmq+bose_PPA_E)/ &
+&                              (conjg(poles(:))-sign(1._SP,aimag(MPA_E_par_p(ig1,ig2,i_np)))*MPA_E_par_p(ig1,ig2,i_np)) 
+                 ctmp(:)     = ctmp(:) -prefac * &
+&                              (sign(1._SP,aimag(MPA_E_par_p(ig1,ig2,i_np)))*MPA_R_par_p(ig1,ig2,i_np))*fract_sum(:)
+                 !
+               enddo 
                !
              enddo
              !
@@ -673,6 +679,8 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
          !DEV_OMP end do
          !
          YAMBO_FREE(ctmp)
+         YAMBO_FREE(poles)
+         YAMBO_FREE(fract_sum)
          !
          !DEV_OMP end parallel
          !
