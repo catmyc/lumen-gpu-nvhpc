@@ -46,7 +46,7 @@ subroutine X_irredux(iq,what,X_par,Xen,Xk,Xw,X,Dip)
  use frequency,     ONLY:w_samp,bare_grid_N,coarse_grid_N,coarse_grid_Pt
  use interfaces,    ONLY:WF_load
  use electrons,     ONLY:levels
- use R_lattice,     ONLY:qindx_X,bz_samp,G_m_G,q_norm,idir,l_graph,l_graph_dop,graph_v_f,graph_e_f
+ use R_lattice,     ONLY:qindx_X,bz_samp,G_m_G,q_norm,idir,l_Dirac,Dirac_v_f
  use D_lattice,     ONLY:i_space_inv,alat
  use collision_el,  ONLY:elemental_collision,elemental_collision_free,elemental_collision_alloc
  use DIPOLES,       ONLY:DIPOLE_t
@@ -80,7 +80,7 @@ subroutine X_irredux(iq,what,X_par,Xen,Xk,Xw,X,Dip)
  integer              :: ig1,ig2,iw,n_poles,i_cg,i_bg,mutexid,ngrho,&
 &                        X_rows1,X_rows2,X_cols1,X_cols2,X_nrows,io_err
  logical              :: force_bare_X_G,Drude_pole,skip_WF_load
- real(SP)             :: minmax_ehe(2,PAR_COM_X_WORLD%n_CPU),cutoff,lcut,graph_v_f_au
+ real(SP)             :: minmax_ehe(2,PAR_COM_X_WORLD%n_CPU),cutoff,lcut,Dirac_v_f_au
  complex(SP)          :: GreenF(Xw%n_freqs),drude_GreenF(Xw%n_freqs),ctmp(1,1),X_Dirac
 
  complex(SP),allocatable, target DEV_ATTR :: Xo_res(:,:)
@@ -291,34 +291,25 @@ subroutine X_irredux(iq,what,X_par,Xen,Xk,Xw,X,Dip)
  !
  !Graphene intraband term
  !
- if (iq==1.and.master_thread.and.(l_graph.or.l_graph_dop)) then
+ if (iq==1.and.master_thread.and.(l_Dirac)) then
    !
    if(X_par%rows(1)==1.and.X_par%cols(1)==1) then
      !call msg('r', 'Graphene analytical model of intraband transitions')
-     call warning('Graphene Dirac cone contribution is applied only to head static irr. polarizability')
+     call warning('Dirac cone contribution is applied only to head static irr. polarizability')
      !
      ! Head correction
      !=================
      !
      lcut = alat(idir(1))
      !
-     call msg('r', 'Fermi velocity (10^6 m/s)', graph_v_f)
-     graph_v_f_au = graph_v_f/2.187691_SP
-     call msg('r', 'Fermi velocity (a.u.)', graph_v_f_au)
+     call msg('r', 'Fermi velocity (10^6 m/s)', Dirac_v_f)
+     Dirac_v_f_au = Dirac_v_f/2.187691_SP
+     call msg('r', 'Fermi velocity (a.u.)', Dirac_v_f_au)
      !
-     if(l_graph) then
-       !Analytical model graphene:
-       !X^0_00_Dirac(w=0) = -1/(4*v_fermi)*q/L
-       !
-       X_Dirac = -q_norm(1)/(4._SP*graph_v_f_au*lcut)
-       !
-     else
-       !Analytical model graphene doped:
-       !X^0_00_Dirac(w=0) = 2|e_fermi|/(pi*v_fermi^2*L)
-       !
-       X_Dirac = -2.*abs(graph_e_f)/HA2EV/(pi*graph_v_f_au**2*lcut)
-       !
-     end if
+     !Analytical model graphene:
+     !X^0_00_Dirac(w=0) = -1/(4*v_fermi)*q/L
+     !
+     X_Dirac = -q_norm(1)/(4._SP*Dirac_v_f_au*lcut)
      !
      if(master_cpu) then
        !

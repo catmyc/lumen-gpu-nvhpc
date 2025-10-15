@@ -16,7 +16,7 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
  use com,           ONLY:msg
  use R_lattice,     ONLY:bz_samp,RIM_W_ng,g_vec,b,k_grid_b,bare_qpg,eps_env,&
 &                        RIM_W_is_diagonal,RIM_W,f_coeff,idir,RIM_W_E,cut_is_slab,&
-&                        RIM_id_epsm1_reference,RIM_epsm1,l_graph,RIM_qpg,rimW_type
+&                        RIM_id_epsm1_reference,RIM_epsm1,Dirac_v_f,RIM_qpg,rimW_type
  use vec_operate,   ONLY:c2a,v_norm
  use ALLOC,         ONLY:X_ALLOC_elemental
  use X_m,           ONLY:X_mat,X_t
@@ -49,6 +49,7 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
  complex(SP)       :: f_func(13),dp_dummy(13),dp_temp(3)
  complex(DP)       :: vX_nn(7,q%nibz,RIM_W_ng,RIM_W_ng,Xw%n_freqs),vX_nnn(13,q%nibz,RIM_W_ng,RIM_W_ng,Xw%n_freqs)
  real(SP)          :: v1(3),r_dum(2)
+ real(SP)          :: Dirac_v_f_au,X0_Dirac
  real(SP)          :: q_grid_b_rlu(3,3),q_grid_b_iku(3,3),q_grid_b_cc(3,3)
  integer           :: ID, IO_ACT,io_err, ng_save,G_max_ibz(q%nibz), G_max
  integer, external :: io_X, io_RIM_W
@@ -237,7 +238,6 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
        end if
      end do
      end do
-
      ! 
      ! Calculation of next nearest neighbours vX needed only for the q=0 term and the neighboursing q-points
      ! for the wings and the head term 
@@ -707,14 +707,22 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
                 f_coeff(7,igr,igc,iq1,iomega) = (f_func(7)-2._DP*f_func(4)+f_coeff(1,1,1,1,1))/(2.0*q_grid_b_rlu(3,3)**2)      ! f33
                 !              
               !~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-              case ("graphene")
+              case ("Dirac")
                 !
-                call msg("r","Graphene q --> 0 shape of f")
+                ! Dirac cone treatment, a Fermi velocity has to be provided
+                call msg('r','Graphene q--> 0 term included')
+                call parser('v_fermi',Dirac_v_f)
+                Dirac_v_f_au = Dirac_v_f/2.187691_SP
+                X0_Dirac = -1.0/(4._SP*Dirac_v_f_au*alat(idir(1)))
                 !
-                f_coeff(1,1,1,1,1) = vX_nn(1,1,1,1,1)/((1._DP+vX_nn(1,1,1,1,1)) &
-&                                       *2._DP*pi*alat(idir(1)))
+                call msg("r","Dirac cone q --> 0 shape of f")
+                call msg("r","Fermi velocity vf ",Dirac_v_f_au)
                 !
-                call msg("r","graph f head",real(vX_nn(1,1,1,1,1),SP))
+                !f_coeff(1,1,1,1,1) = (vX_nn(1,1,1,1,1)+VX_Dirac)/((1._DP+(vX_nn(1,1,1,1,1)+VX_Dirac)) &
+!&                                       *2._DP*pi*alat(idir(1)))
+                f_coeff(1,1,1,1,1) = X0_Dirac*2._DP*pi*alat(idir(1))
+                !
+                call msg("r","Dirac f head",real(vX_nn(1,1,1,1,1),SP))
                 !
                 do nn=2,3
                   idm = nn-1
@@ -741,7 +749,7 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
               select case (trim(rimw_type))
               !
               !~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-              case ("semiconductor","graphene") 
+              case ("semiconductor","Dirac") 
               !
               !~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
                 !
@@ -1814,7 +1822,7 @@ subroutine check_W_interpolation(q,Xw,f_coeff,delta_q,vX,idx_q,idx_is,idx_G)
                 end if
                end select
                !
-               ! Semiconductors and graphene, static case and finite frequency 
+               ! Semiconductors and Dirac cone, static case and finite frequency 
                !    
                if (iku_v_norm(q_sampl) < 1.e-5) then
                   !
@@ -1822,7 +1830,7 @@ subroutine check_W_interpolation(q,Xw,f_coeff,delta_q,vX,idx_q,idx_is,idx_G)
                   W_sampl = f_coeff(1,1,1,1,iomega)/(1.0-vslab*f_coeff(1,1,1,1,iomega))*vslab**2/q0_def_norm**2 
                   if (iomega==1) then
                    select case (trim(rimw_type))
-                    case ("graphene")  
+                    case ("Dirac")  
                      epsm1_sampl = vslab/q0_def_norm*f_coeff(1,1,1,1,iomega)/(1.0-vslab/q0_def_norm*f_coeff(1,1,1,1,iomega))
                      W_sampl = f_coeff(1,1,1,1,iomega)/(1.0-vslab/q0_def_norm*f_coeff(1,1,1,1,iomega))*vslab**2/q0_def_norm**3
                    end select
@@ -1863,7 +1871,7 @@ subroutine check_W_interpolation(q,Xw,f_coeff,delta_q,vX,idx_q,idx_is,idx_G)
                     call msg("rs", "Entered in the head check mode")
                     func = func*iku_v_norm(q_sampl)**2
                     !
-                  case ("graphene")
+                  case ("Dirac")
                     call msg("rs", "Entered in the head check mode")
                     func = func*iku_v_norm(q_sampl)
                     !
@@ -1877,7 +1885,7 @@ subroutine check_W_interpolation(q,Xw,f_coeff,delta_q,vX,idx_q,idx_is,idx_G)
                else
                  select case (trim(rimw_type))
                  !
-                 case ("semiconductor","graphene")
+                 case ("semiconductor","Dirac")
                     func = func*iku_v_norm(q_sampl)**2
                     !
                  case default

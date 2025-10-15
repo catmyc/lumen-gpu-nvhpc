@@ -178,9 +178,8 @@ module R_lattice
  character(schlen)  :: rimw_type
  !
  ! System-dependent screening terms
- logical :: l_graph, l_graph_dop
- real(SP):: graph_v_f       ! graph Fermi velocity   (x 10^6 m/s)
- real(SP):: graph_e_f   ! graph dop Fermi energy (eV)
+ logical :: l_Dirac, l_Dirac_dop
+ real(SP):: Dirac_v_f       ! Dirac cone Fermi velocity   (x 10^6 m/s)
  !
  ! Coulomb (including Cutoff)
  !
