@@ -145,7 +145,7 @@ subroutine INIT_activate()
  !
  if (l_rim) call initactivate(1,'RandQpts RandGvec QpgFull Em1Anys IDEm1Ref')
  !
- if (l_rim_w) call initactivate(1,'RandQpts RandGvecW rimw_type Dirac_v_f')
+ if (l_rim_w) call initactivate(1,'RandQpts RandGvecW rimw_type Dirac_v_f rimw_check')
  !
  !Col CUTOFF 
  !
