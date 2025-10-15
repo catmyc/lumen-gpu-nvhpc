@@ -704,6 +704,8 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
               case ("Dirac")
                 !
                 ! Dirac cone treatment, a Fermi velocity has to be provided
+                call msg('r','Graphene q--> 0 term included')
+                call parser('v_fermi',Dirac_v_f)
                 Dirac_v_f_au = Dirac_v_f/2.187691_SP
                 X0_Dirac = -1.0/(4._SP*Dirac_v_f_au*alat(idir(1)))
                 !
