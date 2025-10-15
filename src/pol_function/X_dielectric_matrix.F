@@ -20,7 +20,7 @@ integer function X_dielectric_matrix(Xen,Xk,q,X,Xw,Dip,SILENT_MODE,CHILD)
  use LIVE_t,        ONLY:live_timing
  use stderr,        ONLY:intc
  use frequency,     ONLY:w_samp
- use R_lattice,     ONLY:bz_samp,nqibz,l_graph,l_graph_dop,graph_v_f,graph_e_f
+ use R_lattice,     ONLY:bz_samp,nqibz,l_Dirac,Dirac_v_f
  use electrons,     ONLY:levels
  use parallel_int,  ONLY:PP_wait,PARALLEL_global_indexes,PARALLEL_WF_distribute,PARALLEL_WF_index
  use parallel_m,    ONLY:PAR_IND_Q_ibz,PAR_Q_ibz_index,PAR_nQ_ibz,PAR_COM_X_WORLD,&
@@ -75,21 +75,14 @@ integer function X_dielectric_matrix(Xen,Xk,q,X,Xw,Dip,SILENT_MODE,CHILD)
  !
  call TDDFT_do_X_W_typs(-1,X,Xw)
  !
- !Check if to include the graphene
- !or graphene_dop Dirac cone contribution
+ !Check if to include the Dirac cone Fermi velocity
  !
- call parser('graphene',l_graph)
- if(l_graph) then
+ call parser('graphene',l_Dirac)
+ if(l_Dirac) then
    call msg('r','Graphene q--> 0 term included')
-   call parser('v_fermi',graph_v_f)
+   call parser('v_fermi',Dirac_v_f)
  end if
  !
- call parser('graphene_dop',l_graph_dop)
- if(l_graph_dop) then
-   call msg('r','Graphene_dop q--> 0 term included')
-   call parser('v_fermi',graph_v_f) 
-   call parser('e_fermi',graph_e_f) 
- end if
  !
  ! Sectioning
  !

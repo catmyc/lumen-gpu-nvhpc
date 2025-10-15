@@ -291,7 +291,7 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
      !
      !~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
      !
-     case("graphene")
+     case("Dirac")
      do i1=1,RIM_n_rand_pts
        !
        call c2a(v_in=qr(:,i1),v_out=qr_rlu(:),mode='ki2a')
@@ -381,7 +381,7 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
      !
      !~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
      !
-     case("semiconductor","graphene") ! Identical to static case except for anistropy here missing, 
+     case("semiconductor","Dirac") ! Identical to static case except for anistropy here missing, 
                                       ! merge of the two cases? 
      do i1=1,RIM_n_rand_pts
        !

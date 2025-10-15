@@ -395,7 +395,8 @@ subroutine INIT_load(defs,en,q,k,X,Xw,Dip)
  !
  ! RIM-W
  call it(defs,'RandGvecW','[RIM-W] Screened interaction RS components (smaller than X matrix)',RIM_W_ng,G_unit)
- call it(defs,'rimw_type','[RIM-W] Screened interaction limit metal/semiconductor/graphene',rimw_type)
+ call it(defs,'rimw_type','[RIM-W] Screened interaction limit metal/semiconductor/Dirac',rimw_type)
+ call it(defs,'Dirac_v_f','[RIM-W] Dirac cone velocity (10^6 m/s) not needed otherwise',Dirac_v_f)
  !
  ! CUTOFF
  !
