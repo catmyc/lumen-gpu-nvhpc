@@ -175,11 +175,11 @@ module R_lattice
  !complex(SP),allocatable, target DEV_ATTR :: aux_RIM_W_d(:,:,:)
  complex(DP),allocatable, target          :: f_coeff(:,:,:,:,:)
  complex(DP),allocatable, target DEV_ATTR :: f_coeff_d(:,:,:,:,:)
- character(schlen)  :: rimw_type
+ character(schlen)  :: rimw_type, rimw_check
  !
  ! System-dependent screening terms
- logical :: l_Dirac, l_Dirac_dop
- real(SP):: Dirac_v_f       ! Dirac cone Fermi velocity   (x 10^6 m/s)
+ logical  :: l_Dirac
+ real(SP) :: Dirac_v_f       ! Dirac cone Fermi velocity   (x 10^6 m/s)
  !
  ! Coulomb (including Cutoff)
  !
