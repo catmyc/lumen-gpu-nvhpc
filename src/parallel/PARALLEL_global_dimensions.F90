@@ -67,8 +67,8 @@ subroutine PARALLEL_global_dimensions(E,Xk,q,ENVIRONMENT)
  PAR_Q_bz_range=(/1,nqbz/)
  if (ENVIRONMENT=="Response_G_space"  )        PAR_Q_ibz_range=(/PAR_X_iq(1),PAR_X_iq(2)/)
  !
- if (ENVIRONMENT=="Self_Energy"       ) then
-   PAR_n_G_vectors= X_ng
+ if ((ENVIRONMENT=="Self_Energy").or.(ENVIRONMENT=="Sigma_X")) then
+   PAR_n_G_vectors=X_ng
  endif
  !
  !
@@ -87,7 +87,7 @@ subroutine PARALLEL_global_dimensions(E,Xk,q,ENVIRONMENT)
  !
  ! Generic Bands
  !---------------
- if (ENVIRONMENT=="Self_Energy"                     ) then
+ if ((ENVIRONMENT=="Self_Energy").or.(ENVIRONMENT=="Sigma_X")) then
    if (l_HF_and_locXC)                               PAR_n_bands=(/1,maxval((/E%nbm(:),QP_nb/))/)
    if ((l_gw0.or.l_life).and..not.computing_Fock)    PAR_n_bands=(/1,max(QP_n_G_bands(2),QP_nb)/)
    if (.not.computing_Fock)                          PAR_n_bands(1)=QP_n_G_bands(1)
@@ -95,6 +95,6 @@ subroutine PARALLEL_global_dimensions(E,Xk,q,ENVIRONMENT)
  !
  ! QP states
  !-----------
- if (ENVIRONMENT=="Self_Energy"                     ) PAR_QP_range=QP_n_states
+ if ((ENVIRONMENT=="Self_Energy").or.(ENVIRONMENT=="Sigma_X")) PAR_QP_range=QP_n_states
  !
 end subroutine PARALLEL_global_dimensions

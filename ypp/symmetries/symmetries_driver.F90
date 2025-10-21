@@ -11,7 +11,7 @@
 !
 subroutine symmetries_driver(E,Xk,Xk_save)
  !
- use pars,                ONLY:SP
+ use pars,                ONLY:SP,lchlen
  use xc_functionals,      ONLY:magn
  use electrons,           ONLY:levels,Spin_magn,n_spinor
  use FFT_m,               ONLY:fft_size
@@ -41,6 +41,7 @@ subroutine symmetries_driver(E,Xk,Xk_save)
  logical               :: l_keep_k_grid
  !
  integer               :: old_nkpt,ID,io_old_SYMMs
+ character(lchlen)     :: core_io_path_save
  integer, external     :: io_full_SYMMs
  !
  YAMBO_ALLOC(old_dl_sop,(3,3,nsym))
@@ -132,7 +133,10 @@ subroutine symmetries_driver(E,Xk,Xk_save)
  !
  ! Savel old symmetries on file
  ! ============================
+ core_io_path_save=core_io_path
+ core_io_path=more_io_path
  call io_control(ACTION=OP_WR_CL,COM=REP,SEC=(/1/),MODE=VERIFY,ID=ID)
  io_old_SYMMs=io_full_SYMMs(Xk,ID)
+ core_io_path=core_io_path_save
  !
 end subroutine

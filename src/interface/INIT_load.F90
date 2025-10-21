@@ -49,6 +49,7 @@ subroutine INIT_load(defs,en,q,k,X,Xw,Dip)
  use IO_m,          ONLY:DBs_IO_control_string,DBs_FRAG_control_string
 #if defined _OPENMP
  use openmp,        ONLY:n_threads_X,n_threads_SE,n_threads_DIP,n_threads_K
+ use openmp,        ONLY:n_threads_X,n_threads_SE,n_threads_SX,n_threads_DIP,n_threads_K
 #endif
 #if defined _SCALAPACK
  use SLK_m,         ONLY:SLK_test_H_dim
@@ -137,6 +138,7 @@ subroutine INIT_load(defs,en,q,k,X,Xw,Dip)
  call it(defs,'K_Threads',       '[OPENMP/BSK] Number of threads for response functions',n_threads_K,verb_level=V_parallel)
  call it(defs,'X_Threads',       '[OPENMP/X] Number of threads for response functions',n_threads_X,verb_level=V_parallel)
  call it(defs,'DIP_Threads',     '[OPENMP/X] Number of threads for dipoles',n_threads_DIP,verb_level=V_parallel)
+ call it(defs,'SX_Threads',      '[OPENMP/HF] Number of threads for the X self-energy',n_threads_SX,verb_level=V_parallel)
  call it(defs,'SE_Threads',      '[OPENMP/GW] Number of threads for self-energy',n_threads_SE,verb_level=V_parallel)
 #endif
 #if defined _MPI 
@@ -407,7 +409,10 @@ subroutine INIT_load(defs,en,q,k,X,Xw,Dip)
        if (i_s==10) cycle                        ! PH
        if (i_s==11) cycle                        ! OSCLL
        !
+       if (i_s==12)possible_fields='(q,g,qp,b)'  ! SX
+       !
        if (len_trim(CPU_structure(i_s)%Short_Description)==0) cycle
+       !
        name=trim(CPU_structure(i_s)%Short_Description)//"_CPU"
        call it(defs,trim(name),'[PARALLEL] CPUs for each role',&
 &              CPU_structure(i_s)%CPU_string,verb_level=V_parallel)
