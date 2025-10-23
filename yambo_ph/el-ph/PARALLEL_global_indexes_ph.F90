@@ -91,7 +91,7 @@ subroutine PARALLEL_global_indexes_ph(E,Xk,q,ENVIRONMENT)
    MORE="ibz"
    if (l_elph_corr.and.     elph_use_q_grid)    MORE="bz"
    if (l_elph_corr.and..not.elph_use_q_grid)    MORE="RIM"
-   call PARALLEL_global_Self_Energy(E,Xk,q,MORE)
+   call PARALLEL_global_Self_Energy(E,Xk,q,MORE,ENVIRONMENT)
  endif
  !
 end subroutine

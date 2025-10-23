@@ -138,7 +138,7 @@ subroutine PARALLEL_global_indexes_sc(E,Xk,q,ENVIRONMENT,X,Dip,RESET,Dip_limits_
    if (l_eval_collisions)              MORE="bz"
    if ( index(ENVIRONMENT,"RIM")>0 ) MORE="RIM"
    if ( index(ENVIRONMENT,"bz")>0 )  MORE="RIM"
-   call PARALLEL_global_Self_Energy_sc(E,Xk,q,MORE)
+   call PARALLEL_global_Self_Energy_sc(E,Xk,q,MORE,ENVIRONMENT)
  endif
  !
 end subroutine
