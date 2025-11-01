@@ -5,9 +5,12 @@
 !
 ! Copyright (C) 2006 The Yambo Team
 !
-#include<dev_defs.h>
-!
 ! Authors (see AUTHORS file for details): AM AG GS AF NS
+!
+! headers
+!
+#include<dev_defs.h>
+#include<y_memory.h>
 !
 subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
  !
@@ -21,8 +24,9 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
  use frequency,     ONLY:w_samp
  use gpu_m,         ONLY:have_gpu
  use devxlib,       ONLY:devxlib_memcpy_d2h,devxlib_memcpy_h2d
+ use y_memory_alloc
  !
-#include<y_memory.h>
+ implicit none
  !
  integer      :: iq,N_out,i_dir
  real(SP)     :: em1_anis(3),qtmp(3),qr_rlu(3)

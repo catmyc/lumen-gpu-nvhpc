@@ -90,7 +90,7 @@ subroutine SET_defaults(INSTR,IND,OD,COM_DIR)
 &                     RT_headings,YPP_append,Gr_desc,TIME_STEP_desc,RT_desc
  use RT_control, ONLY:CARR_RT_IO_t,OBS_RT_IO_t,OUTPUT_RT_IO_t,Gless_RESTART_RT_IO_t,SAVE_G_history,RT_ctl_db,&
 &                     Vbands_RT_IO_t,CACHE_OBS_last_point,CACHE_OBS_INTERVAL_time,CACHE_OBS_INTERVAL_time_INPUT,   &
-&                     CACHE_OBS_steps,CACHE_OBS_steps_now,RT_NAN_found,SAVE_Vb_history
+&                     CACHE_OBS_steps,CACHE_OBS_steps_now,RT_NAN_found,SAVE_Vb_history, SAVE_Vb_floquet, Floquet_order
  use RT_lifetimes,ONLY:RT_life_extrap_times
  use real_time,  ONLY:RT_step,NE_steps,NE_time,Integrator_name,RT_deph_range,&
 &                     Gr_kind,two_alpha,RAD_LifeTime,Phase_LifeTime,RT_bands_frozen_ch,&
@@ -101,7 +101,8 @@ subroutine SET_defaults(INSTR,IND,OD,COM_DIR)
 &                     NE_time_step_update_last_point,NE_time_step_update_jump,NE_time_step_update_jump_INPUT, &
 &                     NE_initial_time_step_update,NE_step_update_treshold
  use fields,     ONLY:Efield,Efield_reset,n_ext_fields_max,n_ext_fields,A_vecpot_reset,   &
-&                     A_tot,A_ind,A_ext,field_from_file_fname,field_from_file_steps
+&                     A_tot,A_ind,A_ext,field_from_file_fname,field_from_file_steps,      &
+&                     field_from_file_dt
  use plasma,     ONLY:PLASMA_redux_percent
 #endif
 #if defined _NL
@@ -618,6 +619,7 @@ subroutine SET_defaults(INSTR,IND,OD,COM_DIR)
  !
  field_from_file_fname=""
  field_from_file_steps=0
+ field_from_file_dt=0._SP
  n_ext_fields=0
  do i1=1,n_ext_fields_max
    call Efield_reset(Efield(i1))
@@ -698,6 +700,8 @@ subroutine SET_defaults(INSTR,IND,OD,COM_DIR)
  Vbands_RT_IO_t%INTERVAL_time_INPUT           =5.0_SP*FS2AUT
  SAVE_G_history=.FALSE.
  SAVE_Vb_history=.FALSE.
+ SAVE_Vb_floquet=.FALSE. ! this default setting may not be needed as I defined Floquet order
+ Floquet_order = -1
  RT_NAN_found  =.FALSE.
  !
  ! RT_output
@@ -734,6 +738,7 @@ subroutine SET_defaults(INSTR,IND,OD,COM_DIR)
  !
  field_from_file_fname=""
  field_from_file_steps=0
+ field_from_file_dt=0._SP
  do i1=1,n_ext_fields_max
    call Efield_reset(Efield(i1))
    Efield(i1)%t_initial=RT_step
