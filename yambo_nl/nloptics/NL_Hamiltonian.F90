@@ -5,7 +5,7 @@
 !
 ! Authors (see AUTHORS file for details): MG CA
 !
-subroutine NL_Hamiltonian(E,k,q,X,Time,i_time,V_bands)
+subroutine NL_Hamiltonian(E,k,q,X,Time,V_bands)
  !
  ! The subroutine calculate Ho + V + Sigma and the fields E_tot, E_ext, E_ks
  !
@@ -44,7 +44,6 @@ subroutine NL_Hamiltonian(E,k,q,X,Time,i_time,V_bands)
  real(SP),      intent(in)    :: Time
  type(X_t),     intent(in)    :: X
  complex(SP),   intent(in)    :: V_bands(NL_bands(2),maxval(E%nbf),QP_nk,n_sp_pol)
- integer,       intent(in)    :: i_time
  !
  ! Working Space
  !
@@ -92,7 +91,7 @@ subroutine NL_Hamiltonian(E,k,q,X,Time,i_time,V_bands)
  !
  ! Evaluate the G_lesser for current/polarization and collisions
  ! ======================================================
- if(eval_dG) call NL_build_dG_lesser(E,V_bands,dG_lesser(:,:,:,:,1))
+ if(eval_dG) call NL_build_dG_lesser(E,V_bands,dG_lesser)
  !
  ! Evaluate the Polarization 
  ! ===================================================================
@@ -170,7 +169,7 @@ subroutine NL_Hamiltonian(E,k,q,X,Time,i_time,V_bands)
  !
  ! Calculate collisions if doing TD-SEX or TD-HF
  ! =============================================
- if(l_use_Hxc_collisions) call COLLISIONS_compose_nl(dG_lesser(:,:,:,:,1))
+ if(l_use_Hxc_collisions) call COLLISIONS_compose_nl(dG_lesser)
  !
  ! Build the Hamiltonian
  ! =====================
@@ -226,7 +225,7 @@ subroutine NL_Hamiltonian(E,k,q,X,Time,i_time,V_bands)
      !
    endif                                                         
    !
-!   if(Correlation==LSEX.or.Correlation==LHF) call OSCLL_compose_nl(dG_lesser(:,:,:,:,1),H_nl_sc,k,q,E,ik,i_sp_pol)
+!   if(Correlation==LSEX.or.Correlation==LHF) call OSCLL_compose_nl(dG_lesser,H_nl_sc,k,q,E,ik,i_sp_pol)
    if(Correlation==LSEX.or.Correlation==LHF) call OSCLL_compose_vbands(V_bands,H_nl_sc,k,q,E,ik,i_sp_pol)
    !
    if(l_use_Hxc_collisions) then
@@ -236,7 +235,7 @@ subroutine NL_Hamiltonian(E,k,q,X,Time,i_time,V_bands)
    !
    ! Damping: NL_damping fills the I_relax matrix 
    ! ================================================
-   call NL_damping(E,ik,i_sp_pol,V_bands(:,:E%nbf(i_sp_pol),ik,i_sp_pol))
+   call NL_damping(E,ik,i_sp_pol,dG_lesser,I_relax)
    !
    ! Store the Hamiltonian
    ! =====================
