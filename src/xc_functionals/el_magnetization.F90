@@ -21,7 +21,6 @@ subroutine el_magnetization(en,Xk,magn,occ_mode,bands)
  use FFT_m,          ONLY:fft_size,fft_rot_r
  use wave_func,      ONLY:WF
  use interfaces,     ONLY:WF_load,WF_free
- use hamiltonian,    ONLY:WF_G_max,WF_Go_indx
  use electrons,      ONLY:Spin_magn
  use matrix_operate, ONLY:m3det
  use parallel_m,     ONLY:PAR_IND_WF_linear,PAR_COM_density
@@ -68,7 +67,7 @@ subroutine el_magnetization(en,Xk,magn,occ_mode,bands)
    do ik=1,Xk%nibz
      !
      if (l_WFs_on_the_fly) then
-       call WF_load(WF,WF_G_max,WF_Go_indx,bands_range,(/ik,ik/),(/i_sp_pol,i_sp_pol/),&
+       call WF_load(WF,0,1,bands_range,(/ik,ik/),(/i_sp_pol,i_sp_pol/),&
 &                   space='R',title='-mang',keep_states_to_load=.true.)
      endif
      !

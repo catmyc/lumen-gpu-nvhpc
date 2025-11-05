@@ -115,23 +115,14 @@ endif
  ! ...M_spin, M_orb (CD or RT version), M_iti
  specific_obs=""
  if (n_spin>1) then
-<<<<<<< HEAD:src/dipoles/DIPOLE_setup.F90
-   if (STRING_match(Dip%computed,"spin").or.l_BS_magnons) specific_obs=" M_spin"
-   if (STRING_match(Dip%computed,"orb")) specific_obs=trim(specific_obs)//" M_orb M_it"
-   ! Always force all dipoles in real-time case
-   if (l_real_time) specific_obs=" M_spin M_orb M_it"
-=======
    if (STRING_match(Dip%computed,"spin").or.&
        l_BS_magnons.or.&
        l_BS_mespin) specific_obs=" M_spin"
    if (STRING_match(Dip%computed,"orb")) then 
      specific_obs=trim(specific_obs)//" M_orbRT M_it"
    endif
-#if defined _RT
    ! Always force all dipoles in real-time case
    if (l_real_time) specific_obs=" M_spin M_orbRT M_it"
-#endif
->>>>>>> develop:src/dipoles/DIPOLE_setup.F
  endif
  if (l_BS_dichroism) specific_obs=trim(specific_obs)//" M_orbCD"
  if (l_BS_meorb) specific_obs=trim(specific_obs)//" M_orbRT M_it"

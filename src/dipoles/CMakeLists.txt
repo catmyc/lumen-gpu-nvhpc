@@ -7,8 +7,8 @@ Build_Overlaps_Det_EQ.F90
 DIPOLE_setup.F90
 OVERLAPS_IO.F90
 DIPOLE_IO.F90
-DIPOLE_orb_magn_forCD.F90
-DIPOLE_orbital_magnetization.F90
+DIPOLE_orbital_magnetization_cd.F90
+DIPOLE_orbital_magnetization_rt.F90
 DIPOLE_driver.F90
 DIPOLE_covariant.F90
 DIPOLE_x_real_space.F90
