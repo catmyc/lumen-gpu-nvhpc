@@ -8,6 +8,7 @@
 ! headers
 !
 #include<y_memory.h>
+#include<yambo_wfs.h>
 !
 subroutine polaronic_WFs(Xen)
  !
@@ -119,7 +120,7 @@ subroutine polaronic_WFs(Xen)
            !
            i_wf=WF%index(ib,ik,1)
            !
-           forall(ir=1:fft_size) v2plot_c(ir)=v2plot_c(ir)+WF%c(ir,1,i_wf)
+           forall(ir=1:fft_size) v2plot_c(ir)=v2plot_c(ir)+WF%r(ir,1,i_wf)
            !
          else
            !

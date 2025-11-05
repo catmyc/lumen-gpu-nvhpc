@@ -20,6 +20,8 @@ subroutine el_magnetization(en,Xk,magn,occ_mode,bands)
  use D_lattice,      ONLY:nsym,dl_sop,i_time_rev
  use FFT_m,          ONLY:fft_size,fft_rot_r
  use wave_func,      ONLY:WF
+ use interfaces,     ONLY:WF_load,WF_free
+ use hamiltonian,    ONLY:WF_G_max,WF_Go_indx
  use electrons,      ONLY:Spin_magn
  use matrix_operate, ONLY:m3det
  use parallel_m,     ONLY:PAR_IND_WF_linear,PAR_COM_density
@@ -27,6 +29,8 @@ subroutine el_magnetization(en,Xk,magn,occ_mode,bands)
  use timing_m,       ONLY:timing
  !
  implicit none
+ !
+#include<yambo_wfs.h>
  !
  type(levels), intent(in ) ::en
  type(bz_samp),intent(in ) ::Xk
@@ -37,6 +41,7 @@ subroutine el_magnetization(en,Xk,magn,occ_mode,bands)
  ! Work Space
  !
  character(schlen) :: occ_mode_
+ logical :: l_WFs_on_the_fly
  integer :: isym,ifft,ib,ik,i_sp_pol,i_wf,bands_range(2)
  real(SP):: cv(fft_size,3),tmp_sop(3,3),f_occ
  !
@@ -55,10 +60,18 @@ subroutine el_magnetization(en,Xk,magn,occ_mode,bands)
  if (trim(occ_mode_)=="fo".and..not.allocated(en%fo)) &
  & call error("el_density: occ mode fo, but fo occupations not allocated")
  !
+ l_WFs_on_the_fly=.not.allocated(WF%r)
+ !
  do i_sp_pol=1,n_sp_pol
    bands_range=(/1,en%nbm(i_sp_pol)/)
    if(present(bands)) bands_range=bands
    do ik=1,Xk%nibz
+     !
+     if (l_WFs_on_the_fly) then
+       call WF_load(WF,WF_G_max,WF_Go_indx,bands_range,(/ik,ik/),(/i_sp_pol,i_sp_pol/),&
+&                   space='R',title='-mang',keep_states_to_load=.true.)
+     endif
+     !
      do ib=bands_range(1),bands_range(2)
        !
        if (allocated(PAR_IND_WF_linear%element_2D)) then
@@ -80,7 +93,7 @@ subroutine el_magnetization(en,Xk,magn,occ_mode,bands)
          !
          ! mz
          !
-         cv(:,3)=cv(:,3)+Xk%weights(ik)*(-1)**(i_sp_pol-1)*f_occ*real(conjg(WF%c(:,1,i_wf))*WF%c(:,1,i_wf))
+         cv(:,3)=cv(:,3)+Xk%weights(ik)*(-1)**(i_sp_pol-1)*f_occ*real(wfconjg(WF%r(:,1,i_wf))*WF%r(:,1,i_wf))
          !
        else if(n_spinor==2) then
          !
@@ -88,24 +101,27 @@ subroutine el_magnetization(en,Xk,magn,occ_mode,bands)
          ! mx
          !
          cv(:,1)=cv(:,1)+Xk%weights(ik)*f_occ*(&
-&                   +real(conjg(WF%c(:,1,i_wf))*WF%c(:,2,i_wf))&
-&                   +real(conjg(WF%c(:,2,i_wf))*WF%c(:,1,i_wf)) )
+&                   +real(wfconjg(WF%r(:,1,i_wf))*WF%r(:,2,i_wf))&
+&                   +real(wfconjg(WF%r(:,2,i_wf))*WF%r(:,1,i_wf)) )
          !
          ! my
          !
          cv(:,2)=cv(:,2)+Xk%weights(ik)*f_occ*(&
-&                   +aimag(conjg(WF%c(:,1,i_wf))*WF%c(:,2,i_wf))&
-&                   -aimag(conjg(WF%c(:,2,i_wf))*WF%c(:,1,i_wf)) )
+&                   +wfaimag(wfconjg(WF%r(:,1,i_wf))*WF%r(:,2,i_wf))&
+&                   -wfaimag(wfconjg(WF%r(:,2,i_wf))*WF%r(:,1,i_wf)) )
          !
          ! mz
          !
          cv(:,3)=cv(:,3)+Xk%weights(ik)*f_occ*(&
-&                   +real(conjg(WF%c(:,1,i_wf))*WF%c(:,1,i_wf))&
-&                   -real(conjg(WF%c(:,2,i_wf))*WF%c(:,2,i_wf)) )
+&                   +real(wfconjg(WF%r(:,1,i_wf))*WF%r(:,1,i_wf))&
+&                   -real(wfconjg(WF%r(:,2,i_wf))*WF%r(:,2,i_wf)) )
          !
        endif
        !
      enddo
+     !
+     if (l_WFs_on_the_fly) call WF_free(WF,keep_fft=.true.)
+     !
    enddo
  enddo
  !

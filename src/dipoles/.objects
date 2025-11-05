@@ -1,4 +1,4 @@
-objs = Build_Overlaps_Det_EQ.o DIPOLE_orb_magn_forCD.o DIPOLE_orbital_magnetization.o \
+objs = Build_Overlaps_Det_EQ.o DIPOLE_orbital_magnetization_cd.o DIPOLE_orbital_magnetization_rt.o \
        DIPOLE_setup.o OVERLAPS_IO.o \
        DIPOLE_IO.o DIPOLE_driver.o DIPOLE_covariant.o DIPOLE_x_real_space.o DIPOLE_spin_magnetization.o \
        DIPOLE_kb_abinit_def_dim.o DIPOLE_kb_abinit_comp.o DIPOLE_kb_sum.o DIPOLE_kb_Ylm.o DIPOLE_dimensions.o \
