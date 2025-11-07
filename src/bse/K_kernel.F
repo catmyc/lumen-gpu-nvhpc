@@ -601,7 +601,7 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
    call OPENMP_update(master_thread) 
    !
    !
-   ! Allocate variables tddft_wf variables neeeded within the OMP loop
+   ! Allocate tddft_wf variables neeeded within the OMP loop
    if (l_tddft_rsum.and.iHxc==2) then
      YAMBO_ALLOC(tddft_wf%WF_symm1,(rho_map_size,n_spinor))
      YAMBO_ALLOC(tddft_wf%WF_symm2,(rho_map_size,n_spinor))
@@ -627,7 +627,6 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
    do i_Tp=1,BS_T_grp(i_Tgrp_p)%size
      do i_Tk=1,BS_T_grp(i_Tgrp_k)%size
        !
-       ! skip this block if already done
        !
        if (BS_blk(i_block)%done(i_Tk,i_Tp)=="t".and.l_BSE_restart) cycle
        !
