@@ -142,7 +142,7 @@ subroutine SC_rotate_WFs(E,Xk)
        call io_control(ACTION=RD_ACT,COM=NONE,SEC=(/1+ifrag/),ID=ID_SC)
        io_err=io_SC_components('WF',E,ID_SC)
        !
-       call WF_rotate(ik,i_sp_pol,WF,wf_ncx)
+       call WF_rotate(ik,i_sp_pol,WF,wf_ncx,"C")
        !
        do ib=nb1,nb2
          ib_disk=ib-nb1+1
