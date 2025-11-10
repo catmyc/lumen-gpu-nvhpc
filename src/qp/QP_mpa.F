@@ -127,7 +127,9 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
    do i_qp=1,qp%n_states
      Sc_W(i_qp)%n_freqs=QP_dSc_steps
      YAMBO_ALLOC(Sc_W(i_qp)%p,(Sc_W(i_qp)%n_freqs))
-     forall (i_w=1:QP_dSc_steps) Sc_W(i_qp)%p(i_w)=qp%E_bare(i_qp)+(i_w-1)*QP_dSc_delta
+     do concurrent (i_w=1:QP_dSc_steps) 
+       Sc_W(i_qp)%p(i_w)=qp%E_bare(i_qp)+(i_w-1)*QP_dSc_delta
+     enddo
    enddo
    !
  else if (trim(QP_solver)=='g') then
@@ -518,7 +520,10 @@ subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
      !
      ! DALV: here the grid is center in E0
      ! GS: Damping of G used later directly when computing the self-energy
-     forall (i_w=1:QP_dSc_steps) W_(i_w)=Sc_W(i_qp)%p(i_w)
+     do concurrent (i_w=1:QP_dSc_steps) 
+       W_(i_w)=Sc_W(i_qp)%p(i_w)+cI*QP_G_damp
+       W_(i_w)=Sc_W(i_qp)%p(i_w)
+     enddo
      !
      do ib=QP_n_G_bands(1),QP_n_G_bands(2)
        !
