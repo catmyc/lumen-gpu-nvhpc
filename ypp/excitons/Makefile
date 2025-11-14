@@ -11,7 +11,7 @@ include ../../config/setup
 
 STDLOG         =../../log/compile_ypp.log
 
-objs = excitons_driver.o excitons_sort_and_report.o excitons_find_degeneracies.o \
+objs = excitons_driver.o excitons_get_user_states.o excitons_sort_and_report.o excitons_find_degeneracies.o \
        excitons_spin.o excitons_read.o excitons_interpolate_setup.o excitons_bands.o \
        excitons_amplitudes.o excitons_WFs.o excitons_degeneracy_average.o excitons_kinematics.o
 F77_NOOPT_SRC="xerbla.o slamch.o"

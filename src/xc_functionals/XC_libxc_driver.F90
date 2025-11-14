@@ -204,7 +204,9 @@ subroutine XC_libxc_driver(en,Xk,rho_in,magn_in,FUNCTIONAL,ORDER,EXX_FRACTION,EX
      YAMBO_FREE(drho_tmp)
    endif
    !
-   forall (is1=1:n_spin,i1=1:fft_size) drho(i1,is1,:) = drho(i1,is1,:)*fft_size/DL_vol*2._SP*pi/alat(:)
+   do concurrent (is1=1:n_spin,i1=1:fft_size) 
+     drho(i1,is1,:) = drho(i1,is1,:)*fft_size/DL_vol*2._SP*pi/alat(:)
+   enddo
    !
    do i1 = 1,fft_size
      do is1 = 1,n_spin
@@ -228,7 +230,9 @@ subroutine XC_libxc_driver(en,Xk,rho_in,magn_in,FUNCTIONAL,ORDER,EXX_FRACTION,EX
  if (FUNCTIONAL == XC_LDA_C_KP) then ! Special case, XC_LDA_C_KP not available from libxc
    select case(ORDER)
      case(0)
-       forall (i1=1:fft_size) rspts(i1)=(3._DP/4._DP/pi_DP/real(spin_rho_SP(i1,1)/DL_vol,DP))**(1._DP/3._DP)
+       do concurrent (i1=1:fft_size) 
+         rspts(i1)=(3._DP/4._DP/pi_DP/real(spin_rho_SP(i1,1)/DL_vol,DP))**(1._DP/3._DP)
+       enddo
        call xc_rpa_kp(rspts,v1rho)
        E_xc = real(tmp_exc,SP) 
        E_xc_val = V_dot_V(fft_size,rho,E_xc(:))
@@ -259,12 +263,16 @@ subroutine XC_libxc_driver(en,Xk,rho_in,magn_in,FUNCTIONAL,ORDER,EXX_FRACTION,EX
          E_xc = E_xc + real(tmp_exc,SP)    
        case(1)
          call xc_f03_lda_vxc(fnctl(ixc)%conf, size_IPL, spin_rho_DP(1,1), v1rho(1,1))
-         forall(i1=1:fft_size,i2=1:n_spin) V_xc(i1,i2) = V_xc(i1,i2) + real(v1rho(i2,i1),SP)
+         do concurrent (i1=1:fft_size,i2=1:n_spin) 
+           V_xc(i1,i2) = V_xc(i1,i2) + real(v1rho(i2,i1),SP)
+         enddo
          ! Needed to build F_xc from functional derivative for n_spin=1
          if (l_Fxc_from_Vxc.and.ORDER==2) then
            spin_rho_DP=spin_rho_DP*PERT_FAC
            call xc_f03_lda_vxc(fnctl(ixc)%conf, size_IPL, spin_rho_DP(1,1), v1rho(1,1))
-           forall(i1=1:fft_size,i2=1:n_spin) V_xc_pert(i1,i2) = V_xc_pert(i1,i2) + real(v1rho(i2,i1),SP)
+           do concurrent (i1=1:fft_size,i2=1:n_spin) 
+             V_xc_pert(i1,i2) = V_xc_pert(i1,i2) + real(v1rho(i2,i1),SP)
+           enddo
            spin_rho_DP=spin_rho_DP/PERT_FAC
          endif
        case(2)
@@ -275,7 +283,9 @@ subroutine XC_libxc_driver(en,Xk,rho_in,magn_in,FUNCTIONAL,ORDER,EXX_FRACTION,EX
            ! In the magnons case, I could use it also for F_xc_mat with n_sp_pol==2,
            ! avoiding the call to XC_eval_lda_kernel
            ! Howerver, the latter is more precise, since it works with DP quantities
-           forall(i1=1:fft_size,i2=1:n_spin) V_xc(i1,i2) = V_xc(i1,i2) + real(v1rho(i2,i1),SP)
+           do concurrent (i1=1:fft_size,i2=1:n_spin) 
+             V_xc(i1,i2) = V_xc(i1,i2) + real(v1rho(i2,i1),SP)
+           enddo
          endif
          ! Needed to build Fxc unless in magnons case with n_sp_pol==2
          if( .not.( l_BS_magnons.and.n_sp_pol==2) ) &
@@ -320,7 +330,9 @@ subroutine XC_libxc_driver(en,Xk,rho_in,magn_in,FUNCTIONAL,ORDER,EXX_FRACTION,EX
            ! avoiding the call to XC_eval_gga_kernel
            ! Howerver but the latter is more precise, since it works with DP quantities
            !call XC_eval_gga_potential(v1rho,v1sigma,drho,V_xc)
-           forall(i1=1:fft_size,i2=1:n_spin) V_xc(i1,i2) = V_xc(i1,i2) + real(v1rho(i2,i1),SP)
+           do concurrent (i1=1:fft_size,i2=1:n_spin) 
+             V_xc(i1,i2) = V_xc(i1,i2) + real(v1rho(i2,i1),SP)
+           enddo
          endif
          ! Needed to build Fxc unless in magnons case with n_sp_pol==2
          if( .not.(l_BS_magnons.and.n_sp_pol==2) ) &

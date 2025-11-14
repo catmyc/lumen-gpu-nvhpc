@@ -44,7 +44,7 @@ subroutine K_inversion_Lo(iq,W,E,k,Lo_dim,Lo)
  !
  type(w_samp)     :: W_mins,W_plus
  integer          :: iw_ref,i_bsk,i_res,i_cpl,i_Lo_trans,ik_bz,iv,ic,iw,i_sp_c,i_sp_v,ik_ibz,&
- &                   i_res_ares,i_para,i_loop,n_loop,i_eps,i_Lo,transition(4)
+ &                   i_res_ares,i_para,i_loop,n_loop,i_eps,i_Lo,transition(5)
  complex(SP)      :: E_plus_W,residual
  complex(SP)      :: SF(W%n_freqs,2)
  character(schlen):: LT_title
@@ -119,7 +119,7 @@ subroutine K_inversion_Lo(iq,W,E,k,Lo_dim,Lo)
        !
        i_Lo_trans=i_res
        i_Lo      =1
-       transition=(/ik_bz,iv,ic,i_sp_c/)
+       transition=(/ik_bz,iv,ic,i_sp_c,i_sp_v/)
        !
        if (BS_n_eh_spaces==2) then
          if ( i_res_ares==1) i_Lo      =1
@@ -138,8 +138,10 @@ subroutine K_inversion_Lo(iq,W,E,k,Lo_dim,Lo)
        if (     allocated(BSS_eh_W)) E_plus_W=BSS_eh_E(i_res)-cI*BSS_eh_W(i_res)
        !
        if(i_loop==2) then
-         forall(iw=1:W%n_freqs) W_mins%p(iw)=W%p(iw)-BS_diagonal(i_res)*BSS_eh_f(i_res)
-         forall(iw=1:W%n_freqs) W_plus%p(iw)=W%p(iw)+BS_diagonal(i_res)*BSS_eh_f(i_res)
+         do concurrent (iw=1:W%n_freqs) 
+            W_mins%p(iw)=W%p(iw)-BS_diagonal(i_res)*BSS_eh_f(i_res)
+            W_plus%p(iw)=W%p(iw)+BS_diagonal(i_res)*BSS_eh_f(i_res)
+         enddo
        endif
        !
        if ( .not.allocated(E%GreenF) ) then

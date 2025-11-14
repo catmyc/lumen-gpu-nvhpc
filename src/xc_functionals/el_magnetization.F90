@@ -19,7 +19,7 @@ subroutine el_magnetization(en,Xk,magn,occ_mode,bands)
  use electrons,      ONLY:levels,n_spin,n_spinor,n_sp_pol
  use D_lattice,      ONLY:nsym,dl_sop,i_time_rev
  use FFT_m,          ONLY:fft_size,fft_rot_r
- use wave_func,      ONLY:WF
+ use wave_func,      ONLY:WF,rho_map,rho_map_size
  use interfaces,     ONLY:WF_load,WF_free
  use electrons,      ONLY:Spin_magn
  use matrix_operate, ONLY:m3det
@@ -41,7 +41,7 @@ subroutine el_magnetization(en,Xk,magn,occ_mode,bands)
  !
  character(schlen) :: occ_mode_
  logical :: l_WFs_on_the_fly
- integer :: isym,ifft,ib,ik,i_sp_pol,i_wf,bands_range(2)
+ integer :: isym,ifft,ib,ik,i_sp_pol,i_wf,bands_range(2),wf_rspace_size
  real(SP):: cv(fft_size,3),tmp_sop(3,3),f_occ
  !
  call timing('el_magnetization',OPR='start')
@@ -59,6 +59,8 @@ subroutine el_magnetization(en,Xk,magn,occ_mode,bands)
  if (trim(occ_mode_)=="fo".and..not.allocated(en%fo)) &
  & call error("el_density: occ mode fo, but fo occupations not allocated")
  !
+ wf_rspace_size=size(WF%r(:,1,1))
+ !
  l_WFs_on_the_fly=.not.allocated(WF%r)
  !
  do i_sp_pol=1,n_sp_pol
@@ -69,6 +71,7 @@ subroutine el_magnetization(en,Xk,magn,occ_mode,bands)
      if (l_WFs_on_the_fly) then
        call WF_load(WF,0,1,bands_range,(/ik,ik/),(/i_sp_pol,i_sp_pol/),&
 &                   space='R',title='-mang',keep_states_to_load=.true.)
+       wf_rspace_size=size(WF%r(:,1,1))
      endif
      !
      do ib=bands_range(1),bands_range(2)
@@ -92,28 +95,50 @@ subroutine el_magnetization(en,Xk,magn,occ_mode,bands)
          !
          ! mz
          !
-         cv(:,3)=cv(:,3)+Xk%weights(ik)*(-1)**(i_sp_pol-1)*f_occ*real(wfconjg(WF%r(:,1,i_wf))*WF%r(:,1,i_wf))
+         if (wf_rspace_size<fft_size) then
+           cv(rho_map(:),3)=cv(rho_map(:),3)+Xk%weights(ik)*(-1)**(i_sp_pol-1)*f_occ*real(wfconjg(WF%r(:,1,i_wf))*WF%r(:,1,i_wf))
+         else
+           cv(:,3)         =cv(:,3)         +Xk%weights(ik)*(-1)**(i_sp_pol-1)*f_occ*real(wfconjg(WF%r(:,1,i_wf))*WF%r(:,1,i_wf))
+         endif
          !
        else if(n_spinor==2) then
          !
          !
          ! mx
          !
-         cv(:,1)=cv(:,1)+Xk%weights(ik)*f_occ*(&
-&                   +real(wfconjg(WF%r(:,1,i_wf))*WF%r(:,2,i_wf))&
-&                   +real(wfconjg(WF%r(:,2,i_wf))*WF%r(:,1,i_wf)) )
+         if (wf_rspace_size<fft_size) then
+           cv(rho_map(:),1)=cv(rho_map(:),1)+Xk%weights(ik)*f_occ*(&
+           &                 +real(wfconjg(WF%r(:,1,i_wf))*WF%r(:,2,i_wf))&
+           &                 +real(wfconjg(WF%r(:,2,i_wf))*WF%r(:,1,i_wf)) )
+         else
+           cv(:,1)         =cv(:,1)         +Xk%weights(ik)*f_occ*(&
+           &                 +real(wfconjg(WF%r(:,1,i_wf))*WF%r(:,2,i_wf))&
+           &                 +real(wfconjg(WF%r(:,2,i_wf))*WF%r(:,1,i_wf)) )
+         endif
          !
          ! my
          !
-         cv(:,2)=cv(:,2)+Xk%weights(ik)*f_occ*(&
-&                   +wfaimag(wfconjg(WF%r(:,1,i_wf))*WF%r(:,2,i_wf))&
-&                   -wfaimag(wfconjg(WF%r(:,2,i_wf))*WF%r(:,1,i_wf)) )
+         if (wf_rspace_size<fft_size) then
+           cv(rho_map(:),2)=cv(rho_map(:),2)+Xk%weights(ik)*f_occ*(&
+&                            +wfaimag(wfconjg(WF%r(:,1,i_wf))*WF%r(:,2,i_wf))&
+&                            -wfaimag(wfconjg(WF%r(:,2,i_wf))*WF%r(:,1,i_wf)) )
+         else
+           cv(:,2)         =cv(:,2)          +Xk%weights(ik)*f_occ*(&
+&                            +wfaimag(wfconjg(WF%r(:,1,i_wf))*WF%r(:,2,i_wf))&
+&                            -wfaimag(wfconjg(WF%r(:,2,i_wf))*WF%r(:,1,i_wf)) )
+         endif
          !
          ! mz
          !
-         cv(:,3)=cv(:,3)+Xk%weights(ik)*f_occ*(&
-&                   +real(wfconjg(WF%r(:,1,i_wf))*WF%r(:,1,i_wf))&
-&                   -real(wfconjg(WF%r(:,2,i_wf))*WF%r(:,2,i_wf)) )
+         if (wf_rspace_size<fft_size) then
+           cv(rho_map(:),3)=cv(rho_map(:),3)+Xk%weights(ik)*f_occ*(&
+&                            +real(wfconjg(WF%r(:,1,i_wf))*WF%r(:,1,i_wf))&
+&                            -real(wfconjg(WF%r(:,2,i_wf))*WF%r(:,2,i_wf)) )
+         else
+           cv(:,3)         =cv(:,3)         +Xk%weights(ik)*f_occ*(&
+&                            +real(wfconjg(WF%r(:,1,i_wf))*WF%r(:,1,i_wf))&
+&                            -real(wfconjg(WF%r(:,2,i_wf))*WF%r(:,2,i_wf)) )
+         endif
          !
        endif
        !
@@ -136,8 +161,10 @@ subroutine el_magnetization(en,Xk,magn,occ_mode,bands)
    if (n_spinor==2) then
      tmp_sop(:,:)=dl_sop(:,:,isym)*m3det(dl_sop(:,:,isym))
      if( isym> nsym/(1+i_time_rev) ) tmp_sop(:,:)=-tmp_sop(:,:)
-     forall(ifft=1:fft_size) magn(ifft,:)=magn(ifft,:)+ &
+     do concurrent (ifft=1:fft_size) 
+       magn(ifft,:)=magn(ifft,:)+ &
 &                            matmul(tmp_sop, cv(fft_rot_r(ifft,isym),:)/real(nsym,SP))
+     enddo
    else
      magn(:,3)=magn(:,3)+cv(fft_rot_r(:,isym),3)/real(nsym,SP)
    endif
