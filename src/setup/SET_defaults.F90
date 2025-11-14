@@ -8,7 +8,7 @@
 subroutine SET_defaults(INSTR,IND,OD,COM_DIR)
  !
  use debug,      ONLY:dbg
- use pars,       ONLY:SP,cZERO
+ use pars,       ONLY:SP,cZERO,rZERO
  use C_driver,   ONLY:code_branch
  use units,      ONLY:HA2EV,FS2AUT,kWCMm22AU
  use LOGO,       ONLY:ID_logo,ID_logo_stderr
@@ -36,7 +36,7 @@ subroutine SET_defaults(INSTR,IND,OD,COM_DIR)
 &                     RIM_anisotropy,RIM_ng,RIM_W_ng,RIM_n_rand_pts,RIM_sphe_n_rand_pts,nqibz,q0_def_norm,&
 &                     cutoff_presets,k_map,qindx_S_max_Go,RIMW_type,eps_env
  use electrons,  ONLY:n_spin,n_sp_pol,n_spinor,filled_tresh,l_spin_orbit,n_spin_den,eval_magn,&
-&                     i_spin_majority,i_spin_minority,eval_magn,nel_cond
+&                     i_spin_majority,i_spin_minority,eval_magn,nel_cond,deg_threshold
  use parallel_m, ONLY:ncpu,CPU_str_reset,CREATE_hosts_COMM
  use com,        ONLY:isec,depth,secnm,previous_secmode,of_name,n_ofs_defined,of_opened,of_unit,max_open_ofs,&
 &                     more_io_path,core_io_path,com_path,repfile,grid_paths,fat_log,exp_user
@@ -274,6 +274,8 @@ subroutine SET_defaults(INSTR,IND,OD,COM_DIR)
  i_spin_minority=n_sp_pol
  l_spin_orbit       = .FALSE.
  filled_tresh       = 0.00001_SP
+ nel_cond           = rZERO
+ deg_threshold	    =0.0001_SP/HA2EV
  !
  ! Magnetization and density
  !
