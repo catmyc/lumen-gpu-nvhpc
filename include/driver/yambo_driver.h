@@ -12,10 +12,19 @@
 #include "kind.h"
 
 int load_environments(char *file_name);
-void options_control(struct options_struct *options,int *i_opt);
+
 void yambo_launcher(int argc, char *argv[],int np, int pid, struct yambo_seed_struct y,int *use_editor , int *use_mpi );
 void yambo_ph_launcher(int argc, char *argv[],int np, int pid, struct yambo_seed_struct y,int *use_editor , int *use_mpi );
 void yambo_sc_launcher(int argc, char *argv[],int np, int pid, struct yambo_seed_struct y,int *use_editor , int *use_mpi );
 void yambo_rt_launcher(int argc, char *argv[],int np, int pid, struct yambo_seed_struct y,int *use_editor , int *use_mpi );
 void yambo_nl_launcher(int argc, char *argv[],int np, int pid, struct yambo_seed_struct y,int *use_editor , int *use_mpi );
-void options_yambo(struct options_struct *options,int *i_opt);
+
+typedef void OptionsFn(struct options_struct *options, int *i_opt);
+
+// Declare all option handler functions
+extern OptionsFn options_control;
+extern OptionsFn options_yambo;
+extern OptionsFn options_projects;
+extern OptionsFn options_interfaces;
+extern OptionsFn options_ypp;
+extern OptionsFn options_help;

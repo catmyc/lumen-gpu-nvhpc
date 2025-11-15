@@ -10,6 +10,9 @@
 #include <stdio.h>
 
 #include "kind.h"
+#include "yambo_driver.h"
+#include "ypp_driver.h"
+#include "p2y_driver.h"
 
 struct yambo_seed_struct command_line(int argc, char *argv[],
                                       struct options_struct *options,
@@ -30,9 +33,3 @@ int use_me(struct options_struct *options, struct tool_struct t, int i_opt);
 char *running_tool();
 char *running_libraries();
 char *runlevel(int *runid, int *id);
-void options_help(struct options_struct *options, int *i_opt);
-void options_control(struct options_struct *options, int *i_opt);
-void options_ypp(struct options_struct *options, int *i_opt);
-void options_yambo(struct options_struct *options, int *i_opt);
-void options_projects(struct options_struct *options, int *i_opt);
-void options_interfaces(struct options_struct *options, int *i_opt);
