@@ -41,6 +41,8 @@ subroutine EXC_dipole(Xk,E,q,X)
  !
  if(any(abs(EXC_q0(:))>epsilon(1.))) then
    !
+   call K_set_bands_ranges(E,VB,CB)
+   !
    call DIPOLES_reset(DIPs)
    !
    DIPs%q0=EXC_q0/v_norm(EXC_q0)
@@ -65,13 +67,13 @@ subroutine EXC_dipole(Xk,E,q,X)
    call PARALLEL_global_indexes(E,Xk,q,"Response_T_space",X=X)
    !
    ! ... EH space (no parallelization)
-   call K_Transitions_dimensions(1,E,Xk,DIPs,VB,CB)
+   call K_Transitions_dimensions(1,E,Xk,DIPs,VB,CB,.false.)
    !
    !... Parallel distribution
    call PARALLEL_global_Response_T_transitions(Xk)
    !
    ! ... EH space (with parallelization) and Transition groups build-up
-   call K_Transitions_setup(1,E,Xk,DIPs,VB,CB)
+   call K_Transitions_setup(1,E,Xk,DIPs,VB,CB,.false.)
    !
    !... Blocks build-up
    call K_blocks()
