@@ -350,4 +350,14 @@ subroutine K_set_bands_ranges(Ken,V_bands,C_bands)
  V_bands=(/BS_bands(1),maxval(Ken%nbm)/)
  C_bands=(/minval(Ken%nbf)+1,BS_bands(2)/)
  !
+ if (BS_bands(2) < V_bands(2) ) then
+   call exp_user_warning("BS_bands(2) lower then number of metallic bands")
+   V_bands(2)=BS_bands(2)
+ endif
+ !
+ if (BS_bands(1) > C_bands(1) ) then
+   call exp_user_warning("BS_bands(1) greater then number of filled bands")
+   C_bands(1)=BS_bands(1)
+ endif
+ !
 end subroutine
