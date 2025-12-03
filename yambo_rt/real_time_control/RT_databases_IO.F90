@@ -254,8 +254,6 @@ subroutine RT_databases_IO(E,DO_IT)
    !
  endif
  !
-#if defined _NL
- !
  ! V_bands
  !====================
  if (io_V_bands) then
@@ -306,8 +304,6 @@ subroutine RT_databases_IO(E,DO_IT)
    endif
    !
  endif
- !
-#endif
  !
  if (RT_do_it('OBS').or.DO_IT ) call PP_bcast( OBS_RT_IO_t%last_point,0)
  if (RT_do_it('CARR').or.DO_IT) call PP_bcast(CARR_RT_IO_t%last_point,0)

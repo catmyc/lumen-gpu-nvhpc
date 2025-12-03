@@ -17,7 +17,7 @@ objs = mod_nl_optics.o mod_NL_interfaces.o \
        NL_Hamiltonian.o NL_output.o DIP_polarization.o NL_average_operator.o EXC_macroscopic_JGM.o \
        NL_databases_IO.o NL_build_dG_lesser.o NL_build_valence_bands.o EXP_step.o \
        NL_average_operator.o NL_current.o NL_Berry_current.o EXP_op.o INVINT_step.o RK_basestep.o \
-       variables_NL.o io_NL.o  io_RT_components_V_bands.o \
+       variables_NL.o io_NL.o  \
        SET_defaults_nl.o \
        NL_carriers_number.o
 F77_NOOPT_SRC="xerbla.o slamch.o"

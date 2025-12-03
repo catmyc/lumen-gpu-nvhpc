@@ -30,12 +30,12 @@ subroutine NL_driver(E,X,Xw,k,q,Dip)
  use frequency,      ONLY:w_samp
  use QP_CTL_m,       ONLY:QP_apply
  use QP_m,           ONLY:QP_nk
- use nl_optics,      ONLY:n_frequencies,Correlation,NL_alloc,NL_free,V_bands,eval_dG,NL_J,NL_initial_J,NL_initial_versor, &
+ use nl_optics,      ONLY:n_frequencies,Correlation,NL_alloc,NL_free,eval_dG,NL_J,NL_initial_J,NL_initial_versor, &
 &                         NL_estep,NL_er,Integrator,l_use_DIPOLES,NL_P_t,JGM,TDDFT,NL_P,loop_on_angles,n_angles,&
 &                         E_ext_t,E_tot_t,E_ks_t,E_ks,E_tot,E_ext,runs_done,n_runs_todo,l_eval_CURRENT,NL_rot_axis,&
 &                         HF,SEX,NL_bands,NL_nbands,NL_alloc_k_distributed,NL_J_t,n_runs,loop_on_frequencies, &
 &                         l_pump_and_probe,eval_OSCLL,l_test_OSCLL,LSEX,LHF,Sigma_SEX_EQ
- use real_time,      ONLY:RT_step,NE_steps,NE_i_time,NE_time,RT_nbands,RT_bands, &
+ use real_time,      ONLY:RT_step,NE_steps,NE_i_time,NE_time,RT_nbands,RT_bands,V_bands, &
                           eval_DFT,eval_HARTREE,RT_P,RT_ind_J,l_velocity_gauge_diam
  use RT_control,     ONLY:RT_NAN_found
  use IO_m,           ONLY:io_COLLs

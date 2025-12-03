@@ -17,6 +17,7 @@ io_RT_components_header.o \
 io_RT_components_OBS.o \
 io_RT_components_Reference.o \
 io_RT_components_TIME_points.o \
+io_RT_components_V_bands.o \
 variables_RT_static.o \
 variables_RT_dynamic.o
 F77_NOOPT_SRC="xerbla.o slamch.o"

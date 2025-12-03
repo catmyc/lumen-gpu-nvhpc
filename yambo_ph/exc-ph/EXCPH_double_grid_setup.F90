@@ -19,7 +19,7 @@ subroutine EXCPH_double_grid_setup(q)
  use R_lattice,      ONLY:bz_samp,bz_samp_reset
  use IO_int,         ONLY:io_control
  use IO_m,           ONLY:manage_action,OP_RD,REP,RD_CL_IF_END,DUMP
- use ELPH,           ONLY:PH_freqs,use_PH_DbGd,ph_modes,E_kpq_sh_fact
+ use ELPH,           ONLY:PH_freqs,use_PH_DbGd,ph_modes,E_kpq_sh_fact,EkplusQ_mode
  use interpolate,    ONLY:INTERPOLATE_is_serial,INTERPOLATION_coefficients,INTERP_obj,INTERP_shell_factor,&
 &                        INTERPOLATE_is_quiet,INTERPOLATION_BZ
  use EXCPH,          ONLY:min_EXC_E_DbGd,ID_EXC,ID_EXC_obj,EXC_E_DbGd,EXCPH_sum,BS_all_E, &
@@ -51,7 +51,7 @@ subroutine EXCPH_double_grid_setup(q)
  ! load the double-grid phonon energies in PH_freqs
  !
  call io_control(ACTION=OP_RD,COM=REP,MODE=DUMP,SEC=(/1,2/),ID=ID_DG)
- io_err=io_Double_Grid(PH_freqs,q,ID_DG,'phonons')
+ io_err=io_Double_Grid(PH_freqs,q,ID_DG,'phonons',EkplusQ_mode)
  !
  if(io_err/=0) return
  !     

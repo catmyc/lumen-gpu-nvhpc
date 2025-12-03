@@ -57,9 +57,6 @@ module nl_optics
  complex(SP) :: E_xc_0(3)
  !
  ! WFs and Density
- !
- ! Bands in terms of Kohn-Sham orbitals
- complex(SP), allocatable, target :: V_bands(:,:,:,:)  ! time-dependent valence bands
  ! 
  ! Time-dependent Valence bands in real-space
  complex(SP), allocatable :: VAL_BANDS(:,:,:,:)
@@ -172,7 +169,7 @@ module nl_optics
      use FFT_m,          ONLY:fft_size
      use electrons,      ONLY:levels,n_spin,n_sp_pol
      use hamiltonian,    ONLY:H_alloc
-     use real_time,      ONLY:rho_reference,RT_Vnl_xc
+     use real_time,      ONLY:rho_reference,RT_Vnl_xc,V_bands
      use R_lattice,      ONLY:nXkbz
      use QP_m,           ONLY:QP_nk
      use electric,       ONLY:ELECTRIC_alloc
@@ -250,7 +247,7 @@ module nl_optics
    subroutine NL_free
      !
      use hamiltonian,    ONLY:H_free
-     use real_time,      ONLY:rho_reference,Ho_plus_Sigma,RT_Vnl_xc
+     use real_time,      ONLY:rho_reference,Ho_plus_Sigma,RT_Vnl_xc,V_bands
      use electric,       ONLY:ELECTRIC_free
      use drivers,        ONLY:l_use_Hxc_collisions
      !

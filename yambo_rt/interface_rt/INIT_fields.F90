@@ -70,10 +70,7 @@ subroutine Afield(defs,i_field)
    !
    name='Field'//trim(intc(i_field))
    !
-   V_field=0  ! no verbosity
-#if defined _NL
-   if(i_field==3)  V_field=V_nl_optics
-#endif
+   V_field=0
 
    !
    call it(defs,trim(name)//'_Freq',            '[RT '//trim(name)//'] Frequency',&
@@ -94,13 +91,8 @@ subroutine Afield(defs,i_field)
 &          Efield(i_field)%versor,verb_level=V_field)
    call it(defs,trim(name)//'_Dir_circ',        '[RT '//trim(name)//'] Versor_circ',&
 &          Efield(i_field)%versor_circ,verb_level=V_real_time)
-#if defined _NL
    call it(defs,trim(name)//'_Tstart',          '[RT '//trim(name)//'] Initial Time',&
 &          Efield(i_field)%t_initial,unit=Time_unit(1),verb_level=V_real_time)
-#else
-   call it(defs,trim(name)//'_Tstart',          '[RT '//trim(name)//'] Initial Time',&
-&          Efield(i_field)%t_initial,unit=Time_unit(1),verb_level=V_field)
-#endif
    !
    if (initmode==4.and..not.infile_editing) then
      !

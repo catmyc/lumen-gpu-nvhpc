@@ -26,7 +26,7 @@ subroutine NL_start_and_restart(E,k,Dip)
  use units,          ONLY:AUT2FS
  use electrons,      ONLY:levels,n_sp_pol
  use real_time,      ONLY:rho_reference,RT_time_status,NE_i_time,RT_step,RT_dyn_step,NE_steps,&
-&                         eval_HARTREE,eval_DFT
+&                         eval_HARTREE,eval_DFT,V_bands
  use RT_control,     ONLY:Vbands_RT_IO_t,OBS_RT_IO_t,OUTPUT_RT_IO_t,CACHE_OBS_INTERVAL_time,&
 &                         N_RT_databases,NE_i_start_time,RT_return_db_ID,RT_DB_ID,RT_DB_name,&
 &                         RT_control_alloc,RT_control_free
@@ -40,7 +40,7 @@ subroutine NL_start_and_restart(E,k,Dip)
  use global_XC,      ONLY:WF_xc_functional,WF_kind
  use fields,         ONLY:A_tot,A_ext,A_vecpot_reset
  use parallel_m,     ONLY:master_cpu
- use nl_optics,      ONLY:Correlation,IPA,E_full,full_rho,V_bands,TDDFT,n_runs_todo,NL_LRC_alpha,NL_bands, &
+ use nl_optics,      ONLY:Correlation,IPA,E_full,full_rho,TDDFT,n_runs_todo,NL_LRC_alpha,NL_bands, &
 &                         V_xc_0,NL_initial_P,l_use_DIPOLES,n_runs,runs_done,JGM,E_xc_0,I_relax,l_use_DIPOLES,&
 &                         VAL_BANDS,l_eval_CURRENT,NL_initial_J,NL_P,l_pump_and_probe
  use IO_int,         ONLY:io_control

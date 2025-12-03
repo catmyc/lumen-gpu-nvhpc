@@ -31,7 +31,7 @@ subroutine io_RT_components_V_bands(ID,T_size)
  use electrons,      ONLY:n_sp_pol,n_full_bands
  use RT_control,     ONLY:Vbands_RT_IO_t,NE_i_start_time,SAVE_Vb_history, SAVE_Vb_floquet
  use real_time,      ONLY:RT_bands,RT_nbands,NE_i_time!,RT_dyn_step,RT_step
- use nl_optics,      ONLY:V_bands
+ use real_time,      ONLY:V_bands
  use netcdf,         ONLY:NF90_UNLIMITED
  use QP_m,           ONLY:QP_nk
  !

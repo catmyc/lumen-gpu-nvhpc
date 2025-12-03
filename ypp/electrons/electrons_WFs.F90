@@ -8,6 +8,7 @@
 ! headers
 !
 #include<y_memory.h>
+#include<yambo_wfs.h>
 !
 subroutine electrons_WFs(Xen)
  !
@@ -60,8 +61,8 @@ subroutine electrons_WFs(Xen)
      !
      i_wf=WF%index(ib,ik,i_sp_pol)
      !
-       forall(ir=1:fft_size) v2plot(ir)=real( WF%c(ir,1,i_wf)*conjg( WF%c(ir,1,i_wf) ) )
-       if (n_spinor==2) forall(ir=1:fft_size) v2plot(ir)=v2plot(ir) + real( WF%c(ir,2,i_wf)*conjg( WF%c(ir,2,i_wf) ) )
+       forall(ir=1:fft_size) v2plot(ir)=real( WF%r(ir,1,i_wf)*wfconjg( WF%r(ir,1,i_wf) ), kind=SP )
+       if (n_spinor==2) forall(ir=1:fft_size) v2plot(ir)=v2plot(ir) + real( WF%r(ir,2,i_wf)*wfconjg( WF%r(ir,2,i_wf) ),kind=SP )
      !
      ibp=ib+1
      if (ib==Xen%nb) ibp=ib

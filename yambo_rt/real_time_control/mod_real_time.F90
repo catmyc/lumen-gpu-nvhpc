@@ -197,6 +197,9 @@ module real_time
  complex(SP), allocatable :: G_lesser_reference(:,:,:,:)  ! Band, Band, K, Spin
  complex(SP), allocatable :: I1_matrix(:,:)
  !
+ ! Bands in terms of Kohn-Sham orbitals
+ complex(SP), allocatable, target :: V_bands(:,:,:,:)  ! time-dependent valence bands
+ !
  ! RT_Hamiltonian
  !----------------
  !
