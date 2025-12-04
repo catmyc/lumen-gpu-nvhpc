@@ -26,7 +26,6 @@ struct tool_struct tool_init(const char *tool, const char *tool_desc)
     t.bin = malloc(strlen(tool) + 1);
     strcpy(t.bin, t.tool);
 
-    sprintf(t.version_string, "%i.%i.%i Revision %i Hash %s", t.version,
-            t.subversion, t.patchlevel, t.revision, t.hash);
+    sprintf(t.version_string, "Fork %s", t.lumenver);
     return (t);
 };
