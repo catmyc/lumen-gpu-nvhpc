@@ -5,11 +5,11 @@
 !
 ! Authors (see AUTHORS file for details): AM AF NS GS
 !
-#include<dev_defs.h>
 !
 ! headers
 !
 #include<y_memory.h>
+#include<dev_defs.h>
 !
 subroutine rim(mode,Xw)
  !
@@ -38,9 +38,9 @@ subroutine rim(mode,Xw)
  !
  ! Work Space
  !
- type(PP_indexes)      ::px
- integer               :: iq
- real(SP)              :: em1_anis(3),G_radii,G_circ
+ type(PP_indexes) :: px
+ integer          :: iq
+ real(SP)         :: em1_anis(3),G_radii,G_circ
  !
  ! Random generator
  !
@@ -64,7 +64,7 @@ subroutine rim(mode,Xw)
  !
  YAMBO_ALLOC(qr,(3,RIM_n_rand_pts))
  if (have_gpu) then
- YAMBO_ALLOC_GPU(DEV_VAR(qr),(3,RIM_n_rand_pts))
+   YAMBO_ALLOC_GPU(DEV_VAR(qr),(3,RIM_n_rand_pts))
  endif
  !
  em1_anis=RIM_epsm1(:)-1.
@@ -183,7 +183,7 @@ subroutine rim(mode,Xw)
  else if (mode == "c") then
    YAMBO_ALLOC(RIM_W,(Xw%n_freqs,nqibz,RIM_W_ng,RIM_W_ng))
    RIM_W=0._SP
-   ! 
+   !
    ! AF: need to cp f_coeff on GPU mem before calling rim_integrate_w
    !
    YAMBO_ALLOC(aux_RIM_W,(Xw%n_freqs,RIM_W_ng,RIM_W_ng))

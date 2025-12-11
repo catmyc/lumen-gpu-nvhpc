@@ -12,6 +12,11 @@
 #include<dev_defs.h>
 #include<y_memory.h>
 !
+! AF: This file needs cleanup
+!     - proper indentation
+!     - explicit handling of precision (e.g. 2.0_SP instead of 2.0)
+!     - too long, splitting ??
+!
 subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
  !
  use pars,          ONLY:SP,DP,pi,zero_dfl
@@ -86,7 +91,7 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
    !
  enddo
  !
- !Get q_grid_b in iku 
+ ! get q_grid_b in iku
  do j=1,3
    call c2a(v_in=q_grid_b_rlu(:,j),v_out=q_grid_b_iku(:,j),mode='ka2i')
  enddo
@@ -100,7 +105,7 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
   !
   YAMBO_ALLOC_GPU(DEV_VAR(vslab),(RIM_n_rand_pts,RIM_W_ng))
   !
- endif 
+ endif
  !
  !
  !$omp parallel do default(shared), private(i1,i2,slab_vz1,slab_vplane1,pre_factor), &
@@ -154,12 +159,10 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
  !
  !vslab=vslab/sqrt(eps_env)
  !
- ! q /= 0 all terms
- !
  if (have_gpu) call devxlib_memcpy_h2d(DEV_VAR(vslab),vslab)
  !
  if (RIM_W_is_diagonal) then
-  i2max=i1  
+  i2max=i1
   i2min=i1
  else
   i2min=i1min
@@ -219,7 +222,7 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
  RIM_W(:,iq,:,:)=aux_RIM_W(:,:,:)
  !
 #ifdef _GPU
- YAMBO_FREE_GPU(DEV_VAR(vslab)) 
+ YAMBO_FREE_GPU(DEV_VAR(vslab))
 #endif
  !
  if (iq>1) return
@@ -229,7 +232,7 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
  do iw=1,Xw%n_freqs
    !
    RIM_acc=0._DP
-   RIM_acc_anis=0._DP 
+   RIM_acc_anis=0._DP
    !
    if (iw==1) then
      select case (trim(rimw_type))
@@ -261,7 +264,7 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
            RIM_acc_anis= RIM_acc_anis + rfac*f_coeff(1,1,1,1,iw)*(4.0_DP*pi*lcut)**2 &
 &                        *0.5_DP*(em1_anis(idir(2))+em1_anis(idir(3)))
            !
-         else 
+         else
            !
            ! System 3D, standard bare coulomb
            !
@@ -292,12 +295,12 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
          ! Notice that here this is not the sqrt.
          !vslab2 = vslab2/eps_env
          !
-       else 
+       else
          !
          vslab2 = 4._DP*pi
          func = f_coeff(1,1,1,1,iw)*exp(sign(1._DP,real(f_coeff(2,1,1,1,iw),DP))  &
 &               *sqrt((f_coeff(2,1,1,1,iw)*qr_rlu(1))**2 + (f_coeff(3,1,1,1,iw)   &
-&               *qr_rlu(2))**2 + (f_coeff(4,1,1,1,iw)*qr_rlu(3))**2))   
+&               *qr_rlu(2))**2 + (f_coeff(4,1,1,1,iw)*qr_rlu(3))**2))
          !
        end if
        !
@@ -371,7 +374,7 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
        !
        func = f_coeff(1,1,1,1,1) + f_coeff(2,1,1,1,1)*abs(qr_rlu(1)) + f_coeff(3,1,1,1,1)  &
 &            *abs(qr_rlu(2)) + f_coeff(4,1,1,1,1)*abs(qr_rlu(3)) + f_coeff(5,1,1,1,1)     &
-&            *qr_rlu(1)**2 + f_coeff(6,1,1,1,1)*qr_rlu(2)**2 + f_coeff(7,1,1,1,1)*qr_rlu(3)**2    
+&            *qr_rlu(1)**2 + f_coeff(6,1,1,1,1)*qr_rlu(2)**2 + f_coeff(7,1,1,1,1)*qr_rlu(3)**2
        !
        slab_vplane1=sqrt((qr(idir(2),i1)*2.*pi/alat(idir(2)))**2+&
 &                          (qr(idir(3),i1)*2.*pi/alat(idir(3)))**2)
@@ -385,7 +388,7 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
           !
           if (cut_is_slab)  vslab(i1,1) = vslab(i1,1)*sqrt(1.-exp(-q0_def_norm*lcut))
           !
-       else 
+       else
           !
           vslab(i1,1) =sqrt(4._DP*pi/r1**2)
           !
@@ -407,8 +410,9 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
      !
      !~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
      !
-     case("semiconductor","Dirac") ! Identical to static case except for anistropy here missing, 
-                                      ! merge of the two cases? 
+     case("semiconductor","Dirac")
+       ! GS: Identical to static case except for anistropy here missing,
+       !     merge of the two cases?
      do i1=1,RIM_n_rand_pts
        !
        call c2a(v_in=qr(:,i1),v_out=qr_rlu(:),mode='ki2a')
@@ -428,7 +432,7 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
            vslab(i1,1) = sqrt(4._DP*pi*(1.-exp(-q0_def_norm*lcut))/q0_def_norm**2)
            RIM_acc = RIM_acc + rfac*f_coeff(1,1,1,1,iw)*(4*pi*lcut)**2
            !
-         else 
+         else
            !
            ! System 3D, standard bare coulomb
            !
@@ -451,12 +455,12 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
 &               *sqrt((f_coeff(idir(2)+1,1,1,1,iw)*qr_rlu(idir(2)))**2                   &
 &               +(f_coeff(idir(3)+1,1,1,1,iw)*qr_rlu(idir(3)))**2))
          !
-       else 
+       else
          !
          vslab2 = 4._DP*pi
          func = f_coeff(1,1,1,1,iw)*exp(sign(1._DP,real(f_coeff(2,1,1,1,iw),DP))  &
 &               *sqrt((f_coeff(2,1,1,1,iw)*qr_rlu(1))**2 + (f_coeff(3,1,1,1,iw)   &
-&               *qr_rlu(2))**2 + (f_coeff(4,1,1,1,iw)*qr_rlu(3))**2))  
+&               *qr_rlu(2))**2 + (f_coeff(4,1,1,1,iw)*qr_rlu(3))**2))
          !
        endif
        !
@@ -470,9 +474,9 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
      !
      !~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
      !
-     case("metal") 
+     case("metal")
      !
-     call c2a(v_in=qr(:,i1),v_out=qr_rlu(:),mode='ki2a') 
+     call c2a(v_in=qr(:,i1),v_out=qr_rlu(:),mode='ki2a')
      !
      do i1=1,RIM_n_rand_pts
        !
@@ -493,7 +497,7 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
            vslab(i1,1) = sqrt(4._DP*pi*(1.0_DP-exp(-q0_def_norm*lcut))/q0_def_norm**2)
            RIM_acc = RIM_acc + rfac*func*(4.0_DP*pi*lcut)**2
            !
-         else 
+         else
            !
            ! System 3D, standard bare coulomb
            !
@@ -504,7 +508,7 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
          !
          cycle
          !
-       endif  
+       endif
        !
        vslab2 = 4._DP*pi
        !
@@ -515,12 +519,12 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
 &               *sqrt((f_coeff(idir(2)+1,1,1,1,iw)*qr_rlu(idir(2)))**2+(f_coeff(idir(3)+1,1,1,1,iw)   &
 &               *qr_rlu(idir(3)))**2))
          !
-       else 
+       else
          !
-         func = (func+f_coeff(5,1,1,1,iw)*abs(qr_rlu(1)) + f_coeff(6,1,1,1,iw)*abs(qr_rlu(2))       & 
+         func = (func+f_coeff(5,1,1,1,iw)*abs(qr_rlu(1)) + f_coeff(6,1,1,1,iw)*abs(qr_rlu(2))      &
 &               + f_coeff(7,1,1,1,iw)*abs(qr_rlu(3)))*exp(sign(1._DP,real(f_coeff(3,1,1,1,iw),DP)) &
 &               * sqrt((f_coeff(2,1,1,1,iw)*qr_rlu(1))**2 + (f_coeff(3,1,1,1,iw)*qr_rlu(2))**2     &
-&               + (f_coeff(4,1,1,1,iw)*qr_rlu(3))**2))             
+&               + (f_coeff(4,1,1,1,iw)*qr_rlu(3))**2))
          !
        endif
        !
@@ -548,7 +552,7 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
  !
  ! wings q == 0
  !
- do iw=1,Xw%n_freqs 
+ do iw=1,Xw%n_freqs
    do i2=2,RIM_W_ng
      !
      RIM_acc=0._DP
@@ -558,7 +562,7 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
         call c2a(v_in=qr(:,i3),v_out=qr_rlu(:),mode='ki2a')
         !
         r1=sqrt((qr(1,i3)*2.*pi/alat(1))**2+(qr(2,i3)*2.*pi/alat(2))**2 + &
-&              (qr(3,i3)*2.*pi/alat(3))**2)         
+&              (qr(3,i3)*2.*pi/alat(3))**2)
         !
         if ( r1 < 1e-5) then
           !
@@ -573,78 +577,86 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
           case("metal")
           !
           if (cut_is_slab) then
-              slab_vz1=g_vec(i2,idir(1))*2.*pi/alat(idir(1))
-              slab_vplane1=sqrt((g_vec(i2,idir(2))*2.*pi/alat(idir(2)))**2 + &
-&                           (g_vec(i2,idir(3))*2.*pi/alat(idir(3)))**2)
-              if (slab_vplane1 < q0_def_norm) slab_vplane1 = q0_def_norm
-              vslab2 = 4._DP*pi*(1.-exp(-slab_vplane1*lcut)*cos(slab_vz1*lcut))**0.5
-              do j=1,2
-                ! Load q_grid_b in iku
-                qtmp(:)=q_grid_b_iku(idir(1+j),:)
+            slab_vz1=g_vec(i2,idir(1))*2.*pi/alat(idir(1))
+            slab_vplane1=sqrt((g_vec(i2,idir(2))*2.*pi/alat(idir(2)))**2 + &
+&                         (g_vec(i2,idir(3))*2.*pi/alat(idir(3)))**2)
+            if (slab_vplane1 < q0_def_norm) slab_vplane1 = q0_def_norm
+            vslab2 = 4._DP*pi*(1.-exp(-slab_vplane1*lcut)*cos(slab_vz1*lcut))**0.5
+            !
+            do j=1,2
+              ! Load q_grid_b in iku
+              qtmp(:)=q_grid_b_iku(idir(1+j),:)
+              !
+              if (iw ==1) then
+                ! System 2D, real part of f func behaves as fcoeff*q, if imag present as vec(q)
+                func = (real(f_coeff(2,1,i2,iq,iw))*abs(q_grid_b_rlu(idir(1+j),1))  + &
+&                       real(f_coeff(3,1,i2,iq,iw))*abs(q_grid_b_rlu(idir(1+j),2))  + &
+&                       real(f_coeff(4,1,i2,iq,iw))*abs(q_grid_b_rlu(idir(1+j),3))  + &
+&                       aimag(f_coeff(2,1,i2,iq,iw))*q_grid_b_rlu(idir(1+j),1)  + &
+&                       aimag(f_coeff(3,1,i2,iq,iw))*q_grid_b_rlu(idir(1+j),2)  + &
+&                       aimag(f_coeff(4,1,i2,iq,iw))*q_grid_b_rlu(idir(1+j),3))   &
+&                      /iku_v_norm(qtmp(:))
                 !
-                if (iw ==1) then
-                 ! System 2D, real part of f func behaves as fcoeff*q, if imag present as vec(q)
-                 func = (real(f_coeff(2,1,i2,iq,iw))*abs(q_grid_b_rlu(idir(1+j),1))  + & 
-&                        real(f_coeff(3,1,i2,iq,iw))*abs(q_grid_b_rlu(idir(1+j),2))  + &
-&                        real(f_coeff(4,1,i2,iq,iw))*abs(q_grid_b_rlu(idir(1+j),3))  + &
-&                        aimag(f_coeff(2,1,i2,iq,iw))*q_grid_b_rlu(idir(1+j),1)  + & 
-&                        aimag(f_coeff(3,1,i2,iq,iw))*q_grid_b_rlu(idir(1+j),2)  + &
-&                        aimag(f_coeff(4,1,i2,iq,iw))*q_grid_b_rlu(idir(1+j),3))   &       
-&                       /iku_v_norm(qtmp(:))
-                 !       
-                 RIM_acc = RIM_acc + rfac*vslab2**2*func/(slab_vplane1**2+slab_vz1**2)/2.0/q0_def_norm
-                 !
+                RIM_acc = RIM_acc + rfac*vslab2**2*func/(slab_vplane1**2+slab_vz1**2)/2.0_SP/q0_def_norm
+                !
+              else
+                if ((g_vec(i2,idir(2))==g_vec(i2,idir(3))) .and. (g_vec(i2,idir(2))==0)) then
+                  func = ((f_coeff(2,1,i2,iq,iw)-f_coeff(5,1,i2,iq,iw))*q_grid_b_rlu(idir(1+j),1)**2 + &
+&                        (f_coeff(3,1,i2,iq,iw)-f_coeff(6,1,i2,iq,iw))*q_grid_b_rlu(idir(1+j),2)**2  + &
+&                        (f_coeff(4,1,i2,iq,iw)-f_coeff(7,1,i2,iq,iw))*q_grid_b_rlu(idir(1+j),3)**2 )  &
+&                        /iku_v_norm(qtmp(:))**2/2.0_SP
+                  !
+                  ! AF: is this correct ??
+                  ! GS: yes, the out of plane wings do not contribute. In hindsight, this part is superfluous
+                  !
+                  RIM_acc = RIM_acc
+                  !
                 else
-                 if ((g_vec(i2,idir(2))==g_vec(i2,idir(3))) .and. (g_vec(i2,idir(2))==0)) then
-                  func = ((f_coeff(2,1,i2,iq,iw)-f_coeff(5,1,i2,iq,iw))*q_grid_b_rlu(idir(1+j),1)**2 +  & 
-&                        (f_coeff(3,1,i2,iq,iw)-f_coeff(6,1,i2,iq,iw))*q_grid_b_rlu(idir(1+j),2)**2  +  &
-&                        (f_coeff(4,1,i2,iq,iw)-f_coeff(7,1,i2,iq,iw))*q_grid_b_rlu(idir(1+j),3)**2 )   &
-&                        /iku_v_norm(qtmp(:))**2/2.0
+                  func = ((f_coeff(2,1,i2,iq,iw)-f_coeff(5,1,i2,iq,iw))*abs(q_grid_b_rlu(idir(1+j),1))  + &
+&                        (f_coeff(3,1,i2,iq,iw)-f_coeff(6,1,i2,iq,iw))*abs(q_grid_b_rlu(idir(1+j),2))   + &
+&                        (f_coeff(4,1,i2,iq,iw)-f_coeff(7,1,i2,iq,iw))*abs(q_grid_b_rlu(idir(1+j),3)) )   &
+&                        /iku_v_norm(qtmp(:))/2.0_SP
                   !
-                  RIM_acc = RIM_acc 
-                  !
-                 else
-                  func = ((f_coeff(2,1,i2,iq,iw)-f_coeff(5,1,i2,iq,iw))*abs(q_grid_b_rlu(idir(1+j),1))  +   & 
-&                        (f_coeff(3,1,i2,iq,iw)-f_coeff(6,1,i2,iq,iw))*abs(q_grid_b_rlu(idir(1+j),2))   +   &
-&                        (f_coeff(4,1,i2,iq,iw)-f_coeff(7,1,i2,iq,iw))*abs(q_grid_b_rlu(idir(1+j),3)) )     &
-&                        /iku_v_norm(qtmp(:))/2.0
-                  !
-                  RIM_acc = RIM_acc + rfac*vslab2**2*func/(slab_vplane1**2+slab_vz1**2) & 
-&                           /2.0/q0_def_norm
-                 end if
-                end if
-              end do
-             else 
+                  RIM_acc = RIM_acc + rfac*vslab2**2*func/(slab_vplane1**2+slab_vz1**2) &
+&                          /2.0_SP/q0_def_norm
+                endif
+              endif
               !
-              ! System 3D, f func behaves as f = fcoeff*q^2
-              ! we loop on 3D directions as fcoeff may be anisotropic
+            enddo
+            !
+          else
+            !
+            ! System 3D, f func behaves as f = fcoeff*q^2
+            ! we loop on 3D directions as fcoeff may be anisotropic
+            !
+            do j=1,3
+              ! Load q_grid_b in iku
+              qtmp(:)=q_grid_b_iku(j,:)
               !
-              do j=1,3
-                ! Load q_grid_b in iku
-                qtmp(:)=q_grid_b_iku(j,:)
-                !
-                func = (qtmp(1)*(qtmp(1)*f_coeff(5,1,i2,iq,iw) + 2_SP*qtmp(2)*          &
-&                       f_coeff(6,1,i2,iq,iw)) + qtmp(2)*(qtmp(2)*f_coeff(8,1,i2,iq,iw) &
-&                       + 2_SP*qtmp(3)*f_coeff(9,1,i2,iq,iw)) +qtmp(3)*(qtmp(3)         &
-&                       *f_coeff(10,1,i2,iq,iw) + 2_SP*qtmp(1)*f_coeff(7,1,i2,iq,iw)))  &
-&                       /iku_v_norm(qtmp(:))**2
-                !
-                slab_vplane1=sqrt((g_vec(i2,1)*2.*pi/alat(1))**2 + (g_vec(i2,2)*2.*pi     &
-&                                 /alat(2))**2 + (g_vec(i2,3)*2.*pi/alat(3))**2) 
-                !
-                RIM_acc = RIM_acc + rfac*(4._SP*pi)**2*func/slab_vplane1**2/3.0
-                !
-               end do
-             end if
-             cycle
-          ! 
+              func = (qtmp(1)*(qtmp(1)*f_coeff(5,1,i2,iq,iw) + 2_SP*qtmp(2)*          &
+&                     f_coeff(6,1,i2,iq,iw)) + qtmp(2)*(qtmp(2)*f_coeff(8,1,i2,iq,iw) &
+&                     + 2_SP*qtmp(3)*f_coeff(9,1,i2,iq,iw)) +qtmp(3)*(qtmp(3)         &
+&                     *f_coeff(10,1,i2,iq,iw) + 2_SP*qtmp(1)*f_coeff(7,1,i2,iq,iw)))  &
+&                     /iku_v_norm(qtmp(:))**2
+              !
+              slab_vplane1=sqrt((g_vec(i2,1)*2.0_SP*pi/alat(1))**2 + (g_vec(i2,2)*2.0_SP*pi &
+&                               /alat(2))**2 + (g_vec(i2,3)*2.*pi/alat(3))**2)
+              !
+              RIM_acc = RIM_acc + rfac*(4._SP*pi)**2*func/slab_vplane1**2/3.0
+              !
+            enddo
+            !
+          endif
+          !
+          cycle
+          !
           end select
           !
-        end if
+        endif
         !
         !Evaluate func
         !
-        func = f_coeff(1,1,i2,iq,iw)                                           &
+        func = f_coeff(1,1,i2,iq,iw)                                            &
 &             + qr(1,i3)*(f_coeff(2,1,i2,iq,iw)+qr(1,i3)*f_coeff(5,1,i2,iq,iw)  &
 &             + 2._DP*qr(2,i3)*f_coeff(6,1,i2,iq,iw))                           &
 &             + qr(2,i3)*(f_coeff(3,1,i2,iq,iw)+qr(2,i3)*f_coeff(8,1,i2,iq,iw)  &
@@ -664,50 +676,56 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
         case("metal")
         !
         if (cut_is_slab) then
+          !
           if (iw ==1) then
-             func = real(f_coeff(2,1,i2,iq,iw))*abs(qr_rlu(1)) + real(f_coeff(3,1,i2,iq,iw))*abs(qr_rlu(2)) &
-&                 + real(f_coeff(4,1,i2,iq,iw))*abs(qr_rlu(3)) + aimag(f_coeff(2,1,i2,iq,iw))*qr_rlu(1)     &                
-&                 + aimag(f_coeff(3,1,i2,iq,iw))*qr_rlu(2) + aimag(f_coeff(4,1,i2,iq,iw))*qr_rlu(3)         & 
-&                 + f_coeff(5,i2,1,iq,iw)*(qr_rlu(1))**2 + f_coeff(6,i2,1,iq,iw)*(qr_rlu(2))**2             &
-&                 + f_coeff(7,i2,1,iq,iw)*(qr_rlu(3))**2 + f_coeff(8,i2,1,iq,iw)                            & 
-&                 * sign(qr_rlu(1)**2,qr_rlu(1)) + f_coeff(9,i2,1,iq,iw)*sign(qr_rlu(2)**2,qr_rlu(2))       &
-&                 + f_coeff(10,i2,1,iq,iw)*sign(qr_rlu(3)**2,qr_rlu(3))
+            func = real(f_coeff(2,1,i2,iq,iw))*abs(qr_rlu(1)) + real(f_coeff(3,1,i2,iq,iw))*abs(qr_rlu(2)) &
+&                + real(f_coeff(4,1,i2,iq,iw))*abs(qr_rlu(3)) + aimag(f_coeff(2,1,i2,iq,iw))*qr_rlu(1)     &
+&                + aimag(f_coeff(3,1,i2,iq,iw))*qr_rlu(2) + aimag(f_coeff(4,1,i2,iq,iw))*qr_rlu(3)         &
+&                + f_coeff(5,i2,1,iq,iw)*(qr_rlu(1))**2 + f_coeff(6,i2,1,iq,iw)*(qr_rlu(2))**2             &
+&                + f_coeff(7,i2,1,iq,iw)*(qr_rlu(3))**2 + f_coeff(8,i2,1,iq,iw)                            &
+&                * sign(qr_rlu(1)**2,qr_rlu(1)) + f_coeff(9,i2,1,iq,iw)*sign(qr_rlu(2)**2,qr_rlu(2))       &
+&                + f_coeff(10,i2,1,iq,iw)*sign(qr_rlu(3)**2,qr_rlu(3))
           else
-           if ( (g_vec(i2,idir(2))==g_vec(i2,idir(3))) .and. (g_vec(i2,idir(2))==0)) then
-             func = ((f_coeff(2,1,i2,iq,iw)+f_coeff(5,1,i2,iq,iw)+ (f_coeff(2,1,i2,iq,iw)     & 
-&                    -f_coeff(5,1,i2,iq,iw))*sign(1._SP,qr_rlu(1)))*qr_rlu(1)**2    +         & 
-&                     (f_coeff(3,1,i2,iq,iw)+f_coeff(6,1,i2,iq,iw)+ (f_coeff(3,1,i2,iq,iw)    & 
-&                    -f_coeff(6,1,i2,iq,iw))*sign(1._SP,qr_rlu(2)))*qr_rlu(2)**2    +         &  
-&                     (f_coeff(4,1,i2,iq,iw)+f_coeff(7,1,i2,iq,iw)+ (f_coeff(4,1,i2,iq,iw)    & 
+            !
+            if ( (g_vec(i2,idir(2))==g_vec(i2,idir(3))) .and. (g_vec(i2,idir(2))==0)) then
+              func = ((f_coeff(2,1,i2,iq,iw)+f_coeff(5,1,i2,iq,iw)+ (f_coeff(2,1,i2,iq,iw)    &
+&                    -f_coeff(5,1,i2,iq,iw))*sign(1._SP,qr_rlu(1)))*qr_rlu(1)**2    +         &
+&                     (f_coeff(3,1,i2,iq,iw)+f_coeff(6,1,i2,iq,iw)+ (f_coeff(3,1,i2,iq,iw)    &
+&                    -f_coeff(6,1,i2,iq,iw))*sign(1._SP,qr_rlu(2)))*qr_rlu(2)**2    +         &
+&                     (f_coeff(4,1,i2,iq,iw)+f_coeff(7,1,i2,iq,iw)+ (f_coeff(4,1,i2,iq,iw)    &
 &                    -f_coeff(7,1,i2,iq,iw))*sign(1._SP,qr_rlu(3)))*qr_rlu(3)**2    +         &
-&                     (f_coeff(8,1,i2,iq,iw)+f_coeff(11,1,i2,iq,iw)+ (f_coeff(8,1,i2,iq,iw)   & 
-&                    -f_coeff(11,1,i2,iq,iw))*sign(1._SP,qr_rlu(1)))*qr_rlu(1)**3   +         & 
-&                     (f_coeff(9,1,i2,iq,iw)+f_coeff(12,1,i2,iq,iw)+ (f_coeff(9,1,i2,iq,iw)   & 
-&                    -f_coeff(12,1,i2,iq,iw))*sign(1._SP,qr_rlu(2)))*qr_rlu(2)**3   +         &  
-&                     (f_coeff(10,1,i2,iq,iw)+f_coeff(13,1,i2,iq,iw)+ (f_coeff(10,1,i2,iq,iw) & 
-&                    -f_coeff(13,1,i2,iq,iw))*sign(1._SP,qr_rlu(3)))*qr_rlu(3)**3)/2.0                                    
-           else 
-             func = ((f_coeff(2,1,i2,iq,iw)+f_coeff(5,1,i2,iq,iw)+ (f_coeff(2,1,i2,iq,iw)     & 
-&                    -f_coeff(5,1,i2,iq,iw))*sign(1._SP,qr_rlu(1)))*qr_rlu(1)       +         & 
-&                     (f_coeff(3,1,i2,iq,iw)+f_coeff(6,1,i2,iq,iw)+ (f_coeff(3,1,i2,iq,iw)    & 
-&                    -f_coeff(6,1,i2,iq,iw))*sign(1._SP,qr_rlu(2)))*qr_rlu(2)       +         &  
-&                     (f_coeff(4,1,i2,iq,iw)+f_coeff(7,1,i2,iq,iw)+ (f_coeff(4,1,i2,iq,iw)    & 
+&                     (f_coeff(8,1,i2,iq,iw)+f_coeff(11,1,i2,iq,iw)+ (f_coeff(8,1,i2,iq,iw)   &
+&                    -f_coeff(11,1,i2,iq,iw))*sign(1._SP,qr_rlu(1)))*qr_rlu(1)**3   +         &
+&                     (f_coeff(9,1,i2,iq,iw)+f_coeff(12,1,i2,iq,iw)+ (f_coeff(9,1,i2,iq,iw)   &
+&                    -f_coeff(12,1,i2,iq,iw))*sign(1._SP,qr_rlu(2)))*qr_rlu(2)**3   +         &
+&                     (f_coeff(10,1,i2,iq,iw)+f_coeff(13,1,i2,iq,iw)+ (f_coeff(10,1,i2,iq,iw) &
+&                    -f_coeff(13,1,i2,iq,iw))*sign(1._SP,qr_rlu(3)))*qr_rlu(3)**3)/2.0_SP
+            else
+              !
+              func = ((f_coeff(2,1,i2,iq,iw)+f_coeff(5,1,i2,iq,iw)+ (f_coeff(2,1,i2,iq,iw)    &
+&                    -f_coeff(5,1,i2,iq,iw))*sign(1._SP,qr_rlu(1)))*qr_rlu(1)       +         &
+&                     (f_coeff(3,1,i2,iq,iw)+f_coeff(6,1,i2,iq,iw)+ (f_coeff(3,1,i2,iq,iw)    &
+&                    -f_coeff(6,1,i2,iq,iw))*sign(1._SP,qr_rlu(2)))*qr_rlu(2)       +         &
+&                     (f_coeff(4,1,i2,iq,iw)+f_coeff(7,1,i2,iq,iw)+ (f_coeff(4,1,i2,iq,iw)    &
 &                    -f_coeff(7,1,i2,iq,iw))*sign(1._SP,qr_rlu(3)))*qr_rlu(3)       +         &
-&                     (f_coeff(8,1,i2,iq,iw)+f_coeff(11,1,i2,iq,iw)+ (f_coeff(8,1,i2,iq,iw)   & 
-&                    -f_coeff(11,1,i2,iq,iw))*sign(1._SP,qr_rlu(1)))*qr_rlu(1)**2   +         & 
-&                     (f_coeff(9,1,i2,iq,iw)+f_coeff(12,1,i2,iq,iw)+ (f_coeff(9,1,i2,iq,iw)   & 
-&                    -f_coeff(12,1,i2,iq,iw))*sign(1._SP,qr_rlu(2)))*qr_rlu(2)**2   +         &  
-&                     (f_coeff(10,1,i2,iq,iw)+f_coeff(13,1,i2,iq,iw)+ (f_coeff(10,1,i2,iq,iw) & 
-&                    -f_coeff(13,1,i2,iq,iw))*sign(1._SP,qr_rlu(3)))*qr_rlu(3)**2)/2.0                     
-           end if
-          end if
-        end if
+&                     (f_coeff(8,1,i2,iq,iw)+f_coeff(11,1,i2,iq,iw)+ (f_coeff(8,1,i2,iq,iw)   &
+&                    -f_coeff(11,1,i2,iq,iw))*sign(1._SP,qr_rlu(1)))*qr_rlu(1)**2   +         &
+&                     (f_coeff(9,1,i2,iq,iw)+f_coeff(12,1,i2,iq,iw)+ (f_coeff(9,1,i2,iq,iw)   &
+&                    -f_coeff(12,1,i2,iq,iw))*sign(1._SP,qr_rlu(2)))*qr_rlu(2)**2   +         &
+&                     (f_coeff(10,1,i2,iq,iw)+f_coeff(13,1,i2,iq,iw)+ (f_coeff(10,1,i2,iq,iw) &
+&                    -f_coeff(13,1,i2,iq,iw))*sign(1._SP,qr_rlu(3)))*qr_rlu(3)**2)/2.0_SP
+            endif
+            !
+          endif
+          !
+        endif
+        !
         end select
         !
         r1=sqrt((qr(1,i3)*2.*pi/alat(1))**2+(qr(2,i3)*2.*pi/alat(2))**2 + &
-&              (qr(3,i3)*2.*pi/alat(3))**2)   
+&              (qr(3,i3)*2.*pi/alat(3))**2)
         slab_vplane1=sqrt((qr(idir(2),i3)*2.*pi/alat(idir(2)))**2 + &
-&                          (qr(idir(3),i3)*2.*pi/alat(idir(3)))**2)              
+&                          (qr(idir(3),i3)*2.*pi/alat(idir(3)))**2)
         !
         if (r1 < 1.e-5) then
           !
@@ -715,13 +733,13 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
           !
           if (cut_is_slab)  vslab(i3,1) = vslab(i3,1)*sqrt(1.-exp(-q0_def_norm*lcut))
           !
-        else 
+        else
           !
           vslab(i3,1) =sqrt(4._DP*pi/r1**2)
           !
           if (cut_is_slab) vslab(i3,1) = vslab(i3,1)*sqrt(1.-exp(-slab_vplane1*lcut))
           !
-        end if    
+        endif
         !
         ! Accumulate Wc
         !
@@ -732,23 +750,24 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
      RIM_W(iw,iq,1,i2)=RIM_acc
      ! old version symmetrization RIM_W(iw,iq,i2,1)=RIM_W(iw,iq,1,i2)
    enddo
+   !
  enddo
  !
-
- do iw=1,Xw%n_freqs 
-    do i2=2,RIM_W_ng
+ !
+ do iw=1,Xw%n_freqs
+   do i2=2,RIM_W_ng
      !
      RIM_acc=0._DP
      !
      do i3=1,RIM_n_rand_pts
-         !
-         call c2a(v_in=qr(:,i3),v_out=qr_rlu(:),mode='ki2a')
-         !
-         r1=sqrt((qr(1,i3)*2.*pi/alat(1))**2+(qr(2,i3)*2.*pi/alat(2))**2 + &
-&                (qr(3,i3)*2.*pi/alat(3))**2)         
-         !
-         !
-         if ( r1 < 1e-5) then
+       !
+       call c2a(v_in=qr(:,i3),v_out=qr_rlu(:),mode='ki2a')
+       !
+       r1=sqrt((qr(1,i3)*2.*pi/alat(1))**2+(qr(2,i3)*2.*pi/alat(2))**2 + &
+&              (qr(3,i3)*2.*pi/alat(3))**2)
+       !
+       !
+       if ( r1 < 1e-5) then
           !
           !~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
           ! Small q behaviour differs for metals and semiconductors
@@ -761,69 +780,81 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
           case("metal")
           !
           if (cut_is_slab) then
-              slab_vz1=g_vec(i2,idir(1))*2.*pi/alat(idir(1))
-              slab_vplane1=sqrt((g_vec(i2,idir(2))*2.*pi/alat(idir(2)))**2 + &
-&                           (g_vec(i2,idir(3))*2.*pi/alat(idir(3)))**2)
-              if (slab_vplane1 < q0_def_norm) slab_vplane1 = q0_def_norm
-              vslab2 = 4._DP*pi*(1.-exp(-slab_vplane1*lcut)*cos(slab_vz1*lcut))**0.5
-              do j=1,2
-                ! Load q_grid_b in iku
-                qtmp(:)=q_grid_b_iku(idir(1+j),:)
+            !
+            slab_vz1=g_vec(i2,idir(1))*2.*pi/alat(idir(1))
+            slab_vplane1=sqrt((g_vec(i2,idir(2))*2.*pi/alat(idir(2)))**2 + &
+&                         (g_vec(i2,idir(3))*2.*pi/alat(idir(3)))**2)
+            if (slab_vplane1 < q0_def_norm) slab_vplane1 = q0_def_norm
+            vslab2 = 4._DP*pi*(1.-exp(-slab_vplane1*lcut)*cos(slab_vz1*lcut))**0.5
+            !
+            do j=1,2
+              ! Load q_grid_b in iku
+              qtmp(:)=q_grid_b_iku(idir(1+j),:)
+              !
+              if (iw ==1) then
+                ! System 2D, real part of f func behaves as fcoeff*q, if imag present as vec(q)
+                func = (real(f_coeff(2,i2,1,iq,iw))*abs(q_grid_b_rlu(idir(1+j),1))  + &
+&                       real(f_coeff(3,i2,1,iq,iw))*abs(q_grid_b_rlu(idir(1+j),2))  + &
+&                       real(f_coeff(4,i2,1,iq,iw))*abs(q_grid_b_rlu(idir(1+j),3))  + &
+&                       aimag(f_coeff(2,i2,1,iq,iw))*q_grid_b_rlu(idir(1+j),1)  + &
+&                       aimag(f_coeff(3,i2,1,iq,iw))*q_grid_b_rlu(idir(1+j),2)  + &
+&                       aimag(f_coeff(4,i2,1,iq,iw))*q_grid_b_rlu(idir(1+j),3))   &
+&                      /iku_v_norm(qtmp(:))
                 !
-                if (iw ==1) then
-                 ! System 2D, real part of f func behaves as fcoeff*q, if imag present as vec(q)
-                 func = (real(f_coeff(2,i2,1,iq,iw))*abs(q_grid_b_rlu(idir(1+j),1))  + & 
-&                        real(f_coeff(3,i2,1,iq,iw))*abs(q_grid_b_rlu(idir(1+j),2))  + &
-&                        real(f_coeff(4,i2,1,iq,iw))*abs(q_grid_b_rlu(idir(1+j),3))  + &
-&                        aimag(f_coeff(2,i2,1,iq,iw))*q_grid_b_rlu(idir(1+j),1)  + & 
-&                        aimag(f_coeff(3,i2,1,iq,iw))*q_grid_b_rlu(idir(1+j),2)  + &
-&                        aimag(f_coeff(4,i2,1,iq,iw))*q_grid_b_rlu(idir(1+j),3))   &       
-&                       /iku_v_norm(qtmp(:))
-                 !       
-                 RIM_acc = RIM_acc + rfac*vslab2**2*func/(slab_vplane1**2+slab_vz1**2)/2.0/q0_def_norm
-                 !
+                RIM_acc = RIM_acc + rfac*vslab2**2*func/(slab_vplane1**2+slab_vz1**2)/2.0_SP/q0_def_norm
+                !
+              else
+                !
+                if ((g_vec(i2,idir(2))==g_vec(i2,idir(3))) .and. (g_vec(i2,idir(2))==0)) then
+                  func = ( (f_coeff(2,i2,1,iq,iw)+f_coeff(5,i2,1,iq,iw))*q_grid_b_rlu(idir(1+j),1)**2   + &
+&                          (f_coeff(3,i2,1,iq,iw)+f_coeff(6,i2,1,iq,iw))*q_grid_b_rlu(idir(1+j),2)**2   + &
+&                          (f_coeff(4,i2,1,iq,iw)+f_coeff(7,i2,1,iq,iw))*q_grid_b_rlu(idir(1+j),3)**2 )   &
+&                        /iku_v_norm(qtmp(:))**2/2.0_SP
+                  !
+                  ! AF: is this correct ? 
+                  ! GS: yes, the out of plane wings do not contribute. In hindsight, this part is superfluous
+                  !
+                  RIM_acc = RIM_acc
+                  !
                 else
-                 if ((g_vec(i2,idir(2))==g_vec(i2,idir(3))) .and. (g_vec(i2,idir(2))==0)) then
-                 func = ( (f_coeff(2,i2,1,iq,iw)+f_coeff(5,i2,1,iq,iw))*q_grid_b_rlu(idir(1+j),1)**2   +  & 
-&                         (f_coeff(3,i2,1,iq,iw)+f_coeff(6,i2,1,iq,iw))*q_grid_b_rlu(idir(1+j),2)**2   +  &
-&                         (f_coeff(4,i2,1,iq,iw)+f_coeff(7,i2,1,iq,iw))*q_grid_b_rlu(idir(1+j),3)**2 )    &
-&                       /iku_v_norm(qtmp(:))**2/2.0
                   !
-                  RIM_acc = RIM_acc                   !
-                 else
-                 func = ( (f_coeff(2,i2,1,iq,iw)-f_coeff(5,i2,1,iq,iw))*abs(q_grid_b_rlu(idir(1+j),1))      +     & 
-&                         (f_coeff(3,i2,1,iq,iw)-f_coeff(6,i2,1,iq,iw))*abs(q_grid_b_rlu(idir(1+j),2))      +     &
-&                         (f_coeff(4,i2,1,iq,iw)-f_coeff(7,i2,1,iq,iw))*abs(q_grid_b_rlu(idir(1+j),3))    )       &
-&                       /iku_v_norm(qtmp(:))/2.0
+                  func = ( (f_coeff(2,i2,1,iq,iw)-f_coeff(5,i2,1,iq,iw))*abs(q_grid_b_rlu(idir(1+j),1)) + &
+&                          (f_coeff(3,i2,1,iq,iw)-f_coeff(6,i2,1,iq,iw))*abs(q_grid_b_rlu(idir(1+j),2)) + &
+&                          (f_coeff(4,i2,1,iq,iw)-f_coeff(7,i2,1,iq,iw))*abs(q_grid_b_rlu(idir(1+j),3)) ) &
+&                        /iku_v_norm(qtmp(:))/2.0_SP
                   !
-                  RIM_acc = RIM_acc + rfac*vslab2**2*func/(slab_vplane1**2+slab_vz1**2) & 
-&                           /2.0/q0_def_norm
-                 end if
-                end if
-              end do
-             else 
+                  RIM_acc = RIM_acc + rfac*vslab2**2*func/(slab_vplane1**2+slab_vz1**2) &
+&                           /2.0_SP/q0_def_norm
+                endif
+                !
+              endif
               !
-              ! System 3D, f func behaves as f = fcoeff*q^2
-              ! we loop on 3D directions as fcoeff may be anisotropic
+            enddo
+            !
+          else
+            !
+            ! System 3D, f func behaves as f = fcoeff*q^2
+            ! we loop on 3D directions as fcoeff may be anisotropic
+            !
+            do j=1,3
+              ! Load q_grid_b in iku
+              qtmp(:)=q_grid_b_iku(j,:)
               !
-              do j=1,3
-                ! Load q_grid_b in iku
-                qtmp(:)=q_grid_b_iku(j,:)
-                !
-                func = (qtmp(1)*(qtmp(1)*f_coeff(5,i2,1,iq,iw) + 2_SP*qtmp(2)*          &
-&                       f_coeff(6,i2,1,iq,iw)) + qtmp(2)*(qtmp(2)*f_coeff(8,i2,1,iq,iw) &
-&                       + 2_SP*qtmp(3)*f_coeff(9,i2,1,iq,iw)) +qtmp(3)*(qtmp(3)         &
-&                       *f_coeff(10,i2,1,iq,iw) + 2_SP*qtmp(1)*f_coeff(7,i2,1,iq,iw)))  &
-&                       /iku_v_norm(qtmp(:))**2
-                !
-                slab_vplane1=sqrt((g_vec(i2,1)*2.*pi/alat(1))**2 + (g_vec(i2,2)*2.*pi     &
-&                                 /alat(2))**2 + (g_vec(i2,3)*2.*pi/alat(3))**2) 
-                !
-                RIM_acc = RIM_acc + rfac*(4._SP*pi)**2*func/slab_vplane1**2/3.0
-                !
-               end do
-             end if
-             cycle
+              func = (qtmp(1)*(qtmp(1)*f_coeff(5,i2,1,iq,iw) + 2_SP*qtmp(2)*          &
+&                     f_coeff(6,i2,1,iq,iw)) + qtmp(2)*(qtmp(2)*f_coeff(8,i2,1,iq,iw) &
+&                     + 2_SP*qtmp(3)*f_coeff(9,i2,1,iq,iw)) +qtmp(3)*(qtmp(3)         &
+&                     *f_coeff(10,i2,1,iq,iw) + 2_SP*qtmp(1)*f_coeff(7,i2,1,iq,iw)))  &
+&                     /iku_v_norm(qtmp(:))**2
+              !
+              slab_vplane1=sqrt((g_vec(i2,1)*2.0_SP*pi/alat(1))**2 + (g_vec(i2,2)*2.0_SP*pi  &
+&                               /alat(2))**2 + (g_vec(i2,3)*2.*pi/alat(3))**2)
+              !
+              RIM_acc = RIM_acc + rfac*(4._SP*pi)**2*func/slab_vplane1**2/3.0
+              !
+            enddo
+            !
+          endif
+          cycle
           !
           !
           !~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -840,17 +871,17 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
                 !
                 !qr(:,i3)=q_grid_b_iku(idir(1+j),:)
                 !
-                !func = (qr(1,i3)*f_coeff(2,1,i2,iq,iw) + qr(2,i3)*f_coeff(3,1,i2,iq,iw) 
+                !func = (qr(1,i3)*f_coeff(2,1,i2,iq,iw) + qr(2,i3)*f_coeff(3,1,i2,iq,iw)
                 !       + qr(3,i3)*f_coeff(4,1,i2,iq,iw))/sqrt(iku_v_norm(qr(:,i3)))
                 !
                 !slab_vz1=g_vec(i2,idir(1))*2.*pi/alat(idir(1))
                 !slab_vplane1=sqrt(g_vec(i2,idir(2))*2.*pi/alat(idir(2))**2 +
                 !g_vec(i2,idir(3))*2.*pi/alat(idir(3))**2)
                 !RIM_acc = RIM_acc + rfac*(4._SP*pi)**2*func/(slab_vplane1**2+slab_vz1**2)*
-                !(1-exp(-lcut*slab_vplane1)*cos(lcut*slab_vz1))**2/2.0
+                !(1-exp(-lcut*slab_vplane1)*cos(lcut*slab_vz1))**2/2.0_SP
                 !
               !end do
-             !else 
+             !else
               !
               ! System 3D, f func behaves as f = fcoeff*q
               ! fcoeff may differ in the three directions
@@ -859,7 +890,7 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
                 !
                 !qr(:,i3)=q_grid_b_iku(j,:)
                 !
-                !func = (qr(1,i3)*f_coeff(2,1,i2,iq,iw) + qr(2,i3)*f_coeff(3,1,i2,iq,iw) 
+                !func = (qr(1,i3)*f_coeff(2,1,i2,iq,iw) + qr(2,i3)*f_coeff(3,1,i2,iq,iw)
                 !       + qr(3,i3)*f_coeff(4,1,i2,iq,iw))/iku_v_norm(qr(:,i3))
                 !
                 !slab_vplane1=sqrt(g_vec(i2,idir(1))*2.*pi/alat(idir(1))**2 +
@@ -872,7 +903,8 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
             !end if
             !
             end select
-         end if
+            !
+         endif
          !
          !Evaluate func
          !
@@ -896,7 +928,8 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
          case("metal")
          !
          if (cut_is_slab) then
-          if (iw ==1) then
+           !
+           if (iw ==1) then
              func = real(f_coeff(2,i2,1,iq,iw))*abs(qr_rlu(1)) + real(f_coeff(3,i2,1,iq,iw))*abs(qr_rlu(2)) &
 &                 + real(f_coeff(4,i2,1,iq,iw))*abs(qr_rlu(3)) + aimag(f_coeff(2,i2,1,iq,iw))*qr_rlu(1)     &
 &                 + aimag(f_coeff(3,i2,1,iq,iw))*qr_rlu(2) + aimag(f_coeff(4,i2,1,iq,iw))*qr_rlu(3)         &
@@ -904,10 +937,10 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
 &                 + f_coeff(7,i2,1,iq,iw)*(qr_rlu(3))**2 + f_coeff(8,i2,1,iq,iw)                            &
 &                 * sign(qr_rlu(1)**2,qr_rlu(1)) + f_coeff(9,i2,1,iq,iw)*sign(qr_rlu(2)**2,qr_rlu(2))       &
 &                 + f_coeff(10,i2,1,iq,iw)*sign(qr_rlu(3)**2,qr_rlu(3))
-          else
-           !
-           if ( (g_vec(i2,idir(2))==g_vec(i2,idir(3))) .and. (g_vec(i2,idir(2))==0)) then
-             func = ((f_coeff(2,i2,1,iq,iw)+f_coeff(5,i2,1,iq,iw)+ (f_coeff(2,i2,1,iq,iw)     &
+           else
+             !
+             if ( (g_vec(i2,idir(2))==g_vec(i2,idir(3))) .and. (g_vec(i2,idir(2))==0)) then
+               func = ((f_coeff(2,i2,1,iq,iw)+f_coeff(5,i2,1,iq,iw)+ (f_coeff(2,i2,1,iq,iw)   &
 &                    -f_coeff(5,i2,1,iq,iw))*sign(1._SP,qr_rlu(1)))*qr_rlu(1)**2    +         &
 &                     (f_coeff(3,i2,1,iq,iw)+f_coeff(6,i2,1,iq,iw)+ (f_coeff(3,i2,1,iq,iw)    &
 &                    -f_coeff(6,i2,1,iq,iw))*sign(1._SP,qr_rlu(2)))*qr_rlu(2)**2    +         &
@@ -919,8 +952,9 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
 &                    -f_coeff(12,i2,1,iq,iw))*sign(1._SP,qr_rlu(2)))*qr_rlu(2)**3   +         &
 &                     (f_coeff(10,i2,1,iq,iw)+f_coeff(13,i2,1,iq,iw)+ (f_coeff(10,i2,1,iq,iw) &
 &                    -f_coeff(13,i2,1,iq,iw))*sign(1._SP,qr_rlu(3)))*qr_rlu(3)**3)/2.0_SP
-           else 
-             func = ((f_coeff(2,i2,1,iq,iw)+f_coeff(5,i2,1,iq,iw)+ (f_coeff(2,i2,1,iq,iw)     &
+             else
+               !
+               func = ((f_coeff(2,i2,1,iq,iw)+f_coeff(5,i2,1,iq,iw)+ (f_coeff(2,i2,1,iq,iw)   &
 &                    -f_coeff(5,i2,1,iq,iw))*sign(1._SP,qr_rlu(1)))*qr_rlu(1)       +         &
 &                     (f_coeff(3,i2,1,iq,iw)+f_coeff(6,i2,1,iq,iw)+ (f_coeff(3,i2,1,iq,iw)    &
 &                    -f_coeff(6,i2,1,iq,iw))*sign(1._SP,qr_rlu(2)))*qr_rlu(2)       +         &
@@ -932,16 +966,18 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
 &                    -f_coeff(12,i2,1,iq,iw))*sign(1._SP,qr_rlu(2)))*qr_rlu(2)**2   +         &
 &                     (f_coeff(10,i2,1,iq,iw)+f_coeff(13,i2,1,iq,iw)+ (f_coeff(10,i2,1,iq,iw) &
 &                    -f_coeff(13,i2,1,iq,iw))*sign(1._SP,qr_rlu(3)))*qr_rlu(3)**2)/2.0_SP
-           end if
+             endif
+             !
+           endif
            !
-          end if
-         end if
+         endif
+         !
          end select
          !
          r1=sqrt((qr(1,i3)*2.*pi/alat(1))**2+(qr(2,i3)*2.*pi/alat(2))**2 + &
-&               (qr(3,i3)*2.*pi/alat(3))**2)   
+&               (qr(3,i3)*2.*pi/alat(3))**2)
          slab_vplane1=sqrt((qr(idir(2),i3)*2.*pi/alat(idir(2)))**2 + &
-&                          (qr(idir(3),i3)*2.*pi/alat(idir(3)))**2)              
+&                          (qr(idir(3),i3)*2.*pi/alat(idir(3)))**2)
          !
          if (r1 < 1.e-5) then
            !
@@ -949,13 +985,13 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
            !
            if (cut_is_slab)  vslab(i3,1) = vslab(i3,1)*sqrt(1.-exp(-q0_def_norm*lcut))
            !
-         else 
+         else
            !
            vslab(i3,1) =sqrt(4._DP*pi/r1**2)
            !
            if (cut_is_slab) vslab(i3,1) = vslab(i3,1)*sqrt(1.-exp(-slab_vplane1*lcut))
            !
-         end if    
+         endif
          !
          ! Accumulate Wc
          !
@@ -963,6 +999,7 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
 &                  vslab(i3,1)*func*vslab(i3,i2))
          !
      enddo
+     !
      RIM_W(iw,iq,i2,1)=RIM_acc
      ! old version symmetrization RIM_W(iw,iq,i2,1)=RIM_W(iw,iq,1,i2)
    enddo
