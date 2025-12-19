@@ -10,7 +10,7 @@ subroutine INIT_read_command_line_ph(rstr,init_)
  use pars,           ONLY:schlen
  use drivers,        ONLY:infile_editing,l_bse,l_alda_fxc,l_chi,l_elel_corr,l_nl_p_and_p,&
 &                         l_elel_scatt,l_elph_corr,l_elph_scatt,l_elphoton_corr,&
-&                         l_elphoton_scatt,l_em1s,l_em1d,l_ppa,l_mpa,l_phel_scatt,l_phel_corr,l_dipoles,l_X
+&                         l_elphoton_scatt,l_em1s,l_em1d,l_ppa,l_mpa,l_dipoles,l_X
  use BS,             ONLY:BSK_mode
  use BS_solvers,     ONLY:BSS_mode
  use X_m,            ONLY:Chi_mode
@@ -237,7 +237,7 @@ subroutine INIT_read_command_line_ph(rstr,init_)
      ! Lifetimes
      !
      if ( i_cycle==2 .and. trim(rstr_piece(i1)) == 'life' )  then
-       if ( (.not.l_elph_corr.and..not.l_elphoton_corr.and..not.l_phel_corr) .or. l_elel_corr) then
+       if ( (.not.l_elph_corr.and..not.l_elphoton_corr) .or. l_elel_corr) then
          call initactivate(1,'em1d')
          call initactivate(1,'el_el_corr')
        endif
@@ -272,22 +272,15 @@ subroutine INIT_read_command_line_ph(rstr,init_)
          if (i_cycle==1) QP_solver="n"
          call initactivate(1,'el_ph_corr')
          l_elph_corr=.TRUE.
-#if defined _PHEL
-       else if (trim(rstr_piece(i1+1))=='X') then
-         infile_editing=.true.
-         if (i_cycle==1) QP_solver="n"
-         call initactivate(1,'ph_el_corr')
-         l_phel_corr=.TRUE.
-#endif
        endif
        !
      endif
      !
      ! Correlation(s)
-     call INIT_read_command_line_corr_scatt("corrtp",rstr_piece,i1,l_elel_corr,l_elph_corr,l_phel_corr,l_elphoton_corr)
+     call INIT_read_command_line_corr_scatt("corrtp",rstr_piece,i1,l_elel_corr,l_elph_corr,l_elphoton_corr)
      !
      ! Scattering(s)
-     call INIT_read_command_line_corr_scatt("scattp",rstr_piece,i1,l_elel_scatt,l_elph_scatt,l_phel_scatt,l_elphoton_scatt)
+     call INIT_read_command_line_corr_scatt("scattp",rstr_piece,i1,l_elel_scatt,l_elph_scatt,l_elphoton_scatt)
      !
    enddo INPUT_strings_loop
    !

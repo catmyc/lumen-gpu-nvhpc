@@ -13,8 +13,7 @@ module RT_occupations
  !
  use pars,           ONLY:SP,rZERO,schlen
  use electrons,      ONLY:n_sp_pol
- use drivers,        ONLY:l_elph_scatt,l_elel_scatt,l_elphoton_scatt,&
-&                         l_phel_scatt,l_phel_corr
+ use drivers,        ONLY:l_elph_scatt,l_elel_scatt,l_elphoton_scatt
  use y_memory_alloc
  !
  implicit none
@@ -60,13 +59,12 @@ module RT_occupations
    !
    subroutine RT_PH_occupations_alloc(D1,D2)
      integer :: D1(2),D2
-     if (l_phel_scatt.or.l_phel_corr.or.l_elph_scatt) call RT_occupation_alloc("phonons",RT_ph_occ,D1,D2)
+     if (l_elph_scatt) call RT_occupation_alloc("phonons",RT_ph_occ,D1,D2)
    end subroutine
    !
    subroutine RT_ALL_occupations_free( )
      call RT_occupation_free(RT_el_occ)
      call RT_occupation_free(RT_ho_occ)
-     if (l_phel_scatt.or.l_phel_corr) call RT_occupation_free(RT_ph_occ)
      if (l_elph_scatt.or.l_elel_scatt.or.l_elphoton_scatt) call RT_occupation_free(RT_life_occ)
    end subroutine
    !

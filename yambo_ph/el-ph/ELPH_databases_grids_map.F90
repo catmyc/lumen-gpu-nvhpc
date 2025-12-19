@@ -11,7 +11,6 @@
 !
 subroutine ELPH_databases_grids_map(k,q)
  !
- use drivers,        ONLY:l_phel_corr
  use pars,           ONLY:SP
  use R_lattice,      ONLY:bz_samp
  use ELPH,           ONLY:PH_qpt,PH_kpt_bz,elph_nQ,elph_nk_bz,K_io_map,Q_io_map,&
@@ -44,7 +43,7 @@ subroutine ELPH_databases_grids_map(k,q)
    K_io_map=0
  endif
  !
- if (l_GKKP_DB_exists.and.l_phel_corr) then
+ if (l_GKKP_DB_exists) then
    do i1=1,elph_nQ
      Q_io_map(i1)=i1
    enddo

@@ -33,9 +33,6 @@ subroutine RT_driver(E,X,k,q,Dip)
  use pars,           ONLY:SP,lchlen
  use drivers,        ONLY:l_use_collisions,l_use_Hxc_collisions,l_elph_scatt,&
                           l_elel_scatt,l_elphoton_scatt
-#if defined _PHEL
- use drivers,        ONLY:l_phel_scatt
-#endif
  use stderr,         ONLY:real2ch
  use LIVE_t,         ONLY:live_timing
  use electrons,      ONLY:levels,n_spin,n_spinor,n_sp_pol
@@ -108,9 +105,6 @@ subroutine RT_driver(E,X,k,q,Dip)
  if (l_elph_scatt)                  sec_title='+el-ph'
  if (l_elel_scatt)                  sec_title=trim(sec_title)//'+el-el'
  if (l_elphoton_scatt)              sec_title=trim(sec_title)//'+el-photon'
-#if defined _PHEL
-if (l_phel_scatt)                   sec_title=trim(sec_title)//'+ph-el'
-#endif
  !
  ! Potential
  !===========

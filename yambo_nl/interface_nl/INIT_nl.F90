@@ -21,7 +21,7 @@ integer function INIT_nl(en,q,k,X,Xw,Dip,instr,lnstr,CLOSE_Gs,FINALIZE)
 &                         l_chi,l_cohsex,l_life,l_rpa_IP,l_td_hartree,l_tddft,list_dbs,l_td_hf,l_setup,l_sc_run,l_rim,l_rim_w,&
 &                         l_real_time,l_ppa,l_lrc_fxc,l_gw0,l_elel_corr,l_elel_scatt,l_elph_corr,l_td_sex,&
 &                         l_elph_Hamiltonian,l_elph_scatt,l_elphoton_corr,l_elphoton_scatt,l_em1d,l_eval_collisions,&
-&                         l_sc_magnetic,l_sc_electric,l_dipoles,l_pf_fxc,l_nl_optics,l_mpa,l_phel_corr,l_X,l_screen
+&                         l_sc_magnetic,l_sc_electric,l_dipoles,l_pf_fxc,l_nl_optics,l_mpa,l_X,l_screen
  use pars,           ONLY:SP
  use parser_m,       ONLY:parser
  use global_XC,      ONLY:WF_exx_fraction,WF_exx_screening
@@ -224,7 +224,7 @@ integer function INIT_nl(en,q,k,X,Xw,Dip,instr,lnstr,CLOSE_Gs,FINALIZE)
  !
  !If qp limits are requested they are added at the end of the input file
  !
- QP_field=any((/l_HF_and_locXC,l_gw0,l_life/)).and..not.l_sc_run.and..not.l_phel_corr
+ QP_field=any((/l_HF_and_locXC,l_gw0,l_life/)).and..not.l_sc_run
  !
  if (QP_field) then
    !
@@ -384,7 +384,7 @@ integer function INIT_nl(en,q,k,X,Xw,Dip,instr,lnstr,CLOSE_Gs,FINALIZE)
      if (l_ppa)    call initactivate(1,'em1d')
      if (l_mpa)    call initactivate(1,'em1d')
      if (l_gw0.and..not.any((/l_ppa,l_cohsex,l_HF_and_locXC,l_mpa,&
-&                                     l_elph_corr,l_phel_corr,l_elphoton_corr/))) call initactivate(1,'em1d dipoles')
+&                                     l_elph_corr,l_elphoton_corr/))) call initactivate(1,'em1d dipoles')
      if (l_cohsex) call initactivate(1,'em1s dipoles')
      if (l_bss)    call initactivate(1,'optics dipoles bse')
      if (l_bs_fxc) BSS_mode="t"
@@ -468,7 +468,7 @@ integer function INIT_nl(en,q,k,X,Xw,Dip,instr,lnstr,CLOSE_Gs,FINALIZE)
      endif
      !
      if ((l_gw0.or.l_life).and.&
-&        .not.any((/l_elel_corr,l_elph_corr,l_elphoton_corr,l_phel_corr/))) call initactivate(1,'el_el_corr')
+&        .not.any((/l_elel_corr,l_elph_corr,l_elphoton_corr/))) call initactivate(1,'el_el_corr')
      !
    end subroutine LOCAL_after_input_IO
    !

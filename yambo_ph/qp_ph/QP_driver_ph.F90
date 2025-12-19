@@ -58,7 +58,7 @@ subroutine QP_driver_ph(X,Xen,Xk,en,k,q,Xw,Dip)
  !
  ! Logicals (and basic setups)
  !==========
- call QP_logicals_ph( )
+ call QP_logicals( )
  !
  ! Some check
  if (QP_n_G_bands(2)>en%nb) call error("Too many bands required in Green's function. Run DFT with more bands!")

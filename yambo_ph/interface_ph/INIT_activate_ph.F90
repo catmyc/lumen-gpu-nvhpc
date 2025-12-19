@@ -15,7 +15,7 @@ subroutine INIT_activate_ph()
 &                         l_chi,l_cohsex,l_life,l_rpa_IP,l_td_hf,l_setup,l_sc_run,l_rim,l_rim_w,&
 &                         l_real_time,l_ppa,l_mpa,l_lrc_fxc,l_gw0,l_elel_corr,l_elel_scatt,l_elph_corr,l_td_sex,&
 &                         l_elph_Hamiltonian,l_elph_scatt,l_elphoton_corr,l_elphoton_scatt,l_em1d,l_eval_collisions,&
-&                         l_sc_magnetic,l_sc_electric,l_dipoles,l_pf_fxc,l_nl_optics,l_phel_corr,l_nl_p_and_p,&
+&                         l_sc_magnetic,l_sc_electric,l_dipoles,l_pf_fxc,l_nl_optics,l_nl_p_and_p,&
 &                         l_EXCPH_gkkp,l_EXCPH_optics,l_EXCPH_lifetime,l_X
  use ELPH,           ONLY:elph_use_q_grid
  use drivers,        ONLY:l_gpu_test
@@ -59,11 +59,11 @@ subroutine INIT_activate_ph()
    call CPU_activate("X_and_IO")  ! Required for finite E-field, l_sc_exx, SC_up_W_iter
  endif
  !
- if ( l_HF_and_locXC .and. .not.(l_sc_run.or.l_eval_collisions.or.l_phel_corr) ) then
+ if ( l_HF_and_locXC .and. .not.(l_sc_run.or.l_eval_collisions) ) then
    call CPU_activate("SX")
    call initactivate(1,'SX_Threads')
  endif
- if ( (l_gw0.or.l_cohsex.or.l_life) .and. .not.(l_sc_run.or.l_eval_collisions.or.l_phel_corr) ) then
+ if ( (l_gw0.or.l_cohsex.or.l_life) .and. .not.(l_sc_run.or.l_eval_collisions) ) then
    call CPU_activate("SE")
    call initactivate(1,'SE_Threads')
  endif
@@ -77,10 +77,6 @@ subroutine INIT_activate_ph()
    call CPU_activate("BS")
    call CPU_activate("DIP")
    call initactivate(1,'X_Threads DIP_Threads K_Threads')
- endif
- !
- if ((l_life.or.l_gw0).and.l_phel_corr) then
-   call CPU_activate("PH_SE")
  endif
  !
  !Setup
@@ -313,22 +309,11 @@ subroutine INIT_activate_ph()
        !
      endif
      !
-     if (l_life.and..not.l_phel_corr) then
+     if (l_life) then
        call initactivate(1,'LifeTrCG')
        if (l_elel_corr) call X_activate('Xd',(/'BndsRn','NGsBlk','DmRnge','CGrdSp','DrudeW','EhEngy','LongDr'/)) 
      endif
    endif
-   !
-#if defined  _PHEL 
-   !
-   if (l_phel_corr) then
-     call initactivate(1,'ElecTemp BoseTemp PH_SE_mode GphBRnge GDamping PHELQpts ElPhModes PHDbGdsize DbGdQsize GDamping')
-     call initactivate(1,'ExtendOut OnMassShell')
-     if (      l_gw0) call initactivate(1,'DysSolver GEnSteps GEnRnge PHEL_QPH_En')
-     if (.not. l_gw0) call initactivate(1,'GDamping PHELTrans') 
-   endif
-   !
-#endif
    !
    if (l_elph_corr) then
      call INIT_QP_ctl_switch('G')

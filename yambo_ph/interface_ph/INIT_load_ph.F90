@@ -21,9 +21,6 @@ subroutine INIT_load_ph(defs,en,q,k,X,Xw,Dip)
  use EXCPH,         ONLY:EXCPH_states,EXCPH_sum,Lout_path,L_damping,EXC_q0,alphaQ, &
 &                        EXCPH_deltaE_treshold,EXCPH_kthresh
  use D_lattice,     ONLY:Boltz_Temp,Bose_Temp
-#if defined _PHEL
- use PHEL,          ONLY:PH_Self_Energy_mode,PH_DbGd_points,PH_Q,PHEL_broad_factor,PHEL_fit_Energies
-#endif
  !
  implicit none
  !
@@ -48,9 +45,6 @@ subroutine INIT_load_ph(defs,en,q,k,X,Xw,Dip)
  call it('r',defs,'ExcGkkp',       '[R][EXCPH] Exciton-Phonon Matrix Elelements')
  call it('r',defs,'ExcPhOptics',   '[R][EXCPH] Exciton-Phonon Optics')
  call it('r',defs,'ExcPhLifeT',    '[R][EXCPH] Exciton-Phonon Life-Times')
-#if defined _PHEL
- call it('r',defs,'ph_el_corr',    '[R] Phonon-Electron Correlation')   
-#endif
  !
  call it(defs,'NelCond' ,'Number of electrons in conduction (Quasi-Fermi distribution)',nel_cond,verb_level=V_general)
  !
@@ -62,19 +56,7 @@ subroutine INIT_load_ph(defs,en,q,k,X,Xw,Dip)
  call CPU_structure_load( )
 #endif
  !
-#if defined _PHEL || defined _ELPH
  call it(defs,'GDamping', '[GW] G[W] damping',QP_G_damp,E_unit)
-#else
- call it(defs,'GDamping', '[GW] G[W] damping',QP_G_damp,E_unit,verb_level=V_qp)
-#endif
- !
-#if defined _PHEL 
- call it(defs,'PHDbGdsize', '[PHEL] Size of subset of double grid k-points',PH_DbGd_points)
- call it(defs,'PHELQpts',   '[PHEL] Q-points considered',PH_Q)
- call it(defs,'PHELTrans',  '[PHEL] Energy window around W_ph to select transitions (units of GDamping)',PHEL_broad_factor)
- call it(defs,'PHEL_QPH_En','[PHEL] Energy points to get the Quasi-Phonon solution (units of the bare PH energy)',PHEL_fit_Energies)
- call it(defs,'PH_SE_mode', '[PHEL] Self-Energy scattering mode ("bare-bare","dressed-bare","dressed-dressed")',PH_Self_Energy_mode)
-#endif
  !
  ! El-Ph
  !

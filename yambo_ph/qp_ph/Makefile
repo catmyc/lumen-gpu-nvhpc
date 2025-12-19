@@ -11,7 +11,7 @@ include ../../config/setup
 
 STDLOG         =../../log/compile_yambo_ph.log
 
-objs = QP_driver_ph.o QP_newton_ph.o QP_logicals_ph.o \
+objs = QP_driver_ph.o QP_newton_ph.o \
        QP_descriptions_ph.o QP_report_and_write_ph.o
 F77_NOOPT_SRC="xerbla.o slamch.o"
 FC_LOCAL_SRC="sgfft.o"

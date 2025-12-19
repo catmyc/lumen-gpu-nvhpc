@@ -14,7 +14,7 @@ subroutine RT_ELPH_initialize(E,k,q)
  use parser_m,       ONLY:parser
  use real_time,      ONLY:RT_bands
  use electrons,      ONLY:levels
- use drivers,        ONLY:l_elph_scatt,l_phel_scatt
+ use drivers,        ONLY:l_elph_scatt
  use R_lattice,      ONLY:bz_samp
  use ELPH,           ONLY:PH_freqs_sq,PH_W_debye,GKKP_ep_sq,GKKP_pe_sq,l_GKKP_expanded_DB_exists,elph_nQ
  use y_memory_alloc
@@ -32,7 +32,7 @@ subroutine RT_ELPH_initialize(E,k,q)
  !                 ---------------------
  ! Logicals
  !==========
- if (.not.l_elph_scatt.and..not.l_phel_scatt) return
+ if (.not.l_elph_scatt) return
  !
  call parser('UseDebyeE'   , l_use_Debye_E)
  !
@@ -53,9 +53,6 @@ subroutine RT_ELPH_initialize(E,k,q)
  !=====================
  if (l_elph_scatt) call ELPH_databases_load(GKKP_ep_sq,E,k,q,RT_bands,(/1,elph_nQ/),"Q-BZ K-IBZ K-sym","dressed-dressed")
  !
- ! Pj-El databases I/O
- !=====================
- if (l_phel_scatt) call ELPH_databases_load(GKKP_pe_sq,E,k,q,RT_bands,(/1,elph_nQ/),"Q-IBZ K-BZ Q-sym","dressed-dressed")
  !
  ! Test of the effect of using a single optical mode
  !                               ===================

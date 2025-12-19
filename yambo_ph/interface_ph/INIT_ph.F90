@@ -21,7 +21,7 @@ integer function INIT_ph(en,q,k,X,Xw,Dip,instr,lnstr,CLOSE_Gs,FINALIZE)
 &                         l_chi,l_cohsex,l_life,l_rpa_IP,l_td_hartree,l_tddft,list_dbs,l_td_hf,l_setup,l_sc_run,l_rim,l_rim_w,&
 &                         l_real_time,l_ppa,l_lrc_fxc,l_gw0,l_elel_corr,l_elel_scatt,l_elph_corr,l_td_sex,l_EXCPH_gkkp,&
 &                         l_elph_Hamiltonian,l_elph_scatt,l_elphoton_corr,l_elphoton_scatt,l_em1d,l_eval_collisions,&
-&                         l_sc_magnetic,l_sc_electric,l_dipoles,l_pf_fxc,l_nl_optics,l_mpa,l_phel_corr,l_X,l_screen,&
+&                         l_sc_magnetic,l_sc_electric,l_dipoles,l_pf_fxc,l_nl_optics,l_mpa,l_X,l_screen,&
 &                         l_EXCPH_optics,l_EXCPH_lifetime
  use drivers,        ONLY:l_gpu_test
  use pars,           ONLY:SP
@@ -43,10 +43,6 @@ integer function INIT_ph(en,q,k,X,Xw,Dip,instr,lnstr,CLOSE_Gs,FINALIZE)
  use BS,             ONLY:BS_bands,BS_n_g_W,BS_eh_en,BSE_mode,BSK_mode,BS_K_coupling,BS_res_K_corr,BS_res_K_exchange,&
 &                         BS_W_is_diagonal,BS_cpl_K_corr,BS_cpl_K_exchange
  use BS_solvers,     ONLY:BSS_mode,BSS_q0
-#if defined  _PHEL
- use PHEL,           ONLY:PH_Q
- use ELPH,           ONLY:PH_W_debye
-#endif
  use ELPH,           ONLY:elph_nQ,elph_nQ_used
 #if defined _OPENMP
  use openmp,         ONLY:n_threads_X,n_threads_DIP,n_threads_SE,n_threads_SX,n_threads_RT,n_threads_K,n_threads_NL
@@ -139,7 +135,7 @@ integer function INIT_ph(en,q,k,X,Xw,Dip,instr,lnstr,CLOSE_Gs,FINALIZE)
  endif
  if (CLOSE_Gs) then
    call call_INIT_load('Close_G_vectors')
-   call INIT_barriers_ph( )
+   call INIT_barriers( )
    call LOCAL_from_runlevels_to_logicals()
    return
  endif
@@ -227,7 +223,7 @@ integer function INIT_ph(en,q,k,X,Xw,Dip,instr,lnstr,CLOSE_Gs,FINALIZE)
  !
  !If qp limits are requested they are added at the end of the input file
  !
- QP_field=any((/l_HF_and_locXC,l_gw0,l_life/)).and..not.l_sc_run.and..not.l_phel_corr
+ QP_field=any((/l_HF_and_locXC,l_gw0,l_life/)).and..not.l_sc_run
  !
  if (QP_field) then
    !
@@ -316,7 +312,6 @@ integer function INIT_ph(en,q,k,X,Xw,Dip,instr,lnstr,CLOSE_Gs,FINALIZE)
        l_gpu_test =runlevel_is_on('gputest')
        l_elph_Hamiltonian=runlevel_is_on('ElPhHam')
        l_elph_corr=runlevel_is_on('el_ph_corr')
-       l_phel_corr=runlevel_is_on('ph_el_corr')
        l_EXCPH_optics    =runlevel_is_on('ExcPhOptics')
        l_EXCPH_lifetime  =runlevel_is_on('ExcPhLifeT')
        l_EXCPH_gkkp      =runlevel_is_on('ExcGkkp')
@@ -325,7 +320,7 @@ integer function INIT_ph(en,q,k,X,Xw,Dip,instr,lnstr,CLOSE_Gs,FINALIZE)
        ! Check if this runlevel is allowed in the
        ! present configuration
        !
-       if (i1==1) call INIT_barriers_ph( )
+       if (i1==1) call INIT_barriers( )
        !
      enddo
      !
@@ -377,17 +372,13 @@ integer function INIT_ph(en,q,k,X,Xw,Dip,instr,lnstr,CLOSE_Gs,FINALIZE)
      endif
      if(l_EXCPH_optics)                     call initactivate(1,'ExcPhOptics') 
      if(l_EXCPH_lifetime)                   call initactivate(1,'ExcPhLifeT') 
-#if defined _PHEL
-     PH_Q=(/1,elph_nQ/)
-     QP_G_er=(/0._SP,PH_W_debye/)
-#endif
      if (l_gw0.and.l_elel_corr) call initactivate(1,'HF_and_locXC')
      !
      if (any((/l_em1s,l_em1d,l_X,l_optics,l_ppa,l_mpa/)))   call initactivate(1,'dipoles')
      if (l_ppa)    call initactivate(1,'em1d')
      if (l_mpa)    call initactivate(1,'em1d')
      if (l_gw0.and..not.any((/l_ppa,l_cohsex,l_HF_and_locXC,l_mpa,&
-&                                     l_elph_corr,l_phel_corr,l_elphoton_corr/))) call initactivate(1,'em1d dipoles')
+&                                     l_elph_corr,l_elphoton_corr/))) call initactivate(1,'em1d dipoles')
      if (l_cohsex) call initactivate(1,'em1s dipoles')
      if (l_bss)    call initactivate(1,'optics dipoles bse')
      if (l_bs_fxc) BSS_mode="t"
@@ -471,7 +462,7 @@ integer function INIT_ph(en,q,k,X,Xw,Dip,instr,lnstr,CLOSE_Gs,FINALIZE)
      endif
      !
      if ((l_gw0.or.l_life).and.&
-&        .not.any((/l_elel_corr,l_elph_corr,l_elphoton_corr,l_phel_corr/))) call initactivate(1,'el_el_corr')
+&        .not.any((/l_elel_corr,l_elph_corr,l_elphoton_corr/))) call initactivate(1,'el_el_corr')
      !
    end subroutine LOCAL_after_input_IO
    !

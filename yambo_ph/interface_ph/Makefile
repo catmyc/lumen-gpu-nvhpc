@@ -17,8 +17,7 @@ INIT_ph.o \
 INIT_read_command_line_ph.o \
 INIT_check_databases_ph.o \
 INIT_activate_ph.o \
-INIT_q_points_ph.o \
-INIT_barriers_ph.o
+INIT_q_points_ph.o
 F77_NOOPT_SRC="xerbla.o slamch.o"
 FC_LOCAL_SRC="sgfft.o"
 FC_NOOPT_SRC="mod_parser_m.o mod_logo.o"

@@ -11,7 +11,7 @@
 !
 module real_time
  !
- use drivers,        ONLY:l_elel_scatt,l_elph_scatt,l_elphoton_scatt,l_phel_scatt
+ use drivers,        ONLY:l_elel_scatt,l_elph_scatt,l_elphoton_scatt
  use pars,           ONLY:DP,SP,schlen,lchlen,LP
  use units,          ONLY:FS2AUT
  use global_XC,      ONLY:QP_SE_NONE
@@ -309,7 +309,7 @@ module real_time
      RT%table         =0
      RT%E_bare        =0._SP
      RT%OCC_el%active =.TRUE.
-     RT%OCC_ph%active =l_phel_scatt
+     RT%OCC_ph%active =.FALSE.
      call RT_obj_occupation_alloc("El",RT%OCC_el,RT%nstates)
      call RT_obj_occupation_alloc("Ph",RT%OCC_ph,RT%nstates)
      if (l_elel_scatt) then
@@ -319,7 +319,7 @@ module real_time
      if (l_elph_scatt) then
        RT%GAMMA_EP_emit%active=.TRUE.
        call RT_obj_lifetime_alloc("el-ep_emit",RT%GAMMA_EP_emit,RT%nstates)
-       if (Bose_Temp>0._SP.or.l_phel_scatt) then
+       if (Bose_Temp>0._SP) then
          RT%GAMMA_EP_abs%active=.TRUE.
          call RT_obj_lifetime_alloc("el-ep_abs",RT%GAMMA_EP_abs,RT%nstates)
        endif
@@ -327,10 +327,6 @@ module real_time
      if (l_elphoton_scatt) then
        RT%GAMMA_EH%active=.TRUE.
        call RT_obj_lifetime_alloc("el-photon",RT%GAMMA_EH,RT%nstates)
-     endif
-     if (l_phel_scatt) then
-       RT%GAMMA_PE%active=.TRUE.
-       call RT_obj_lifetime_alloc("pe-el",RT%GAMMA_PE,RT%nstates)
      endif
      if (l_elel_scatt.or.l_elph_scatt.or.l_elphoton_scatt) then
        YAMBO_ALLOC(RT%NEQ_Lifetime,(RT%nstates))

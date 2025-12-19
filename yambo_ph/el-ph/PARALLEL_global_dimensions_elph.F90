@@ -11,9 +11,6 @@
 !
 subroutine PARALLEL_global_dimensions_elph(E,Xk,q,ENVIRONMENT)
  !
-#if defined _PHEL
- use PHEL,          ONLY:PH_Q
-#endif
  use com,           ONLY:secnm
  use ELPH,          ONLY:elph_nQ_used,QP_PH_n_G_bands,elph_use_q_grid
  use parallel_m,    ONLY:PAR_Q_bz_range,PAR_n_bands
@@ -34,10 +31,6 @@ subroutine PARALLEL_global_dimensions_elph(E,Xk,q,ENVIRONMENT)
  integer              :: i_k
  !
  call PARALLEL_global_dimensions(E,Xk,q,ENVIRONMENT)
- !
-#if defined _PHEL
- if (ENVIRONMENT=="Phonon_Self_Energy")        PAR_Q_ibz_range=PH_Q
-#endif
  !
  if (ENVIRONMENT=="Self_Energy"       ) then
    if (l_elph_corr.and.elph_use_q_grid)         PAR_Q_bz_range=(/1,nqbz/)

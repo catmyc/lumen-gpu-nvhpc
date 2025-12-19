@@ -13,7 +13,7 @@ subroutine RT_alloc(en,what)
  !
  use pars,           ONLY:SP,cZERO
  use parallel_m,     ONLY:PAR_G_k_range
-#if defined _ELPH || defined _PHEL
+#if defined _ELPH
  use ELPH,           ONLY:elph_branches
 #endif
  use drivers,        ONLY:l_use_Hxc_collisions
@@ -24,7 +24,7 @@ subroutine RT_alloc(en,what)
  use R_lattice,      ONLY:nXkibz,nqibz
  use RT_occupations, ONLY:RT_EL_occupations_alloc,RT_PH_occupations_alloc,RT_RTA_E_occ_infty,&
 &                         RT_RTA_H_occ_infty,l_RT_relax_time_approx
- use RT_lifetimes,   ONLY:RT_EL_lifetimes_alloc,RT_PH_lifetimes_alloc
+ use RT_lifetimes,   ONLY:RT_EL_lifetimes_alloc
  use real_time,      ONLY:RT_levels,RT_is_dynamically_dephased,&
 &                         Ho_plus_Sigma,H_EQ,H_field,H_pseudo_eq,RT_Vnl_xc,HARTREE0,XC0,G_lesser_reference,&
 &                         dG_lesser,G_lesser,MEM_pointer,G_MEM_steps,REF_V_xc_sc,REF_V_hartree_sc,rho_reference,&
@@ -49,9 +49,6 @@ subroutine RT_alloc(en,what)
  !
  if (RT_is_dynamically_dephased) then
    call RT_EL_lifetimes_alloc(RT_bands,RT_nk)
-#if defined _PHEL
-   call RT_PH_lifetimes_alloc(elph_branches,nqibz)
-#endif
  endif
  !
  nk=PAR_G_k_range
@@ -66,7 +63,7 @@ subroutine RT_alloc(en,what)
  !
  if( l_all .or. l_carriers) then
    call RT_EL_occupations_alloc(RT_bands,RT_nk)
-#if defined _ELPH || defined _PHEL
+#if defined _ELPH
    call RT_PH_occupations_alloc(elph_branches,nqibz)
 #endif
  endif

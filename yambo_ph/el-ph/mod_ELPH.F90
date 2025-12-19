@@ -115,7 +115,6 @@ module ELPH
  !
  ! Descriptors
  type(IO_desc) :: ELPH_desc
- type(IO_desc) :: PHEL_desc
  !
  ! Databases
  logical :: l_GKKP_hosts_bare_dV=.FALSE.
