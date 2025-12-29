@@ -81,6 +81,10 @@ subroutine INIT_activate()
    !call CPU_activate("SLK")
  endif
  !
+#if defined _PAR_IO
+ call CPU_activate("BZINDX")
+#endif
+ !
  if (l_bse) then
    call CPU_activate("BS")
    call CPU_activate("DIP")
