@@ -1,0 +1,2 @@
+DIPOLE_ALLOC_global.o : mod_ALLOC.o
+X_ALLOC_global.o : mod_ALLOC.o

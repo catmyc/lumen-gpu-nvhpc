@@ -1,4 +1,3 @@
-DIPOLE_symmetrize.o : mod_nl_optics.o
 DIP_polarization.o : mod_NL_interfaces.o
 DIP_polarization.o : mod_nl_optics.o
 EXC_macroscopic_JGM.o : mod_nl_optics.o
@@ -6,7 +5,6 @@ EXP_op.o : mod_nl_optics.o
 EXP_step.o : mod_nl_optics.o
 INVINT_step.o : mod_nl_optics.o
 io_NL.o : mod_nl_optics.o
-io_RT_components_V_bands.o : mod_nl_optics.o
 mod_NL_interfaces.o : mod_nl_optics.o
 NL_average_operator.o : mod_nl_optics.o
 NL_Berry_current.o : mod_nl_optics.o

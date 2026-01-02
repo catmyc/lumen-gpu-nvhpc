@@ -1,0 +1,9 @@
+K_components_folded_in_serial_arrays.o : mod_DICHROISM.o
+K_components_folded_in_serial_arrays.o : mod_MAGNONS.o
+K_diago_left_residuals.o : mod_DICHROISM.o
+K_diago_left_residuals.o : mod_MAGNONS.o
+K_diago_right_residuals.o : mod_DICHROISM.o
+K_diago_right_residuals.o : mod_MAGNONS.o
+K_kernel.o : mod_MAGNONS.o
+K_solvers.o : mod_DICHROISM.o
+K_solvers.o : mod_MAGNONS.o

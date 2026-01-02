@@ -1,0 +1,16 @@
+EXC_dipole.o : mod_EXCPH.o
+EXCPH_ave_sat_DbGrid.o : mod_EXCPH.o
+EXCPH_double_grid_setup.o : mod_EXCPH.o
+EXCPH_eval_renorm.o : mod_EXCPH.o
+EXCPH_eval_sat.o : mod_EXCPH.o
+EXCPH_gkkp_driver.o : mod_EXCPH.o
+EXCPH_gkkp_eval.o : mod_EXCPH.o
+EXCPH_lifetime.o : mod_EXCPH.o
+EXCPH_load_L.o : mod_EXCPH.o
+EXCPH_optics.o : mod_EXCPH.o
+EXCPH_X_phass_from_Hpert.o : mod_EXCPH.o
+EXCPH_X_phass.o : mod_EXCPH.o
+io_EXCPH_gkkp.o : mod_EXCPH.o
+io_EXCPH_SE.o : mod_EXCPH.o
+Satellite_DbGrid.o : mod_EXCPH.o
+Satellite_Simple.o : mod_EXCPH.o

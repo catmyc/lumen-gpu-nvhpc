@@ -23,7 +23,7 @@ void input_file(struct yambo_seed_struct y, struct tool_struct t,
 void launcher(int argc, char *argv[], int np, int pid,
               struct yambo_seed_struct y, int *use_editor, int *use_mpi);
 void options_maker(struct options_struct *options, int n_options);
-struct tool_struct tool_init();
+struct tool_struct tool_init(const char *tool, const char *tool_desc);
 void usage(struct options_struct *options, struct tool_struct t, char *what,
            int n_options);
 struct tool_struct versions();

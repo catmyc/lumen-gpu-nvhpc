@@ -30,7 +30,6 @@ ypp/*/*.o_to_save
 *.mod
 *.smod
 *.modmic
-*modules.dep
 *.save
 *.f90
 *.i
