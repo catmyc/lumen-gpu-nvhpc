@@ -10,8 +10,7 @@
 */
 /* YAMBO
  */
-#pragma once
-#include "wrapper.h"
+#include <wrapper.h>
 
 // Common prototype for all FORTRAN driver entry points
 typedef int FortranDriverFn(int *, int *, int *, int *, int *, int *, int *,
