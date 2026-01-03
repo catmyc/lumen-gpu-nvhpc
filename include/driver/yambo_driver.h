@@ -24,7 +24,14 @@ typedef void OptionsFn(struct options_struct *options, int *i_opt);
 // Declare all option handler functions
 extern OptionsFn options_control;
 extern OptionsFn options_yambo;
-extern OptionsFn options_projects;
+extern OptionsFn options_yambo_sc;
+extern OptionsFn options_yambo_rt;
+extern OptionsFn options_yambo_ph;
+extern OptionsFn options_yambo_nl;
+extern OptionsFn options_projects_sc;
+extern OptionsFn options_projects_rt;
+extern OptionsFn options_projects_ph;
+extern OptionsFn options_projects_nl;
 extern OptionsFn options_interfaces;
 extern OptionsFn options_ypp;
 extern OptionsFn options_help;

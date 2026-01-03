@@ -21,7 +21,15 @@ typedef int FortranDriverFn(int *, int *, int *, int *, int *, int *, int *,
 
 // Declare driver functions
 extern FortranDriverFn F90_FUNC(yambo);
+extern FortranDriverFn F90_FUNC(yambo_sc);
+extern FortranDriverFn F90_FUNC(yambo_rt);
+extern FortranDriverFn F90_FUNC(yambo_ph);
+extern FortranDriverFn F90_FUNC(yambo_nl);
 extern FortranDriverFn F90_FUNC(ypp);
+extern FortranDriverFn F90_FUNC(ypp_sc);
+extern FortranDriverFn F90_FUNC(ypp_rt);
+extern FortranDriverFn F90_FUNC(ypp_ph);
+extern FortranDriverFn F90_FUNC(ypp_nl);
 extern FortranDriverFn F90_FUNC(a2y);
 extern FortranDriverFn F90_FUNC(p2y);
 extern FortranDriverFn F90_FUNC(c2y);
