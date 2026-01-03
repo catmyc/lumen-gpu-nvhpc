@@ -24,3 +24,7 @@ typedef void OptionsFn(struct options_struct *options, int *i_opt);
 // Declare all option handler functions
 extern OptionsFn options_control;
 extern OptionsFn options_ypp;
+extern OptionsFn options_ypp_sc;
+extern OptionsFn options_ypp_rt;
+extern OptionsFn options_ypp_ph;
+extern OptionsFn options_ypp_nl;
