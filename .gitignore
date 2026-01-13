@@ -99,6 +99,8 @@ p2y/p2y
 build/*
 */*/*.list
 */*/*.rules
+doc/ford_output
+doc/ford_output/*
 # source #
 ##########
 src/external_c/.objects

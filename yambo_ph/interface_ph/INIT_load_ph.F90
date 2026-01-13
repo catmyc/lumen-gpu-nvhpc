@@ -62,7 +62,7 @@ subroutine INIT_load_ph(defs,en,q,k,X,Xw,Dip)
  call CPU_structure_load( )
 #endif
  !
-#if defined _PHEL
+#if defined _PHEL || defined _ELPH
  call it(defs,'GDamping', '[GW] G[W] damping',QP_G_damp,E_unit)
 #else
  call it(defs,'GDamping', '[GW] G[W] damping',QP_G_damp,E_unit,verb_level=V_qp)
@@ -82,7 +82,7 @@ subroutine INIT_load_ph(defs,en,q,k,X,Xw,Dip)
  call it(defs,'ElPhModes', '[ELPH] Phonon modes included',elph_branches)
  call it(defs,'FANdEtresh','[ELPH] Energy treshold for Fan denominator',FAN_deltaE_treshold,unit=E_unit)
  call it(defs,'DWdEtresh', '[ELPH] Energy treshold for DW denominator',DW_deltaE_treshold,verb_level=V_ph,unit=E_unit)
- call it(defs,'GkkpDB',    '[ELPH] GKKP database (gkkp | gkkp_expanded | genFroh )',gkkp_db,verb_level=V_ph)
+ call it(defs,'GkkpDB',    '[ELPH] GKKP database (gkkp | gkkp_expanded | genFroh )',gkkp_db)
  !
  call it(defs,'ELPhExcStates', '[EXCPH] Incoming (external) exciton states',EXCPH_states)
  call it(defs,'ELPhExcSum',    '[EXCPH] Outgoing (virtual) exciton states',EXCPH_sum)
@@ -91,9 +91,11 @@ subroutine INIT_load_ph(defs,en,q,k,X,Xw,Dip)
  call it(defs,'AlphaQ'       ,'[EXCPH] Excitonic band structure 2D distortion',alphaQ)
  call it(defs,'EXCLongDr'     ,'[EXCPH] Electric field versor for the excitons',EXC_q0)
  !
- call it('f',defs,'DbGdOnlyPh'   , '[EXCPH] Use Double-Grid only for phonon energies (do not interpolate excitons)')
+ call it('f',defs,'DbGdOnlyPh'   , '[EXCPH] Use Double-Grid only for phonon & 
+ & energies (do not interpolate excitons)',verb_level=V_resp)
  call it('f',defs,'ExtendOutput', '[EXCPH] Print additional output with q-resolved lifetimes and resonances')
- call it('f',defs,'DbGdWEIGHTs', '[EXCPH] Use Double-grid also for satellite weights and renormalization')
+ call it('f',defs,'DbGdWEIGHTs', '[EXCPH] Use Double-grid also for satellite &
+ &  weights and renormalization',verb_level=V_resp)
  call it('f',defs,'PLqres', '[EXCPH] Write contribution from each q-point')
  call it('f',defs,'BSEscatt', '[KPT] Compute extended k/q scatering',verb_level=V_kpt)
  !

@@ -6,6 +6,16 @@
 ! Authors (see AUTHORS file for details): AM
 !
 integer function ypp_rt(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_dir,js)
+ !! **YPP - Post-Processing & Analysis Driver**
+ !!
+ !! Analyzes and post-processes results from yambo_rt calculations.
+ !! Provides pulse generation, real-time dynamics post processing, and more ....
+ !!
+ !! **Main Workflow**:
+ !!   1. Initialize YPP system and load ground state
+ !!   2. Load real-time databases
+ !!   3. Execute RT analysis
+ !!   4. Export formatted results and spectra
  !
  use drivers,             ONLY:infile_editing
  use stderr,              ONLY:write_to_log,STRING_same
