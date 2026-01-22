@@ -6,6 +6,18 @@
 ! Authors (see AUTHORS file for details): AM DS
 !
 integer function yambo(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_dir,js)
+ !! **YAMBO - Main Ground-State & Response Function Driver**
+ !!
+ !! Orchestrates all ground-state and response-function calculations:
+ !! GW quasiparticle corrections, Bethe-Salpeter excitons, nonlinear optics,
+ !! and optical spectroscopy. This is the primary entry point for static
+ !! calculations in YAMBO.
+ !!
+ !! **Main Workflow**:
+ !!   1. Initialize system (SET_defaults, INIT)
+ !!   2. Load ground state and basic databases
+ !!   3. Compute response functions (GW, BSE, NLO, dipoles)
+ !!   4. Output results to database files
  !
  !Y88b    /   e           e    e      888~~'    ,88~-_   
  ! Y88b  /   d8b         d8b  d8b     888   |  d888   '  
@@ -17,7 +29,7 @@ integer function yambo(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_d
  use drivers,       ONLY:l_HF_and_locXC,l_sc_run,l_eval_collisions,l_real_time,&
 &                        l_optics,l_chi,l_em1s,l_ppa,l_mpa,l_bss,l_bse,l_em1d,l_X,&
 &                        l_gw0,l_life,l_acfdt,l_dipoles,l_nl_optics,l_elel_corr,l_gpu_test,&
-&                        l_slk_test
+&                        l_slk_test,l_fl_optics
 #if defined _ELPH
  use drivers,       ONLY:l_elph_Hamiltonian
 #endif
@@ -48,14 +60,34 @@ integer function yambo(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_d
  !
  type(DIPOLE_t) :: Dip
  !
- integer,          intent(in)    :: lnstr,iind,iod,ijs,np,pid,icd
- integer,          intent(inout) :: iinf
- character(lnstr), intent(in)    :: instr
- character(iinf),  intent(in)    :: inf
- character(iind),  intent(in)    :: ind
- character(iod),   intent(in)    :: od
- character(ijs),   intent(in)    :: js
- character(icd),   intent(in)    :: com_dir
+ integer, intent(in) :: lnstr
+ !! Length of input string
+ integer, intent(in) :: iind
+ !! Input directory path length
+ integer, intent(in) :: iod
+ !! Output directory path length
+ integer, intent(in) :: ijs
+ !! Job string length
+ integer, intent(in) :: np
+ !! Number of MPI processes
+ integer, intent(in) :: pid
+ !! MPI process rank (0 = master)
+ integer, intent(in) :: icd
+ !! Current directory path length
+ integer, intent(inout) :: iinf
+ !! I/O information (return status)
+ character(lnstr), intent(in) :: instr
+ !! Input string with calculation directives
+ character(iinf), intent(in) :: inf
+ !! Input file path
+ character(iind), intent(in) :: ind
+ !! Input database directory
+ character(iod), intent(in) :: od
+ !! Output database directory
+ character(ijs), intent(in) :: js
+ !! Job string identifier
+ character(icd), intent(in) :: com_dir
+ !! Communication directory
  !
  ! Local Variables
  !
@@ -138,7 +170,7 @@ integer function yambo(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_d
  ! In non-linear optics we do not need bare_qpg
  ! it will be loaded only if required
  !
- launch_me= .not.(l_slk_test.or.l_gpu_test.or.l_nl_optics)
+ launch_me= .not.(l_slk_test.or.l_gpu_test.or.l_nl_optics.or.l_fl_optics)
  if(launch_me) call col_driver(maxval((/wf_ng,QP_ng_Sx,QP_ng_SH/)),q)
  !
  ! MAGN and DEN
@@ -167,7 +199,7 @@ integer function yambo(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_d
  !=========
  !
  launch_me= any((/l_em1d,l_em1s,l_ppa,l_mpa,l_optics,l_life.and.l_elel_corr,l_dipoles,l_real_time,&
-&                    l_sc_run,l_nl_optics/)).and.Dip%iq(1)==1
+&                    l_sc_run,l_nl_optics,l_fl_optics/)).and.Dip%iq(1)==1
  !
  if (launch_me) call DIPOLE_driver(DIPen, Xk, q, Dip)
  if (launch_me) call mem_manager_report
@@ -197,7 +229,7 @@ integer function yambo(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_d
  !
  launch_me=l_em1s.or.(l_em1d.and..not.l_life).or.l_ppa.or.l_X.or.l_mpa
  !
- if (l_nl_optics.and.launch_me) call error('Please run the calculation of em1s/d/x in a separate run')
+ if ((l_nl_optics.or.l_fl_optics).and.launch_me) call error('Please run the calculation of em1s/d/x in a separate run')
  !
  if (launch_me) i_err=X_dielectric_matrix(Xen,Xk,q,X(i_X_kind),Xw(i_X_kind),Dip,.FALSE.,.FALSE.)
  if (launch_me) call mem_manager_report
@@ -275,6 +307,16 @@ integer function yambo(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_d
  !
  if (l_nl_optics) call NL_driver(en,X(:2),Xw(:2),k,q,Dip)
  if (l_nl_optics) call mem_manager_report
+ !
+#endif
+ !
+#if defined _FL
+ !
+ ! FL
+ !====
+ !
+ if (l_fl_optics) call FL_driver(en,X(:2),k,q,Dip)
+ if (l_fl_optics) call mem_manager_report
  !
 #endif
  !

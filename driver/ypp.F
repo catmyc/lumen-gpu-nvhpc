@@ -6,6 +6,17 @@
 ! Authors (see AUTHORS file for details): AM
 !
 integer function ypp(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_dir,js)
+ !! **YPP - Post-Processing & Analysis Driver**
+ !!
+ !! Analyzes and post-processes results from yambo and yambo_rt calculations.
+ !! Provides spectrum generation, band structure analysis, and excited-state
+ !! spectroscopy including excitons, real-time dynamics, and quasi-particle databases.
+ !!
+ !! **Main Workflow**:
+ !!   1. Initialize YPP system and load ground state
+ !!   2. Load response function / real-time databases
+ !!   3. Execute analysis modules (RT, electrons, excitons, etc.)
+ !!   4. Export formatted results and spectra
  !
  use drivers,             ONLY:infile_editing
  use stderr,              ONLY:write_to_log,STRING_same
@@ -26,11 +37,17 @@ integer function ypp(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_dir
 &                              alat_used_for_output,l_QP_DB_expand,coo_out,coo_in,l_dipoles,&
 &                              DIPs_kind,l_sp_wf,l_mean_potential,l_magnons
 #if defined _YPP_RT
- use YPP_real_time,       ONLY:l_RealTime,l_RT_DBs,l_NL_X,l_NL_exc,l_RT_abs
+ use YPP_real_time,       ONLY:l_RealTime,l_RT_DBs,l_RT_abs
 #endif
 #if defined _YPP_ELPH
  use YPP_ELPH,            ONLY:l_atomic_amplitude,l_eliashberg,l_phonons,l_gkkp,ELPH_general_gFsq, &
 &                              l_gkkp_dg,l_gkkp_plot,l_gkkp_db,l_gkkp_sngl
+#endif
+#if defined _YPP_NL
+ use YPP_real_time,       ONLY:l_NL_X,l_NL_exc
+#endif
+#if defined _YPP_FL
+ use YPP_real_time,       ONLY:l_FL_bands
 #endif
 #if defined _YPP_SC
  ! DS This is needed otherwise ypp_sc fails if compiling after ypp_ph and later yambo_sc
@@ -41,16 +58,36 @@ integer function ypp(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_dir
  !
  implicit none
  !
- type(levels)                 :: en,Xen,Ken
- type(bz_samp)                :: k,Xk,q
- integer,          intent(in) :: lnstr,iind,iod,ijs,np,pid,icd
- integer,       intent(inout) :: iinf
+ type(levels) :: en,Xen,Ken
+ type(bz_samp) :: k,Xk,q
+ integer, intent(in) :: lnstr
+ !! Length of input string
+ integer, intent(in) :: iind
+ !! Input directory path length
+ integer, intent(in) :: iod
+ !! Output directory path length
+ integer, intent(in) :: ijs
+ !! Job string length
+ integer, intent(in) :: np
+ !! Number of MPI processes
+ integer, intent(in) :: pid
+ !! MPI process rank (0 = master)
+ integer, intent(in) :: icd
+ !! Current directory path length
+ integer, intent(inout) :: iinf
+ !! I/O information (return status)
  character(lnstr), intent(in) :: instr
- character(iinf),  intent(in) :: inf
- character(iind),  intent(in) :: ind
- character(iod),   intent(in) :: od
- character(ijs),   intent(in) :: js
- character(icd),   intent(in) :: com_dir
+ !! Input string with directives
+ character(iinf), intent(in) :: inf
+ !! Input file path
+ character(iind), intent(in) :: ind
+ !! Input database directory
+ character(iod), intent(in) :: od
+ !! Output database directory
+ character(ijs), intent(in) :: js
+ !! Job string identifier
+ character(icd), intent(in) :: com_dir
+ !! Communication directory
  ! 
  ! ... I/O 
  logical           :: l_flag
@@ -237,7 +274,12 @@ integer function ypp(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_dir
  !
 #endif
  !
+#if defined _YPP_FL
+ if (l_FL_bands) call FL_bands_interpolation(en,k,q)
+#endif
+ !
  l_flag=l_excitons.or.l_magnons.or.(l_dipoles.and.trim(DIPs_kind)=="EXCITONIC")
+ !
 #if defined _YPP_RT
  l_flag=l_flag.or.l_RT_abs
 #endif
@@ -277,6 +319,11 @@ integer function ypp(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_dir
  !
 contains
   !
+!> ypp_finalize
+!>
+!> @param STRING
+!> @param instr
+!>
   subroutine ypp_finalize(STRING,instr)
     character(*) :: STRING
     character(*) :: instr
