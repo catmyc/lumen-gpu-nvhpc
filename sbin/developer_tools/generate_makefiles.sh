@@ -181,7 +181,7 @@ cat config/makefileref >> $1/Makefile
 }
 
 
-folders_list="src yambo_ph yambo_sc yambo_rt yambo_nl"
+folders_list="src yambo_ph yambo_sc yambo_rt yambo_nl yambo_fl"
 
 for folder in $folders_list ; do
   target=$(basename $folder)
@@ -203,7 +203,7 @@ for folder in $folders_list ; do
 done
 
 
-folders_list="ypp ypp_ph ypp_sc ypp_rt ypp_nl"
+folders_list="ypp ypp_ph ypp_sc ypp_rt ypp_nl ypp_fl"
 
 for folder in $folders_list ; do
   target=$(basename $folder)

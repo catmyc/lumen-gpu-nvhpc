@@ -15,7 +15,7 @@ BERRY_objects = Build_Overlaps_det_NEQ.o Build_tilde_vbands.o Build_W_operator.o
 PSEUDO_objects = Pseudo_Hamiltonian.o Pseudo_KB_G_to_R_space.o Pseudo_KB_FFT.o Pseudo_KB_gauge_factor.o
 objs = mod_hamiltonian.o mod_collision_ext.o mod_fields.o mod_magnetic.o mod_electric.o \
        Bare_Hamiltonian.o V_Hartree.o XC_potentials.o V_qp_basis_to_H.o V_real_space_to_H.o Vgrad_real_space_to_H.o Apply_W_field.o \
-       Check_symmetries.o WF_and_dipole_dimensions.o \
+       Check_symmetries.o WF_and_dipole_dimensions.o Apply_symm_vec.o \
        ${PSEUDO_objects} ${BERRY_objects}
 F77_NOOPT_SRC="xerbla.o slamch.o"
 FC_LOCAL_SRC="sgfft.o"

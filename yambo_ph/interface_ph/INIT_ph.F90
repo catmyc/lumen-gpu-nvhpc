@@ -351,7 +351,7 @@ integer function INIT_ph(en,q,k,X,Xw,Dip,instr,lnstr,CLOSE_Gs,FINALIZE)
      call parser('DipBandsALL',all_bands)
      !
      Dip%bands_ordered=.not.all_bands
-     l_local=l_sc_run.or.l_real_time.or.l_nl_optics 
+     l_local=l_sc_run.or.l_real_time.or.l_nl_optics
      if (l_local)         Dip%bands_ordered=.false.
      !
    end subroutine LOCAL_dipole_bands_ordering

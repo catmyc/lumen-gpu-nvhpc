@@ -11,7 +11,9 @@ include ../../config/setup
 
 STDLOG         =../../log/compile_yambo.log
 
-objs =  PARSER_math.o PARSER_interface.o PARSER.o PARSER_exp.o PARSER_symbols.o \
+objs =  \
+OUTPUT_unit_conversion.o \
+PARSER_math.o PARSER_interface.o PARSER.o PARSER_exp.o PARSER_symbols.o \
         PARSER_lib.o mod_parser_m.o mod_itm.o mod_it_tools.o PARSER_close_G.o \
         PARSER_convert_INT.o PARSER_convert_REAL.o PARSER_array.o \
         PARSER_dump_the_additional_lines.o \

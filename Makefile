@@ -31,6 +31,7 @@ PH_PROJ  = yambo_ph ypp_ph
 SC_PROJ  = yambo_sc ypp_sc
 RT_PROJ  = yambo_rt ypp_rt
 NL_PROJ  = yambo_nl ypp_nl
+FL_PROJ  = yambo_fl ypp_fl
 MAIN     = $(CORE) $(PH_PROJ) $(SC_PROJ) $(RT_PROJ) $(NL_PROJ)
 ALL      = $(CORE) $(PH_PROJ) $(SC_PROJ) $(RT_PROJ) $(NL_PROJ)
 BROKEN   =
@@ -38,7 +39,7 @@ SCRIPTS  = ydb.pl
 EXE      = $(CORE) $(PH_PROJ) $(SC_PROJ) $(RT_PROJ) $(NL_PROJ) $(BROKEN) $(SCRIPTS)
 
 #folders_list = yambo yambo_ph yambo_sc yambo_rt yambo_nl ypp ypp_ph ypp_sc ypp_rt ypp_nl a2y p2y e2y c2y int_modules ham-libs include
-folders_list = src yambo_ph yambo_sc yambo_rt yambo_nl ypp ypp_ph ypp_sc ypp_rt ypp_nl a2y p2y e2y int_modules ham-libs include
+folders_list = src yambo_ph yambo_sc yambo_rt yambo_nl yambo_fl ypp ypp_ph ypp_sc ypp_rt ypp_nl ypp_fl a2y p2y e2y int_modules ham-libs include
 
 #
 # Libraries (ordered for compiling & linking)
@@ -75,14 +76,17 @@ PJ_SCLIBS    = sc interface_sc
 PJ_SCLIBS_LD = $(MAIN_LIBS_LD) $(HAM_LIBS_LD) interface_sc sc
 
 PJ_RTLIBS   = real_time_control real_time_hamiltonian real_time_propagation \
-              real_time_initialize interface_rt io_rt
-PJ_RTLIBS_LD= $(MAIN_LIBS_LD) $(HAM_LIBS_LD) interface_rt \
-                   real_time_control io_rt  \
+              real_time_initialize interface_rt 
+PJ_RTLIBS_LD= $(MAIN_LIBS_LD) $(HAM_LIBS_LD) \
+                   real_time_control interface_rt  \
                    real_time_hamiltonian real_time_propagation \
                    real_time_initialize
 
 PJ_NLLIBS    = nloptics interface_nl collisions_nl
 PJ_NLLIBS_LD = $(PJ_RTLIBS_LD) collisions_nl interface_nl nloptics
+
+PJ_FLLIBS    = floptics interface_fl
+PJ_FLLIBS_LD = $(PJ_NLLIBS_LD) sc interface_fl floptics
 
 #
 # Yambo folders needed by Interfaces
@@ -106,6 +110,8 @@ YPPRT_LIBS         = real_time interface_rt
 YPPRT_LIBS_LD      = $(YPP_LIBS_LD) real_time interface_rt
 YPPNL_LIBS         = nloptics interface_nl
 YPPNL_LIBS_LD      = $(YPPRT_LIBS_LD) nloptics interface_nl
+YPPFL_LIBS         = floptics interface_fl
+YPPFL_LIBS_LD      = $(YPPNL_LIBS_LD) floptics interface_fl
 #
 # YAMBO sources needed by YPP
 #
@@ -114,6 +120,7 @@ YPPSC_MAIN_LIBS_LD = $(PJ_SCLIBS_LD)
 YPPPH_MAIN_LIBS_LD = $(PJ_PHLIBS_LD)
 YPPRT_MAIN_LIBS_LD = $(PJ_RTLIBS_LD)
 YPPNL_MAIN_LIBS_LD = $(PJ_NLLIBS_LD)
+YPPFL_MAIN_LIBS_LD = $(PJ_FLLIBS_LD)
 
 
 #.PHONY: interfaces ham-libs ypp_sc
@@ -137,6 +144,8 @@ rt-project:
 	@for target in $(RT_PROJ)  ; do $(MAKE) $(MAKEFLAGS) $$target; if test ! -f "$(bindir)/$$target"; then echo "$$target build failed"; exit 1;fi ; done
 nl-project: 
 	@for target in $(NL_PROJ)  ; do $(MAKE) $(MAKEFLAGS) $$target; if test ! -f "$(bindir)/$$target"; then echo "$$target build failed"; exit 1;fi ; done
+fl-project: 
+	@for target in $(FL_PROJ)  ; do $(MAKE) $(MAKEFLAGS) $$target; if test ! -f "$(bindir)/$$target"; then echo "$$target build failed"; exit 1;fi ; done
 main:
 	@for target in $(MAIN)     ; do $(MAKE) $(MAKEFLAGS) $$target; if test ! -f "$(bindir)/$$target"; then echo "$$target build failed"; exit 1;fi ; done
 all:
@@ -302,6 +311,10 @@ yambo_nl: yambo_rt
 	@+LIBS="$(PJ_NLLIBS)";BASE="yambo_nl";$(mk_lib_nohelper)
 	@+X2DO="yambo_nl";BASE=yambo_nl;XLIBS="$(PJ_NLLIBS_LD)";$(mk_exe_nohelper)
 
+yambo_fl: yambo_nl yambo_sc
+	@+LIBS="$(PJ_FLLIBS)";BASE="yambo_fl";$(mk_lib_nohelper)
+	@+X2DO="yambo_fl";BASE=yambo_fl;XLIBS="$(PJ_FLLIBS_LD)";$(mk_exe_nohelper)
+
 
 #
 # Interfaces 
@@ -351,6 +364,10 @@ ypp_rt: ypp yambo_rt
 ypp_nl: ypp_rt yambo_nl
 	@+LIBS="$(YPPNL_LIBS)";BASE="ypp_nl";$(mk_lib_nohelper)
 	@+X2DO="ypp_nl";BASE=ypp_nl;XLIBS="$(YPPNL_MAIN_LIBS_LD)";X_ypp_LIBS="$(YPPNL_LIBS_LD)";$(mk_exe_nohelper)
+
+ypp_fl: ypp_nl yambo_fl
+	@+LIBS="$(YPPFL_LIBS)";BASE="ypp_fl";$(mk_lib_nohelper)
+	@+X2DO="ypp_fl";BASE=ypp_fl;XLIBS="$(YPPFL_MAIN_LIBS_LD)";X_ypp_LIBS="$(YPPFL_LIBS_LD)";$(mk_exe_nohelper)
 
 #
 # Cleans
@@ -419,6 +436,8 @@ define yambo_help
    $(ECHO)  "             http://www.yambo-code.eu/wiki/index.php?title=Linear_response_from_real_time_simulations";\
    $(ECHO)  " yambo_nl =  Non-linear optics project ";\
    $(ECHO)  "             http://www.yambo-code.eu/wiki/index.php?title=Tutorials#Non_linear_response";\
+   $(ECHO)  " yambo_fl =  Floquet approach to non-linear optics project "
+   $(ECHO)  "                                                          "
    $(ECHO)  " yambo_ph =  Electron-phonon coupling project ";\
    $(ECHO)  "             http://www.yambo-code.eu/wiki/index.php?title=Tutorials#Electron_phonon_coupling\n"
 endef

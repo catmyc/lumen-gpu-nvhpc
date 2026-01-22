@@ -257,7 +257,6 @@ subroutine INIT_ypp_sc(E,instr,FINALIZE)
  l_bands     =runlevel_is_on('bnds')
  l_fix_syms  =runlevel_is_on('fixsyms')
  l_sc_rotate_wfs =runlevel_is_on('fixwfs')
- write(*,*) "DS check ",l_sc_rotate_wfs
  l_mean_potential=runlevel_is_on('MeanPot')
  if (l_mean_potential) then
    call initactivate(1,'plot')

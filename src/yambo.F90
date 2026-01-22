@@ -26,9 +26,9 @@ integer function yambo(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_d
  !    Y   /____Y88b   /   YY   Y888b  888   |  Y888   /  
  !   /   /      Y88b /          Y888b 888__/    `88_-~   
  !
- use drivers,       ONLY:l_HF_and_locXC,l_sc_run,l_eval_collisions,l_real_time,&
+ use drivers,       ONLY:l_HF_and_locXC,&
 &                        l_optics,l_chi,l_em1s,l_ppa,l_mpa,l_bss,l_bse,l_em1d,l_X,&
-&                        l_gw0,l_life,l_acfdt,l_dipoles,l_nl_optics,l_elel_corr,l_gpu_test,&
+&                        l_gw0,l_life,l_acfdt,l_dipoles,l_elel_corr,l_gpu_test,&
 &                        l_slk_test
  use gpu_m,         ONLY:GPU_test_dim
  use X_m,           ONLY:X_t,i_X_kind_existing_DB
@@ -173,7 +173,7 @@ integer function yambo(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_d
  ! In non-linear optics we do not need bare_qpg
  ! it will be loaded only if required
  !
- launch_me= .not.(l_slk_test.or.l_gpu_test.or.l_nl_optics)
+ launch_me= .not.(l_slk_test.or.l_gpu_test)
  if(launch_me) call col_driver(maxval((/wf_ng,QP_ng_Sx,QP_ng_SH/)),q)
  !
  ! MAGN and DEN
@@ -201,8 +201,7 @@ integer function yambo(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_d
  ! DIPOLES
  !=========
  !
- launch_me= any((/l_em1d,l_em1s,l_ppa,l_mpa,l_optics,l_life.and.l_elel_corr,l_dipoles,l_real_time,&
-&                    l_sc_run,l_nl_optics/)).and.Dip%iq(1)==1
+ launch_me= any((/l_em1d,l_em1s,l_ppa,l_mpa,l_optics,l_life.and.l_elel_corr,l_dipoles/)).and.Dip%iq(1)==1
  !
  if (launch_me) call DIPOLE_driver(DIPen, Xk, q, Dip)
  if (launch_me) call mem_manager_report
@@ -220,7 +219,7 @@ integer function yambo(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_d
  !
  ! ... select the response function kind
  i_X_kind=0
- if ( l_real_time.or.l_sc_run.or.l_X      ) i_X_kind=1
+ if ( l_X                                 ) i_X_kind=1
  if ( l_em1s                              ) i_X_kind=2
  if ( l_em1d .or.(l_life.and.l_elel_corr) ) i_X_kind=3
  if ( l_ppa                               ) i_X_kind=4
@@ -232,15 +231,13 @@ integer function yambo(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_d
  !
  launch_me=l_em1s.or.(l_em1d.and..not.l_life).or.l_ppa.or.l_X.or.l_mpa
  !
- if (l_nl_optics.and.launch_me) call error('Please run the calculation of em1s/d/x in a separate run')
- !
  if (launch_me) i_err=X_dielectric_matrix(Xen,Xk,q,X(i_X_kind),Xw(i_X_kind),Dip,.FALSE.,.FALSE.,-1)
  if (launch_me) call mem_manager_report
  !
  ! HARTREE-FOCK AND VXC
  !======================
  !
- launch_me=l_HF_and_locXC.and..not.any((/l_sc_run,l_eval_collisions,l_real_time/))
+ launch_me=l_HF_and_locXC
  !
  if (launch_me) call XCo_driver(en,k,Xk,q,.true.,.true.,.false.,-1)
  if (launch_me) call mem_manager_report

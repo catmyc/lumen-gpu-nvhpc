@@ -1,3 +1,4 @@
+Apply_symm_vec.o : mod_electric.o
 Apply_W_field.o : mod_fields.o
 Apply_W_field.o : mod_hamiltonian.o
 Bare_Hamiltonian.o : mod_hamiltonian.o

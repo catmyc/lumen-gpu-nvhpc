@@ -18,6 +18,7 @@ void ypp_ph_launcher(int argc, char *argv[],int np, int pid, struct yambo_seed_s
 void ypp_sc_launcher(int argc, char *argv[],int np, int pid, struct yambo_seed_struct y,int *use_editor , int *use_mpi );
 void ypp_rt_launcher(int argc, char *argv[],int np, int pid, struct yambo_seed_struct y,int *use_editor , int *use_mpi );
 void ypp_nl_launcher(int argc, char *argv[],int np, int pid, struct yambo_seed_struct y,int *use_editor , int *use_mpi );
+void ypp_fl_launcher(int argc, char *argv[],int np, int pid, struct yambo_seed_struct y,int *use_editor , int *use_mpi );
 
 typedef void OptionsFn(struct options_struct *options, int *i_opt);
 
@@ -28,3 +29,4 @@ extern OptionsFn options_ypp_sc;
 extern OptionsFn options_ypp_rt;
 extern OptionsFn options_ypp_ph;
 extern OptionsFn options_ypp_nl;
+extern OptionsFn options_ypp_fl;

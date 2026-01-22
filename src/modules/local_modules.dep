@@ -33,6 +33,7 @@ mod_DIPOLES.o : mod_memory.o
 mod_DIPOLES.o : mod_pars.o
 mod_DIPOLES.o : mod_units.o
 mod_D_lattice.o : mod_com.o
+mod_D_lattice.o : mod_electrons.o
 mod_D_lattice.o : mod_matrix_operate.o
 mod_D_lattice.o : mod_memory.o
 mod_D_lattice.o : mod_pars.o

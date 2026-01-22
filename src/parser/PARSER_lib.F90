@@ -80,6 +80,15 @@ module PARSER_lib
      character(*), intent(out):: res
    end subroutine iparse_block_string
    !
+   subroutine OUTPUT_unit_conversion(Ivar,Rvar,DESC,KIND,PARSER_call)
+     use pars,  ONLY:SP
+     real(SP)    ,optional :: Rvar
+     integer     ,optional :: Ivar
+     character(*),optional :: DESC
+     character(*),optional :: KIND
+     logical     ,optional :: PARSER_call
+   end subroutine
+   !
  end interface 
  !
  contains

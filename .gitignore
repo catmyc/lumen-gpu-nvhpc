@@ -89,11 +89,13 @@ yambo_ph/yambo_ph
 yambo_sc/yambo_sc
 yambo_rt/yambo_rt
 yambo_nl/yambo_nl
+yambo_fl/yambo_fl
 ypp/ypp
 ypp_ph/ypp_ph
 ypp_sc/ypp_sc
 ypp_rt/ypp_rt
 ypp_nl/ypp_nl
+ypp_fl/ypp_fl
 a2y/a2y
 p2y/p2y
 build/*

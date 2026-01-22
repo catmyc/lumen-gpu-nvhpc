@@ -16,10 +16,7 @@ integer function yambo_nl(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,co
  !
  use drivers,       ONLY:l_HF_and_locXC,l_sc_run,l_eval_collisions,l_real_time,&
 &                        l_optics,l_chi,l_em1s,l_ppa,l_mpa,l_bss,l_bse,l_em1d,l_X,&
-&                        l_gw0,l_life,l_acfdt,l_dipoles,l_nl_optics,l_elel_corr,l_gpu_test,&
-&                        l_slk_test
- use drivers,       ONLY:l_elph_Hamiltonian
- use gpu_m,         ONLY:GPU_test_dim
+&                        l_gw0,l_life,l_acfdt,l_dipoles,l_nl_optics,l_elel_corr
  use X_m,           ONLY:X_t,i_X_kind_existing_DB
  use DIPOLES,       ONLY:DIPOLE_t
  use parallel_m,    ONLY:myid,ncpu
@@ -48,14 +45,34 @@ integer function yambo_nl(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,co
  !
  type(DIPOLE_t) :: Dip
  !
- integer,          intent(in)    :: lnstr,iind,iod,ijs,np,pid,icd
- integer,          intent(inout) :: iinf
- character(lnstr), intent(in)    :: instr
- character(iinf),  intent(in)    :: inf
- character(iind),  intent(in)    :: ind
- character(iod),   intent(in)    :: od
- character(ijs),   intent(in)    :: js
- character(icd),   intent(in)    :: com_dir
+ integer, intent(in) :: lnstr
+ !! Length of input string
+ integer, intent(in) :: iind
+ !! Input directory path length
+ integer, intent(in) :: iod
+ !! Output directory path length
+ integer, intent(in) :: ijs
+ !! Job string length
+ integer, intent(in) :: np
+ !! Number of MPI processes
+ integer, intent(in) :: pid
+ !! MPI process rank (0 = master)
+ integer, intent(in) :: icd
+ !! Current directory path length
+ integer, intent(inout) :: iinf
+ !! I/O information (return status)
+ character(lnstr), intent(in) :: instr
+ !! Input string with calculation directives
+ character(iinf), intent(in) :: inf
+ !! Input file path
+ character(iind), intent(in) :: ind
+ !! Input database directory
+ character(iod), intent(in) :: od
+ !! Output database directory
+ character(ijs), intent(in) :: js
+ !! Job string identifier
+ character(icd), intent(in) :: com_dir
+ !! Communication directory
  !
  ! Local Variables
  !
@@ -125,8 +142,7 @@ integer function yambo_nl(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,co
  !
  ! Basical 
  !
- launch_me= .not.(l_slk_test.or.l_gpu_test)
- if(launch_me) call setup(en,q,Xen,Ken,k,Xk)
+ call setup(en,q,Xen,Ken,k,Xk)
  !
  ! Update the default variables
  !
@@ -144,7 +160,7 @@ integer function yambo_nl(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,co
  ! In non-linear optics we do not need bare_qpg
  ! it will be loaded only if required
  !
- launch_me= .not.(l_slk_test.or.l_gpu_test.or.l_nl_optics)
+ launch_me= .not.l_nl_optics
  if(launch_me) call col_driver(maxval((/wf_ng,QP_ng_Sx,QP_ng_SH/)),q)
  !
  ! MAGN and DEN
@@ -166,8 +182,7 @@ integer function yambo_nl(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,co
  ! QP and RT CORRECTIONS
  !=======================
  !
- launch_me= .not.(l_slk_test.or.l_gpu_test)
- if(launch_me) call External_corrections(en,Xen,Ken,DIPen,Xk,k,X)
+ call External_corrections(en,Xen,Ken,DIPen,Xk,k,X)
  !
  ! DIPOLES
  !=========

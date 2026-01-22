@@ -11,7 +11,7 @@ include ../../config/setup
 
 STDLOG         =../../log/compile_yambo.log
 
-objs = OUTPUT_unit_conversion.o OUTPUT_driver.o X_OUTPUT_messages.o X_OUTPUT_driver.o K_OUTPUT.o \
+objs = OUTPUT_driver.o X_OUTPUT_messages.o X_OUTPUT_driver.o K_OUTPUT.o \
        EPS_extend.o EPS_2_trasmission_and_reflection.o EPS_2_moke.o
 F77_NOOPT_SRC="xerbla.o slamch.o"
 FC_LOCAL_SRC="sgfft.o"
