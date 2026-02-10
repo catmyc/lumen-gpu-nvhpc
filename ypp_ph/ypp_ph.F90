@@ -21,7 +21,7 @@ integer function ypp_ph(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_
  use parallel_m,          ONLY:ncpu,myid
  use electrons,           ONLY:levels,E_reset,n_bands,default_nel
  use R_lattice,           ONLY:bz_samp,bz_samp_reset,nkibz,ng_vec,nXkibz,nqibz,k_pt,q_pt, &
-&			       X_scattering,sigma_scattering      
+ &                             X_scattering,sigma_scattering      
  use D_lattice,           ONLY:input_GS_Tel,alat,nsym,kpoints_map
  use IO_int,              ONLY:io_control
  use IO_m,                ONLY:OP_RD_CL,NONE,DUMP

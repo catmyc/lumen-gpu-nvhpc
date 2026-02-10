@@ -88,7 +88,9 @@ void options_ypp_rt(struct options_struct *options, int *i_opt)
     *i_opt = *i_opt + 1;
     options[*i_opt].short_desc = "Electronic properties";
     strcpy(options[*i_opt].long_desc[0],
-           "<string>=(w)ave,(d)ensity,(m)ag,do(s),(b)ands,(c)urrent");
+           "<string>=(w)ave,(d)ensity,(m)ag,do(s),(b)ands,(c)urrent,"
+	   "(g)roup_symm");
+#endif
     options[*i_opt].long_opt = "electron";
     options[*i_opt].short_opt = 's';
     options[*i_opt].bin = "ypp_rt";
@@ -101,7 +103,8 @@ void options_ypp_rt(struct options_struct *options, int *i_opt)
     options[*i_opt].short_opt = 'e';
     options[*i_opt].bin = "ypp_rt";
     strcpy(options[*i_opt].long_desc[0],
-           "<string>=(s)ort,(sp)in,(a)mplitude,(w)ave,(i)nterpolate");
+           "<string>=(s)ort,(l)ifetimes,(sp)in,(g)roup_symm,"
+	   "(a)mplitude,(w)ave,(i)nterpolate");
     options[*i_opt].yambo_string = "excitons";
     options[*i_opt].section = "Plots";
     options[*i_opt].char_var = 1;
@@ -119,11 +122,7 @@ void options_ypp_rt(struct options_struct *options, int *i_opt)
     options[*i_opt].long_opt = "dipoles";
     options[*i_opt].bin = "ypp_rt";
     strcpy(options[*i_opt].long_desc[0],
-           "<string>=(exc)itonic,(ip)independent-particle");
-#if defined _YPP_RT
-    strcpy(options[*i_opt].long_desc[0],
            "<string>=(exc)itonic,(ip)independent-particle,(m)ask");
-#endif
     options[*i_opt].yambo_string = "dipoles";
     options[*i_opt].section = "Plots";
     options[*i_opt].char_var = 1;
@@ -161,18 +160,22 @@ void options_ypp_rt(struct options_struct *options, int *i_opt)
     options[*i_opt].section = "Real-Time";
     strcpy(options[*i_opt].long_desc[0],
            "<string>=(X)response,(a)bsorption,(o)ccupations,(l)ifetimes,(d)"
-           "ensity,(p)olariazion,(g)reen-function");
+           "ensity,(p)olariazion,(f)ields,arpe(s),(g)reen-function");
     strcpy(options[*i_opt].long_desc[1], " ");
     strcpy(options[*i_opt].long_desc[2],
            "(X) response calculates the response via the time-resolved "
            "polarization");
-    strcpy(options[*i_opt].long_desc[3],
+    strcpy(options[*i_opt].long_desc[4],
            "(a) absorption amends the Kubo expression with the time-dependent "
            "occupations");
-    strcpy(options[*i_opt].long_desc[4],
+    strcpy(options[*i_opt].long_desc[5],
            "(p) polarization evaluates the k-resolved components of the "
            "time-dependent polarization");
-    strcpy(options[*i_opt].long_desc[5],
+    strcpy(options[*i_opt].long_desc[6],
+	   "(f) generate and manupulate fields file");
+    strcpy(options[*i_opt].long_desc[7],
+	   "(s) generate arpes from exciton dispersion with assumed distribution");
+    strcpy(options[*i_opt].long_desc[8],
            "(g) evaluates the two-times Green`s function");
     *i_opt = *i_opt + 1;
     options[*i_opt].short_desc = "TD plot control";
@@ -187,6 +190,6 @@ void options_ypp_rt(struct options_struct *options, int *i_opt)
            "rtplot=o   => <string>=(b)ands,(t)ime,(e)nergy,(d)os");
     strcpy(options[*i_opt].long_desc[2],
            "rtplot=l   => <string>=(b)ands,(t)ime,(e)nergy");
-    strcpy(options[*i_opt].long_desc[3], "rtplot=d   => <string>=(t)ime");
+    strcpy(options[*i_opt].long_desc[3], "rtplot=s/d => <string>=(t)ime");
     strcpy(options[*i_opt].long_desc[4], "rtplot=p   => <string>=(t)ime");
 };

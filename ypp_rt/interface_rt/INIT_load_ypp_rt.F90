@@ -9,10 +9,12 @@ subroutine INIT_ypp_load_rt(defs)
  !
  use it_tools,      ONLY:it
  use it_m,          ONLY:initdefs,E_unit,Time_unit,V_real_time
- use YPP_real_time, ONLY:RT_conf,Eh_pumped_Nel,Eh_pumped_pair_deltaE,Rho_deph,Nel_fac,ypp_chirp,&
+ use D_lattice,     ONLY:Boltz_Temp
+ use YPPm,          ONLY:Nel_fac
+ use YPP_real_time, ONLY:RT_conf,Eh_pumped_Nel,Eh_pumped_pair_deltaE,Rho_deph,ypp_chirp,&
 &                        Eh_pumped_pair_width,Probe_Keyword,Pump_Keyword,X_order,X_kind,Eh_pumped_pair_energy,&
 &                        Eh_pumped_pair_BZ_width,Eh_mu,Eh_temp,h_mu_autotune_thr,TRabsWHAT,TRabsDIP_plane,&
-&                        TRabsMODE,TRabsDIP_dir,TRabs_Eeh_treshold,Pump_path,RT_pol_mode
+&                        TRabsMODE,TRabsDIP_dir,TRabs_Eeh_treshold,TRabs_Exc_Pol,TRabs_exc,Pump_path,RT_pol_mode
  use real_time,     ONLY:RT_bands
  use fields,        ONLY:n_ext_fields
  !
@@ -66,16 +68,17 @@ subroutine INIT_ypp_load_rt(defs)
  call it(defs,'RTtempEh', '[RT] Effective temperature hole | electron',Eh_temp,unit=E_unit)
  call it(defs,'RTautotuneThr', '[RT] Threshold to match no. of pumped holes and electrons.',h_mu_autotune_thr)
  !
- call it('f',defs,'LoadGhistory','[NEGF] Build the NEQ density from G<(t,t)')
- call it('f',defs,'OCCgroup',    '[NEGF] Double grid states occupations are grouped')
+ call it('f',defs,'LoadGhistory','[NEGF] Build the NEQ density from rho(t) history')
+ call it('f',defs,'OCCgroup',    '[NEGF] Double grid states occupations are grouped',verb_level=V_real_time)
  call it('f',defs,'IncludeEQocc','[NEGF] Include also equilibrium occupations')
  call it('f',defs,'BuildGles',   '[NEGF] Build G<(t,tp) with GKBA')
- call it('f',defs,'KeepCC',      '[NEGF] Use only the cc channel when reconstructuing G<(t,tp)')
- call it('f',defs,'NoOcc',       '[NEGF] Consider only the changes in the energy')
- call it('f',defs,'SkipFermiFIT','[NEGF] Do a Fermi Fit of occupations (and lifetimes ratio)')
- call it('f',defs,'SeparateEH',  '[NEGF] Separate electrons from holes in the data file') 
+ call it('f',defs,'KeepCC',      '[NEGF] Include the cc channel when reconstructuing G<(t,tp)',verb_level=V_real_time)
+ call it('f',defs,'KeepVV',      '[NEGF] Include the vv channel when reconstructuing G<(t,tp)',verb_level=V_real_time)
+ call it('f',defs,'NoOcc',       '[NEGF] Consider only the changes in the energy',verb_level=V_real_time)
+ call it('f',defs,'SkipFermiFIT','[NEGF] Do a Fermi Fit of occupations (and lifetimes ratio)',verb_level=V_real_time)
+ call it('f',defs,'SeparateEH',  '[NEGF] Separate electrons from holes in the data file',verb_level=V_real_time) 
  !
- ! TRANSIENT ABSORPTION
+ ! TRANSIENT ABSORPTION and ARPES
  !
  call it(defs,'TRabsOBS',&
 &             '[RT] RT obs. Use a combination of (abs)bsorption, (trans)mission, (refl)ectivity, (kerr)err',TRabsWHAT)
@@ -83,6 +86,12 @@ subroutine INIT_ypp_load_rt(defs)
  call it(defs,'TRabsDIPdir',   '[RT] Dipole reference direction. Defines the internal `x` axis',TRabsDIP_dir)
  call it(defs,'TRabsMODE',     '[RT] TRabs mode. It can be a combination of cv,vv,cc,ip,eq',TRabsMODE)
  call it(defs,'TRabsEtresh',   '[RT] Treshold imposed on the e/h pairs energy',TRabs_Eeh_treshold,unit=E_unit)
+ call it(defs,'TRabsExcPol',   '[RT] Polarization of the exciton in the initial state',TRabs_Exc_Pol)
+ call it(defs,'TRabsExc',      '[RT] Range of exciton considered as final state for inter/intra excitons transitions',TRabs_Exc)
+ call it(defs,'EXCTemp'       ,'[EXCPH] Excitonic Temperature (for luminescence spectra)',Boltz_Temp,T_unit)
+ call it(defs,'Gauge' ,        '[RT] Gauge (length|velocity)',global_gauge)
+ call it('f',defs,'TRabsVelFullExpr','[RT] Use explicit expression with the terms 1/w2 and 1/w',verb_level=V_real_time)
+ call it('f',defs,'TRabsGoldModes',  '[RT] Include transitions at zero energy',verb_level=V_real_time)
  !
  ! Bands
  !

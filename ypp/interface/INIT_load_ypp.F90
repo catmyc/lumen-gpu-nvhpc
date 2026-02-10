@@ -8,11 +8,11 @@
 subroutine INIT_ypp_load(defs)
  !
  use it_tools,      ONLY:it
- use it_m,          ONLY:initdefs,E_unit,G_unit,V_general,V_RL,&
+ use it_m,          ONLY:initdefs,E_unit,G_unit,V_general,V_RL,V_real_time,&
 &                        Time_unit,Bfield_unit,V_real_time,T_unit,V_nl_optics,V_io,V_sc
  use wave_func,     ONLY:wf_ng
  use LIVE_t,        ONLY:nhash
- use D_lattice,     ONLY:Tel,Bose_Temp
+ use D_lattice,     ONLY:Tel,Bose_Temp,non_periodic_directions
  use R_lattice,     ONLY:BZ_FineGd_mode
  use electrons,     ONLY:n_spinor
  use interpolate,   ONLY:INTERP_shell_factor,INTERP_mode,NN_n_of_nearest
@@ -24,8 +24,34 @@ subroutine INIT_ypp_load(defs)
 &                        PDOS_j,PDOS_wfcs,PDOS_kinds,PDOS_l,PDOS_m,perturbative_SOC_path,PtsPath,r_fixed,seed_name,&
 &                        SOC_bands_buffer,SOC_bands_to_map,SOC_split,state_ctl,AVE_exc,BSiq_via_command_line,&
 &                        WF_multiplier,WF_ref,what_to_write,BSiq,PROJECT_mode,PROJECT_N_perp,PROJECT_steps,PROJECT_threshold,&
-&                        DIPs_direction,DIPs_E_range,DIPs_C_bands,DIPs_V_bands,DIPs_kind,center_kind,MAGNON_Res_threshold
+&                        DIPs_direction,DIPs_E_range,DIPs_C_bands,DIPs_V_bands,DIPs_kind,center_kind,MAGNON_Res_threshold,&
+&                        epsi0,symm_thresh,EXC_mass,EXC_Phi_Grid,EXC_shift,EXC_temp
  use YPP_symm,      ONLY:wf_ng_cut
+<<<<<<< HEAD:ypp/interface/INIT_load_ypp.F90
+=======
+#if defined _YPP_RT
+ use YPPm,          ONLY:Nel_fac
+ use YPP_real_time, ONLY:RT_conf,Eh_pumped_Nel,Eh_pumped_pair_deltaE,Rho_deph,ypp_chirp,&
+&                        Eh_pumped_pair_width,Probe_Keyword,Pump_Keyword,X_order,X_kind,Eh_pumped_pair_energy,&
+&                        Eh_pumped_pair_BZ_width,Eh_mu,Eh_temp,h_mu_autotune_thr,TRabsWHAT,TRabsDIP_plane,&
+&                        TRabsMODE,TRabsDIP_dir,TRabs_Eeh_treshold,TRabs_Exc_Pol,TRabs_exc,Pump_path,RT_pol_mode
+ use real_time,     ONLY:RT_bands
+ use fields,        ONLY:n_ext_fields
+#endif
+#if defined _YPP_FL
+ use YPP_real_time, ONLY:FL_freq_indx
+#endif
+#if defined _YPP_SC
+ use YPPm,          ONLY:V_value
+ use SC,            ONLY:SC_neq_kind
+#endif
+#if defined _YPP_ELPH
+ use YPP_ELPH,      ONLY:elph_dbs_path,elph_Ef,elph_gamma_broad,elph_residual_treshold,elph_steps,&
+&                        ph_broad,ph_freqs_file,ph_modes_file
+ use ELPH,          ONLY:EkplusQ_mode,elph_bands,elph_branches
+ use EXCPH,         ONLY:alphaQ
+#endif
+>>>>>>> develop:ypp/interface/INIT_load_ypp.F
  !
  implicit none
  !
@@ -38,6 +64,14 @@ subroutine INIT_ypp_load(defs)
  !
  call INIT_C_driver_runlevels(defs)
  !
+ !=======
+ ! CPU's
+ !=======
+ !
+#if defined _MPI 
+ call CPU_structure_load(defs)
+#endif
+ !
  ! ... derived
  !=============
  !
@@ -49,11 +83,13 @@ subroutine INIT_ypp_load(defs)
  call it('r',defs,'High_Symm',   '[R] High_Symmetry points and paths') 
  call it('r',defs,'Regular_Grid','[R] Regular grid')
  call it('r',defs,'amplitude',   '[R] Amplitude')
+ call it('r',defs,'ExcRadLife',  '[R] Exciton Radiative Lifetimes')
  call it('r',defs,'plot',        '[R] Plot')
  call it('r',defs,'density',     '[R] Density')
  call it('r',defs,'current',     '[R] Current')
  call it('r',defs,'bnds',        '[R] Bands')
  call it('r',defs,'wavefunction','[R] Wavefunction')
+ call it('r',defs,'group_symm',  '[R] Symmetry analisis based on group theory')
  call it('r',defs,'interpolate', '[R] Interpolate')
  call INIT_QP_ctl_load(defs,3)
  call it('r',defs,'spin',         '[R] Spin')
@@ -62,6 +98,37 @@ subroutine INIT_ypp_load(defs)
  call it('r',defs,'QPDB_edit',    '[R] Generation/editing')
  call it('r',defs,'QPDB_merge',   '[R] Mergering')
  call it('r',defs,'QPDB_expand',  '[R] Symmetry expand')
+<<<<<<< HEAD:ypp/interface/INIT_load_ypp.F90
+=======
+#if defined _YPP_RT
+ call it('r',defs,'RealTime',     '[R] TD Post-Processing')
+ call it('r',defs,'RT_X',         '[R] Response functions Post-Processing')
+ call it('r',defs,'RT_ph_osc',    '[R] Coherent phonon oscillations')
+ !
+ call it('r',defs,'Select_energy','[R] NEQ DBs from input energy window')
+ call it('r',defs,'Select_manual','[R] NEQ DBs manually created')
+ call it('r',defs,'Select_Fermi', '[R] NEQ DBs according to Fermi distribution')
+ !
+ call it('r',defs,'RTabs',        '[R] Transient absorption')
+ call it('r',defs,'RTARPES',      '[R] Transient ARPES')
+ call it('r',defs,'RToccupations','[R] Analize time-dependent occupations')
+ call it('r',defs,'RTlifetimes',  '[R] Analize time-dependent lifetimes')
+ call it('r',defs,'RTpol',        '[R] Analize time-dependent polarization')
+ call it('r',defs,'RTfields',     '[R] Analize time-dependent fields')
+ call it('r',defs,'RTdeltaRho',   '[R] Analize the density')
+ call it('r',defs,'RTGtwotimes',  '[R] Construct G</G>/G(r)/G(a)/A(t,tp) from rho within GKBA')
+ !
+ call it('r',defs,'RTfitbands',   '[R] Post-Processing kind: fit on bands')
+ call it('r',defs,'RTtime',       '[R] Post-Processing kind: function of time')
+ call it('r',defs,'RTenergy',     '[R] Post-Processing kind: function of energy')
+ call it('r',defs,'RTdos',        '[R] Post-Processing kind: 2D DOS, function of time and energy')
+#endif
+ !
+#if defined _YPP_NL
+ call it('r',defs,'NL_X',     '[R] NonLinear Optics Response Post-Processing')
+ call it('r',defs,'NL_exc',   '[R] NonLinear Optics Excitation Post-Processing')
+#endif
+>>>>>>> develop:ypp/interface/INIT_load_ypp.F
  !
  ! Variables...
  !==============
@@ -154,10 +221,21 @@ subroutine INIT_ypp_load(defs)
  call it(defs,'ElecSpin', '[cc] The spin of the elec can be "up" "dn" "average" "diag"',elec_spin)
  call it('f',defs,'PrtDOS', 'Print Exciton Density of States') 
  !
+ ! Exciton lifetimes
+ !
+ call it(defs,'NonPDirs','[EXC life] Non periodic chartesian directions (X,Y,Z,XY...)',non_periodic_directions)
+ call it(defs,'Texc'    ,'[EXC life] Temp',EXC_temp,T_unit)
+ call it(defs,'Mexc'    ,'[EXC life] Exciton Mass components (M_XX, M_YY, M_ZZ)',EXC_mass)
+ call it(defs,'Epsi0'   ,'[EXC life] static dielectric matrix (for 3D case) (eps_XX | eps_YY | eps_ZZ)',epsi0)
+ call it(defs,'PhiGrid' ,'[EXC life] angle grid (for 2D)',EXC_Phi_Grid)
+ call it(defs,'Excshift' ,'[EXC life] Energy shift',EXC_shift,E_unit)
+ !
  ! WFs
  !
  call it(defs,'FFTGvecs','[FFT] Plane-waves',wf_ng,G_unit)
  call it(defs,'Degen_Step', 'Maximum energy separation of two degenerate states',deg_energy,E_unit)
+ call it(defs,'Symm_thresh', 'Threshold for accepting symmetry character',symm_thresh)
+ call it('f',defs,'MinimizeMem', 'Minimize memory use')
  call it(defs,'WFMult', 'Multiplication factor to the excitonic wavefunction',WF_multiplier,verb_level=V_general)
  call it(defs,'BSQindex','Q-Index of the BS state(s)',BSiq,protect=.not.BSiq_via_command_line)
  !
@@ -197,6 +275,7 @@ subroutine INIT_ypp_load(defs)
  !
  if(n_spinor==2) call it('f',defs,'ExpandSymm' , 'Add inv and magnetic symms if possible')
  call it('f',defs,'RmAllSymm' , 'Remove all symmetries')
+ call it('f',defs,'RmNoSymmo' , 'Remove non-symmorphic symmetries')
  call it('f',defs,'RmTimeRev' , 'Remove Time Reversal')
  call it('f',defs,'KeepKGrid' , 'Do not expand the k-grid')
  !

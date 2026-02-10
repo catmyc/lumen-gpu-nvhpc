@@ -158,16 +158,4 @@ subroutine INIT_activate_rt()
    !
  endif
  !
- contains
-   !
-   subroutine CPU_activate(what)
-     character(*) :: what 
-#if defined _MPI
-     call initactivate(1,"PAR_def_mode")
-     call initactivate(1,what//"_CPU")
-     call initactivate(1,what//"_ROLEs")
-#endif
-     !
-   end subroutine
-   !
 end subroutine

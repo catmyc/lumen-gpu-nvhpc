@@ -346,6 +346,7 @@ subroutine INIT_ypp(E,instr,FINALIZE)
  if (l_excitons.or.l_magnons) then
    call initactivate(1,"States En_treshold Res_treshold BSQindex")
    if (l_amplitude) call INIT_QP_ctl_switch('G')
+   if (l_exc_rad_life) call initactivate(1,"NonPDirs Texc Mexc PhiGrid Degen_Step Excshift Epsi0")
    if (l_exc_wf.or.l_amplitude) call initactivate(1,"Degen_Step Weight_treshold")
    if (l_exc_wf.and.(.not.l_free_hole.and..not.l_average_eh)) &
    &  call initactivate(1,"Cells Hole CenterKind Dimension") 
@@ -354,6 +355,7 @@ subroutine INIT_ypp(E,instr,FINALIZE)
    if (l_exc_wf.and.l_average_eh) call initactivate(1,"EHdensity")
    if (l_exc_wf.and.n_spin>1) call initactivate(1,"ElecSpin HoleSpin")
    if (l_spin) call initactivate(1,"Degen_Step")
+   if (l_exc_symm) call initactivate(1,"Degen_Step Symm_thresh FFTGvecs MinimizeMem")
    if (l_interp) then
      call initactivate(-1,"BSQindex")
      call initactivate(1,"INTERP_mode INTERP_Grid BANDS_steps cooIn cooOut")

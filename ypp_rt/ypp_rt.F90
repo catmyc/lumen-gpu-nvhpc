@@ -22,7 +22,7 @@ integer function ypp_rt(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_
  use parallel_m,          ONLY:ncpu,myid
  use electrons,           ONLY:levels,E_reset,n_bands,default_nel
  use R_lattice,           ONLY:bz_samp,bz_samp_reset,nkibz,ng_vec,nXkibz,nqibz,k_pt,q_pt, &
-&			       X_scattering,sigma_scattering      
+ &                             X_scattering,sigma_scattering      
  use D_lattice,           ONLY:input_GS_Tel,alat,nsym,kpoints_map
  use IO_int,              ONLY:io_control
  use IO_m,                ONLY:OP_RD_CL,NONE,DUMP
@@ -35,7 +35,7 @@ integer function ypp_rt(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_
 &                              l_QP_DBs_create_and_modify,l_QP_DBs_manipulate,l_excitons,l_wannier,&
 &                              alat_used_for_output,l_QP_DB_expand,coo_out,coo_in,l_dipoles,&
 &                              DIPs_kind,l_sp_wf,l_mean_potential
- use YPP_real_time,       ONLY:l_RealTime,l_RT_DBs,l_NL_X,l_NL_exc,l_RT_abs
+ use YPP_real_time,       ONLY:l_RealTime,l_RT_DBs,l_RT_abs,l_RT_ARPES
  !
  implicit none
  !
@@ -226,8 +226,9 @@ integer function ypp_rt(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_
  !
  if (l_RT_abs)   call RT_transient_absorption_driver(k,Xk,en,Xen,q)
  !
- l_flag=l_electrons
- if (l_flag)    call electrons_driver(Xk,Xen,q)
+ if (l_RT_ARPES) call RT_transient_ARPES(Xen,Xk,q)
+ !
+ if (l_electrons) call electrons_driver(Xk,Xen,q)
  !
  ! CLOSING
  !=========

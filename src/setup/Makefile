@@ -14,8 +14,8 @@ STDLOG         =../../log/compile_yambo.log
 objs = mod_debug.o \
        setup.o SET_defaults.o SET_logicals.o PARALLEL_and_IO_Setup.o check_periodic_directions.o  \
        G_shells_finder.o  eval_minus_G.o QP_state_table_setup.o  \
-       External_corrections.o build_spin_sop.o build_xc_spin_map.o \
-       SET_job_strings_and_dirs.o eval_Mtot.o  
+       External_corrections.o build_symmetries.o build_spin_sop.o build_xc_spin_map.o \
+       SET_job_strings_and_dirs.o eval_Mtot.o find_group.o divide_class.o
 F77_NOOPT_SRC="xerbla.o slamch.o"
 FC_LOCAL_SRC="sgfft.o"
 FC_NOOPT_SRC="mod_parser_m.o mod_logo.o"

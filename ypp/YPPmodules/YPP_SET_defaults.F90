@@ -16,7 +16,8 @@ subroutine YPP_SET_defaults()
 &                         WF_ref,what_to_write,SP,DOS_bands,AVE_exc,l_interp,  &
 &                         BSiq,l_PROJECT_atom,PDOS_atoms,PDOS_kinds,PDOS_wfcs,PDOS_l,PDOS_j,PDOS_m,&
 &                         EXCITON_Res_treshold,EXCITON_E_treshold,l_PROJECT_line,l_PROJECT_plane,K_grid,&
-&                         MAGNON_Res_threshold,DIPs_C_bands,DIPs_V_bands,DIPs_E_range
+&                         MAGNON_Res_threshold,DIPs_C_bands,DIPs_V_bands,DIPs_E_range,&
+&                         symm_thresh,l_sp_symm,l_exc_symm
  use YPP_symm,       ONLY:wf_ng_cut
  use units,          ONLY:FS2AUT,HA2EV
  use interpolate,    ONLY:INTERP_shell_factor,interpls,max_interpls
@@ -78,11 +79,19 @@ subroutine YPP_SET_defaults()
  mag_dir    ='X'
  p_format   ='g'
  l_exc_wf   =.false.
+ l_exc_symm =.false.
  l_density  =.false.
  l_current  =.false.
  V_value    ='RE'
  l_mag=.false.
  l_sp_wf=.false.
+<<<<<<< HEAD:ypp/YPPmodules/YPP_SET_defaults.F90
+=======
+ l_sp_symm  =.false.
+#if defined _YPP_SC
+ l_mean_potential=.false.
+#endif
+>>>>>>> develop:ypp/YPPmodules/YPP_SET_defaults.F
  l_norm_to_one=.false.
  output_fname=' '
  plot_title=' '
@@ -114,6 +123,33 @@ subroutine YPP_SET_defaults()
  BSiq=1
  AVE_exc='h'
  !
+<<<<<<< HEAD:ypp/YPPmodules/YPP_SET_defaults.F90
+=======
+ ! EXC Symm analysis
+ !
+ symm_thresh=0.01_SP
+ !
+#if defined _YPP_ELPH
+ !
+ ! ELPH
+ !
+ l_phonons=.false.
+ l_gkkp=.false.
+ l_eliashberg=.false.
+ l_atomic_amplitude=.false.
+ elph_steps=200
+ ph_broad=0.01_SP/HA2EV
+ elph_gamma_broad=0._SP
+ elph_Ef=0._SP
+ elph_dbs_path='.'
+ ph_freqs_file='none'
+ ph_modes_file='none'
+ gsqF_energy_steps=1
+ elph_branches=(/-1,-1/)
+ !
+#endif
+ !
+>>>>>>> develop:ypp/YPPmodules/YPP_SET_defaults.F
  ! Wannier interface
  !
  l_wannier=.FALSE.
