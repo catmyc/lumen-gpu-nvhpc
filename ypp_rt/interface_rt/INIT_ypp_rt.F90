@@ -11,7 +11,6 @@
 !
 subroutine INIT_ypp_rt(E,instr,FINALIZE)
  !
- use drivers,        ONLY:l_exc_rad_life
  use units,          ONLY:FS2AUT
  use YPPm,           ONLY:l_plot,l_SOC_map,l_map_kpts,l_mag,l_k_grid,l_high_sym_pts,BSiq,&
 &                         l_free_hole,l_fix_syms,l_excitons,l_magnons,l_dipoles,l_exc_wf,l_exc_symm,DIPs_kind,&
@@ -20,7 +19,7 @@ subroutine INIT_ypp_rt(E,instr,FINALIZE)
 &                         l_QP_DBs_manipulate,l_random_grid,l_shifted_grid,l_sort,l_sp_symm,l_sp_wf,l_spin,&
 &                         l_wannier,l_wavefunction,l_group_symm,n_FineGd_DBs,n_u_interp_pts,n_u_k_pts,n_u_q_pts,&
 &                         U_k_pts,U_interp_pts,U_q_pts,U_q_shifts,FineGd_DB1_paths,l_angular_momentum,l_position,&
-&                         l_QP_DB_expand,l_average_eh,l_interp,l_regular_grid,DIPs
+&                         l_QP_DB_expand,l_average_eh,l_interp,l_regular_grid,l_exc_rad_life,DIPs
  use pars,           ONLY:pi,schlen
  use it_tools,       ONLY:ofiles_append,infile_dump,runlevel_is_on
  use it_m,           ONLY:initdefs,initmode,infile,nrnlvls,rnlvls,infile_verbosity,&
@@ -214,14 +213,6 @@ subroutine INIT_ypp_rt(E,instr,FINALIZE)
        l_spin  =STRING_match(rstr_piece(i1+1),'sp').and.n_spin>1
        l_mag   =STRING_match(rstr_piece(i1+1),'m').and.n_spin>1
        !
-<<<<<<< HEAD:ypp_rt/interface_rt/INIT_ypp_rt.F90
-=======
-#if defined _YPP_ELPH
-       !l_gkkp           =STRING_match(rstr_piece(i1+1),'g')
-       l_eliashberg     =STRING_match(rstr_piece(i1+1),'e')
-       l_ph_ass_dos     =STRING_match(rstr_piece(i1+1),'p')
-#endif
->>>>>>> develop:ypp/interface/INIT_ypp.F
        l_interp          =STRING_match(rstr_piece(i1+1),'i')
        !
      endif
@@ -395,18 +386,10 @@ subroutine INIT_ypp_rt(E,instr,FINALIZE)
  l_QP_DBs_manipulate = runlevel_is_on('QPDB_merge')
  l_QP_DB_expand = runlevel_is_on('QPDB_expand')
  !
-<<<<<<< HEAD:ypp_rt/interface_rt/INIT_ypp_rt.F90
- if (l_fix_syms) call initactivate(1,"Efield1 Efield2 BField Bpsi Btheta RmAllSymm RmTimeRev RmSpaceInv GvecsCut KeepKGrid")
-=======
-#if defined _YPP_SC
- if (l_mean_potential) call initactivate(1,"PotValue")
-#endif
- !
  if (l_fix_syms) then
    call initactivate(1,"Efield1 Efield2 BField Bpsi Btheta GvecsCut KeepKGrid")
    call initactivate(1,"RmAllSymm RmNoSymmo RmTimeRev RmSpaceInv")
  endif
->>>>>>> develop:ypp/interface/INIT_ypp.F
  !
  if (l_RT_X) then 
    call initactivate(1,"Xorder XKind ProbeKey PumpKey EnRngeRt ETStpsRt")
@@ -431,16 +414,7 @@ subroutine INIT_ypp_rt(E,instr,FINALIZE)
  ! Interpolation
  l_flag=(l_dipoles.and.trim(DIPs_kind)=="IP").or.(l_electrons.and.l_dos)&
  &      .or.l_bands.or.(l_excitons.and.l_interp).or.(l_magnons.and.l_interp)
-<<<<<<< HEAD:ypp_rt/interface_rt/INIT_ypp_rt.F90
- l_flag=l_flag.or.(l_RealTime.and.(l_RT_bands.or.l_RT_dos.or.l_RT_G_two_times))
-=======
-#if defined _YPP_RT
  l_flag=l_flag.or.(l_RealTime.and.(l_RT_bands.or.l_RT_dos.or.l_RT_G_two_times.or.l_RT_ARPES))
-#endif
-#if defined _YPP_FL
- l_flag=l_flag.or.l_FL_bands
-#endif
->>>>>>> develop:ypp/interface/INIT_ypp.F
  if (l_flag) call initactivate(1,"INTERP_mode INTERP_Shell_Fac INTERP_NofNN")
  !
  l_flag=l_electrons.and.l_dos
@@ -449,16 +423,7 @@ subroutine INIT_ypp_rt(E,instr,FINALIZE)
  !
  if ((l_excitons.or.l_magnons).and.l_interp) call initactivate(1,"BANDS_steps cooIn cooOut")
  l_flag=l_bands
-<<<<<<< HEAD:ypp_rt/interface_rt/INIT_ypp_rt.F90
- l_flag=l_bands.or.l_RT_bands.or.l_RT_G_two_times
-=======
-#if defined _YPP_RT
  l_flag=l_bands.or.l_RT_bands.or.l_RT_G_two_times.or.l_RT_ARPES
-#endif
-#if defined _YPP_FL
- l_flag=l_bands.or.l_FL_bands
-#endif
->>>>>>> develop:ypp/interface/INIT_ypp.F
  if (l_flag) then
    call initactivate(1,"OutputAlat cooIn cooOut NormN NelFac")
    if (l_bands) call initactivate(1,"BANDS_bands")

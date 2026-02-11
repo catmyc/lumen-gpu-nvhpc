@@ -8,15 +8,14 @@
 subroutine INIT_ypp_load_rt(defs)
  !
  use it_tools,      ONLY:it
- use it_m,          ONLY:initdefs,E_unit,Time_unit,V_real_time
+ use it_m,          ONLY:initdefs,E_unit,T_unit,Time_unit,V_real_time
  use D_lattice,     ONLY:Boltz_Temp
- use YPPm,          ONLY:Nel_fac
- use YPP_real_time, ONLY:RT_conf,Eh_pumped_Nel,Eh_pumped_pair_deltaE,Rho_deph,ypp_chirp,&
+ use X_m,           ONLY:global_gauge
+ use YPP_real_time, ONLY:RT_conf,Eh_pumped_Nel,Eh_pumped_pair_deltaE,Rho_deph,ypp_chirp,Nel_fac,&
 &                        Eh_pumped_pair_width,Probe_Keyword,Pump_Keyword,X_order,X_kind,Eh_pumped_pair_energy,&
 &                        Eh_pumped_pair_BZ_width,Eh_mu,Eh_temp,h_mu_autotune_thr,TRabsWHAT,TRabsDIP_plane,&
-&                        TRabsMODE,TRabsDIP_dir,TRabs_Eeh_treshold,TRabs_Exc_Pol,TRabs_exc,Pump_path,RT_pol_mode
+&                        TRabsMODE,TRabsDIP_dir,TRabs_Eeh_treshold,TRabs_Exc_Pol,TRabs_exc,RT_pol_mode
  use real_time,     ONLY:RT_bands
- use fields,        ONLY:n_ext_fields
  !
  implicit none
  !
@@ -36,6 +35,7 @@ subroutine INIT_ypp_load_rt(defs)
  call it('r',defs,'Select_Fermi', '[R] NEQ DBs according to Fermi distribution')
  !
  call it('r',defs,'RTabs',        '[R] Transient absorption')
+ call it('r',defs,'RTARPES',      '[R] Transient ARPES')
  call it('r',defs,'RToccupations','[R] Analize time-dependent occupations')
  call it('r',defs,'RTlifetimes',  '[R] Analize time-dependent lifetimes')
  call it('r',defs,'RTpol',        '[R] Analize time-dependent polarization')

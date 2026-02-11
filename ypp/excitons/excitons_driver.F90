@@ -16,13 +16,12 @@ subroutine excitons_driver(k,Xk,en,Xen,q)
  use R_lattice,     ONLY:bz_samp
  use stderr,        ONLY:intc
  use electrons,     ONLY:levels,spin
- use drivers,       ONLY:l_exc_rad_life
- use electrons,     ONLY:levels,spin
  use YPP_interfaces,ONLY:excitons_sort_and_report
  use YPPm,          ONLY:l_magnons,l_sort,l_exc_wf,l_exc_symm,l_spin,l_amplitude,exc_kind,&
  &                       EXCITONS_n_user_states,EXCITONS_user_indexes,BSiq, &
  &                       BS_R_left,BS_R_right,BS_R_left_magn,BS_R_right_magn,&
- &                       BS_E,BS_E_SOC_corr,l_interp,l_dipoles,MAGNON_Res_threshold
+ &                       BS_E,BS_E_SOC_corr,l_interp,l_dipoles,MAGNON_Res_threshold,&
+ &                       l_exc_rad_life
  use BS_solvers,    ONLY:BSS_n_eig
  use y_memory_alloc
  !

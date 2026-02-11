@@ -8,8 +8,8 @@
 subroutine INIT_ypp_load(defs)
  !
  use it_tools,      ONLY:it
- use it_m,          ONLY:initdefs,E_unit,G_unit,V_general,V_RL,V_real_time,&
-&                        Time_unit,Bfield_unit,V_real_time,T_unit,V_nl_optics,V_io,V_sc
+ use it_m,          ONLY:initdefs,E_unit,G_unit,V_general,V_RL,&
+&                        Time_unit,Bfield_unit,T_unit,V_io
  use wave_func,     ONLY:wf_ng
  use LIVE_t,        ONLY:nhash
  use D_lattice,     ONLY:Tel,Bose_Temp,non_periodic_directions
@@ -27,31 +27,6 @@ subroutine INIT_ypp_load(defs)
 &                        DIPs_direction,DIPs_E_range,DIPs_C_bands,DIPs_V_bands,DIPs_kind,center_kind,MAGNON_Res_threshold,&
 &                        epsi0,symm_thresh,EXC_mass,EXC_Phi_Grid,EXC_shift,EXC_temp
  use YPP_symm,      ONLY:wf_ng_cut
-<<<<<<< HEAD:ypp/interface/INIT_load_ypp.F90
-=======
-#if defined _YPP_RT
- use YPPm,          ONLY:Nel_fac
- use YPP_real_time, ONLY:RT_conf,Eh_pumped_Nel,Eh_pumped_pair_deltaE,Rho_deph,ypp_chirp,&
-&                        Eh_pumped_pair_width,Probe_Keyword,Pump_Keyword,X_order,X_kind,Eh_pumped_pair_energy,&
-&                        Eh_pumped_pair_BZ_width,Eh_mu,Eh_temp,h_mu_autotune_thr,TRabsWHAT,TRabsDIP_plane,&
-&                        TRabsMODE,TRabsDIP_dir,TRabs_Eeh_treshold,TRabs_Exc_Pol,TRabs_exc,Pump_path,RT_pol_mode
- use real_time,     ONLY:RT_bands
- use fields,        ONLY:n_ext_fields
-#endif
-#if defined _YPP_FL
- use YPP_real_time, ONLY:FL_freq_indx
-#endif
-#if defined _YPP_SC
- use YPPm,          ONLY:V_value
- use SC,            ONLY:SC_neq_kind
-#endif
-#if defined _YPP_ELPH
- use YPP_ELPH,      ONLY:elph_dbs_path,elph_Ef,elph_gamma_broad,elph_residual_treshold,elph_steps,&
-&                        ph_broad,ph_freqs_file,ph_modes_file
- use ELPH,          ONLY:EkplusQ_mode,elph_bands,elph_branches
- use EXCPH,         ONLY:alphaQ
-#endif
->>>>>>> develop:ypp/interface/INIT_load_ypp.F
  !
  implicit none
  !
@@ -98,37 +73,6 @@ subroutine INIT_ypp_load(defs)
  call it('r',defs,'QPDB_edit',    '[R] Generation/editing')
  call it('r',defs,'QPDB_merge',   '[R] Mergering')
  call it('r',defs,'QPDB_expand',  '[R] Symmetry expand')
-<<<<<<< HEAD:ypp/interface/INIT_load_ypp.F90
-=======
-#if defined _YPP_RT
- call it('r',defs,'RealTime',     '[R] TD Post-Processing')
- call it('r',defs,'RT_X',         '[R] Response functions Post-Processing')
- call it('r',defs,'RT_ph_osc',    '[R] Coherent phonon oscillations')
- !
- call it('r',defs,'Select_energy','[R] NEQ DBs from input energy window')
- call it('r',defs,'Select_manual','[R] NEQ DBs manually created')
- call it('r',defs,'Select_Fermi', '[R] NEQ DBs according to Fermi distribution')
- !
- call it('r',defs,'RTabs',        '[R] Transient absorption')
- call it('r',defs,'RTARPES',      '[R] Transient ARPES')
- call it('r',defs,'RToccupations','[R] Analize time-dependent occupations')
- call it('r',defs,'RTlifetimes',  '[R] Analize time-dependent lifetimes')
- call it('r',defs,'RTpol',        '[R] Analize time-dependent polarization')
- call it('r',defs,'RTfields',     '[R] Analize time-dependent fields')
- call it('r',defs,'RTdeltaRho',   '[R] Analize the density')
- call it('r',defs,'RTGtwotimes',  '[R] Construct G</G>/G(r)/G(a)/A(t,tp) from rho within GKBA')
- !
- call it('r',defs,'RTfitbands',   '[R] Post-Processing kind: fit on bands')
- call it('r',defs,'RTtime',       '[R] Post-Processing kind: function of time')
- call it('r',defs,'RTenergy',     '[R] Post-Processing kind: function of energy')
- call it('r',defs,'RTdos',        '[R] Post-Processing kind: 2D DOS, function of time and energy')
-#endif
- !
-#if defined _YPP_NL
- call it('r',defs,'NL_X',     '[R] NonLinear Optics Response Post-Processing')
- call it('r',defs,'NL_exc',   '[R] NonLinear Optics Excitation Post-Processing')
-#endif
->>>>>>> develop:ypp/interface/INIT_load_ypp.F
  !
  ! Variables...
  !==============

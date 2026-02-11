@@ -90,7 +90,6 @@ void options_ypp_rt(struct options_struct *options, int *i_opt)
     strcpy(options[*i_opt].long_desc[0],
            "<string>=(w)ave,(d)ensity,(m)ag,do(s),(b)ands,(c)urrent,"
 	   "(g)roup_symm");
-#endif
     options[*i_opt].long_opt = "electron";
     options[*i_opt].short_opt = 's';
     options[*i_opt].bin = "ypp_rt";
