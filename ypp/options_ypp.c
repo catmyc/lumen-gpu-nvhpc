@@ -91,7 +91,8 @@ void options_ypp(struct options_struct *options, int *i_opt)
            "<string>=(h)artree,(f)ock,(coh),(sex),(cohsex),(exx),(exxc),(srpa),"
            "(d)ef,(ip)");
     strcpy(options[*i_opt].long_desc[0],
-           "<string>=(w)ave,(d)ensity,(m)ag,do(s),(b)ands,(c)urrent");
+           "<string>=(w)ave,(d)ensity,(m)ag,do(s),(b)ands,(c)urrent,"
+	   "(g)roup_symm");
     options[*i_opt].long_opt = "electron";
     options[*i_opt].short_opt = 's';
     options[*i_opt].bin = "ypp";
@@ -104,7 +105,8 @@ void options_ypp(struct options_struct *options, int *i_opt)
     options[*i_opt].short_opt = 'e';
     options[*i_opt].bin = "ypp";
     strcpy(options[*i_opt].long_desc[0],
-           "<string>=(s)ort,(sp)in,(a)mplitude,(w)ave,(i)nterpolate");
+           "<string>=(s)ort,(l)ifetimes,(sp)in,(g)roup_symm,"
+           "(a)mplitude,(w)ave,(i)nterpolate");
     options[*i_opt].yambo_string = "excitons";
     options[*i_opt].section = "Plots";
     options[*i_opt].char_var = 1;

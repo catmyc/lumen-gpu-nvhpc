@@ -26,16 +26,18 @@ subroutine RT_transient_absorption_driver(k,Xk,en,Xen,q)
  !
  ! Work Space
  !
- logical              :: l_flag
+ logical              :: l_flag,warn
  integer ,allocatable :: BS_E_degs(:)
  !... I/0
  integer              :: iq,io_err
  !
  call section('*','Transient absorption')
  !
- call                excitons_read(k,Xk,en,Xen,BSiq,"check",io_err)
+ warn=.true.
  !
- if (io_err==0) call excitons_read(k,Xk,en,Xen,BSiq,"eigenvalues",io_err)
+ call excitons_read(k,Xk,en,Xen,BSiq,"check",warn,io_err)
+ !
+ if (io_err==0) call excitons_read(k,Xk,en,Xen,BSiq,"eigenvalues",warn,io_err)
  !
  if (io_err/=0) then
    call warning("BSE databases not found. IP transient absorption")
@@ -43,7 +45,7 @@ subroutine RT_transient_absorption_driver(k,Xk,en,Xen,q)
    return
  endif
  !
- call excitons_read(k,Xk,en,Xen,BSiq,"eigenvectors",io_err)
+ call excitons_read(k,Xk,en,Xen,BSiq,"eigenvectors",warn,io_err)
  ! 
  ! Transient absorption 
  !======================
@@ -51,6 +53,6 @@ subroutine RT_transient_absorption_driver(k,Xk,en,Xen,q)
  !
  ! CLEAN
  !
- call excitons_read(k,Xk,en,Xen,BSiq,"clean",io_err)
+ call excitons_read(k,Xk,en,Xen,BSiq,"clean",warn,io_err)
  !
 end subroutine

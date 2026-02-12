@@ -46,9 +46,6 @@ subroutine symmetries_driver(E,Xk,Xk_save)
  integer, external     :: io_full_SYMMs
  logical, external     :: file_exists
  !
- YAMBO_ALLOC(old_dl_sop,(3,3,nsym*n_spinor))
- YAMBO_ALLOC(old_spin_sop,(n_spinor,n_spinor,nsym*n_spinor))
- YAMBO_ALLOC(old_S_contains_TR,(nsym*n_spinor))
  !     
  if (core_io_path==more_io_path) more_io_path=trim(core_io_path)//"/FixSymm"
  !
@@ -152,7 +149,7 @@ subroutine symmetries_driver(E,Xk,Xk_save)
  ! Rotate atomic projections
  call fix_ATOMPROJs(E,Xk,Xk_save,kpoints_map,old_nsym,old_dl_sop,old_sop_inv)
  !
- ! Savel old symmetries on file if it does not exist yet
+ ! Save old symmetries on file if it does not exist yet
  ! =====================================================
  if (.not.l_file_full_syms) then
    core_io_path_save=core_io_path
