@@ -146,14 +146,14 @@ integer function yambo_nl(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,co
  !
  ! Update the default variables
  !
- if(launch_me) i_err=INIT_nl(en,q,k,X,Xw,Dip,instr,lnstr,.true.,.false.)
+ i_err=INIT_nl(en,q,k,X,Xw,Dip,instr,lnstr,.true.,.false.)
  !
  ! BZ sampling
  !==============
  !
  ! The second true is needed for lsex collisions
  l_X_scattering=.not.l_nl_optics
- if(launch_me) call bz_samp_indexes(en,k,Xk,q,.false.,l_X_scattering,.true.,.false.) 
+ call bz_samp_indexes(en,k,Xk,q,.false.,l_X_scattering,.true.,.false.) 
  !
  ! COLOUMB DRIVER
  !================
