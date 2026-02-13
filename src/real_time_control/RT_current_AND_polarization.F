@@ -5,9 +5,25 @@
 !
 ! Authors (see AUTHORS file for details): AM CA DS
 !                  
+!> Evaluate current and polarization.
+!>
+!> The current includes the diamagnetic contribution only in the velocity gauge.
+!>
+!> The current is defined as:
+!> $$ \mathbf{j}(t) = \frac{1}{\Omega} \text{Tr}[\hat{\rho}(t) \hat{\mathbf{v}}] $$
+!> where $\hat{\mathbf{v}}$ is the velocity operator.
+!>
+!> The polarization is defined as:
+!> $$ \mathbf{P}(t) = \frac{1}{\Omega} \text{Tr}[\hat{\rho}(t) \hat{\mathbf{r}}] $$
+!>
+!> In the length gauge, the polarization is computed from the dipoles:
+!> $$ \mathbf{P}(t) = \frac{1}{\Omega} \sum_{k,v,c} \text{Im}[ \rho_{cv}(k,t) \mathbf{r}_{vc}(k) ] $$
+!>
+!> In the velocity gauge, the polarization is computed as the integral of the current:
+!> $$ \mathbf{P}(t) = \int_0^t \mathbf{j}(t') dt' $$
 subroutine RT_current_AND_polarization(k,E,G_input,A_input,Ncarr)
  !
- ! Evalute current and polarization.
+ ! Evaluate current and polarization.
  ! The current includes the diamagnetic contribution only in the velocity gauge.
  !
  ! j(r,t) = -\sum_ijk e/(2m) \psi^*_i(k) p \psi_j(k) - e^2/(cm) n(r) A(r,t)
