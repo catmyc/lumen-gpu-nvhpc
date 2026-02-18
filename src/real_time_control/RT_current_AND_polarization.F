@@ -5,19 +5,27 @@
 !
 ! Authors (see AUTHORS file for details): AM CA DS
 !                  
-!> Evaluate current and polarization.
+!> Evaluate current, polarization, and magnetization.
 !>
 !> The current includes the diamagnetic contribution only in the velocity gauge.
 !>
 !> The current is defined as:
 !> $$ \mathbf{j}(t) = \frac{1}{\Omega} \text{Tr}[\hat{\rho}(t) \hat{\mathbf{v}}] $$
-!> where $\hat{\mathbf{v}}$ is the velocity operator.
+!> where $\hat{\mathbf{v}}$ is the velocity operator and $\Omega$ is the volume `DL_vol`.
+!>
+!> In the velocity gauge, the diamagnetic term is:
+!> $$ \mathbf{j}_{dia}(t) = \frac{n_e}{c} \mathbf{A}(t) $$
+!> where $n_e$ is `nel_effect` and $c$ is `SPEED_OF_LIGHT`.
 !>
 !> The polarization is defined as:
 !> $$ \mathbf{P}(t) = \frac{1}{\Omega} \text{Tr}[\hat{\rho}(t) \hat{\mathbf{r}}] $$
 !>
+!> The magnetization includes spin and orbital contributions:
+!> - **Spin Magnetization**: Evaluated using the `DIP_spin` matrices.
+!> - **Orbital Magnetization**: Evaluated using `DIP_orbital` (local and itinerant).
+!>
 !> In the length gauge, the polarization is computed from the dipoles:
-!> $$ \mathbf{P}(t) = \frac{1}{\Omega} \sum_{k,v,c} \text{Im}[ \rho_{cv}(k,t) \mathbf{r}_{vc}(k) ] $$
+!> $$ \mathbf{P}(t) = \frac{1}{\Omega} \sum_{k,v,c} 2 \text{Im}[ \rho_{cv}(k,t) \mathbf{r}_{vc}(k) ] $$
 !>
 !> In the velocity gauge, the polarization is computed as the integral of the current:
 !> $$ \mathbf{P}(t) = \int_0^t \mathbf{j}(t') dt' $$

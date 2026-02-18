@@ -5,6 +5,14 @@
 !
 ! Authors (see AUTHORS file for details): AM CA DS
 !
+!> Main real-time propagation routine.
+!>
+!> Performs time-integration of the density matrix $\hat{\rho}(t)$ using various methods:
+!> - Explicit: Euler, Exponential (up to 6th order)
+!> - Implicit: Inversion
+!>
+!> The routine supports multi-step approaches (RK2, HEUN, RK4) and coordinates
+!> the update of Hartree and XC potentials at each sub-step.
 subroutine RT_Integrator(G_new,dG_new,dG_old,A_new,A_old,E,k,q)
  !
  !  This subroutine perform integration using different methods: EULER / EXP / INV

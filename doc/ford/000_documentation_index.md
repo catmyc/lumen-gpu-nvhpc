@@ -38,6 +38,7 @@ This section provides a comprehensive overview of all available documentation fo
 ## Real-Time Dynamics
 
 ### Real-Time Theory & Implementation
+- [**RT Observables and Field Theory**](RT_OBSERVABLES_THEORY.md) - Observables, Hamiltonian, and field implementation
 - [**YAMBO Real-Time Theory Documentation**](YAMBO_RT_THEORY_DOCUMENTATION.md) - Theoretical framework for real-time propagation
 - [**YAMBO Real-Time Theory README**](YAMBO_RT_THEORY_README.md) - Introduction to real-time methods
 - [**YAMBO Real-Time Visual Guide**](YAMBO_RT_VISUAL_GUIDE.md) - Visual guides and diagrams

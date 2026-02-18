@@ -38,6 +38,25 @@
 !     - exp(-cI*(omega*(T-T0))* exp( (s_sigma_chirp-cI*c_sigma_chirp) *(T-T_0)**2) ]
 !
 !      
+!> Construction of the time-dependent external field $a(t)$.
+!>
+!> The vector potential $\mathbf{A}(t)$ is defined in atomic units as:
+!> $$ \mathbf{A}(t) = -\frac{c}{\omega} E_0 \mathbf{a}(t) $$
+!> where $E_0$ is the field strength, related to the intensity $I$ by:
+!> $$ E_0 = \sqrt{\frac{4\pi I}{c}} $$
+!> with $c$ being the `SPEED_OF_LIGHT`.
+!>
+!> Various shapes for $a(t)$ are implemented:
+!> - **SIN**: $a(t) = \sin(\omega t)$
+!> - **GAUSS**: $a(t) = \exp(-(t-t_0)^2/(2\sigma^2))$
+!> - **QSSIN**: $a(t) = \exp(-(t-t_0)^2/(2\sigma^2)) \sin(\omega t)$
+!> - **PHHG**: $\sin^2(\pi(t-t_0)/\sigma)\cos(\omega t)$
+!> - **DELTA**: $E(t) = E_0 \delta(t-t_0)$, results in $a(t)=1$ for `order=0`.
+!>
+!> The routine returns different orders:
+!> - `order=0`: Vector potential $a(t)$
+!> - `order=1`: Electric field $e(t) = \frac{1}{c} \frac{dA}{dt}$
+!> - `order=2`: Time derivative of the electric field
 function small_a(T,dt,E_field,order,envelop_only)
   !
   ! The vector potential is generally written as

@@ -5,6 +5,14 @@
 !
 ! Authors (see AUTHORS file for details): AM CA DS
 !
+!> Main routine for evaluating real-time observables.
+!>
+!> It computes:
+!> - Current and Polarization (`RT_current_AND_polarization`)
+!> - Carrier concentrations (`RT_carriers_number`)
+!> - Effective temperatures from fits (`RT_carriers_temperature`)
+!> - Energy components (`RT_energy_components`)
+!> - Entropy and thermodynamic temperature (`RT_entropy`)
 subroutine RT_Observables(en,k,dG_lesser,OBSERVABLES)
  !
  ! This subroutine compute the variation of the energy and its different components,
