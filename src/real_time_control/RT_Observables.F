@@ -7,12 +7,32 @@
 !
 !> Main routine for evaluating real-time observables.
 !>
-!> It computes:
-!> - Current and Polarization (`RT_current_AND_polarization`)
-!> - Carrier concentrations (`RT_carriers_number`)
-!> - Effective temperatures from fits (`RT_carriers_temperature`)
-!> - Energy components (`RT_energy_components`)
-!> - Entropy and thermodynamic temperature (`RT_entropy`)
+!> This routine coordinates the computation of various real-time (RT) physical quantities 
+!> from the time-dependent density matrix \f$\hat{\rho}(t) = -i \hat{G}^<(t)\f$.
+!>
+!> ### 1. Trace Operators and Averages
+!> Observables are generally computed as traces:
+!> \f[ \langle \hat{O} \rangle(t) = \text{Tr}[\hat{\rho}(t) \hat{O}] = -i \sum_{k \in IBZ} w_k \text{Tr}[\hat{G}^<(k,t) \hat{O}(k)] \f]
+!> where \f$w_k = N_{star}(k)/N_k\f$ are the BZ weights (`RTibz%weights`).
+!>
+!> ### 2. Computed Quantities
+!> - **Current and Polarization**: Evaluated in `RT_current_AND_polarization`.
+!> - **Carrier Populations**: Evaluated in `RT_carriers_number`.
+!> - **Electronic Temperatures**: Evaluated in `RT_carriers_temperature`.
+!> - **Energy Decomposition**: Evaluated in `RT_energy_components`.
+!> - **Entropy**: Evaluated in `RT_entropy`.
+!>
+!> ### 3. Normalization and Prefactors
+!> - **K-points**: All sums over the BZ are performed over the Irreducible Brillouin Zone (IBZ) 
+!>   using k-point weights \f$w_k\f$ which sum to 1.
+!> - **Volume**: Current and polarization are divided by the unit cell volume \f$\Omega\f$ (`DL_vol`).
+!> - **Spin**: Factors of 2 (closed shell) or explicit summation over \f$\sigma\f$ (`n_sp_pol`) 
+!>   are handled inside `RT_average_operator`.
+!>
+!> @param[in,out] en           Electronic levels structure.
+!> @param[in]     k            BZ sampling structure.
+!> @param[in]     dG_lesser    Variation of the lesser Green's function.
+!> @param[in,out] OBSERVABLES  Array to store the computed values.
 subroutine RT_Observables(en,k,dG_lesser,OBSERVABLES)
  !
  ! This subroutine compute the variation of the energy and its different components,

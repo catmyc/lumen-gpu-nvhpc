@@ -7,28 +7,37 @@
 !                  
 !> Evaluate current, polarization, and magnetization.
 !>
-!> The current includes the diamagnetic contribution only in the velocity gauge.
+!> ### 1. Current (\f$\mathbf{j}(t)\f$)
+!> The total current density is computed as:
+!> \f[ \mathbf{j}(t) = \frac{1}{\Omega} \text{Tr}[\hat{\rho}(t) \hat{\mathbf{v}}] \f]
+!> where \f$\Omega\f$ is `DL_vol`.
 !>
-!> The current is defined as:
-!> $$ \mathbf{j}(t) = \frac{1}{\Omega} \text{Tr}[\hat{\rho}(t) \hat{\mathbf{v}}] $$
-!> where $\hat{\mathbf{v}}$ is the velocity operator and $\Omega$ is the volume `DL_vol`.
+!> In the **velocity gauge**, the current includes the diamagnetic term:
+!> \f[ \mathbf{j}(t) = \mathbf{j}_{para}(t) + \frac{n_e}{c} \mathbf{A}(t) \f]
+!> - Paramagnetic current \f$\mathbf{j}_{para}\f$: Computed using \f$\hat{\mathbf{v}} = - \hat{\mathbf{p}}\f$ 
+!>   (the minus sign is because \f$e = -1\f$).
+!> - Diamagnetic current: The prefactor `nel_effect / (2 * SPEED_OF_LIGHT)` accounts for 
+!>   the \f$1/c\f$ factor and spin conventions.
 !>
-!> In the velocity gauge, the diamagnetic term is:
-!> $$ \mathbf{j}_{dia}(t) = \frac{n_e}{c} \mathbf{A}(t) $$
-!> where $n_e$ is `nel_effect` and $c$ is `SPEED_OF_LIGHT`.
+!> ### 2. Polarization (\f$\mathbf{P}(t)\f$)
+!> - **Length Gauge** (`l_P_integrating_J=.false.`):
+!>   \f[ \mathbf{P}(t) = \frac{1}{\Omega} \text{Tr}[\hat{\rho}(t) \hat{\mathbf{r}}] \f]
+!>   Evaluated using the \f$cI \cdot \text{DIP\_iR}\f$ matrices.
+!> - **Velocity Gauge** (`l_P_integrating_J=.true.`):
+!>   \f[ \mathbf{P}(t) = \int_0^t \mathbf{j}(t') dt' \f]
 !>
-!> The polarization is defined as:
-!> $$ \mathbf{P}(t) = \frac{1}{\Omega} \text{Tr}[\hat{\rho}(t) \hat{\mathbf{r}}] $$
+!> ### 3. Spin and Magnetization
+!> - **Spin Magnetization**: Computed from `DIP_spin` matrices.
+!> - **Orbital Magnetization**: Computed from `DIP_orbital` matrices.
+!> - **Spin Cases**:
+!>   - `n_sp_pol=1`: Closed-shell or non-collinear systems.
+!>   - `n_sp_pol=2`: Collinear spin systems (spin-up and spin-down treated separately).
 !>
-!> The magnetization includes spin and orbital contributions:
-!> - **Spin Magnetization**: Evaluated using the `DIP_spin` matrices.
-!> - **Orbital Magnetization**: Evaluated using `DIP_orbital` (local and itinerant).
-!>
-!> In the length gauge, the polarization is computed from the dipoles:
-!> $$ \mathbf{P}(t) = \frac{1}{\Omega} \sum_{k,v,c} 2 \text{Im}[ \rho_{cv}(k,t) \mathbf{r}_{vc}(k) ] $$
-!>
-!> In the velocity gauge, the polarization is computed as the integral of the current:
-!> $$ \mathbf{P}(t) = \int_0^t \mathbf{j}(t') dt' $$
+!> @param[in] k         BZ sampling structure.
+!> @param[in] E         Electronic levels.
+!> @param[in] G_input   Lesser Green's function.
+!> @param[in] A_input   Vector potential.
+!> @param[in] Ncarr     Carrier populations.
 subroutine RT_current_AND_polarization(k,E,G_input,A_input,Ncarr)
  !
  ! Evaluate current and polarization.
