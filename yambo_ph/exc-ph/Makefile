@@ -11,12 +11,24 @@ include ../../config/setup
 
 STDLOG         =../../log/compile_yambo_ph.log
 
-objs =	mod_EXCPH.o \
-	EXCPH_gkkp_eval.o EXCPH_gkkp_driver.o EXCPH_load_L.o EXCPH_lifetime.o EXC_dipole.o \
-	EXCPH_eval_sat.o EXCPH_optics.o EXCPH_X_phass.o Satellite_Simple.o Satellite_DbGrid.o \
-	EXCPH_double_grid_setup.o EXCPH_eval_renorm.o EXCPH_ave_sat_DbGrid.o EXC_occupations.o \
-        io_EXCPH_gkkp.o \
-	EXC_occupations.o EXCPH_X_phass_from_Hpert.o ELEC_WF_phases.o
+objs = \
+mod_EXCPH.o \
+EXCPH_gkkp_eval.o \
+EXCPH_gkkp_driver.o \
+EXCPH_load_L.o \
+EXCPH_lifetime.o \
+EXC_dipole.o \
+EXCPH_eval_sat.o \
+EXCPH_optics.o \
+EXCPH_X_phass.o \
+Satellite_Simple.o \
+Satellite_DbGrid.o \
+EXCPH_double_grid_setup.o \
+EXCPH_eval_renorm.o \
+EXCPH_ave_sat_DbGrid.o \
+io_EXCPH_gkkp.o \
+EXCPH_X_phass_from_Hpert.o \
+ELEC_WF_phases.o
 F77_NOOPT_SRC="xerbla.o slamch.o"
 FC_LOCAL_SRC="sgfft.o"
 FC_NOOPT_SRC="mod_parser_m.o mod_logo.o"

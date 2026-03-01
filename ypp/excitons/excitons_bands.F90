@@ -30,7 +30,7 @@ subroutine excitons_bands(k,Xk,en,Xen,q)
  use LIVE_t,        ONLY:live_timing
  use parallel_m,    ONLY:PP_indexes,myid,PP_indexes_reset
  use parallel_int,  ONLY:PP_redux_wait,PARALLEL_index
- use EXCPH,         ONLY:alphaQ
+ use BS_solvers,    ONLY:alphaQ
  use y_memory_alloc
  !
  implicit none

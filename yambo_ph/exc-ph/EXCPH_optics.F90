@@ -62,12 +62,12 @@ subroutine EXCPH_optics(E,k,q,X,wv)
  use X_m,            ONLY:X_t
  use com,            ONLY:msg,of_open_close
  use EXCPH,          ONLY:EXCPH_sum,EXCPH_states,L_kind_in,L_kind_out,BS_E,BS_all_E,BS_E_in,   &
-&                         BSE_alloc,BSE_free,EXC_occ,alphaQ,q_DbGd,  &
+&                         BSE_alloc,BSE_free,EXC_occ,q_DbGd,  &
 &                         RESIDUALS_and_EIGENVALUES_free, RESIDUALS_and_EIGENVALUES_alloc,EXC_E_DbGd,  &
 &                         l_DbGd_PH_only,l_DbGd_WEIGHTs,l_no_matrix_elements,Sat_alloc,Sat_free, &
 &                         min_EXC_E_DbGd,min_pos_E_DbGd
  use ELPH,           ONLY:use_PH_DbGd
- use BS_solvers,     ONLY:BSS_alloc,BSS_free
+ use BS_solvers,     ONLY:BSS_alloc,BSS_free,alphaQ
  use BS,             ONLY:BSE_prop,BS_dip_size
  use frequency,      ONLY:w_samp
  use parser_m,       ONLY:parser

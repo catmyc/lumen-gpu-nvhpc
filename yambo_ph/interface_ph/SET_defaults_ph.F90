@@ -14,7 +14,7 @@ subroutine SET_defaults_ph(INSTR,IND,OD,COM_DIR)
  use ELPH,       ONLY:ph_modes,elph_nb,gsqF_energy_steps,eval_G_using_KK,use_PH_DbGd,EkplusQ_mode,gkkp_db,&
 &                     elph_Ham_bands,elph_Ham_ik,elph_branches,RES_tresh,FAN_deltaE_treshold,DW_deltaE_treshold,&
 &                     elph_bands
- use EXCPH,      ONLY:Lin_path,Lout_path,EXCPH_states,EXCPH_sum,L_damping,EXC_q0,alphaQ, &
+ use EXCPH,      ONLY:Lin_path,Lout_path,EXCPH_states,EXCPH_sum,L_damping,EXC_q0, &
 &                     EXCPH_deltaE_treshold,EXCPH_kthresh
 
  !
@@ -53,7 +53,6 @@ subroutine SET_defaults_ph(INSTR,IND,OD,COM_DIR)
  L_damping=0.005/HA2EV ! set to 5 meV
  EXCPH_deltaE_treshold=0.001/HA2EV ! This is a cutoff for denominator in the exc-ph spectra
  EXC_q0=(/0.0,0.0,0.0/)
- alphaQ=rZERO
  EXCPH_kthresh=-1. ! If negative, use all kpoints (turn positive only for debug)
  !
 end subroutine

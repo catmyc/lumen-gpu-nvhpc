@@ -159,6 +159,8 @@ module BS_solvers
  ! Eigenvalues degeneracy treshold
  real(SP) :: deg_exc_thrshld  
  !
+ real(SP) :: alphaQ
+ !
  interface 
    !
    integer function variables_BS(ID,iq,local_desc,CLOSE_the_menu,X)
