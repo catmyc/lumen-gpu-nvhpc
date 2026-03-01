@@ -67,7 +67,7 @@ subroutine excitons_driver_ph(k,Xk,en,Xen,q)
  ! Exciton dispersion interpolation
  ! =======================================
  if(l_interp) then
-   call excitons_bands_ph(k,Xk,en,Xen,q)
+   call excitons_bands(k,Xk,en,Xen,q)
    return
  endif
  !

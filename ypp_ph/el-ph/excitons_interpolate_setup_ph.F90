@@ -9,7 +9,7 @@
 !
 #include<y_memory.h> 
 !
-subroutine excitons_interpolate_setup_ph(k,Xk,en,Xen,q,BS_all_E,ID_INTERP_EXC,ID_INTERP_OCC,report)
+subroutine excitons_interpolate_setup(k,Xk,en,Xen,q,BS_all_E,ID_INTERP_EXC,ID_INTERP_OCC,report)
  !
  ! This subroutine read and interpolate exciton 
  !

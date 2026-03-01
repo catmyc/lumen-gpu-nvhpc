@@ -9,7 +9,7 @@
 !
 #include<y_memory.h> 
 !
-subroutine excitons_bands_ph(k,Xk,en,Xen,q)
+subroutine excitons_bands(k,Xk,en,Xen,q)
  !
  use pars,          ONLY:SP,schlen,rZERO
  use LIVE_t,        ONLY:live_timing
@@ -68,7 +68,7 @@ subroutine excitons_bands_ph(k,Xk,en,Xen,q)
  !
  ID_INTERP_EXC=1
  ID_INTERP_OCC=2
- call excitons_interpolate_setup_ph(k,Xk,en,Xen,q,BS_all_E,ID_INTERP_EXC,ID_INTERP_OCC,.TRUE.)
+ call excitons_interpolate_setup(k,Xk,en,Xen,q,BS_all_E,ID_INTERP_EXC,ID_INTERP_OCC,.TRUE.)
  !
  ! Check exciton occupations
  !
