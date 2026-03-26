@@ -3,13 +3,14 @@
 !
 ! Copyright (C) 2006 The Yambo Team
 !
-! Authors (see AUTHORS file for details): DALV AF AM
+! Authors (see AUTHORS file for details): DALV AF AM GS
+! 
 !
 ! headers
 !
 #include<dev_defs.h>
 #include<y_memory.h>
-! 
+!
 !
 subroutine QP_mpa(X,Xk,E,k,q,qp,Xw,GW_iter)
  !

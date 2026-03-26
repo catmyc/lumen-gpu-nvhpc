@@ -7,15 +7,18 @@
 !
 ! Authors (see AUTHORS file for details): AM AG GS AF NS
 !
-! headers
-!
-#include<dev_defs.h>
-#include<y_memory.h>
+! This work has been developed by Giacomo Sesti et al.
+! Please cite this work arXiv:2508.06930:https://arxiv.org/abs/2508.06930
 !
 ! AF: This file needs cleanup
 !     - proper indentation
 !     - explicit handling of precision (e.g. 2.0_SP instead of 2.0)
 !     - too long, splitting ??
+!
+! headers
+!
+#include<dev_defs.h>
+#include<y_memory.h>
 !
 subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
  !
