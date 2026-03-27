@@ -1,0 +1,232 @@
+!
+! License-Identifier: GPL
+!
+! Copyright (C) 2000-2021 the YAMBO team
+!              http://www.yambo-code.org
+!
+! Authors (see AUTHORS file for details): PMI
+!
+! 1-phonon Raman tensor at independent-particle (IP) level
+!
+! headers
+!
+#include<y_memory.h>
+!
+subroutine RAMAN_oneph_ip(E,k,q,X)
+ !! **RAMAN_oneph_ip - 1-Phonon IP Raman Tensor**
+ !!
+ !! Computes the 1-phonon Stokes Raman tensor at the independent-particle
+ !! level. Uses electronic dipoles <c|v|v> and electron-phonon matrix
+ !! elements g_{cc'}(k,q=0) and g_{vv'}(k,q=0).
+ !!
+ !! The Raman tensor for mode nu is:
+ !!
+ !! R_{ab}(nu) = (1/N_k*sqrt(V)) * sum_{k,cv}
+ !!   d_a(ck,vk) * [g_cc'(nu)*d_b(c'k,vk) - d_b(ck,v'k)*g_v'v(nu)]
+ !!   / [(omega_L - Delta_E_cv)(omega_L - Delta_E_cv - omega_nu)]
+ !!   + anti-resonant terms
+ !!
+ !! where Delta_E_cv = E_c(k) - E_v(k) and d_a = <c|v_a|v> are
+ !! electronic velocity matrix elements (dipoles).
+ !!
+ use pars,           ONLY:SP,cZERO,rZERO
+ use units,          ONLY:HA2EV
+ use electrons,      ONLY:levels,n_sp_pol
+ use R_lattice,      ONLY:bz_samp
+ use D_lattice,      ONLY:DL_vol
+ use X_m,            ONLY:X_t
+ use DIPOLES,        ONLY:DIP_v
+ use ELPH,           ONLY:ph_freqs_sq,elph_branches,GKKP,Q_io_map,K_io_map
+ use BS,             ONLY:BS_bands
+ use IO_m,           ONLY:OP_RD_CL,OP_RD,RD_CL_IF_END,REP,DUMP,VERIFY, &
+&                          deliver_IO_error_message,manage_action
+ use IO_int,         ONLY:io_control
+ use RAMAN,          ONLY:RAMAN_omega_grid,RAMAN_n_omega,RAMAN_broadening, &
+&                          RAMAN_ph_freq_threshold,RAMAN_npol, &
+&                          RAMAN_tensor_1ph_vs_omega_alloc, &
+&                          RAMAN_tensor_1ph_vs_omega
+ use LIVE_t,         ONLY:live_timing
+ use com,            ONLY:msg
+ use parallel_m,     ONLY:PP_indexes,myid,PP_indexes_reset
+ use parallel_int,   ONLY:PP_redux_wait,PARALLEL_index
+ !
+ use y_memory_alloc
+ !
+ implicit none
+ !
+ type(levels)      ::E
+ type(bz_samp)     ::k,q
+ type(X_t)         ::X
+ !
+ ! Work Space
+ !
+ integer, external     :: io_ELPH
+ integer  :: ID_gkkp,io_err,IO_ACT
+ integer  :: iw,il,ik_bz,ik_db,iv,ic,ivp,icp,i_pol_in,i_pol_out
+ integer  :: nmodes,nv,nc,nk
+ integer  :: elph_branches_save(2),iq_db
+ real(SP) :: omega_L,ph_E,broading_Ha,ram_fac
+ complex(SP) :: delta_E,denom_res,denom_res_ph,denom_ares,denom_ares_ph
+ complex(SP) :: dip_a,dip_b,gcc_val,gvv_val
+ complex(SP) :: ram_tensor_tmp(3,3)
+ complex(SP) :: tmp_res,tmp_ares
+ !
+ call section('=','1-phonon IP Raman')
+ !
+ ! We need dipoles at all k-points in BZ
+ ! DIP_v has shape: (3, ic, iv, ik, i_sp_pol)
+ ! Note: DIP_v stores <v|p|c> so DIP_v(a,ic,iv,ik) = <v_k|v_a|c_k>
+ ! For absorption we use conjg(DIP_v)
+ !
+ ! We also need gkkp at q=0 (Gamma point)
+ !
+ ! Determine band ranges
+ ! nv = number of valence bands, nc = number of conduction bands
+ ! These must be consistent with the dipole and elph databases
+ !
+ nv = BS_bands(2) - BS_bands(1) + 1  ! This needs refinement based on actual Fermi level
+ nc = nv  ! TODO Placeholder - should be derived from actual band structure
+ nk = k%nbz
+ nmodes = elph_branches(2) - elph_branches(1) + 1
+ !
+ call msg('sr','Number of k-points (BZ)   :',nk)
+ call msg('sr','Number of phonon modes    :',nmodes)
+ call msg('sr','Number of omega_L points  :',RAMAN_n_omega)
+ !
+ broading_Ha = RAMAN_broadening / 2.0_SP
+ ram_fac = 1.0_SP / real(nk,SP) / sqrt(DL_vol)
+ !
+ ! Allocate output
+ call RAMAN_tensor_1ph_vs_omega_alloc(RAMAN_n_omega,nmodes)
+ !
+ ! Open gkkp_expanded database for reading at q=0
+ !
+ iq_db = Q_io_map(1)  ! Gamma point
+ elph_branches_save = elph_branches
+ call io_control(ACTION=OP_RD_CL,COM=REP,MODE=DUMP,SEC=(/iq_db+1/),ID=ID_gkkp)
+ io_err = io_ELPH(ID_gkkp,'gkkp_expanded')
+ elph_branches = elph_branches_save
+ !
+ if (io_err/=0) then
+   call warning('[RAMAN] Error reading gkkp_expanded at Gamma')
+   return
+ endif
+ !
+ call live_timing('Raman 1ph IP',RAMAN_n_omega*nmodes)
+ !
+ ! Main loop over incident photon energies
+ !
+ do iw=1,RAMAN_n_omega
+   !
+   omega_L = RAMAN_omega_grid(iw)
+   !
+   do il=elph_branches(1),elph_branches(2)
+     !
+     ph_E = sqrt(abs(ph_freqs_sq(iq_db,il)))
+     !
+     if (ph_E < RAMAN_ph_freq_threshold) then
+       call live_timing(steps=1)
+       cycle
+     endif
+     !
+     ram_tensor_tmp = cZERO
+     !
+     ! Loop over k-points and band pairs
+     ! The IP Raman tensor involves:
+     !
+     ! Resonant:
+     !   d_a(c,v,k) / (omega_L - Delta_cv) *
+     !     [sum_c' gcc'(il,k) * d_b(c',v,k) / (omega_L - Delta_c'v - omega_nu)
+     !    - sum_v' d_b(c,v',k) * gv'v(il,k) / (omega_L - Delta_cv' - omega_nu)]
+     !
+     do ik_bz=1,nk
+       !
+       ik_db = K_io_map(ik_bz)
+       !
+       do ic=BS_bands(1),BS_bands(2)
+         do iv=BS_bands(1),BS_bands(2)
+           !
+           if (E%f(iv,ik_bz,1) < 0.5_SP) cycle  ! iv must be valence (occupied)
+           if (E%f(ic,ik_bz,1) > 0.5_SP) cycle  ! ic must be conduction (empty)
+           !
+           ! Delta_E = E_c(k) - E_v(k) - i*eta
+           delta_E = cmplx(E%E(ic,ik_bz,1) - E%E(iv,ik_bz,1), -broading_Ha, SP)
+           !
+           ! Resonant denominator: 1/(omega_L - Delta_E)
+           denom_res = 1.0_SP / (omega_L - delta_E)
+           ! Anti-resonant denominator: 1/(omega_L + Delta_E)
+           denom_ares = 1.0_SP / (omega_L + delta_E)
+           !
+           do i_pol_in=1,RAMAN_npol
+             !
+             ! DIP_v(pol, ic_rel, iv_rel, ik, spin)
+             ! Note: DIP_v stores <v|v_a|c>, for absorption we need conjg
+             ! dip_a = <c|v_a|v> = conjg(<v|v_a|c>)
+             !
+             dip_a = conjg(DIP_v(i_pol_in, ic-BS_bands(1)+1, iv-BS_bands(1)+1, ik_bz, 1))
+             !
+             do i_pol_out=1,RAMAN_npol
+               !
+               tmp_res = cZERO
+               tmp_ares = cZERO
+               !
+               ! Electron scattering: sum over c'
+               ! g_{c'c}(il,k) * <c'|v_b|v> / (omega_L - Delta_{c'v} - omega_nu)
+               !
+               do icp=BS_bands(1),BS_bands(2)
+                 if (E%f(icp,ik_bz,1) > 0.5_SP) cycle  ! icp must be conduction
+                 !
+                 gcc_val = GKKP%dVc(il,icp,ic,ik_db,1) / sqrt(2.0_SP*ph_E)
+                 dip_b = conjg(DIP_v(i_pol_out, icp-BS_bands(1)+1, iv-BS_bands(1)+1, ik_bz, 1))
+                 !
+                 denom_res_ph = 1.0_SP / (omega_L &
+&                  - cmplx(E%E(icp,ik_bz,1)-E%E(iv,ik_bz,1),-broading_Ha,SP) - ph_E)
+                 denom_ares_ph = 1.0_SP / (omega_L &
+&                  + cmplx(E%E(icp,ik_bz,1)-E%E(iv,ik_bz,1),-broading_Ha,SP) - ph_E)
+                 !
+                 tmp_res = tmp_res + conjg(gcc_val) * dip_b * denom_res_ph
+                 tmp_ares = tmp_ares + gcc_val * conjg(dip_b) * denom_ares_ph
+               enddo
+               !
+               ! Hole scattering: sum over v'
+               ! -<c|v_b|v'> * g_{v'v}(il,k) / (omega_L - Delta_{cv'} - omega_nu)
+               !
+               do ivp=BS_bands(1),BS_bands(2)
+                 if (E%f(ivp,ik_bz,1) < 0.5_SP) cycle  ! ivp must be valence
+                 !
+                 gvv_val = GKKP%dVc(il,iv,ivp,ik_db,1) / sqrt(2.0_SP*ph_E)
+                 dip_b = conjg(DIP_v(i_pol_out, ic-BS_bands(1)+1, ivp-BS_bands(1)+1, ik_bz, 1))
+                 !
+                 denom_res_ph = 1.0_SP / (omega_L &
+&                  - cmplx(E%E(ic,ik_bz,1)-E%E(ivp,ik_bz,1),-broading_Ha,SP) - ph_E)
+                 denom_ares_ph = 1.0_SP / (omega_L &
+&                  + cmplx(E%E(ic,ik_bz,1)-E%E(ivp,ik_bz,1),-broading_Ha,SP) - ph_E)
+                 !
+                 tmp_res = tmp_res - dip_b * conjg(gvv_val) * denom_res_ph
+                 tmp_ares = tmp_ares - conjg(dip_b) * gvv_val * denom_ares_ph
+               enddo
+               !
+               ! Accumulate: resonant + anti-resonant
+               ram_tensor_tmp(i_pol_in,i_pol_out) = ram_tensor_tmp(i_pol_in,i_pol_out) &
+&                + dip_a * denom_res * tmp_res &
+&                + conjg(dip_a) * denom_ares * tmp_ares
+               !
+             enddo ! i_pol_out
+           enddo ! i_pol_in
+         enddo ! iv
+       enddo ! ic
+     enddo ! ik_bz
+     !
+     ! Scale by prefactor
+     ram_tensor_tmp = ram_tensor_tmp * sqrt(abs(omega_L - ph_E)/omega_L) * ram_fac
+     !
+     RAMAN_tensor_1ph_vs_omega(iw, il-elph_branches(1)+1, :, :) = ram_tensor_tmp(:,:)
+     !
+     call live_timing(steps=1)
+     !
+   enddo ! il (modes)
+ enddo ! iw (omega)
+ !
+ call live_timing()
+ !
+end subroutine RAMAN_oneph_ip
