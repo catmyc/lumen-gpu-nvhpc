@@ -102,7 +102,7 @@ subroutine INIT_load(defs,en,q,k,X,Xw,Dip)
 &                               RES_tresh,FAN_deltaE_treshold,DW_deltaE_treshold,E_kpq_sh_fact,gkkp_db
  use EXCPH,         ONLY:EXCPH_states,EXCPH_sum,Lout_path,L_damping,EXC_q0,alphaQ, &
 &                        EXCPH_deltaE_treshold,EXCPH_kthresh
- use RAMAN,         ONLY:RAMAN_omega_range,RAMAN_broadening,RAMAN_ph_freq_threshold,RAMAN_npol
+ use RAMAN,         ONLY:RAMAN_omega_range,RAMAN_broadening,RAMAN_ph_freq_threshold,RAMAN_npol,RAMAN_bands
  use D_lattice,     ONLY:Boltz_Temp
 #endif
 #if defined _OPENMP
@@ -781,6 +781,7 @@ call it(defs,'ElPhRndNq',  '[ELPH] Read random Q-points',elph_nQ_used,verb_level
  call it(defs,'RamanBroad',   '[RAMAN] Lorentzian broadening [eV]',RAMAN_broadening,E_unit)
  call it(defs,'RamanPhTresh', '[RAMAN] Phonon frequency threshold [Ha]',RAMAN_ph_freq_threshold,E_unit)
  call it(defs,'RamanNpol',    '[RAMAN] Number of polarization directions',RAMAN_npol)
+ call it(defs,'RamanBands',  '[RAMAN] Bands range for Raman',RAMAN_bands)
  call it('f',defs,'Raman1Ph',    '[RAMAN] Compute 1-phonon Raman tensor')
  call it('f',defs,'Raman2Ph',    '[RAMAN] Compute 2-phonon Raman tensor')
  call it('f',defs,'RamanExc',    '[RAMAN] Use excitonic (BSE) intermediate states')

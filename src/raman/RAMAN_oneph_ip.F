@@ -39,15 +39,15 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
  use D_lattice,      ONLY:DL_vol
  use X_m,            ONLY:X_t
  use DIPOLES,        ONLY:DIP_v
- use ELPH,           ONLY:ph_freqs_sq,elph_branches,GKKP,Q_io_map,K_io_map
- use BS,             ONLY:BS_bands
- use IO_m,           ONLY:OP_RD_CL,OP_RD,RD_CL_IF_END,REP,DUMP,VERIFY, &
-&                          deliver_IO_error_message,manage_action
- use IO_int,         ONLY:io_control
+ use ELPH,           ONLY:ph_freqs_sq,elph_branches,GKKP,Q_io_map,K_io_map,elph_bands
  use RAMAN,          ONLY:RAMAN_omega_grid,RAMAN_n_omega,RAMAN_broadening, &
 &                          RAMAN_ph_freq_threshold,RAMAN_npol, &
 &                          RAMAN_tensor_1ph_vs_omega_alloc, &
-&                          RAMAN_tensor_1ph_vs_omega
+&                          RAMAN_tensor_1ph_vs_omega, &
+&                          RAMAN_bands
+ use IO_m,           ONLY:OP_RD_CL,OP_RD,RD_CL_IF_END,REP,DUMP,VERIFY, &
+&                          deliver_IO_error_message,manage_action
+ use IO_int,         ONLY:io_control
  use LIVE_t,         ONLY:live_timing
  use com,            ONLY:msg
  use parallel_m,     ONLY:PP_indexes,myid,PP_indexes_reset
@@ -66,7 +66,7 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
  integer, external     :: io_ELPH
  integer  :: ID_gkkp,io_err,IO_ACT
  integer  :: iw,il,ik_bz,ik_db,iv,ic,ivp,icp,i_pol_in,i_pol_out
- integer  :: nmodes,nv,nc,nk
+ integer  :: nmodes,nk
  integer  :: elph_branches_save(2),iq_db
  real(SP) :: omega_L,ph_E,broading_Ha,ram_fac
  complex(SP) :: delta_E,denom_res,denom_res_ph,denom_ares,denom_ares_ph
@@ -84,11 +84,12 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
  ! We also need gkkp at q=0 (Gamma point)
  !
  ! Determine band ranges
- ! nv = number of valence bands, nc = number of conduction bands
- ! These must be consistent with the dipole and elph databases
+ ! If RAMAN_bands is at default (/1,1/), fall back to elph_bands from the database
  !
- nv = BS_bands(2) - BS_bands(1) + 1  ! This needs refinement based on actual Fermi level
- nc = nv  ! TODO Placeholder - should be derived from actual band structure
+ if (RAMAN_bands(1)==1.and.RAMAN_bands(2)==1) RAMAN_bands=elph_bands
+ !
+ call msg('sr','Raman bands range         :',RAMAN_bands)
+ !
  nk = k%nbz
  nmodes = elph_branches(2) - elph_branches(1) + 1
  !
@@ -146,8 +147,8 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
        !
        ik_db = K_io_map(ik_bz)
        !
-       do ic=BS_bands(1),BS_bands(2)
-         do iv=BS_bands(1),BS_bands(2)
+       do ic=RAMAN_bands(1),RAMAN_bands(2)
+         do iv=RAMAN_bands(1),RAMAN_bands(2)
            !
            if (E%f(iv,ik_bz,1) < 0.5_SP) cycle  ! iv must be valence (occupied)
            if (E%f(ic,ik_bz,1) > 0.5_SP) cycle  ! ic must be conduction (empty)
@@ -166,7 +167,7 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
              ! Note: DIP_v stores <v|v_a|c>, for absorption we need conjg
              ! dip_a = <c|v_a|v> = conjg(<v|v_a|c>)
              !
-             dip_a = conjg(DIP_v(i_pol_in, ic-BS_bands(1)+1, iv-BS_bands(1)+1, ik_bz, 1))
+             dip_a = conjg(DIP_v(i_pol_in, ic-RAMAN_bands(1)+1, iv-RAMAN_bands(1)+1, ik_bz, 1))
              !
              do i_pol_out=1,RAMAN_npol
                !
@@ -176,11 +177,11 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
                ! Electron scattering: sum over c'
                ! g_{c'c}(il,k) * <c'|v_b|v> / (omega_L - Delta_{c'v} - omega_nu)
                !
-               do icp=BS_bands(1),BS_bands(2)
+               do icp=RAMAN_bands(1),RAMAN_bands(2)
                  if (E%f(icp,ik_bz,1) > 0.5_SP) cycle  ! icp must be conduction
                  !
                  gcc_val = GKKP%dVc(il,icp,ic,ik_db,1) / sqrt(2.0_SP*ph_E)
-                 dip_b = conjg(DIP_v(i_pol_out, icp-BS_bands(1)+1, iv-BS_bands(1)+1, ik_bz, 1))
+                 dip_b = conjg(DIP_v(i_pol_out, icp-RAMAN_bands(1)+1, iv-RAMAN_bands(1)+1, ik_bz, 1))
                  !
                  denom_res_ph = 1.0_SP / (omega_L &
 &                  - cmplx(E%E(icp,ik_bz,1)-E%E(iv,ik_bz,1),-broading_Ha,SP) - ph_E)
@@ -194,11 +195,11 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
                ! Hole scattering: sum over v'
                ! -<c|v_b|v'> * g_{v'v}(il,k) / (omega_L - Delta_{cv'} - omega_nu)
                !
-               do ivp=BS_bands(1),BS_bands(2)
+               do ivp=RAMAN_bands(1),RAMAN_bands(2)
                  if (E%f(ivp,ik_bz,1) < 0.5_SP) cycle  ! ivp must be valence
                  !
                  gvv_val = GKKP%dVc(il,ivp,iv,ik_db,1) / sqrt(2.0_SP*ph_E)
-                 dip_b = conjg(DIP_v(i_pol_out, ic-BS_bands(1)+1, ivp-BS_bands(1)+1, ik_bz, 1))
+                 dip_b = conjg(DIP_v(i_pol_out, ic-RAMAN_bands(1)+1, ivp-RAMAN_bands(1)+1, ik_bz, 1))
                  !
                  denom_res_ph = 1.0_SP / (omega_L &
 &                  - cmplx(E%E(ic,ik_bz,1)-E%E(ivp,ik_bz,1),-broading_Ha,SP) - ph_E)
