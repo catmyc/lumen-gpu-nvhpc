@@ -7,6 +7,9 @@
 ! Authors (see AUTHORS file for details): PMI
 !
 ! 1-phonon Raman tensor at independent-particle (IP) level
+! Physical review. B, 2026-02, Vol.113 (8), Article 085201
+! DOI: 10.1103/ty8m-mgml 
+! Appendix
 !
 ! headers
 !
@@ -194,7 +197,7 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
                do ivp=BS_bands(1),BS_bands(2)
                  if (E%f(ivp,ik_bz,1) < 0.5_SP) cycle  ! ivp must be valence
                  !
-                 gvv_val = GKKP%dVc(il,iv,ivp,ik_db,1) / sqrt(2.0_SP*ph_E)
+                 gvv_val = GKKP%dVc(il,ivp,iv,ik_db,1) / sqrt(2.0_SP*ph_E)
                  dip_b = conjg(DIP_v(i_pol_out, ic-BS_bands(1)+1, ivp-BS_bands(1)+1, ik_bz, 1))
                  !
                  denom_res_ph = 1.0_SP / (omega_L &
@@ -207,9 +210,11 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
                enddo
                !
                ! Accumulate: resonant + anti-resonant
+               ! Resonant uses absorption dipole: conjg(dip_a) = DIP_v = <v|v_a|c>
+               ! Anti-resonant uses emission dipole: dip_a = conjg(DIP_v) = <c|v_a|v>
                ram_tensor_tmp(i_pol_in,i_pol_out) = ram_tensor_tmp(i_pol_in,i_pol_out) &
-&                + dip_a * denom_res * tmp_res &
-&                + conjg(dip_a) * denom_ares * tmp_ares
+&                + conjg(dip_a) * denom_res * tmp_res &
+&                + dip_a * denom_ares * tmp_ares
                !
              enddo ! i_pol_out
            enddo ! i_pol_in
