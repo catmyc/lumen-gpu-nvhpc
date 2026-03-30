@@ -63,7 +63,7 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
  !
  integer, external     :: io_ELPH
  integer  :: ID_gkkp,io_err
- integer  :: iw,il,ik_bz,ik_db,iv,ic,ivp,icp,i_pol_in,i_pol_out
+ integer  :: iw,il,ik_bz,ik_ibz,ik_db,iv,ic,ivp,icp,i_pol_in,i_pol_out
  integer  :: nmodes,nk
  integer  :: elph_branches_save(2),iq_db
  integer  :: n_cv_pairs  ! diagnostic counter
@@ -117,10 +117,10 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
    return
  endif
  !
- ! Step 2: allocate and read Gamma-point fragment (loads GKKP%dVc)
- call ELPH_alloc('dV',GKKP=GKKP)
+ ! Step 2: read Gamma-point fragment (loads GKKP%dVc)
  call io_control(ACTION=RD_CL,SEC=(/iq_db+1/),ID=ID_gkkp)
  io_err = io_ELPH(ID_gkkp,'gkkp_expanded')
+ call ELPH_alloc('dV',GKKP=GKKP)
  if (io_err/=0) then
    call warning('[RAMAN] Error reading gkkp_expanded at Gamma point')
    return
@@ -172,17 +172,19 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
      !
      do ik_bz=1,nk
        !
+       ik_ibz = k%sstar(ik_bz,1)  ! map BZ -> IBZ
        ik_db = K_io_map(ik_bz)
        !
        do ic=RAMAN_bands(1),RAMAN_bands(2)
          do iv=RAMAN_bands(1),RAMAN_bands(2)
            !
-           if (E%f(iv,ik_bz,1) < 0.5_SP) cycle  ! iv must be valence (occupied)
-           if (E%f(ic,ik_bz,1) > 0.5_SP) cycle  ! ic must be conduction (empty)
+           ! E%f and E%E are defined on IBZ, use ik_ibz
+           if (E%f(iv,ik_ibz,1) < 0.5_SP) cycle  ! iv must be valence (occupied)
+           if (E%f(ic,ik_ibz,1) > 0.5_SP) cycle  ! ic must be conduction (empty)
            if (iw==1) n_cv_pairs=n_cv_pairs+1
            !
            ! Delta_E = E_c(k) - E_v(k) - i*eta
-           delta_E = cmplx(E%E(ic,ik_bz,1) - E%E(iv,ik_bz,1), -broading_Ha, SP)
+           delta_E = cmplx(E%E(ic,ik_ibz,1) - E%E(iv,ik_ibz,1), -broading_Ha, SP)
            !
            ! Resonant denominator: 1/(omega_L - Delta_E)
            denom_res = 1.0_SP / (omega_L - delta_E)
@@ -205,15 +207,15 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
                ! g_{c'c}(il,k) * <c'|v_b|v> / (omega_L - Delta_{c'v} - omega_nu)
                !
                do icp=RAMAN_bands(1),RAMAN_bands(2)
-                 if (E%f(icp,ik_bz,1) > 0.5_SP) cycle  ! icp must be conduction
+                 if (E%f(icp,ik_ibz,1) > 0.5_SP) cycle  ! icp must be conduction
                  !
                  gcc_val = GKKP%dVc(il,icp,ic,ik_db,1) / sqrt(2.0_SP*ph_E)
                  call DIPOLE_rotate(icp,iv,ik_bz,1,'DIP_v',k,dip_cpv)
                  !
                  denom_res_ph = 1.0_SP / (omega_L &
-&                  - cmplx(E%E(icp,ik_bz,1)-E%E(iv,ik_bz,1),-broading_Ha,SP) - ph_E)
+&                  - cmplx(E%E(icp,ik_ibz,1)-E%E(iv,ik_ibz,1),-broading_Ha,SP) - ph_E)
                  denom_ares_ph = 1.0_SP / (omega_L &
-&                  + cmplx(E%E(icp,ik_bz,1)-E%E(iv,ik_bz,1),broading_Ha,SP) - ph_E)
+&                  + cmplx(E%E(icp,ik_ibz,1)-E%E(iv,ik_ibz,1),broading_Ha,SP) - ph_E)
                  !
                  tmp_res = tmp_res + conjg(gcc_val) * conjg(dip_cpv(i_pol_out)) * denom_res_ph
                  tmp_ares = tmp_ares + gcc_val * dip_cpv(i_pol_out) * denom_ares_ph
@@ -223,15 +225,15 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
                ! -<c|v_b|v'> * g_{v'v}(il,k) / (omega_L - Delta_{cv'} - omega_nu)
                !
                do ivp=RAMAN_bands(1),RAMAN_bands(2)
-                 if (E%f(ivp,ik_bz,1) < 0.5_SP) cycle  ! ivp must be valence
+                 if (E%f(ivp,ik_ibz,1) < 0.5_SP) cycle  ! ivp must be valence
                  !
                  gvv_val = GKKP%dVc(il,ivp,iv,ik_db,1) / sqrt(2.0_SP*ph_E)
                  call DIPOLE_rotate(ic,ivp,ik_bz,1,'DIP_v',k,dip_cvp)
                  !
                  denom_res_ph = 1.0_SP / (omega_L &
-&                  - cmplx(E%E(ic,ik_bz,1)-E%E(ivp,ik_bz,1),-broading_Ha,SP) - ph_E)
+&                  - cmplx(E%E(ic,ik_ibz,1)-E%E(ivp,ik_ibz,1),-broading_Ha,SP) - ph_E)
                  denom_ares_ph = 1.0_SP / (omega_L &
-&                  + cmplx(E%E(ic,ik_bz,1)-E%E(ivp,ik_bz,1),broading_Ha,SP) - ph_E)
+&                  + cmplx(E%E(ic,ik_ibz,1)-E%E(ivp,ik_ibz,1),broading_Ha,SP) - ph_E)
                  !
                  tmp_res = tmp_res - conjg(dip_cvp(i_pol_out)) * conjg(gvv_val) * denom_res_ph
                  tmp_ares = tmp_ares - dip_cvp(i_pol_out) * gvv_val * denom_ares_ph
