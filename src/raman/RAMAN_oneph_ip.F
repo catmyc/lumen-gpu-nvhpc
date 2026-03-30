@@ -156,7 +156,7 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
            ! Delta_E = E_c(k) - E_v(k) - i*eta
            delta_E = cmplx(E%E(ic,ik_bz,1) - E%E(iv,ik_bz,1), -broading_Ha, SP)
            !
-           ! Resonant denominator: 1/(omega_L - Delta_E)
+           ! Resonant denominator: 1/(omega_L - Delta_E) !TO CHECK +- DELTA E
            denom_res = 1.0_SP / (omega_L - delta_E)
            ! Anti-resonant denominator: 1/(omega_L + Delta_E)
            denom_ares = 1.0_SP / (omega_L + delta_E)
@@ -167,7 +167,7 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
              ! Note: DIP_v stores <v|v_a|c>, for absorption we need conjg
              ! dip_a = <c|v_a|v> = conjg(<v|v_a|c>)
              !
-             dip_a = conjg(DIP_v(i_pol_in, ic-RAMAN_bands(1)+1, iv-RAMAN_bands(1)+1, ik_bz, 1))
+             dip_a = conjg(DIP_v(i_pol_in, ic-RAMAN_bands(1)+1, iv-RAMAN_bands(1)+1, ik_bz, 1)) !TO CHECK SPINPOL CASE
              !
              do i_pol_out=1,RAMAN_npol
                !
@@ -186,7 +186,7 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
                  denom_res_ph = 1.0_SP / (omega_L &
 &                  - cmplx(E%E(icp,ik_bz,1)-E%E(iv,ik_bz,1),-broading_Ha,SP) - ph_E)
                  denom_ares_ph = 1.0_SP / (omega_L &
-&                  + cmplx(E%E(icp,ik_bz,1)-E%E(iv,ik_bz,1),-broading_Ha,SP) - ph_E)
+&                  + cmplx(E%E(icp,ik_bz,1)-E%E(iv,ik_bz,1),-broading_Ha,SP) - ph_E) !TO CHECK THE BROADENING COMPLEX CONJUG
                  !
                  tmp_res = tmp_res + conjg(gcc_val) * dip_b * denom_res_ph
                  tmp_ares = tmp_ares + gcc_val * conjg(dip_b) * denom_ares_ph
