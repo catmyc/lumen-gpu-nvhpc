@@ -153,8 +153,8 @@ subroutine RAMAN_output(q)
    ! FILE 3: Full complex tensor components
    !=====================================================
    !
-   YAMBO_ALLOC(output_data,(5))
-   allocate(headers(5))
+   YAMBO_ALLOC(output_data,(6))
+   allocate(headers(6))
    !
    raman_file_name='raman_1ph_tensor'
    call of_open_close(raman_file_name,'ot')
@@ -167,8 +167,9 @@ subroutine RAMAN_output(q)
    headers(1)='omega_L[eV]'
    headers(2)='mode'
    headers(3)='pol_in'
-   headers(4)='Re(R_ab)'
-   headers(5)='Im(R_ab)'
+   headers(4)='pol_out'
+   headers(5)='Re(R_ab)'
+   headers(6)='Im(R_ab)'
    call msg('o raman_1ph_tensor','#',headers,INDENT=0,USE_TABS=.TRUE.)
    call msg('o raman_1ph_tensor','#')
    !
@@ -179,8 +180,9 @@ subroutine RAMAN_output(q)
            output_data(1)=RAMAN_omega_grid(iw)*HA2EV
            output_data(2)=real(il+elph_branches(1)-1,SP)
            output_data(3)=real(i_pol_in,SP)
-           output_data(4)=real(RAMAN_tensor_1ph_vs_omega(iw,il,i_pol_in,i_pol_out))
-           output_data(5)=aimag(RAMAN_tensor_1ph_vs_omega(iw,il,i_pol_in,i_pol_out))
+           output_data(4)=real(i_pol_out,SP)
+           output_data(5)=real(RAMAN_tensor_1ph_vs_omega(iw,il,i_pol_in,i_pol_out))
+           output_data(6)=aimag(RAMAN_tensor_1ph_vs_omega(iw,il,i_pol_in,i_pol_out))
            call msg('o raman_1ph_tensor','',output_data,INDENT=-2,USE_TABS=.true.)
          enddo
        enddo
