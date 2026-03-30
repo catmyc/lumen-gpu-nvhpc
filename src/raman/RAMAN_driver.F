@@ -12,7 +12,7 @@
 !
 #include<y_memory.h>
 !
-subroutine RAMAN_driver(E,k,q,X)
+subroutine RAMAN_driver(E,k,q,X, Dip)
  !! **RAMAN_driver - Resonant Raman Tensor Calculation**
  !!
  !! Computes the resonant Raman scattering tensor using third-order
@@ -40,6 +40,7 @@ subroutine RAMAN_driver(E,k,q,X)
  use D_lattice,      ONLY:DL_vol
  use parser_m,       ONLY:parser
  use X_m,            ONLY:X_t
+ use DIPOLES,         ONLY:DIPOLE_t
  use drivers,        ONLY:l_raman_1ph,l_raman_2ph,l_raman_exc
  use ELPH,           ONLY:elph_branches,l_GKKP_expanded_DB_exists
  use IO_m,           ONLY:NONE,OP_RD_CL,DUMP,OP_RD,REP,VERIFY
@@ -62,6 +63,7 @@ subroutine RAMAN_driver(E,k,q,X)
  type(levels)      ::E
  type(bz_samp)     ::k,q
  type(X_t)         ::X
+ type(DIPOLE_t)       :: Dip
  !
  ! Work Space
  !
@@ -69,6 +71,8 @@ subroutine RAMAN_driver(E,k,q,X)
  integer  :: ID_gkkp,io_err,io_ID,iw
  integer  :: elph_branches_save(2)
  real(SP) :: omega_step
+ !
+ call DIPOLE_IO(k,E, Dip,'read',io_err,'DIP')
  !
  call section('*','Raman Tensor')
  !=============================
