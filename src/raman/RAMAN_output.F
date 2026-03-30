@@ -63,7 +63,7 @@ subroutine RAMAN_output(q)
    !=====================================================
    !
    YAMBO_ALLOC(output_data,(nmodes+1))
-   YAMBO_ALLOC(headers,(nmodes+1))
+   allocate(headers(nmodes+1))
    !
    raman_file_name='raman_1ph_modes'
    call of_open_close(raman_file_name,'ot')
@@ -105,14 +105,14 @@ subroutine RAMAN_output(q)
    !
    call of_open_close(raman_file_name)
    YAMBO_FREE(output_data)
-   YAMBO_FREE(headers)
+   deallocate(headers)
    !
    !=====================================================
    ! FILE 2: omega_L | sum_{nu,a,b} |R_ab(nu)|^2
    !=====================================================
    !
    YAMBO_ALLOC(output_data,(2))
-   YAMBO_ALLOC(headers,(2))
+   allocate(headers(2))
    !
    raman_file_name='raman_1ph_tot'
    call of_open_close(raman_file_name,'ot')
@@ -147,14 +147,14 @@ subroutine RAMAN_output(q)
    !
    call of_open_close(raman_file_name)
    YAMBO_FREE(output_data)
-   YAMBO_FREE(headers)
+   deallocate(headers)
    !
    !=====================================================
    ! FILE 3: Full complex tensor components
    !=====================================================
    !
    YAMBO_ALLOC(output_data,(5))
-   YAMBO_ALLOC(headers,(5))
+   allocate(headers(5))
    !
    raman_file_name='raman_1ph_tensor'
    call of_open_close(raman_file_name,'ot')
@@ -189,7 +189,7 @@ subroutine RAMAN_output(q)
    !
    call of_open_close(raman_file_name)
    YAMBO_FREE(output_data)
-   YAMBO_FREE(headers)
+   deallocate(headers)
    !
    call msg('sr','Raman 1-phonon results written to:')
    call msg('sr','  o-raman_1ph_modes  (intensity per mode vs omega_L)')
