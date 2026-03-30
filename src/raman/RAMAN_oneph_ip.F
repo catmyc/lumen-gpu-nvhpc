@@ -68,6 +68,7 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
  integer  :: iw,il,ik_bz,ik_db,iv,ic,ivp,icp,i_pol_in,i_pol_out
  integer  :: nmodes,nk
  integer  :: elph_branches_save(2),iq_db
+ integer  :: n_cv_pairs  ! diagnostic counter
  real(SP) :: omega_L,ph_E,broading_Ha,ram_fac
  complex(SP) :: delta_E,denom_res,denom_res_ph,denom_ares,denom_ares_ph
  complex(SP) :: dip_a,dip_b,gcc_val,gvv_val
@@ -116,6 +117,22 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
    return
  endif
  !
+ ! Diagnostics: check that key ingredients are non-zero
+ !
+ call msg('sr','[RAMAN DBG] DIP_v allocated :',allocated(DIP_v))
+ call msg('sr','[RAMAN DBG] GKKP%dVc allocated :',allocated(GKKP%dVc))
+ if (allocated(DIP_v)) then
+   call msg('sr','[RAMAN DBG] DIP_v shape    :',shape(DIP_v))
+   call msg('sr','[RAMAN DBG] max|DIP_v|     :',maxval(abs(DIP_v)))
+ endif
+ if (allocated(GKKP%dVc)) then
+   call msg('sr','[RAMAN DBG] GKKP%dVc shape :',shape(GKKP%dVc))
+   call msg('sr','[RAMAN DBG] max|GKKP%dVc|  :',maxval(abs(GKKP%dVc)))
+ endif
+ call msg('sr','[RAMAN DBG] elph_bands      :',elph_bands)
+ call msg('sr','[RAMAN DBG] RAMAN_bands     :',RAMAN_bands)
+ call msg('sr','[RAMAN DBG] ram_fac         :',ram_fac)
+ !
  call live_timing('Raman 1ph IP',RAMAN_n_omega*nmodes)
  !
  ! Main loop over incident photon energies
@@ -134,6 +151,7 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
      endif
      !
      ram_tensor_tmp = cZERO
+     if (iw==1) n_cv_pairs=0
      !
      ! Loop over k-points and band pairs
      ! The IP Raman tensor involves:
@@ -152,6 +170,7 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
            !
            if (E%f(iv,ik_bz,1) < 0.5_SP) cycle  ! iv must be valence (occupied)
            if (E%f(ic,ik_bz,1) > 0.5_SP) cycle  ! ic must be conduction (empty)
+           if (iw==1) n_cv_pairs=n_cv_pairs+1
            !
            ! Delta_E = E_c(k) - E_v(k) - i*eta
            delta_E = cmplx(E%E(ic,ik_bz,1) - E%E(iv,ik_bz,1), -broading_Ha, SP)
@@ -222,6 +241,12 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
          enddo ! iv
        enddo ! ic
      enddo ! ik_bz
+     !
+     ! Diagnostics: print for first omega and first active mode only
+     if (iw==1) then
+       call msg('sr','[RAMAN DBG] mode, n_cv_pairs:',(/il,n_cv_pairs/))
+       call msg('sr','[RAMAN DBG] max|ram_tensor_tmp| (before fac):',maxval(abs(ram_tensor_tmp)))
+     endif
      !
      ! Scale by prefactor
      ram_tensor_tmp = ram_tensor_tmp * sqrt(abs(omega_L - ph_E)/omega_L) * ram_fac
