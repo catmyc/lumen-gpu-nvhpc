@@ -34,12 +34,12 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
  !!
  use pars,           ONLY:SP,cZERO,rZERO
  use units,          ONLY:HA2EV
- use ALLOC,          ONLY:ELPH_alloc
+ use ALLOC,          ONLY:ELPH_alloc, DIPOLE_ALLOC_elemental 
  use electrons,      ONLY:levels,n_sp_pol
  use R_lattice,      ONLY:bz_samp
  use D_lattice,      ONLY:DL_vol
  use X_m,            ONLY:X_t
- use DIPOLES,        ONLY:DIP_v
+ use DIPOLES,        ONLY:DIP_v, DIPOLE_t
  use ELPH,           ONLY:ph_freqs_sq,elph_branches,GKKP,Q_io_map,K_io_map,elph_bands
  use RAMAN,          ONLY:RAMAN_omega_grid,RAMAN_n_omega,RAMAN_broadening, &
 &                          RAMAN_ph_freq_threshold,RAMAN_npol, &
@@ -61,6 +61,7 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
  type(levels)      ::E
  type(bz_samp)     ::k,q
  type(X_t)         ::X
+ type(DIPOLE_t)    ::DIPs
  !
  ! Work Space
  !
@@ -97,7 +98,7 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
  !
  call msg('sr','Number of k-points (BZ)   :',nk)
  call msg('sr','Number of phonon modes    :',nmodes)
- call msg('sr','Number of omega_L points  :',RAMAN_n_omega)
+ call msg('sr','Number of omega_L points / :',RAMAN_n_omega)
  !
  broading_Ha = RAMAN_broadening / 2.0_SP
  ram_fac = 1.0_SP / real(nk,SP) / sqrt(DL_vol)
@@ -105,6 +106,10 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
  ! Allocate output
  call RAMAN_tensor_1ph_vs_omega_alloc(RAMAN_n_omega,nmodes)
  !
+ ! ALLOC DIPOLES
+ !DIPOLE_ALLOC_elemental('DIP_v')
+ !DIPOLE_IO(k,E, DIPs,'read',io_err,'DIP')
+
  ! Open gkkp_expanded database and read Gamma-point matrix elements
  ! Step 1: read header (SEC=1)
  ! Step 2: read matrix elements at Gamma (SEC=iq_db+1)
