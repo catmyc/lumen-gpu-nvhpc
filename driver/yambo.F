@@ -34,7 +34,7 @@ integer function yambo(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_d
  use drivers,       ONLY:l_elph_Hamiltonian
 #endif
 #if defined _ELPH && !defined _RT
- use drivers,       ONLY:l_EXCPH_gkkp,l_EXCPH_optics,l_EXCPH_lifetime,l_raman
+ use drivers,       ONLY:l_EXCPH_gkkp,l_EXCPH_optics,l_EXCPH_lifetime,l_raman,l_raman_exc
 #endif
  use gpu_m,         ONLY:GPU_test_dim
  use X_m,           ONLY:X_t,i_X_kind_existing_DB
@@ -199,7 +199,11 @@ integer function yambo(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_d
  !=========
  !
  launch_me= any((/l_em1d,l_em1s,l_ppa,l_mpa,l_optics,l_life.and.l_elel_corr,l_dipoles,l_real_time,&
+#if defined _ELPH && !defined _RT
+&                    l_sc_run,l_nl_optics,l_fl_optics,(l_raman.and..not.l_raman_exc)/)).and.Dip%iq(1)==1
+#else
 &                    l_sc_run,l_nl_optics,l_fl_optics/)).and.Dip%iq(1)==1
+#endif
  !
  if (launch_me) call DIPOLE_driver(DIPen, Xk, q, Dip)
  if (launch_me) call mem_manager_report

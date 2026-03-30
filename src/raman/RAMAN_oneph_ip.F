@@ -45,7 +45,7 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
 &                          RAMAN_tensor_1ph_vs_omega_alloc, &
 &                          RAMAN_tensor_1ph_vs_omega, &
 &                          RAMAN_bands
- use IO_m,           ONLY:OP_RD_CL,OP_RD,RD_CL_IF_END,REP,DUMP,VERIFY, &
+ use IO_m,           ONLY:OP_RD_CL,OP_RD,RD_CL,RD_CL_IF_END,REP,DUMP,VERIFY, &
 &                          deliver_IO_error_message,manage_action
  use IO_int,         ONLY:io_control
  use LIVE_t,         ONLY:live_timing
@@ -104,16 +104,25 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
  ! Allocate output
  call RAMAN_tensor_1ph_vs_omega_alloc(RAMAN_n_omega,nmodes)
  !
- ! Open gkkp_expanded database for reading at q=0
+ ! Open gkkp_expanded database and read Gamma-point matrix elements
+ ! Step 1: read header (SEC=1)
+ ! Step 2: read matrix elements at Gamma (SEC=iq_db+1)
  !
  iq_db = Q_io_map(1)  ! Gamma point
  elph_branches_save = elph_branches
- call io_control(ACTION=OP_RD_CL,COM=REP,MODE=DUMP,SEC=(/iq_db+1/),ID=ID_gkkp)
+ call io_control(ACTION=OP_RD,COM=REP,MODE=DUMP,SEC=(/1/),ID=ID_gkkp)
  io_err = io_ELPH(ID_gkkp,'gkkp_expanded')
  elph_branches = elph_branches_save
- !
  if (io_err/=0) then
-   call warning('[RAMAN] Error reading gkkp_expanded at Gamma')
+   call warning('[RAMAN] Error reading gkkp_expanded header')
+   return
+ endif
+ !
+ ! Step 2: read Gamma-point fragment (loads GKKP%dVc)
+ call io_control(ACTION=RD_CL,SEC=(/iq_db+1/),ID=ID_gkkp)
+ io_err = io_ELPH(ID_gkkp,'gkkp_expanded')
+ if (io_err/=0) then
+   call warning('[RAMAN] Error reading gkkp_expanded at Gamma point')
    return
  endif
  !
