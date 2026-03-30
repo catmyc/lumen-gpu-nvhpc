@@ -40,7 +40,7 @@ subroutine RAMAN_driver(E,k,q,X, Dip)
  use D_lattice,      ONLY:DL_vol
  use parser_m,       ONLY:parser
  use X_m,            ONLY:X_t
- use DIPOLES,         ONLY:DIPOLE_t
+ use DIPOLES,         ONLY:DIPOLE_t,DIP_v
  use drivers,        ONLY:l_raman_1ph,l_raman_2ph,l_raman_exc
  use ELPH,           ONLY:elph_branches,l_GKKP_expanded_DB_exists
  use IO_m,           ONLY:NONE,OP_RD_CL,DUMP,OP_RD,REP,VERIFY
@@ -71,8 +71,6 @@ subroutine RAMAN_driver(E,k,q,X, Dip)
  integer  :: ID_gkkp,io_err,io_ID,iw
  integer  :: elph_branches_save(2)
  real(SP) :: omega_step
- !
- call DIPOLE_IO(k,E, Dip,'read',io_err,'DIP')
  !
  call section('*','Raman Tensor')
  !=============================
@@ -131,6 +129,24 @@ subroutine RAMAN_driver(E,k,q,X, Dip)
  !
  call k_build_up_BZ_tables(k)
  call k_build_up_BZ_tables(q)
+ !
+ ! Load dipoles from ndb.dipoles database
+ ! (DIPOLE_driver computed them but deallocated DIP_v after writing)
+ !
+ if (.not.l_raman_exc) then
+   call DIPOLE_IO(k,E, Dip,'read',io_err,'DIP')
+   if (io_err/=0) then
+     call warning('[RAMAN] Error reading dipoles database')
+     call timing('Raman',OPR='stop')
+     call RAMAN_omega_grid_free()
+     return
+   endif
+   call msg('sr','[RAMAN] DIP_v loaded  :',allocated(DIP_v))
+   if (allocated(DIP_v)) then
+     call msg('sr','[RAMAN] DIP_v shape   :',shape(DIP_v))
+     call msg('sr','[RAMAN] max|DIP_v|    :',maxval(abs(DIP_v)))
+   endif
+ endif
  !
  ! Route to appropriate calculation
  !

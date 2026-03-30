@@ -275,7 +275,8 @@ integer function yambo(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_d
  if (l_EXCPH_gkkp)     call EXCPH_gkkp_driver(Ken,Xk,q,X(i_X_kind))
  if (l_EXCPH_optics)   call EXCPH_optics(Ken,Xk,q,X(i_X_kind),Xw(3))
  if (l_EXCPH_lifetime) call EXCPH_lifetime(Xk,q,X(i_X_kind))
- if (l_raman)          call RAMAN_driver(Ken,Xk,q,X(i_X_kind))
+ if (l_raman)          call RAMAN_driver(Ken,Xk,q,X(i_X_kind), Dip)
+ !if (l_raman)          call DIPOLE_driver(DIPen, Xk, q, Dip)
 #endif
  !
  !

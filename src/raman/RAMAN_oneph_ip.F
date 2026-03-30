@@ -34,25 +34,21 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
  !!
  use pars,           ONLY:SP,cZERO,rZERO
  use units,          ONLY:HA2EV
- use ALLOC,          ONLY:ELPH_alloc, DIPOLE_ALLOC_elemental 
  use electrons,      ONLY:levels,n_sp_pol
  use R_lattice,      ONLY:bz_samp
  use D_lattice,      ONLY:DL_vol
  use X_m,            ONLY:X_t
- use DIPOLES,        ONLY:DIP_v, DIPOLE_t
+ use DIPOLES,        ONLY:DIP_v
  use ELPH,           ONLY:ph_freqs_sq,elph_branches,GKKP,Q_io_map,K_io_map,elph_bands
  use RAMAN,          ONLY:RAMAN_omega_grid,RAMAN_n_omega,RAMAN_broadening, &
 &                          RAMAN_ph_freq_threshold,RAMAN_npol, &
 &                          RAMAN_tensor_1ph_vs_omega_alloc, &
 &                          RAMAN_tensor_1ph_vs_omega, &
 &                          RAMAN_bands
- use IO_m,           ONLY:OP_RD_CL,OP_RD,RD_CL,RD_CL_IF_END,REP,DUMP,VERIFY, &
-&                          deliver_IO_error_message,manage_action
+ use IO_m,           ONLY:OP_RD,RD_CL,REP,DUMP
  use IO_int,         ONLY:io_control
  use LIVE_t,         ONLY:live_timing
  use com,            ONLY:msg
- use parallel_m,     ONLY:PP_indexes,myid,PP_indexes_reset
- use parallel_int,   ONLY:PP_redux_wait,PARALLEL_index
  !
  use y_memory_alloc
  !
@@ -61,21 +57,21 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
  type(levels)      ::E
  type(bz_samp)     ::k,q
  type(X_t)         ::X
- type(DIPOLE_t)    ::DIPs
  !
  ! Work Space
  !
  integer, external     :: io_ELPH
- integer  :: ID_gkkp,io_err,IO_ACT
+ integer  :: ID_gkkp,io_err
  integer  :: iw,il,ik_bz,ik_db,iv,ic,ivp,icp,i_pol_in,i_pol_out
  integer  :: nmodes,nk
  integer  :: elph_branches_save(2),iq_db
  integer  :: n_cv_pairs  ! diagnostic counter
  real(SP) :: omega_L,ph_E,broading_Ha,ram_fac
  complex(SP) :: delta_E,denom_res,denom_res_ph,denom_ares,denom_ares_ph
- complex(SP) :: dip_a,dip_b,gcc_val,gvv_val
+ complex(SP) :: gcc_val,gvv_val
  complex(SP) :: ram_tensor_tmp(3,3)
  complex(SP) :: tmp_res,tmp_ares
+ complex(SP) :: dip_cv(3),dip_cpv(3),dip_cvp(3)  ! rotated dipole vectors
  !
  call section('=','1-phonon IP Raman')
  !
@@ -106,10 +102,6 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
  ! Allocate output
  call RAMAN_tensor_1ph_vs_omega_alloc(RAMAN_n_omega,nmodes)
  !
- ! ALLOC DIPOLES
- !DIPOLE_ALLOC_elemental('DIP_v')
- !DIPOLE_IO(k,E, DIPs,'read',io_err,'DIP')
-
  ! Open gkkp_expanded database and read Gamma-point matrix elements
  ! Step 1: read header (SEC=1)
  ! Step 2: read matrix elements at Gamma (SEC=iq_db+1)
@@ -127,7 +119,6 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
  ! Step 2: read Gamma-point fragment (loads GKKP%dVc)
  call io_control(ACTION=RD_CL,SEC=(/iq_db+1/),ID=ID_gkkp)
  io_err = io_ELPH(ID_gkkp,'gkkp_expanded')
- call ELPH_alloc('dV',GKKP=GKKP)
  if (io_err/=0) then
    call warning('[RAMAN] Error reading gkkp_expanded at Gamma point')
    return
@@ -191,19 +182,18 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
            ! Delta_E = E_c(k) - E_v(k) - i*eta
            delta_E = cmplx(E%E(ic,ik_bz,1) - E%E(iv,ik_bz,1), -broading_Ha, SP)
            !
-           ! Resonant denominator: 1/(omega_L - Delta_E) !TO CHECK +- DELTA E
+           ! Resonant denominator: 1/(omega_L - Delta_E)
            denom_res = 1.0_SP / (omega_L - delta_E)
-           ! Anti-resonant denominator: 1/(omega_L + Delta_E)
-           denom_ares = 1.0_SP / (omega_L + delta_E)
+           ! Anti-resonant denominator: 1/(omega_L + conjg(Delta_E))
+           denom_ares = 1.0_SP / (omega_L + conjg(delta_E))
+           !
+           ! Get rotated dipole <v|v_a|c> for this (ic,iv,ik_bz)
+           ! DIPOLE_rotate handles IBZ mapping and symmetry rotation
+           ! dip_cv = <v|v|c> (all 3 Cartesian components)
+           !
+           call DIPOLE_rotate(ic,iv,ik_bz,1,'DIP_v',k,dip_cv)
            !
            do i_pol_in=1,RAMAN_npol
-             !
-             ! DIP_v(pol, ic_rel, iv_rel, ik, spin)
-             ! Note: DIP_v stores <v|v_a|c>, for absorption we need conjg
-             ! dip_a = <c|v_a|v> = conjg(<v|v_a|c>)
-             !
-             dip_a = conjg(DIP_v(i_pol_in, ic-RAMAN_bands(1)+1, iv-RAMAN_bands(1)+1, ik_bz, 1)) !TO CHECK SPINPOL CASE
-             !
              do i_pol_out=1,RAMAN_npol
                !
                tmp_res = cZERO
@@ -216,15 +206,15 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
                  if (E%f(icp,ik_bz,1) > 0.5_SP) cycle  ! icp must be conduction
                  !
                  gcc_val = GKKP%dVc(il,icp,ic,ik_db,1) / sqrt(2.0_SP*ph_E)
-                 dip_b = conjg(DIP_v(i_pol_out, icp-RAMAN_bands(1)+1, iv-RAMAN_bands(1)+1, ik_bz, 1))
+                 call DIPOLE_rotate(icp,iv,ik_bz,1,'DIP_v',k,dip_cpv)
                  !
                  denom_res_ph = 1.0_SP / (omega_L &
 &                  - cmplx(E%E(icp,ik_bz,1)-E%E(iv,ik_bz,1),-broading_Ha,SP) - ph_E)
                  denom_ares_ph = 1.0_SP / (omega_L &
-&                  + cmplx(E%E(icp,ik_bz,1)-E%E(iv,ik_bz,1),-broading_Ha,SP) - ph_E) !TO CHECK THE BROADENING COMPLEX CONJUG
+&                  + cmplx(E%E(icp,ik_bz,1)-E%E(iv,ik_bz,1),broading_Ha,SP) - ph_E)
                  !
-                 tmp_res = tmp_res + conjg(gcc_val) * dip_b * denom_res_ph
-                 tmp_ares = tmp_ares + gcc_val * conjg(dip_b) * denom_ares_ph
+                 tmp_res = tmp_res + conjg(gcc_val) * conjg(dip_cpv(i_pol_out)) * denom_res_ph
+                 tmp_ares = tmp_ares + gcc_val * dip_cpv(i_pol_out) * denom_ares_ph
                enddo
                !
                ! Hole scattering: sum over v'
@@ -234,23 +224,24 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
                  if (E%f(ivp,ik_bz,1) < 0.5_SP) cycle  ! ivp must be valence
                  !
                  gvv_val = GKKP%dVc(il,ivp,iv,ik_db,1) / sqrt(2.0_SP*ph_E)
-                 dip_b = conjg(DIP_v(i_pol_out, ic-RAMAN_bands(1)+1, ivp-RAMAN_bands(1)+1, ik_bz, 1))
+                 call DIPOLE_rotate(ic,ivp,ik_bz,1,'DIP_v',k,dip_cvp)
                  !
                  denom_res_ph = 1.0_SP / (omega_L &
 &                  - cmplx(E%E(ic,ik_bz,1)-E%E(ivp,ik_bz,1),-broading_Ha,SP) - ph_E)
                  denom_ares_ph = 1.0_SP / (omega_L &
-&                  + cmplx(E%E(ic,ik_bz,1)-E%E(ivp,ik_bz,1),-broading_Ha,SP) - ph_E)
+&                  + cmplx(E%E(ic,ik_bz,1)-E%E(ivp,ik_bz,1),broading_Ha,SP) - ph_E)
                  !
-                 tmp_res = tmp_res - dip_b * conjg(gvv_val) * denom_res_ph
-                 tmp_ares = tmp_ares - conjg(dip_b) * gvv_val * denom_ares_ph
+                 tmp_res = tmp_res - conjg(dip_cvp(i_pol_out)) * conjg(gvv_val) * denom_res_ph
+                 tmp_ares = tmp_ares - dip_cvp(i_pol_out) * gvv_val * denom_ares_ph
                enddo
                !
                ! Accumulate: resonant + anti-resonant
-               ! Resonant uses absorption dipole: conjg(dip_a) = DIP_v = <v|v_a|c>
-               ! Anti-resonant uses emission dipole: dip_a = conjg(DIP_v) = <c|v_a|v>
+               ! dip_cv = <v|v_a|c>, conjg(dip_cv) = <c|v_a|v>
+               ! Resonant: <v|v_a|c> * denom_res * [inner sum]
+               ! Anti-resonant: <c|v_a|v> * denom_ares * [inner sum]
                ram_tensor_tmp(i_pol_in,i_pol_out) = ram_tensor_tmp(i_pol_in,i_pol_out) &
-&                + conjg(dip_a) * denom_res * tmp_res &
-&                + dip_a * denom_ares * tmp_ares
+&                + dip_cv(i_pol_in) * denom_res * tmp_res &
+&                + conjg(dip_cv(i_pol_in)) * denom_ares * tmp_ares
                !
              enddo ! i_pol_out
            enddo ! i_pol_in
