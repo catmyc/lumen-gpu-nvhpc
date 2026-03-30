@@ -34,6 +34,7 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
  !!
  use pars,           ONLY:SP,cZERO,rZERO
  use units,          ONLY:HA2EV
+ use ALLOC,          ONLY:ELPH_alloc
  use electrons,      ONLY:levels,n_sp_pol
  use R_lattice,      ONLY:bz_samp
  use D_lattice,      ONLY:DL_vol
@@ -116,7 +117,8 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
    return
  endif
  !
- ! Step 2: read Gamma-point fragment (loads GKKP%dVc)
+ ! Step 2: allocate and read Gamma-point fragment (loads GKKP%dVc)
+ call ELPH_alloc('dV',GKKP=GKKP)
  call io_control(ACTION=RD_CL,SEC=(/iq_db+1/),ID=ID_gkkp)
  io_err = io_ELPH(ID_gkkp,'gkkp_expanded')
  if (io_err/=0) then
