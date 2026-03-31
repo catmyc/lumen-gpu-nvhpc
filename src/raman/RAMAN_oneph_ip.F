@@ -188,8 +188,8 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
            !
            ! Resonant denominator: 1/(omega_L - Delta_E)
            denom_res = 1.0_SP / (omega_L - delta_E)
-           ! Anti-resonant denominator: 1/(omega_L + conjg(Delta_E))
-           denom_ares = 1.0_SP / (omega_L + conjg(delta_E))
+           ! Anti-resonant denominator: 1/(omega_L + Delta_E)
+           denom_ares = 1.0_SP / (omega_L + delta_E)
            !
            ! Get rotated dipole <v|v_a|c> for this (ic,iv,ik_bz)
            ! DIPOLE_rotate handles IBZ mapping and symmetry rotation
@@ -209,13 +209,13 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
                do icp=RAMAN_bands(1),RAMAN_bands(2)
                  if (E%f(icp,ik_ibz,1) > 0.5_SP) cycle  ! icp must be conduction
                  !
-                 gcc_val = GKKP%dVc(il,icp,ic,ik_db,1) / sqrt(2.0_SP*ph_E)
+                 gcc_val = GKKP%dVc(il,ic,icp,ik_db,1) / sqrt(2.0_SP*ph_E)
                  call DIPOLE_rotate(icp,iv,ik_bz,1,'DIP_v',k,dip_cpv)
                  !
                  denom_res_ph = 1.0_SP / (omega_L &
 &                  - cmplx(E%E(icp,ik_ibz,1)-E%E(iv,ik_ibz,1),-broading_Ha,SP) - ph_E)
                  denom_ares_ph = 1.0_SP / (omega_L &
-&                  + cmplx(E%E(icp,ik_ibz,1)-E%E(iv,ik_ibz,1),broading_Ha,SP) - ph_E)
+&                  + cmplx(E%E(icp,ik_ibz,1)-E%E(iv,ik_ibz,1),-broading_Ha,SP) - ph_E)
                  !
                  tmp_res = tmp_res + conjg(gcc_val) * conjg(dip_cpv(i_pol_out)) * denom_res_ph
                  tmp_ares = tmp_ares + gcc_val * dip_cpv(i_pol_out) * denom_ares_ph
@@ -233,7 +233,7 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
                  denom_res_ph = 1.0_SP / (omega_L &
 &                  - cmplx(E%E(ic,ik_ibz,1)-E%E(ivp,ik_ibz,1),-broading_Ha,SP) - ph_E)
                  denom_ares_ph = 1.0_SP / (omega_L &
-&                  + cmplx(E%E(ic,ik_ibz,1)-E%E(ivp,ik_ibz,1),broading_Ha,SP) - ph_E)
+&                  + cmplx(E%E(ic,ik_ibz,1)-E%E(ivp,ik_ibz,1),-broading_Ha,SP) - ph_E)
                  !
                  tmp_res = tmp_res - conjg(dip_cvp(i_pol_out)) * conjg(gvv_val) * denom_res_ph
                  tmp_ares = tmp_ares - dip_cvp(i_pol_out) * gvv_val * denom_ares_ph
