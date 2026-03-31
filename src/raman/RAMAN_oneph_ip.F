@@ -46,7 +46,7 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
 &                          RAMAN_tensor_1ph_vs_omega_alloc, &
 &                          RAMAN_tensor_1ph_vs_omega, &
 &                          RAMAN_bands
- use IO_m,           ONLY:OP_RD,RD_CL,REP,DUMP
+ use IO_m,           ONLY:OP_RD,RD_CL,REP,DUMP, OP_RD_CL
  use IO_int,         ONLY:io_control
  use LIVE_t,         ONLY:live_timing
  use com,            ONLY:msg
@@ -109,22 +109,17 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
  !
  iq_db = Q_io_map(1)  ! Gamma point
  elph_branches_save = elph_branches
- call io_control(ACTION=OP_RD,COM=REP,MODE=DUMP,SEC=(/1/),ID=ID_gkkp)
- io_err = io_ELPH(ID_gkkp,'gkkp_expanded')
- elph_branches = elph_branches_save
- if (io_err/=0) then
-   call warning('[RAMAN] Error reading gkkp_expanded header')
-   return
- endif
  !
- ! Step 2: read Gamma-point fragment (loads GKKP%dVc)
+ ! Step 1: open and read header (keep file open)
+ call io_control(ACTION=OP_RD,COM=REP,MODE=DUMP,SEC=(/1/),ID=ID_gkkp)
+ io_err=io_ELPH(ID_gkkp,'gkkp_expanded')
+ if (io_err/=0) call error('El-Ph database not found')
+ elph_branches = elph_branches_save
+ !
+ ! Step 2: read Gamma-point fragment and close
  call io_control(ACTION=RD_CL,SEC=(/iq_db+1/),ID=ID_gkkp)
  io_err = io_ELPH(ID_gkkp,'gkkp_expanded')
- if (io_err/=0) then
-   call warning('[RAMAN] Error reading gkkp_expanded at Gamma point')
-   return
- endif
- call ELPH_alloc('dV',GKKP=GKKP)
+ if (io_err/=0) call error('Error reading gkkp_expanded at Gamma point')
  !
  ! Diagnostics: check that key ingredients are non-zero
  !
@@ -210,6 +205,7 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
                  if (E%f(icp,ik_ibz,1) > 0.5_SP) cycle  ! icp must be conduction
                  !
                  gcc_val = GKKP%dVc(il,ic,icp,ik_db,1) / sqrt(2.0_SP*ph_E)
+                           !GKKP%dVc(il,iv,ivp,ik_db,1)
                  call DIPOLE_rotate(icp,iv,ik_bz,1,'DIP_v',k,dip_cpv)
                  !
                  denom_res_ph = 1.0_SP / (omega_L &
