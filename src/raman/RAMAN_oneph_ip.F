@@ -34,12 +34,12 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
  !!
  use pars,           ONLY:SP,cZERO,rZERO
  use units,          ONLY:HA2EV
- use ALLOC,          ONLY:ELPH_alloc
  use electrons,      ONLY:levels,n_sp_pol
  use R_lattice,      ONLY:bz_samp
  use D_lattice,      ONLY:DL_vol
  use X_m,            ONLY:X_t
  use DIPOLES,        ONLY:DIP_v
+ use ALLOC,          ONLY:ELPH_alloc
  use ELPH,           ONLY:ph_freqs_sq,elph_branches,GKKP,Q_io_map,K_io_map,elph_bands
  use RAMAN,          ONLY:RAMAN_omega_grid,RAMAN_n_omega,RAMAN_broadening, &
 &                          RAMAN_ph_freq_threshold,RAMAN_npol, &
@@ -120,11 +120,11 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
  ! Step 2: read Gamma-point fragment (loads GKKP%dVc)
  call io_control(ACTION=RD_CL,SEC=(/iq_db+1/),ID=ID_gkkp)
  io_err = io_ELPH(ID_gkkp,'gkkp_expanded')
- call ELPH_alloc('dV',GKKP=GKKP)
  if (io_err/=0) then
    call warning('[RAMAN] Error reading gkkp_expanded at Gamma point')
    return
  endif
+ call ELPH_alloc('dV',GKKP=GKKP)
  !
  ! Diagnostics: check that key ingredients are non-zero
  !
