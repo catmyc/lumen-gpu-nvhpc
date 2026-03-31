@@ -49,6 +49,8 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
  use IO_m,           ONLY:OP_RD,RD_CL,REP,DUMP, OP_RD_CL
  use IO_int,         ONLY:io_control
  use LIVE_t,         ONLY:live_timing
+ use parallel_m,     ONLY:PP_indexes,myid,PP_indexes_reset
+ use parallel_int,   ONLY:PP_redux_wait,PARALLEL_index
  use com,            ONLY:msg
  !
  use y_memory_alloc
@@ -67,12 +69,19 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
  integer  :: nmodes,nk
  integer  :: elph_branches_save(2),iq_db
  integer  :: n_cv_pairs  ! diagnostic counter
- real(SP) :: omega_L,ph_E,broading_Ha,ram_fac
- complex(SP) :: delta_E,denom_res,denom_res_ph,denom_ares,denom_ares_ph
+ integer  :: il_idx
+ type(PP_indexes) :: px
+ real(SP) :: omega_L,ph_E,broading_Ha,ram_fac,inv_sqrt_2phE
+ real(SP) :: dE_cv,dE_inner
+ complex(SP) :: delta_E_cv,delta_E_inner
  complex(SP) :: gcc_val,gvv_val
- complex(SP) :: ram_tensor_tmp(3,3)
- complex(SP) :: tmp_res,tmp_ares
- complex(SP) :: dip_cv(3),dip_cpv(3),dip_cvp(3)  ! rotated dipole vectors
+ complex(SP) :: res_prod,ares_prod
+ complex(SP) :: dip_cv(3),dip_cpv(3),dip_cvp(3)
+ complex(SP), allocatable :: dip_rot(:,:,:,:)       ! precomputed rotated dipoles
+ complex(SP), allocatable :: outer_res_w(:)         ! outer resonant denom vs omega
+ complex(SP), allocatable :: outer_ares_w(:)        ! outer anti-resonant denom vs omega
+ complex(SP), allocatable :: inner_res_ph_w(:)      ! inner resonant denom vs omega
+ complex(SP), allocatable :: inner_ares_ph_w(:)     ! inner anti-resonant denom vs omega
  !
  call section('=','1-phonon IP Raman')
  !
@@ -137,134 +146,183 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
  call msg('sr','[RAMAN DBG] RAMAN_bands     :',RAMAN_bands)
  call msg('sr','[RAMAN DBG] ram_fac         :',ram_fac)
  !
- call live_timing('Raman 1ph IP',RAMAN_n_omega*nmodes)
+ ! Precompute symmetry-rotated dipoles for all (ic_cond, iv_val, ik_bz)
+ ! This avoids calling DIPOLE_rotate millions of times inside the hot loops.
+ ! dip_rot(:, ic, iv, ik_bz) = <iv, k_bz | v | ic, k_bz> (rotated)
+ ! Only valid entries are filled (ic=conduction, iv=valence).
  !
- ! Main loop over incident photon energies
+ YAMBO_ALLOC(dip_rot,(3,RAMAN_bands(1):RAMAN_bands(2),RAMAN_bands(1):RAMAN_bands(2),nk))
+ dip_rot=cZERO
+ call live_timing('Raman dipole precomp',nk)
+ do ik_bz=1,nk
+   ik_ibz = k%sstar(ik_bz,1)
+   do ic=RAMAN_bands(1),RAMAN_bands(2)
+     if (E%f(ic,ik_ibz,1) > 0.5_SP) cycle  ! skip valence
+     do iv=RAMAN_bands(1),RAMAN_bands(2)
+       if (E%f(iv,ik_ibz,1) < 0.5_SP) cycle  ! skip conduction
+       call DIPOLE_rotate(ic,iv,ik_bz,1,'DIP_v',k,dip_rot(:,ic,iv,ik_bz))
+     enddo
+   enddo
+   call live_timing(steps=1)
+ enddo
+ call live_timing()
  !
- do iw=1,RAMAN_n_omega
+ !
+ ! Allocate omega-sized work arrays for denominator precomputation
+ !
+ YAMBO_ALLOC(outer_res_w,(RAMAN_n_omega))
+ YAMBO_ALLOC(outer_ares_w,(RAMAN_n_omega))
+ YAMBO_ALLOC(inner_res_ph_w,(RAMAN_n_omega))
+ YAMBO_ALLOC(inner_ares_ph_w,(RAMAN_n_omega))
+ !
+ ! Setup parallel distribution over phonon modes
+ !
+ call PP_indexes_reset(px)
+ call PARALLEL_index(px,uplim=elph_branches(2:2),low_range=elph_branches(1:1))
+ !
+ call live_timing('Raman 1ph IP',px%n_of_elements(myid+1)*nk)
+ !
+ ! Main loop: modes (outer, parallel) -> k-points -> bands -> omega (innermost)
+ ! Omega-independent quantities (dipoles, GKKP, energies) are computed once
+ ! per (il, ik_bz, ic, iv, icp/ivp) and reused across all omega points.
+ !
+ do il=elph_branches(1),elph_branches(2)
    !
-   omega_L = RAMAN_omega_grid(iw)
+   if (.not.px%element_1D(il)) cycle
    !
-   do il=elph_branches(1),elph_branches(2)
+   ph_E = sqrt(abs(ph_freqs_sq(iq_db,il)))
+   il_idx = il - elph_branches(1) + 1
+   !
+   if (ph_E < RAMAN_ph_freq_threshold) then
+     call live_timing(steps=nk)
+     cycle
+   endif
+   !
+   inv_sqrt_2phE = 1.0_SP / sqrt(2.0_SP*ph_E)
+   n_cv_pairs = 0
+   !
+   do ik_bz=1,nk
      !
-     ph_E = sqrt(abs(ph_freqs_sq(iq_db,il)))
+     ik_ibz = k%sstar(ik_bz,1)
+     ik_db = K_io_map(ik_bz)
      !
-     if (ph_E < RAMAN_ph_freq_threshold) then
-       call live_timing(steps=1)
-       cycle
-     endif
-     !
-     ram_tensor_tmp = cZERO
-     if (iw==1) n_cv_pairs=0
-     !
-     ! Loop over k-points and band pairs
-     ! The IP Raman tensor involves:
-     !
-     ! Resonant:
-     !   d_a(c,v,k) / (omega_L - Delta_cv) *
-     !     [sum_c' gcc'(il,k) * d_b(c',v,k) / (omega_L - Delta_c'v - omega_nu)
-     !    - sum_v' d_b(c,v',k) * gv'v(il,k) / (omega_L - Delta_cv' - omega_nu)]
-     !
-     do ik_bz=1,nk
+     do ic=RAMAN_bands(1),RAMAN_bands(2)
+       if (E%f(ic,ik_ibz,1) > 0.5_SP) cycle  ! ic must be conduction (empty)
        !
-       ik_ibz = k%sstar(ik_bz,1)  ! map BZ -> IBZ
-       ik_db = K_io_map(ik_bz)
-       !
-       do ic=RAMAN_bands(1),RAMAN_bands(2)
-         do iv=RAMAN_bands(1),RAMAN_bands(2)
+       do iv=RAMAN_bands(1),RAMAN_bands(2)
+         if (E%f(iv,ik_ibz,1) < 0.5_SP) cycle  ! iv must be valence (occupied)
+         n_cv_pairs = n_cv_pairs + 1
+         !
+         ! Omega-independent: outer dipole and energy difference
+         !
+         dip_cv = dip_rot(:,ic,iv,ik_bz)
+         dE_cv = E%E(ic,ik_ibz,1) - E%E(iv,ik_ibz,1)
+         delta_E_cv = cmplx(dE_cv,-broading_Ha,SP)
+         !
+         ! Precompute outer denominators for all omega (once per cv pair)
+         !
+         do iw=1,RAMAN_n_omega
+           outer_res_w(iw)  = 1.0_SP / (RAMAN_omega_grid(iw) - delta_E_cv)
+           outer_ares_w(iw) = 1.0_SP / (RAMAN_omega_grid(iw) + delta_E_cv)
+         enddo
+         !
+         ! Electron scattering: sum over c'
+         !
+         do icp=RAMAN_bands(1),RAMAN_bands(2)
+           if (E%f(icp,ik_ibz,1) > 0.5_SP) cycle  ! icp must be conduction
            !
-           ! E%f and E%E are defined on IBZ, use ik_ibz
-           if (E%f(iv,ik_ibz,1) < 0.5_SP) cycle  ! iv must be valence (occupied)
-           if (E%f(ic,ik_ibz,1) > 0.5_SP) cycle  ! ic must be conduction (empty)
-           if (iw==1) n_cv_pairs=n_cv_pairs+1
+           ! Omega-independent: GKKP and dipole
+           gcc_val = GKKP%dVc(il,ic,icp,ik_db,1) * inv_sqrt_2phE
+           dip_cpv = dip_rot(:,icp,iv,ik_bz)
            !
-           ! Delta_E = E_c(k) - E_v(k) - i*eta
-           delta_E = cmplx(E%E(ic,ik_ibz,1) - E%E(iv,ik_ibz,1), -broading_Ha, SP)
+           ! Precompute inner denominators for all omega
+           dE_inner = E%E(icp,ik_ibz,1) - E%E(iv,ik_ibz,1)
+           delta_E_inner = cmplx(dE_inner,-broading_Ha,SP)
+           do iw=1,RAMAN_n_omega
+             inner_res_ph_w(iw)  = 1.0_SP / (RAMAN_omega_grid(iw) - delta_E_inner - ph_E)
+             inner_ares_ph_w(iw) = 1.0_SP / (RAMAN_omega_grid(iw) + delta_E_inner - ph_E)
+           enddo
            !
-           ! Resonant denominator: 1/(omega_L - Delta_E)
-           denom_res = 1.0_SP / (omega_L - delta_E)
-           ! Anti-resonant denominator: 1/(omega_L + Delta_E)
-           denom_ares = 1.0_SP / (omega_L + delta_E)
-           !
-           ! Get rotated dipole <v|v_a|c> for this (ic,iv,ik_bz)
-           ! DIPOLE_rotate handles IBZ mapping and symmetry rotation
-           ! dip_cv = <v|v|c> (all 3 Cartesian components)
-           !
-           call DIPOLE_rotate(ic,iv,ik_bz,1,'DIP_v',k,dip_cv)
-           !
+           ! Sweep omega (innermost, tight loop)
            do i_pol_in=1,RAMAN_npol
              do i_pol_out=1,RAMAN_npol
-               !
-               tmp_res = cZERO
-               tmp_ares = cZERO
-               !
-               ! Electron scattering: sum over c'
-               ! g_{c'c}(il,k) * <c'|v_b|v> / (omega_L - Delta_{c'v} - omega_nu)
-               !
-               do icp=RAMAN_bands(1),RAMAN_bands(2)
-                 if (E%f(icp,ik_ibz,1) > 0.5_SP) cycle  ! icp must be conduction
-                 !
-                 gcc_val = GKKP%dVc(il,ic,icp,ik_db,1) / sqrt(2.0_SP*ph_E)
-                           !GKKP%dVc(il,iv,ivp,ik_db,1)
-                 call DIPOLE_rotate(icp,iv,ik_bz,1,'DIP_v',k,dip_cpv)
-                 !
-                 denom_res_ph = 1.0_SP / (omega_L &
-&                  - cmplx(E%E(icp,ik_ibz,1)-E%E(iv,ik_ibz,1),-broading_Ha,SP) - ph_E)
-                 denom_ares_ph = 1.0_SP / (omega_L &
-&                  + cmplx(E%E(icp,ik_ibz,1)-E%E(iv,ik_ibz,1),-broading_Ha,SP) - ph_E)
-                 !
-                 tmp_res = tmp_res + conjg(gcc_val) * conjg(dip_cpv(i_pol_out)) * denom_res_ph
-                 tmp_ares = tmp_ares + gcc_val * dip_cpv(i_pol_out) * denom_ares_ph
+               res_prod  = dip_cv(i_pol_in) * conjg(gcc_val) * conjg(dip_cpv(i_pol_out))
+               ares_prod = conjg(dip_cv(i_pol_in)) * gcc_val * dip_cpv(i_pol_out)
+               do iw=1,RAMAN_n_omega
+                 RAMAN_tensor_1ph_vs_omega(iw,il_idx,i_pol_in,i_pol_out) = &
+&                  RAMAN_tensor_1ph_vs_omega(iw,il_idx,i_pol_in,i_pol_out) &
+&                  + res_prod  * outer_res_w(iw) * inner_res_ph_w(iw) &
+&                  + ares_prod * outer_ares_w(iw) * inner_ares_ph_w(iw)
                enddo
-               !
-               ! Hole scattering: sum over v'
-               ! -<c|v_b|v'> * g_{v'v}(il,k) / (omega_L - Delta_{cv'} - omega_nu)
-               !
-               do ivp=RAMAN_bands(1),RAMAN_bands(2)
-                 if (E%f(ivp,ik_ibz,1) < 0.5_SP) cycle  ! ivp must be valence
-                 !
-                 gvv_val = GKKP%dVc(il,ivp,iv,ik_db,1) / sqrt(2.0_SP*ph_E)
-                 call DIPOLE_rotate(ic,ivp,ik_bz,1,'DIP_v',k,dip_cvp)
-                 !
-                 denom_res_ph = 1.0_SP / (omega_L &
-&                  - cmplx(E%E(ic,ik_ibz,1)-E%E(ivp,ik_ibz,1),-broading_Ha,SP) - ph_E)
-                 denom_ares_ph = 1.0_SP / (omega_L &
-&                  + cmplx(E%E(ic,ik_ibz,1)-E%E(ivp,ik_ibz,1),-broading_Ha,SP) - ph_E)
-                 !
-                 tmp_res = tmp_res - conjg(dip_cvp(i_pol_out)) * conjg(gvv_val) * denom_res_ph
-                 tmp_ares = tmp_ares - dip_cvp(i_pol_out) * gvv_val * denom_ares_ph
+             enddo
+           enddo
+           !
+         enddo ! icp
+         !
+         ! Hole scattering: sum over v'
+         !
+         do ivp=RAMAN_bands(1),RAMAN_bands(2)
+           if (E%f(ivp,ik_ibz,1) < 0.5_SP) cycle  ! ivp must be valence
+           !
+           ! Omega-independent: GKKP and dipole
+           gvv_val = GKKP%dVc(il,ivp,iv,ik_db,1) * inv_sqrt_2phE
+           dip_cvp = dip_rot(:,ic,ivp,ik_bz)
+           !
+           ! Precompute inner denominators for all omega
+           dE_inner = E%E(ic,ik_ibz,1) - E%E(ivp,ik_ibz,1)
+           delta_E_inner = cmplx(dE_inner,-broading_Ha,SP)
+           do iw=1,RAMAN_n_omega
+             inner_res_ph_w(iw)  = 1.0_SP / (RAMAN_omega_grid(iw) - delta_E_inner - ph_E)
+             inner_ares_ph_w(iw) = 1.0_SP / (RAMAN_omega_grid(iw) + delta_E_inner - ph_E)
+           enddo
+           !
+           ! Sweep omega (innermost, tight loop)
+           do i_pol_in=1,RAMAN_npol
+             do i_pol_out=1,RAMAN_npol
+               res_prod  = dip_cv(i_pol_in) * conjg(dip_cvp(i_pol_out)) * conjg(gvv_val)
+               ares_prod = conjg(dip_cv(i_pol_in)) * dip_cvp(i_pol_out) * gvv_val
+               do iw=1,RAMAN_n_omega
+                 RAMAN_tensor_1ph_vs_omega(iw,il_idx,i_pol_in,i_pol_out) = &
+&                  RAMAN_tensor_1ph_vs_omega(iw,il_idx,i_pol_in,i_pol_out) &
+&                  - res_prod  * outer_res_w(iw) * inner_res_ph_w(iw) &
+&                  - ares_prod * outer_ares_w(iw) * inner_ares_ph_w(iw)
                enddo
-               !
-               ! Accumulate: resonant + anti-resonant
-               ! dip_cv = <v|v_a|c>, conjg(dip_cv) = <c|v_a|v>
-               ! Resonant: <v|v_a|c> * denom_res * [inner sum]
-               ! Anti-resonant: <c|v_a|v> * denom_ares * [inner sum]
-               ram_tensor_tmp(i_pol_in,i_pol_out) = ram_tensor_tmp(i_pol_in,i_pol_out) &
-&                + dip_cv(i_pol_in) * denom_res * tmp_res &
-&                + conjg(dip_cv(i_pol_in)) * denom_ares * tmp_ares
-               !
-             enddo ! i_pol_out
-           enddo ! i_pol_in
-         enddo ! iv
-       enddo ! ic
-     enddo ! ik_bz
-     !
-     ! Diagnostics: print for first omega and first active mode only
-     if (iw==1) then
-       call msg('sr','[RAMAN DBG] mode, n_cv_pairs:',(/il,n_cv_pairs/))
-       call msg('sr','[RAMAN DBG] max|ram_tensor_tmp| (before fac):',maxval(abs(ram_tensor_tmp)))
-     endif
-     !
-     ! Scale by prefactor
-     ram_tensor_tmp = ram_tensor_tmp * sqrt(abs(omega_L - ph_E)/omega_L) * ram_fac
-     !
-     RAMAN_tensor_1ph_vs_omega(iw, il-elph_branches(1)+1, :, :) = ram_tensor_tmp(:,:)
+             enddo
+           enddo
+           !
+         enddo ! ivp
+         !
+       enddo ! iv
+     enddo ! ic
      !
      call live_timing(steps=1)
      !
-   enddo ! il (modes)
- enddo ! iw (omega)
+   enddo ! ik_bz
+   !
+   ! Apply Stokes factor and prefactor (per mode, sweep omega)
+   !
+   do iw=1,RAMAN_n_omega
+     RAMAN_tensor_1ph_vs_omega(iw,il_idx,:,:) = &
+&      RAMAN_tensor_1ph_vs_omega(iw,il_idx,:,:) &
+&      * sqrt(abs(RAMAN_omega_grid(iw) - ph_E)/RAMAN_omega_grid(iw)) * ram_fac
+   enddo
+   !
+   call msg('sr','[RAMAN DBG] mode, n_cv_pairs:',(/il,n_cv_pairs/))
+   !
+ enddo ! il (modes)
+ !
+ ! Reduce partial results from all CPUs
+ !
+ call PP_redux_wait(RAMAN_tensor_1ph_vs_omega)
  !
  call live_timing()
+ !
+ call PP_indexes_reset(px)
+ !
+ YAMBO_FREE(outer_res_w)
+ YAMBO_FREE(outer_ares_w)
+ YAMBO_FREE(inner_res_ph_w)
+ YAMBO_FREE(inner_ares_ph_w)
+ YAMBO_FREE(dip_rot)
  !
 end subroutine RAMAN_oneph_ip
