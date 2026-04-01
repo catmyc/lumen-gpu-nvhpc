@@ -134,7 +134,8 @@ subroutine RAMAN_driver(E,k,q,X, Dip)
  ! (DIPOLE_driver computed them but deallocated DIP_v after writing)
  !
  if (.not.l_raman_exc) then
-   call DIPOLE_IO(k,E, Dip,'read',io_err,'DIP', 'Kdef')
+   ! to Fix parallelization on dipole computation
+   call DIPOLE_IO(k,E, Dip,'read',io_err, "Kdef")
    if (io_err/=0) then
      call warning('[RAMAN] Error reading dipoles database')
      call timing('Raman',OPR='stop')
