@@ -16,7 +16,7 @@ subroutine INIT_activate()
 &                         l_real_time,l_ppa,l_mpa,l_lrc_fxc,l_gw0,l_elel_corr,l_elel_scatt,l_elph_corr,l_td_sex,&
 &                         l_elph_Hamiltonian,l_elph_scatt,l_elphoton_corr,l_elphoton_scatt,l_em1d,l_eval_collisions,&
 &                         l_sc_magnetic,l_sc_electric,l_dipoles,l_pf_fxc,l_nl_optics,l_phel_corr,l_nl_p_and_p, &
-&                         l_EXCPH_gkkp,l_EXCPH_optics,l_EXCPH_lifetime,l_X,l_fl_optics
+&                         l_EXCPH_gkkp,l_EXCPH_optics,l_EXCPH_lifetime,l_X,l_fl_optics,l_raman,l_raman_exc
 #if defined _SC || defined _RT
  use hamiltonian,    ONLY:H_potential
 #endif
@@ -488,6 +488,15 @@ subroutine INIT_activate()
  if (l_EXCPH_optics)  then
    call initactivate(1,'EXCTemp AlphaQ ElPhModes PLqres DbGdOnlyPh DbGdWEIGHTs NoMatrxEl EnRngeXd DmRngeXd ETStpsXd')
    call initactivate(1,'EXCPHdEtresh DbGdOnlyPh DbGdWEIGHTs NoMatrxEl EnRngeXd DmRngeXd ETStpsXd')
+ endif
+ !
+ ! Raman
+ !
+ if (l_raman) then
+   call initactivate(1,'RamanOmRange RamanBroad RamanPhTresh RamanNpol RamanBands')
+   call initactivate(1,'Raman1Ph Raman2Ph RamanExc')
+   call initactivate(1,'ELPhExcStates ELPhExcSum LoutPath')
+   if (.not.l_raman_exc) call initactivate(1,'DipBands')
  endif
  !
 #endif

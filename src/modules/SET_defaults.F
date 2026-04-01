@@ -70,6 +70,7 @@ subroutine SET_defaults(INSTR,IND,OD,COM_DIR)
 &                     elph_bands
  use EXCPH,      ONLY:Lin_path,Lout_path,EXCPH_states,EXCPH_sum,L_damping,EXC_q0,alphaQ, &
 &                     EXCPH_deltaE_treshold,EXCPH_kthresh
+ use RAMAN,      ONLY:RAMAN_omega_range,RAMAN_broadening,RAMAN_ph_freq_threshold,RAMAN_npol,RAMAN_bands
 #endif
  use zeros,      ONLY:zero_norm,k_iku_zero,k_rlu_zero,G_iku_zero,G_mod_zero,zero_dfl
  use y_memory,   ONLY:MEMs,LARGE_MEMs,N_MEM_max,N_MEM_SAVE_max,MEM_element_init
@@ -575,6 +576,14 @@ subroutine SET_defaults(INSTR,IND,OD,COM_DIR)
  EXC_q0=(/0.0,0.0,0.0/)
  alphaQ=rZERO
  EXCPH_kthresh=-1. ! If negative, use all kpoints (turn positive only for debug)
+ !
+ ! RAMAN
+ !
+ RAMAN_omega_range=(/1.5, 3.0, 10.0/)  ! min, max, npoints (eV)
+ RAMAN_broadening=0.01/HA2EV           ! 10 meV broadening in Hartree
+ RAMAN_ph_freq_threshold=5.0*0.12398e-3/HA2EV ! 5 cm-1 in Hartree
+ RAMAN_npol=3
+ RAMAN_bands=(/1,1/)                   ! Default: will be overridden by elph_bands if not set
  !
 #endif
  !
