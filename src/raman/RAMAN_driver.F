@@ -132,21 +132,19 @@ subroutine RAMAN_driver(E,k,q,X, Dip)
  !
  ! Load dipoles from ndb.dipoles database
  ! (DIPOLE_driver computed them but deallocated DIP_v after writing)
+ ! Needed for both IP (direct use) and excitonic (to build exciton dipoles)
  !
- if (.not.l_raman_exc) then
-   ! to Fix parallelization on dipole computation
-   call DIPOLE_IO(k,E, Dip,'read',io_err, "Kdef")
-   if (io_err/=0) then
-     call warning('[RAMAN] Error reading dipoles database')
-     call timing('Raman',OPR='stop')
-     call RAMAN_omega_grid_free()
-     return
-   endif
-   call msg('sr','[RAMAN] DIP_v loaded  :',allocated(DIP_v))
-   if (allocated(DIP_v)) then
-     call msg('sr','[RAMAN] DIP_v shape   :',shape(DIP_v))
-     call msg('sr','[RAMAN] max|DIP_v|    :',maxval(abs(DIP_v)))
-   endif
+ call DIPOLE_IO(k,E,Dip,'read',io_err,'Kdef')
+ if (io_err/=0) then
+   call warning('[RAMAN] Error reading dipoles database')
+   call timing('Raman',OPR='stop')
+   call RAMAN_omega_grid_free()
+   return
+ endif
+ call msg('sr','[RAMAN] DIP_v loaded  :',allocated(DIP_v))
+ if (allocated(DIP_v)) then
+   call msg('sr','[RAMAN] DIP_v shape   :',shape(DIP_v))
+   call msg('sr','[RAMAN] max|DIP_v|    :',maxval(abs(DIP_v)))
  endif
  !
  ! Route to appropriate calculation

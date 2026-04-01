@@ -4,9 +4,12 @@
 ! Copyright (C) 2000-2021 the YAMBO team
 !              http://www.yambo-code.org
 !
-! Authors (see AUTHORS file for details): PM
+! Authors (see AUTHORS file for details): PMI
 !
 ! 1-phonon Raman tensor with excitonic (BSE) intermediate states
+! Reichardt and Wirtz, Sci. Adv. 2020; 6 : eabb5915 ! 
+! DOI: 10.1126/sciadv.abb5915 
+! Appendix
 !
 ! headers
 !
@@ -18,39 +21,41 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
  !! Computes the 1-phonon Stokes Raman tensor using excitonic
  !! intermediate states from the BSE solution.
  !!
- !! R_{ab}(nu) = (1/N_k*sqrt(V)) * sum_{S,S'}
- !!    conj(d_a(S)) * G_nu(S',S) * conj(d_b(S'))
- !!    / [(omega_L - E_S)(omega_L - E_{S'} - omega_nu)]
- !!    + anti-resonant terms
+ !! R_{ab}(nu,omega_L) = sum_{S,S'}
+ !!   conjg(d_a(S)) * G_nu(S',S) * d_b(S')
+ !!   / [(omega_L - E_S + i*eta)(omega_L - E_{S'} - omega_nu + i*eta)]
+ !!   + anti-resonant terms
  !!
- !! where d_a(S) = <0|v_a|S> are exciton dipoles,
+ !! where d_a(S) = <0|v_a|S> = sum_H A_H(S) * <v_H|v_a|c_H>
+ !! are polarization-resolved exciton dipoles,
  !! G_nu(S',S) = <S'|dV_nu|S> are exciton-phonon matrix elements,
  !! and E_S are exciton energies.
  !!
- use pars,           ONLY:SP,cZERO,cONE,rZERO
+ !! The anti-resonant term has conjugated products and reversed
+ !! energy signs in the denominators.
+ !!
+ use pars,           ONLY:SP,cZERO,rZERO
  use units,          ONLY:HA2EV
- use electrons,      ONLY:levels
+ use electrons,      ONLY:levels,n_sp_pol
  use R_lattice,      ONLY:bz_samp
  use D_lattice,      ONLY:DL_vol
  use X_m,            ONLY:X_t
- use BS_solvers,     ONLY:BSS_n_eig,BSS_alloc,BSS_free,BS_mat
- use ELPH,           ONLY:ph_freqs_sq,elph_branches,ph_modes
- use IO_m,           ONLY:OP_RD_CL,REP,VERIFY,OP_RD,RD_CL_IF_END,DUMP,NONE,deliver_IO_error_message,manage_action
- use IO_int,         ONLY:io_control
- use EXCPH,          ONLY:EXCPH_states,EXCPH_sum,BS_E,BS_mat_in,BS_mat_out, &
-&                          BSE_alloc,BSE_free,BSE_in_alloc,BSE_in_free,BSE_out_alloc, &
-&                          EXCPH_gkkp,EXCPH_gkkp_alloc,EXCPH_gkkp_free, &
-&                          k_plus_q_table,build_Q_map,n_exc_in,n_exc_out, &
-&                          BSS_eh_table_in,BSS_eh_table_m1_in
+ use DIPOLES,        ONLY:DIP_v
+ use BS_solvers,     ONLY:BSS_n_eig,BSS_alloc,BSS_free,BS_mat,BSS_eh_table
+ use BS,             ONLY:BS_H_dim
+ use ELPH,           ONLY:ph_freqs_sq,elph_branches,ph_modes,Q_io_map
+ use EXCPH,          ONLY:EXCPH_states,EXCPH_sum,BS_E, &
+&                          BSE_alloc,BSE_free,EXCPH_Gkkp,EXCPH_gkkp_free
  use RAMAN,          ONLY:RAMAN_omega_grid,RAMAN_n_omega,RAMAN_broadening, &
 &                          RAMAN_ph_freq_threshold,RAMAN_npol, &
 &                          RAMAN_tensor_1ph_vs_omega_alloc, &
 &                          RAMAN_tensor_1ph_vs_omega
+ use IO_m,           ONLY:OP_RD_CL,REP,VERIFY,DUMP,NONE
+ use IO_int,         ONLY:io_control
  use LIVE_t,         ONLY:live_timing
- use com,            ONLY:msg
  use parallel_m,     ONLY:PP_indexes,myid,PP_indexes_reset
  use parallel_int,   ONLY:PP_redux_wait,PARALLEL_index
- use interfaces,     ONLY:EXC_WF_symm_qpoint
+ use com,            ONLY:msg
  !
  use y_memory_alloc
  !
@@ -62,36 +67,33 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
  !
  ! Work Space
  !
- integer, external     :: io_ELPH,io_EXCPH_gkkp
- integer  :: ID_gkkp,ID_exc_gkkp,io_err,io_ID
- integer  :: iw,il,i_alpha,i_beta,i_pol_in,i_pol_out
- integer  :: nmodes,n_exc
- real(SP) :: omega_L,ph_E,broading_Ha,ram_fac
- complex(SP) :: denom_S,denom_Sp
- complex(SP), allocatable :: EXC_dip(:,:)       ! (npol, n_exc) exciton dipoles
- complex(SP), allocatable :: dipS_res(:,:)      ! (npol, n_exc) resonant dipole/denom
- complex(SP), allocatable :: dipS_ares(:,:)     ! (npol, n_exc) anti-resonant dipole/denom
- complex(SP), allocatable :: dipSp_res(:,:)     ! (npol, n_exc) shifted resonant
- complex(SP), allocatable :: dipSp_ares(:,:)    ! (npol, n_exc) shifted anti-resonant
- complex(SP), allocatable :: BS_energies(:)     ! (n_exc) complex energies with broadening
- complex(SP) :: ram_tensor_tmp(3,3)
- complex(SP) :: Gkkp_contrib
+ integer, external     :: io_EXCPH_gkkp
+ integer  :: ID_exc_gkkp,io_err
+ integer  :: iw,il,i_alpha,i_beta,i_pol_in,i_pol_out,i_H,i_S
+ integer  :: il_idx,nmodes,iq_db
+ integer  :: ik_bz,iv,ic,i_sp
+ integer  :: i_exc_lo,i_exc_hi
+ type(PP_indexes) :: px
+ real(SP) :: ph_E,broading_Ha,ram_fac
+ complex(SP) :: Gval,res_prod,ares_prod
+ complex(SP) :: delta_E_S,delta_E_Sp
+ complex(SP) :: dip_tmp(3)
+ complex(SP), allocatable :: EXC_dip(:,:)           ! (3, i_exc_lo:i_exc_hi)
+ complex(SP), allocatable :: outer_res_w(:)         ! (n_omega)
+ complex(SP), allocatable :: outer_ares_w(:)        ! (n_omega)
+ complex(SP), allocatable :: inner_res_ph_w(:)      ! (n_omega)
+ complex(SP), allocatable :: inner_ares_ph_w(:)     ! (n_omega)
  !
  call section('=','1-phonon Excitonic Raman')
  !
- ! Load exciton-phonon matrix elements
- ! They should have been computed already with ExcGkkp
+ ! ===================================
+ ! Step 1: Load BSE eigenvectors and eigenvalues
+ ! ===================================
  !
- call io_control(ACTION=OP_RD_CL,COM=REP,SEC=(/1/),MODE=VERIFY,ID=ID_exc_gkkp)
- io_err=io_EXCPH_gkkp(ID_exc_gkkp)
- !
- if (io_err/=0) then
-   call warning('[RAMAN] Exciton-phonon matrix elements not found.')
-   call warning('[RAMAN] Please run ExcGkkp first.')
-   return
- endif
- !
- ! Load excitonic data
+ ! 'check' reads headers, sets BSS_n_eig, BS_H_dim, L_kind_in/out
+ ! BSS_alloc allocates BSS_eh_table(BS_H_dim, 5)
+ ! BSE_alloc allocates BS_mat(BS_H_dim, BSS_n_eig), BS_E(BSS_n_eig), etc.
+ ! 'load' reads eigenvectors (BS_mat), eigenvalues (BS_E), EH table (BSS_eh_table)
  !
  call EXCPH_load_L(1,X,'check','Lout')
  call EXCPH_load_L(1,X,'check','Lin')
@@ -100,159 +102,231 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
  call BSE_alloc(k,q)
  call EXCPH_load_L(1,X,'load','Lin')
  !
- ! Compute exciton dipoles: d_a(S) = sum_H A_H(S) * <v_H|v_a|c_H>
- ! These are loaded via the EXC_dipole routine used in EXCPH_optics
+ call msg('sr','BSE Hilbert space dim  :',BS_H_dim)
+ call msg('sr','BSE number of eigenstates :',BSS_n_eig)
+ call msg('sr','Exciton states (in)    :',EXCPH_states)
+ call msg('sr','Exciton states (sum)   :',EXCPH_sum)
  !
- call EXC_dipole(k,E,q,X)
+ ! ===================================
+ ! Step 2: Load exciton-phonon matrix elements (once, all modes at Gamma)
+ ! ===================================
  !
- n_exc_in =EXCPH_states(2)-EXCPH_states(1)+1
- n_exc_out=EXCPH_sum(2)-EXCPH_sum(1)+1
- nmodes   =elph_branches(2)-elph_branches(1)+1
- n_exc    =BSS_n_eig
+ ! Section 1: header (checks EXCPH_states, EXCPH_sum, ph_modes, L_kind)
+ ! Section 2: data for q=Gamma (EXCPH_Gkkp allocated automatically if needed)
  !
- call msg('sr','Number of exciton states (in) :',n_exc_in)
- call msg('sr','Number of exciton states (sum):',n_exc_out)
- call msg('sr','Number of phonon modes        :',nmodes)
- call msg('sr','Number of omega_L points      :',RAMAN_n_omega)
+ call io_control(ACTION=OP_RD_CL,COM=REP,SEC=(/1/),MODE=VERIFY,ID=ID_exc_gkkp)
+ io_err=io_EXCPH_gkkp(ID_exc_gkkp)
+ if (io_err/=0) then
+   call warning('[RAMAN] Exciton-phonon database not found. Run ExcGkkp first.')
+   call BSS_free()
+   call BSE_free()
+   return
+ endif
  !
- ! Build exciton dipoles from BSE residuals
- ! BS_R_left and BS_R_right contain the optical dipole residuals
- ! For now we use the residuals loaded by EXCPH_load_L
- ! EXC_dip(pol, S) = <0|v_pol|S>
+ call io_control(ACTION=OP_RD_CL,COM=NONE,SEC=(/2/),MODE=DUMP,ID=ID_exc_gkkp)
+ io_err=io_EXCPH_gkkp(ID_exc_gkkp)
+ if (io_err/=0) then
+   call warning('[RAMAN] Error reading exciton-phonon data at Gamma.')
+   call BSS_free()
+   call BSE_free()
+   return
+ endif
  !
- ! TODO: Extract full polarization-resolved exciton dipoles
- ! For now, we use the projected dipoles from the BSE solution
- ! This requires the EXCPH machinery to be extended
+ call msg('sr','[RAMAN DBG] EXCPH_Gkkp allocated :',allocated(EXCPH_Gkkp))
+ if (allocated(EXCPH_Gkkp)) then
+   call msg('sr','[RAMAN DBG] EXCPH_Gkkp shape    :',shape(EXCPH_Gkkp))
+   call msg('sr','[RAMAN DBG] max|EXCPH_Gkkp|     :',maxval(abs(EXCPH_Gkkp)))
+ endif
  !
- YAMBO_ALLOC(EXC_dip,(3,EXCPH_states(1):EXCPH_states(2)))
- YAMBO_ALLOC(BS_energies,(EXCPH_states(1):EXCPH_states(2)))
+ ! ===================================
+ ! Step 3: Compute polarization-resolved exciton dipoles
+ ! ===================================
  !
- broading_Ha=RAMAN_broadening/2.0_SP
+ ! d_a(S) = <0|v_a|S> = sum_H A_H(S) * <v_H|v_a|c_H>
+ !        = sum_H BS_mat(H, S) * DIPOLE_rotate(ic_H, iv_H, ik_bz_H)
  !
- ! Set complex energies: E_S - i*eta
- BS_energies(:)=BS_E(EXCPH_states(1):EXCPH_states(2))-cmplx(rZERO,broading_Ha,SP)
+ ! BSS_eh_table(H, 1:5) = (ik_bz, iv, ic, isp_c, isp_v)
  !
- ! Allocate output
- call RAMAN_tensor_1ph_vs_omega_alloc(RAMAN_n_omega,nmodes)
+ ! We compute for the union of EXCPH_states and EXCPH_sum ranges,
+ ! since both sets of exciton states appear in the Raman formula.
  !
- ! Allocate intermediate arrays
- YAMBO_ALLOC(dipS_res,(3,EXCPH_states(1):EXCPH_states(2)))
- YAMBO_ALLOC(dipS_ares,(3,EXCPH_states(1):EXCPH_states(2)))
- YAMBO_ALLOC(dipSp_res,(3,EXCPH_states(1):EXCPH_states(2)))
- YAMBO_ALLOC(dipSp_ares,(3,EXCPH_states(1):EXCPH_states(2)))
+ !TO CHECK
  !
- ram_fac=1.0_SP/real(k%nbz,SP)/sqrt(DL_vol)
+ i_exc_lo = min(EXCPH_states(1), EXCPH_sum(1)) 
+ i_exc_hi = max(EXCPH_states(2), EXCPH_sum(2))
  !
- call live_timing('Raman 1ph exc',RAMAN_n_omega*nmodes)
+ YAMBO_ALLOC(EXC_dip,(3,i_exc_lo:i_exc_hi))
+ EXC_dip=cZERO
  !
- ! Main loop over incident light frequencies
+ call live_timing('Raman exciton dipoles',BS_H_dim)
  !
- do iw=1,RAMAN_n_omega
+ do i_H=1,BS_H_dim
    !
-   omega_L=RAMAN_omega_grid(iw)
+   ik_bz = BSS_eh_table(i_H,1)
+   iv    = BSS_eh_table(i_H,2)
+   ic    = BSS_eh_table(i_H,3)
+   i_sp  = BSS_eh_table(i_H,5)   ! valence spin (= conduction spin for non-SOC)
    !
-   ! Precompute resonant and anti-resonant dipole contributions
-   ! dipS_res(a,S) = conj(d_a(S)) / (omega_L - E_S)
-   ! dipS_ares(a,S) = d_a(S) / (omega_L + E_S)
+   ! Rotate dipole <v|v_a|c> from IBZ to BZ k-point
    !
-   do i_alpha=EXCPH_states(1),EXCPH_states(2)
-     do i_pol_in=1,RAMAN_npol
-       dipS_res(i_pol_in,i_alpha) = conjg(EXC_dip(i_pol_in,i_alpha)) &
-&                                   / (omega_L - BS_energies(i_alpha))
-       dipS_ares(i_pol_in,i_alpha) = EXC_dip(i_pol_in,i_alpha) &
-&                                    / (omega_L + BS_energies(i_alpha))
-     enddo
+   call DIPOLE_rotate(ic,iv,ik_bz,i_sp,'DIP_v',k,dip_tmp)
+   !
+   ! Accumulate: d_a(S) += A_H(S) * <v_H|v_a|c_H>
+   ! This is a rank-1 update: EXC_dip(:, lo:hi) += dip_tmp(:) * BS_mat(H, lo:hi)
+   ! Could be replaced by ZGEMM for large systems.
+   !
+   do i_S=i_exc_lo,i_exc_hi
+     EXC_dip(:,i_S) = EXC_dip(:,i_S) + BS_mat(i_H,i_S) * dip_tmp(:)
    enddo
    !
-   ! Loop over phonon modes
+   call live_timing(steps=1)
    !
-   do il=elph_branches(1),elph_branches(2)
-     !
-     ! Read exciton-phonon matrix elements for this mode at q=0
-     ! EXCPH_gkkp(il, i_beta, i_alpha) = <S'=i_beta | dV_il | S=i_alpha>
-     !
-     ph_E=sqrt(abs(ph_freqs_sq(1,il)))  ! Gamma-point phonon
-     !
-     if (ph_E < RAMAN_ph_freq_threshold) then
-       call live_timing(steps=1)
-       cycle
-     endif
-     !
-     ! Precompute shifted dipoles for outgoing photon
-     ! dipSp_res(b,S') = conj(d_b(S')) / (omega_L - E_{S'} - omega_nu)
-     ! dipSp_ares(b,S') = d_b(S') / (omega_L + E_{S'} - omega_nu)
-     !
-     do i_beta=EXCPH_sum(1),EXCPH_sum(2)
-       do i_pol_out=1,RAMAN_npol
-         dipSp_res(i_pol_out,i_beta) = conjg(EXC_dip(i_pol_out,i_beta)) &
-&                                       / (omega_L - BS_energies(i_beta) - ph_E)
-         dipSp_ares(i_pol_out,i_beta) = EXC_dip(i_pol_out,i_beta) &
-&                                        / (omega_L + BS_energies(i_beta) - ph_E)
-       enddo
-     enddo
-     !
-     ram_tensor_tmp=cZERO
-     !
-     ! Compute Raman tensor for this mode and omega_L:
-     ! R_{ab} = sum_{S,S'} conj(dipS_res(a,S)) * G(S',S) * conj(dipSp_res(b,S'))
-     !        + sum_{S,S'} dipS_ares(a,S) * G(S',S) * dipSp_ares(b,S')
-     !
-     ! Load exc-ph matrix elements for this q-point and mode
-     ! At Gamma (q=0, iq_bz=1), we read from the database
-     !
-     call io_control(ACTION=OP_RD_CL,COM=NONE,SEC=(/2/),MODE=DUMP,ID=ID_exc_gkkp)
-     io_err=io_EXCPH_gkkp(ID_exc_gkkp)
-     !
-     do i_pol_in=1,RAMAN_npol
-       do i_pol_out=1,RAMAN_npol
-         !
-         ! Resonant term
-         do i_alpha=EXCPH_states(1),EXCPH_states(2)
-           do i_beta=EXCPH_sum(1),EXCPH_sum(2)
-             Gkkp_contrib=EXCPH_gkkp(il,i_beta,i_alpha)
-             ! R_ab += conj(dipS_res_a(S)) * G(S',S) * conj(dipSp_res_b(S'))
-             ram_tensor_tmp(i_pol_in,i_pol_out) = ram_tensor_tmp(i_pol_in,i_pol_out) &
-&              + conjg(dipS_res(i_pol_in,i_alpha)) * Gkkp_contrib &
-&              * conjg(dipSp_res(i_pol_out,i_beta))
-           enddo
-         enddo
-         !
-         ! Anti-resonant term
-         do i_alpha=EXCPH_states(1),EXCPH_states(2)
-           do i_beta=EXCPH_sum(1),EXCPH_sum(2)
-             Gkkp_contrib=EXCPH_gkkp(il,i_beta,i_alpha)
-             ram_tensor_tmp(i_pol_in,i_pol_out) = ram_tensor_tmp(i_pol_in,i_pol_out) &
-&              + dipS_ares(i_pol_in,i_alpha) * Gkkp_contrib &
-&              * dipSp_ares(i_pol_out,i_beta)
-           enddo
-         enddo
-         !
-       enddo
-     enddo
-     !
-     ! Scale by prefactor: sqrt(|omega_L - omega_nu|/omega_L) / (N_k * sqrt(V))
-     !
-     ram_tensor_tmp = ram_tensor_tmp * sqrt(abs(omega_L - ph_E)/omega_L) * ram_fac
-     !
-     RAMAN_tensor_1ph_vs_omega(iw,il-elph_branches(1)+1,:,:) = ram_tensor_tmp(:,:)
-     !
-     call live_timing(steps=1)
-     !
-   enddo ! il (modes)
-   !
- enddo ! iw (omega)
+ enddo
  !
  call live_timing()
  !
- ! Cleanup
+ call msg('sr','[RAMAN DBG] max|EXC_dip|        :',maxval(abs(EXC_dip)))
  !
+ ! ===================================
+ ! Step 4: Setup computation parameters
+ ! ===================================
+ !
+ nmodes = elph_branches(2) - elph_branches(1) + 1
+ iq_db  = Q_io_map(1)   ! Gamma point in ELPH database
+ !
+ broading_Ha = RAMAN_broadening / 2.0_SP
+ ram_fac = 1.0_SP / real(k%nbz,SP) / sqrt(DL_vol)
+ !
+ call msg('sr','Number of phonon modes    :',nmodes)
+ call msg('sr','Number of omega_L points  :',RAMAN_n_omega)
+ !
+ ! Allocate output tensor
+ call RAMAN_tensor_1ph_vs_omega_alloc(RAMAN_n_omega,nmodes)
+ !
+ ! Allocate omega-sized work arrays for denominator precomputation
+ !
+ YAMBO_ALLOC(outer_res_w,(RAMAN_n_omega))
+ YAMBO_ALLOC(outer_ares_w,(RAMAN_n_omega))
+ YAMBO_ALLOC(inner_res_ph_w,(RAMAN_n_omega))
+ YAMBO_ALLOC(inner_ares_ph_w,(RAMAN_n_omega))
+ !
+ ! ===================================
+ ! Step 5: Main computation loop
+ ! ===================================
+ !
+ ! Loop order: modes (outer, parallel) -> S -> S' -> omega (innermost)
+ !
+ ! For each (S, S', mode) combination:
+ !   res_prod  = conjg(d_a(S)) * G(S',S) * d_b(S')         [omega-independent]
+ !   ares_prod = conjg(res_prod)                             [exact identity]
+ !
+ !   R_{ab}(iw) += res_prod  / [(omega - E_S + i*eta)(omega - E_{S'} - omega_nu + i*eta)]
+ !               + ares_prod / [(omega + E_S - i*eta)(omega + E_{S'} - omega_nu - i*eta)]
+ !
+ call PP_indexes_reset(px)
+ call PARALLEL_index(px,uplim=elph_branches(2:2),low_range=elph_branches(1:1))
+ !
+ call live_timing('Raman 1ph exc',px%n_of_elements(myid+1))
+ !
+ do il=elph_branches(1),elph_branches(2)
+   !
+   if (.not.px%element_1D(il)) cycle
+   !
+   ph_E = sqrt(abs(ph_freqs_sq(iq_db,il)))
+   il_idx = il - elph_branches(1) + 1
+   !
+   if (ph_E < RAMAN_ph_freq_threshold) then
+     call live_timing(steps=1)
+     cycle
+   endif
+   !
+   ! Loop over incoming exciton states S (EXCPH_states range)
+   !
+   do i_alpha=EXCPH_states(1),EXCPH_states(2)
+     !
+     ! Precompute outer denominators for all omega (once per S)
+     ! delta_E_S = E_S - i*eta
+     !
+     delta_E_S = cmplx(real(BS_E(i_alpha),SP),-broading_Ha,SP)
+     !
+     do iw=1,RAMAN_n_omega
+       outer_res_w(iw)  = 1.0_SP / (RAMAN_omega_grid(iw) - delta_E_S)
+       outer_ares_w(iw) = 1.0_SP / (RAMAN_omega_grid(iw) + delta_E_S)
+     enddo
+     !
+     ! Loop over scattered exciton states S' (EXCPH_sum range)
+     !
+     do i_beta=EXCPH_sum(1),EXCPH_sum(2)
+       !
+       ! Precompute inner denominators for all omega (once per S')
+       ! delta_E_Sp = E_{S'} - i*eta
+       !
+       delta_E_Sp = cmplx(real(BS_E(i_beta),SP),-broading_Ha,SP)
+       !
+       do iw=1,RAMAN_n_omega
+         inner_res_ph_w(iw)  = 1.0_SP / (RAMAN_omega_grid(iw) - delta_E_Sp - ph_E)
+         inner_ares_ph_w(iw) = 1.0_SP / (RAMAN_omega_grid(iw) + delta_E_Sp - ph_E)
+       enddo
+       !
+       ! Exciton-phonon matrix element (omega-independent scalar)
+       !
+       Gval = EXCPH_Gkkp(il, i_beta, i_alpha)
+       !
+       ! Polarization loops with omega innermost
+       !
+       do i_pol_in=1,RAMAN_npol
+         do i_pol_out=1,RAMAN_npol
+           !
+           ! Resonant:  conjg(d_a(S)) * G(S',S) * d_b(S')
+           ! Anti-res:  d_a(S) * conjg(G(S',S)) * conjg(d_b(S')) = conjg(res_prod)
+           !
+           res_prod  = conjg(EXC_dip(i_pol_in,i_alpha)) * Gval &
+&                      * EXC_dip(i_pol_out,i_beta)
+           ares_prod = conjg(res_prod)
+           !
+           do iw=1,RAMAN_n_omega
+             RAMAN_tensor_1ph_vs_omega(iw,il_idx,i_pol_in,i_pol_out) = &
+&              RAMAN_tensor_1ph_vs_omega(iw,il_idx,i_pol_in,i_pol_out) &
+&              + res_prod  * outer_res_w(iw) * inner_res_ph_w(iw) &
+&              + ares_prod * outer_ares_w(iw) * inner_ares_ph_w(iw)
+           enddo
+           !
+         enddo
+       enddo
+       !
+     enddo ! i_beta (S')
+     !
+   enddo ! i_alpha (S)
+   !
+   ! Apply Stokes factor and prefactor (per mode, sweep omega)
+   !
+   do iw=1,RAMAN_n_omega
+     RAMAN_tensor_1ph_vs_omega(iw,il_idx,:,:) = &
+&      RAMAN_tensor_1ph_vs_omega(iw,il_idx,:,:) &
+&      * sqrt(abs(RAMAN_omega_grid(iw) - ph_E)/RAMAN_omega_grid(iw)) * ram_fac
+   enddo
+   !
+   call live_timing(steps=1)
+   !
+ enddo ! il (modes)
+ !
+ ! ===================================
+ ! Step 6: Reduce and cleanup
+ ! ===================================
+ !
+ call PP_redux_wait(RAMAN_tensor_1ph_vs_omega)
+ !
+ call live_timing()
+ !
+ call PP_indexes_reset(px)
+ !
+ YAMBO_FREE(outer_res_w)
+ YAMBO_FREE(outer_ares_w)
+ YAMBO_FREE(inner_res_ph_w)
+ YAMBO_FREE(inner_ares_ph_w)
  YAMBO_FREE(EXC_dip)
- YAMBO_FREE(BS_energies)
- YAMBO_FREE(dipS_res)
- YAMBO_FREE(dipS_ares)
- YAMBO_FREE(dipSp_res)
- YAMBO_FREE(dipSp_ares)
  !
+ call EXCPH_gkkp_free()
  call BSS_free()
  call BSE_free()
  !
