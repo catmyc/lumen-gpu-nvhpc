@@ -3,20 +3,20 @@
 !
 ! Copyright (C) 2006 The Yambo Team
 !
-! Authors (see AUTHORS file for details): CR AF
+! Authors (see AUTHORS file for details): CR AF DS
 !
 ! headers
 !
 #include<y_memory.h>
 !
-subroutine PARALLEL_HERMITIAN_chase(Mat, V, N, E, neig)
+subroutine PARALLEL_HERMITIAN_chase(Mat, V_blc, N, E, neig)
  !
- use pars,           ONLY:SP
+ use pars,           ONLY:SP,cZERO,rZERO
  use parallel_int,   ONLY:PP_redux_wait
  use SLK_m,          ONLY:SLK_POOL,SLK_ORTHO
  use linear_algebra, ONLY:LINEAR_ALGEBRA_error,LINEAR_ALGEBRA_WS_reset,LALGEBRA_WS
  use BS_solvers,     ONLY:BSS_slepc_tol
- use parallel_m,     ONLY:PAR_COM_WORLD
+ use parallel_m,     ONLY:myid,MPI_COMM_WORLD
  use matrix,         ONLY:PAR_matrix
  use timing_m,       ONLY:timing
  use chase_diag
@@ -26,11 +26,11 @@ subroutine PARALLEL_HERMITIAN_chase(Mat, V, N, E, neig)
  !
  integer,          intent(in)   :: N,neig
  type(PAR_matrix), intent(in)   :: Mat
- type(PAR_matrix), intent(out)  :: V
+ complex(SP),      intent(out)  :: V_blc(N,neig)
  real(SP),         intent(out)  :: E(neig)
 
- integer   :: i,j,k,nr,nb,nprow,npcol,m,myrow,mycol,nl
- integer   :: nex, ierr, deg
+ integer   :: i,j,k,nr,nbr,nbc,nprow,npcol,myrow,mycol,ncols,nrows,rows(2),cols(2)
+ integer   :: nex, ierr, deg, nmax, nelem
  integer   :: comm
  character :: mode, opt, qr, grid_major
  !
@@ -41,9 +41,11 @@ subroutine PARALLEL_HERMITIAN_chase(Mat, V, N, E, neig)
  integer :: myrank_intra, myrank_inter, intra_size, inter_size,&
 &           myrank_slk_ortho_comm, slk_ortho_comm_size
 
+ V_blc=cZERO
+ E=rZERO
+ if (SLK_ORTHO%coordinate(1)==-1) return
+
  call timing('PARALLEL_HERMITIAN_chase',OPR='start')
- !
- nex = neig
  !
  deg = 20
  mode = 'R'
@@ -55,36 +57,43 @@ subroutine PARALLEL_HERMITIAN_chase(Mat, V, N, E, neig)
  npcol = SLK_ORTHO%grid(2)
  myrow = SLK_ORTHO%coordinate(1)
  mycol = SLK_ORTHO%coordinate(2)
- nb    = Mat%BLCnrows
- m     = Mat%nrows
- nl    = Mat%ncols
+ nbr   = Mat%BLCnrows
+ nbc   = Mat%BLCncols
+ nrows = Mat%nrows
+ ncols = Mat%ncols
+ rows  = Mat%rows
+ cols  = Mat%cols
  comm  = SLK_ORTHO%COMM
  !
- allocate(Vtemp(m,neig+nex))
+ nex = neig
+ !
+ allocate(Vtemp(nrows,neig+nex))
  allocate(Etemp(neig+nex))
  !
- Vtemp = 0.0
- Etemp = 0.0
+ Vtemp = cZERO
+ Etemp = rZERO
  ! 
  call mpi_comm_rank(comm,myrank_slk_ortho_comm,ierr)
  call mpi_comm_size(comm,slk_ortho_comm_size  ,ierr)
  ! 
  call mpi_barrier(comm,ierr)
  !
- call timing('ChASE_INIT',OPR='start')
+ call timing('ChASE init',OPR='start')
  !
 #if defined _DOUBLE
- !
- ! call pzchase_init(N,neig,nex,m,nl,Mat%blc(:,:,Mat%I),m,Vtemp,Etemp,&
- !&                  nprow,npcol,grid_major,comm,init)
- !
- call pzchase_init_blockcyclic(N, neig, nex, nb, nb, Mat%blc(:,:,Mat%I), m, Vtemp, Etemp,&
-&                              nprow, npcol, grid_major, 0, 0, comm, ierr)
+ call pzchase_init( N, neig, nex, nrows, ncols, Mat%blc(:,:,1), nbr, &
+ &                  Vtemp, Etemp, nprow, npcol, grid_major, comm, ierr)
+ !call pzchase_init_blockcyclic(&
+ !&                  N, neig, nex, nbr, nbc, Mat%blc(:,:,1), nbr, &
+ !&                  Vtemp, Etemp, nprow, npcol, grid_major, 0, 0, comm, ierr)
 #else
- call pcchase_init_blockcyclic(N, neig, nex, nb, nb, Mat%blc(:,:,Mat%I), m, Vtemp, Etemp,&
-&                              nprow, npcol, grid_major, 0, 0, comm, ierr)
+ call pcchase_init( N, neig, nex, nrows, ncols, Mat%blc(:,:,1), nbr, &
+ &                  Vtemp, Etemp, nprow, npcol, grid_major, comm, ierr)
+ !call pcchase_init_blockcyclic(&
+ !&                  N, neig, nex, nbr, nbc, Mat%blc(:,:,1), nbr, &
+ !&                  Vtemp, Etemp, nprow, npcol, grid_major, 0, 0, comm, ierr)
 #endif
- call timing('ChASE_INIT',OPR='stop')
+ call timing('ChASE init',OPR='stop')
  !
  if (ierr/=1) call warning("ChASE did not init properly")
 
@@ -102,19 +111,17 @@ subroutine PARALLEL_HERMITIAN_chase(Mat, V, N, E, neig)
  !
  if (ierr/=0) call warning("ChASE did not finalize properly")
  !
- call timing('ChASE_Reorganize',OPR='start')
+ call timing('ChASE redux',OPR='start')
  !
  E(1:neig) = Etemp(1:neig)
  !
- if (neig > nl * mycol) then
-   do i = 1,min(n,neig-n*mycol)
-     V%blc(:,i,V%I) = Vtemp(:, nl * mycol + i)
-   enddo
+ if (neig >= cols(1)) then
+   nmax=min(neig,cols(2))
+   nelem=nmax-cols(1)+1
+   V_blc(rows(1):rows(2),cols(1):nmax) = Vtemp(:nrows,cols(1):nmax)
  endif
  ! 
- call timing('ChASE_Reorganize',OPR='stop')
- !
- !call PP_redux_wait(E,COMM=SLK_POOL%INTRA_comm)
+ call timing('ChASE redux',OPR='stop')
  !
  deallocate(Etemp)
  deallocate(Vtemp)
