@@ -1,12 +1,10 @@
 LINEAR_ALGEBRA_driver.o : mod_linear_algebra.o
 LINEAR_ALGEBRA_driver.o : mod_wrapper.o
 mod_wrapper_omp.o : mod_wrapper.o
-PARALLEL_HERMITIAN_diagonalization.o : mod_linear_algebra.o
 PARALLEL_inversion.o : mod_linear_algebra.o
 PARALLEL_lin_system.o : mod_linear_algebra.o
 PARALLEL_M_by_V.o : mod_wrapper_omp.o
-SERIAL_diagonalization.o : mod_linear_algebra.o
-SERIAL_HERMITIAN_diagonalization.o : mod_linear_algebra.o
+SERIAL_diago.o : mod_linear_algebra.o
 SERIAL_inversion.o : mod_linear_algebra.o
 SERIAL_lin_system_gpu.o : mod_linear_algebra.o
 SERIAL_lin_system.o : mod_linear_algebra.o

@@ -26,6 +26,29 @@ subroutine YPP_SET_defaults()
  use stderr,         ONLY:write_to_log  
  use wave_func,      ONLY:wf_ng
  use LIVE_t,         ONLY:live_timing_is_on
+<<<<<<< HEAD:ypp/YPPmodules/YPP_SET_defaults.F90
+=======
+#if defined _YPP_SC
+ use YPPm,           ONLY:l_mean_potential,B_field,B_psi,B_theta,l_angular_momentum,l_position
+#endif
+#if defined _YPP_RT
+ use YPP_real_time,  ONLY:RT_conf,Eh_pumped_Nel,Eh_pumped_pair_BZ_width,&
+&                         Eh_pumped_pair_deltaE,Eh_pumped_pair_energy,Eh_pumped_pair_width,l_RealTime,l_RT_dos,&
+&                         l_RT_abs,l_RT_bands,l_RT_DBs,l_RT_density,l_RT_energy,l_RT_lifetimes,l_RT_occupations,&
+&                         l_RT_time,l_RT_X,Eh_pumped_pair_n_BZ_regions,Probe_Keyword ,Pump_Keyword,X_order,&
+&                         Eh_mu,Eh_temp,h_mu_autotune_thr,RT_p_format,l_RT_G_two_times,X_kind,Pump_path,l_RT_ARPES,&
+&                         TRabs_Exc_Pol
+ use fields,         ONLY:n_ext_fields
+#endif
+#if defined _YPP_ELPH
+ use YPP_ELPH,       ONLY:elph_dbs_path, elph_Ef, elph_gamma_broad, elph_steps, l_atomic_amplitude, l_eliashberg,&
+&                         l_gkkp, l_phonons, ph_broad, ph_freqs_file, ph_modes_file
+ use ELPH,           ONLY:gsqF_energy_steps,elph_branches
+#endif
+#if defined _YPP_NL
+ use YPP_real_time,  ONLY:Pump_path
+#endif
+>>>>>>> develop:ypp/YPPmodules/YPP_SET_defaults.F
  !
  implicit none
  !

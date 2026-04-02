@@ -198,8 +198,8 @@ netcdff-dl:
 	@LIB2DO="netcdff"; $(get_external_libraries)
 etsf_io-dl: 
 	@LIB2DO="etsf_io"; $(get_external_libraries)
-blacs-dl: 
-	@LIB2DO="blacs"; $(get_external_libraries)
+chase-dl: 
+	@LIB2DO="chase"; $(get_external_libraries)
 scalapack-dl: 
 	@LIB2DO="scalapack"; $(get_external_libraries)
 elpa-dl: 
@@ -216,7 +216,7 @@ ldiago-dl:
 #
 # External libraries compilation
 #
-# BLACS& SLK : Parallel compilation of blacs and scalapack fails
+# SLK : Parallel compilation of scalapack fails
 # DEVXLIB: Parallel compilation fails
 # SLEPC&PETSC: The internal build system of petsc and slepc already compiles the two libraries in parallel.
 #
@@ -246,11 +246,11 @@ netcdff: netcdf
 	@+if test "$(do_netcdf)" = yes ; then LIBS="netcdff" ; BASE="lib"; $(MAKE) $(MAKEFLAGS) netcdff-dl ; $(mk_external_lib); fi
 etsf_io: 
 	@+if test "$(do_etsf)" = yes ; then LIBS="etsf_io" ; BASE="lib"; $(MAKE) $(MAKEFLAGS) etsf_io-dl ; $(mk_external_lib); fi
-blacs: scalapack
-	@if test "$(do_blacs)" = yes ; then LIBS="blacs" ; BASE="lib"; $(MAKE) $(MAKEFLAGS) blacs-dl; $(mk_external_lib); fi
+chase: scalapack
+	@if test "$(do_chase)" = yes ; then LIBS="chase" ; BASE="lib"; $(MAKE) $(MAKEFLAGS) chase-dl; $(mk_external_lib); fi
 scalapack: lapack
 	@if test "$(do_slk)" = yes ; then LIBS="scalapack" ; BASE="lib"; $(MAKE) $(MAKEFLAGS) scalapack-dl ; $(mk_external_lib); fi
-elpa: scalapack blacs
+elpa: scalapack
 	@if test "$(do_elpa)" = yes ; then LIBS="elpa" ; BASE="lib"; $(MAKE) $(MAKEFLAGS) elpa-dl ; $(mk_external_lib); fi
 magma: lapack
 	@if test "$(do_magma)" = yes ; then LIBS="magma" ; BASE="lib"; $(MAKE) $(MAKEFLAGS) magma-dl ; $(mk_external_lib); fi
@@ -258,7 +258,7 @@ petsc:
 	@if test "$(do_petsc)" = yes ; then LIBS="petsc" ; BASE="lib"; $(MAKE) $(MAKEFLAGS) petsc-dl; $(mk_external_lib); fi
 slepc: petsc
 	@if test "$(do_slepc)" = yes ; then LIBS="slepc" ; BASE="lib"; $(MAKE) $(MAKEFLAGS) slepc-dl; $(mk_external_lib); fi
-ldiago: scalapack blacs elpa
+ldiago: scalapack elpa
 	@if test "$(do_ldiago)" = yes ; then LIBS="ldiago" ; BASE="lib"; $(MAKE) $(MAKEFLAGS) ldiago-dl; $(mk_external_lib); fi
 
 #

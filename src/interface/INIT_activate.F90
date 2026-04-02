@@ -206,7 +206,7 @@ subroutine INIT_activate()
    !
    call initactivate(1,'DrudeWBS Reflectivity')
    call initactivate(1,'BoseCut ShiftedPaths')
-   call initactivate(1,'BSEQptR BSEBands BSEFrozenBands BSKCut BSKIOmode BSEEhEny BSehWind NoDiagSC')
+   call initactivate(1,'BSEQptR BSEBands BSEFrozenBands BSKCut BSEEhEny BSehWind NoDiagSC')
    !
  endif                    
  !
@@ -231,6 +231,13 @@ subroutine INIT_activate()
    if (index(BSS_mode,'s')/=0)  then
      call initactivate(1,'BSSNEig BSSEnTarget BSSSlepcApproach BSSSlepcPrecondition BSSSlepcExtraction')
      call initactivate(1,'BSSSlepcMaxIt BSSSlepcNCV BSSSlepcMPD BSSSlepcTol BSSSlepcMatrixFormat')
+   endif
+   !
+   if (index(BSS_mode,'x')/=0) then
+        call initactivate(1,'WRbsWF BSSPertWidth BSSNEig')
+   endif
+   if (index(BSS_mode,'c')/=0) then
+        call initactivate(1,'WRbsWF BSSPertWidth BSSNEig')
    endif
    !
    ! Special project dependent variables

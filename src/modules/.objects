@@ -30,7 +30,9 @@ endif
 
 endif
 
-DEV_objects = mod_cusolverdn_y.o mod_gpu.o 
+DEV_objects = \
+mod_cusolverdn_y.o \
+mod_gpu.o 
 
 mod_memory = \
 $(DEV_objects_BASE) \
@@ -57,7 +59,9 @@ mod_TDDFT.o \
 mod_timing.o \
 mod_X.o
 
-objs = $(mods_parser) $(mod_memory) $(mod_matrices) \
+objs = $(mods_parser) \
+$(mod_memory) \
+$(mod_matrices) \
 mod_zeros.o \
 mod_PHOTOLUM.o \
 mod_vec_operate.o \

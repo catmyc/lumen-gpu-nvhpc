@@ -12,13 +12,33 @@ include ../../config/setup
 STDLOG         =../../log/compile_yambo.log
 
 ifeq ($(scalapack),-D_SCALAPACK)
-  SLK_objs = SLK_test.o SLK_ORTHO_group.o SLK_ORTHO_init.o SLK_setup.o PARALLEL_inversion.o \
-             PARALLEL_HERMITIAN_diagonalization.o PARALLEL_lin_system.o PARALLEL_M_by_M.o PARALLEL_M_by_V.o \
-             SLK_tools.o 
+  SLK_objs = \
+  SLK_test.o \
+  SLK_ORTHO_group.o \
+  SLK_ORTHO_init.o \
+  SLK_setup.o \
+  PARALLEL_inversion.o \
+  PARALLEL_HERMITIAN_diago.o \
+  PARALLEL_HERMITIAN_diagd.o \
+  PARALLEL_HERMITIAN_diagx.o \
+  PARALLEL_HERMITIAN_diagr.o \
+  PARALLEL_lin_system.o \
+  PARALLEL_M_by_M.o \
+  PARALLEL_M_by_V.o \
+  SLK_tools.o 
 endif
 
 ifeq ($(slepc),-D_SLEPC)
   SLEPC_objs = MATRIX_slepc.o 
+endif
+
+ifeq ($(chase),-D_CHASE)
+  CHASE_objs = \
+  SERIAL_HERMITIAN_chase.o \
+  SERIAL_PSEUDOHERM_chase.o
+  ifeq ($(scalapack),-D_SCALAPACK)
+    CHASE_objs += PARALLEL_HERMITIAN_chase.o
+  endif
 endif
 
 ifeq ($(findstring _GPU,$(gpu)),_GPU)
@@ -27,9 +47,21 @@ ifeq ($(findstring _PGI,$(compiler)),_PGI)
 endif
 endif
 
-objs = mod_wrapper.o mod_wrapper_omp.o mod_linear_algebra.o \
-       LINEAR_ALGEBRA_driver.o SERIAL_SVD.o SERIAL_inversion.o SERIAL_diagonalization.o \
-       SERIAL_HERMITIAN_diagonalization.o SERIAL_lin_system.o $(SLK_objs) $(SLEPC_objs) $(GPU_objs)
+objs = \
+mod_wrapper.o \
+mod_wrapper_omp.o \
+mod_linear_algebra.o \
+LINEAR_ALGEBRA_driver.o \
+SERIAL_SVD.o \
+SERIAL_inversion.o \
+SERIAL_diago.o \
+SERIAL_HERMITIAN_diago.o \
+SERIAL_HERMITIAN_diagx.o \
+SERIAL_lin_system.o \
+$(SLK_objs) \
+$(CHASE_objs) \
+$(SLEPC_objs) \
+$(GPU_objs)
 F77_NOOPT_SRC="xerbla.o slamch.o"
 FC_LOCAL_SRC="sgfft.o"
 FC_NOOPT_SRC="mod_parser_m.o mod_logo.o"
@@ -47,7 +79,7 @@ precomp_flags  =$(xcpp) -D_$(os)
 #
 idriver=$(IFLAG)$(includedir)/driver $(IFLAG)$(includedir)/version
 lf90include=$(IFLAG)$(includedir) $(IFLAG)$(includedir)/headers/common $(IFLAG)$(includedir)/headers/parser $(idriver)
-lf90libinclude=$(iiotk) $(inetcdff) $(inetcdf) $(ipetsc) $(islepc) $(imagma) $(ielpa) $(ildiago) $(ihdf5) $(ilibxc) $(idevxlib) $(icudalib) $(ifft) $(ifutile) $(iyaml) $(idriver)
+lf90libinclude=$(iiotk) $(inetcdff) $(inetcdf) $(ipetsc) $(islepc) $(imagma) $(ichase) $(ielpa) $(ildiago) $(ihdf5) $(ilibxc) $(idevxlib) $(icudalib) $(ifft) $(ifutile) $(iyaml) $(idriver)
 
 #
 # OPERATIONS

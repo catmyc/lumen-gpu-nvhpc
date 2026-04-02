@@ -13,7 +13,7 @@ define_ext_libs () {
 ext_libs=""
 
 llocal="-lqe_pseudo -lmath77 -lslatec"
-lPLA="\$(lldiago) \$(lelpa) \$(lscalapack) \$(lblacs) \$(lmagma) \$(llapack) \$(lblas)"
+lPLA="\$(lldiago) \$(lelpa) \$(lchase) \$(lscalapack) \$(lmagma) \$(llapack) \$(lblas)"
 lSL="\$(lslepc) \$(lpetsc)"
 lIO="\$(liotk) \$(lnetcdff) \$(lnetcdf) \$(lhdf5)"
 lextlibs="\$(llibxc) \$(lfft) \$(lfutile) \$(lyaml)  \$(ldevxlib) \$(llapack) \$(lblas) \$(lcudalib)"

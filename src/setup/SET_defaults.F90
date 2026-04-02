@@ -407,7 +407,7 @@ subroutine SET_defaults(INSTR,IND,OD,COM_DIR)
  BSS_inversion_mode='pf'
  BSS_ldiago_solver='s'
 #if defined _ELPA
- BSS_ldiago_solver='e'
+ BSS_ldiago_solver='e2'
 #endif
  BSS_er=(/0._SP,10._SP/)/HA2EV
  BSS_dr=0.1_SP/HA2EV
@@ -447,7 +447,7 @@ subroutine SET_defaults(INSTR,IND,OD,COM_DIR)
  call IO_desc_reset(BSS_desc)
  !
 #if defined _SLEPC
- BSS_slepc_matrix_format='shell'
+ BSS_slepc_matrix_format='explicit'
  BSS_slepc_approach='none'
  BSS_slepc_precondition='none'
  BSS_slepc_extraction='ritz'

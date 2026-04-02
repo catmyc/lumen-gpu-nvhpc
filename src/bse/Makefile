@@ -12,8 +12,13 @@ include ../../config/setup
 STDLOG         =../../log/compile_yambo.log
 
 ifeq ($(slepc),-D_SLEPC)
-  SLEPC_objects = K_stored_in_a_slepc_matrix.o K_shell_matrix.o K_stored_in_a_nest_matrix.o \
-                  K_multiply_by_V_slepc.o K_multiply_by_V_slepc_nest.o K_multiply_by_V_transpose_slepc.o
+  SLEPC_objects = \
+  K_shell_matrix.o \
+  K_stored_in_a_slepc_matrix.o \
+  K_stored_in_a_nest_matrix.o \
+  K_multiply_by_V_slepc.o \
+  K_multiply_by_V_slepc_nest.o \
+  K_multiply_by_V_transpose_slepc.o
 endif
 
 ifeq ($(findstring _PAR_IO,$(netcdf)),_PAR_IO)
@@ -21,7 +26,17 @@ ifeq ($(findstring _PAR_IO,$(netcdf)),_PAR_IO)
 endif
 
 ifeq ($(scalapack),-D_SCALAPACK)
-  SLK_objects = K_inversion_do_it_SLK.o LDIAGO_driver.o  K_fill_block_cyclic.o
+  SLK_objects = \
+  K_inversion_do_it_SLK.o
+ ifeq ($(ldiago),-D_LDIAGO)
+  LDIAGO_objects = \
+  LDIAGO_driver.o \
+  K_fill_block_cyclic.o
+ endif
+endif
+
+ifeq ($(chase),-D_CHASE)
+  CHASE_objects = CHASE_driver.o
 endif
 
 objs =	\
@@ -72,10 +87,14 @@ K_multiply_by_V_transpose.o \
 K_dot_product.o \
 K_components_folded_in_serial_arrays.o \
 K_stored_in_a_big_matrix.o \
+K_stored_in_a_blacs_matrix.o \
+ODIAGO_driver.o \
 PL_diago_residual.o \
 PL_via_perturbative_inversion.o \
 $(SLEPC_objects) \
 $(SLK_objects) \
+$(LDIAGO_objects) \
+$(CHASE_objects) \
 EXC_occupations.o
 F77_NOOPT_SRC="xerbla.o slamch.o"
 FC_LOCAL_SRC="sgfft.o"
@@ -94,7 +113,7 @@ precomp_flags  =$(xcpp) -D_$(os)
 #
 idriver=$(IFLAG)$(includedir)/driver $(IFLAG)$(includedir)/version
 lf90include=$(IFLAG)$(includedir) $(IFLAG)$(includedir)/headers/common $(IFLAG)$(includedir)/headers/parser $(idriver)
-lf90libinclude=$(iiotk) $(inetcdff) $(inetcdf) $(ipetsc) $(islepc) $(imagma) $(ielpa) $(ildiago) $(ihdf5) $(ilibxc) $(idevxlib) $(icudalib) $(ifft) $(ifutile) $(iyaml) $(idriver)
+lf90libinclude=$(iiotk) $(inetcdff) $(inetcdf) $(ipetsc) $(islepc) $(imagma) $(ichase) $(ielpa) $(ildiago) $(ihdf5) $(ilibxc) $(idevxlib) $(icudalib) $(ifft) $(ifutile) $(iyaml) $(idriver)
 
 #
 # OPERATIONS

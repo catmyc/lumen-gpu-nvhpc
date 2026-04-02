@@ -14,7 +14,7 @@ STDLOG         =../../log/compile_yambo.log
 ifeq ($(scalapack),-D_SCALAPACK)
   SLK_objs = SLK_matrix_init.o
 endif
-objs =  $(SLK_objs) MATRIX_init.o MATRIX_duplicate.o MATRIX_transfer_side_crop.o \
+objs =  $(SLK_objs) MATRIX_init.o MATRIX_duplicate.o \
         MATRIX_BSE_to_PAR.o MATRIX_PAR_to_from_PAR.o MATRIX_transfer.o MATRIX_transpose.o
 F77_NOOPT_SRC="xerbla.o slamch.o"
 FC_LOCAL_SRC="sgfft.o"
@@ -33,7 +33,7 @@ precomp_flags  =$(xcpp) -D_$(os)
 #
 idriver=$(IFLAG)$(includedir)/driver $(IFLAG)$(includedir)/version
 lf90include=$(IFLAG)$(includedir) $(IFLAG)$(includedir)/headers/common $(IFLAG)$(includedir)/headers/parser $(idriver)
-lf90libinclude=$(iiotk) $(inetcdff) $(inetcdf) $(ipetsc) $(islepc) $(imagma) $(ielpa) $(ildiago) $(ihdf5) $(ilibxc) $(idevxlib) $(icudalib) $(ifft) $(ifutile) $(iyaml) $(idriver)
+lf90libinclude=$(iiotk) $(inetcdff) $(inetcdf) $(ipetsc) $(islepc) $(imagma) $(ichase) $(ielpa) $(ildiago) $(ihdf5) $(ilibxc) $(idevxlib) $(icudalib) $(ifft) $(ifutile) $(iyaml) $(idriver)
 
 #
 # OPERATIONS
