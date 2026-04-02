@@ -418,13 +418,8 @@ subroutine INIT_activate()
      call initactivate(1,'BoseCut ShiftedPaths')
      !
      if (l_gw0) then
-<<<<<<< HEAD
        if ((.not.l_cohsex).or.COHSEX_use_empties) call initactivate(1,'GbndRnge') 
-       if ((.not.l_cohsex).and.trim(QP_solver)/='g') call initactivate(1,'GDamping G_mprop') 
-=======
-       if (.not.l_cohsex.or.COHSEX_use_empties) call initactivate(1,'GbndRnge') 
-       if (.not.l_cohsex) call initactivate(1,'GDamping G_mprop')
->>>>>>> yambo-gpl/phys-interp-screen
+       if (.not.l_cohsex) call initactivate(1,'GDamping G_mprop') 
        if (.not.l_cohsex) call initactivate(1,'dScStep') 
        if (.not.l_elphoton_corr) then
          if (.not.l_ppa.and..not.l_mpa.and..not.l_cohsex) &

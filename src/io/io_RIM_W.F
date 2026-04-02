@@ -99,8 +99,9 @@ integer function io_RIM_W_aux(ID,Xw)
  use IO_m,           ONLY:io_sec,read_is_on,io_status,write_is_on
  use IO_int,         ONLY:io_connect,io_disconnect,io_header,io_elemental,io_bulk
  use frequency,      ONLY:w_samp
+ use y_memory_alloc
  !
-#include <y_memory.h>
+ implicit none
  !
  integer :: ID
  type(w_samp) :: Xw
