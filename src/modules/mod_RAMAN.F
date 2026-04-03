@@ -34,9 +34,9 @@ module RAMAN
  ! 1-phonon Raman tensor: (nmodes, 3, 3)
  complex(SP), allocatable :: RAMAN_tensor_1ph(:,:,:)
  !
- ! 2-phonon Raman tensor: (3_processes, nq, nmodes, nmodes, 3, 3)
- ! Process 0: Anti-Stokes (AA), 1: Stokes (EE), 2: AE+EA
- complex(SP), allocatable :: RAMAN_tensor_2ph(:,:,:,:,:,:)
+ ! 2-phonon Raman tensor: (n_omega, 3_processes, nq, nmodes, nmodes, 3, 3)
+ ! Process 1: Stokes EE (emit both), 2: anti-Stokes AA (absorb both), 3: AE/EA (mixed)
+ complex(SP), allocatable :: RAMAN_tensor_2ph(:,:,:,:,:,:,:)
  !
  ! Frequency grid for omega_light scan
  real(SP)    :: RAMAN_omega_range(3)     ! min, max, npoints (eV)
