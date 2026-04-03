@@ -22,7 +22,7 @@ subroutine RT_transient_ARPES(Xen,Xk,Xq)
  use BS_solvers,      ONLY:BSS_eh_table,BS_mat,BSS_n_eig
  use YPPm,            ONLY:BS_E,DIPs,exc_kind,EXCITONS_user_indexes,EXCITONS_n_user_states
  use YPPm,            ONLY:BANDS_path,BANDS_steps,CIRCUIT_k,BSiq  !,USER_k
- use YPP_interfaces,  ONLY:k_special
+ use YPP_interfaces,  ONLY:k_special,plot_interpolated_values
  use YPP_real_time,   ONLY:RT_conf,GreenF_T_and_W,TRabs_Exc
  use parallel_m,      ONLY:PAR_IND_DIPk_ibz,PAR_IND_VAL_BANDS_DIP,PAR_IND_CON_BANDS_DIP,myid
  use parallel_int,    ONLY:PP_redux_wait,PARALLEL_global_indexes
@@ -85,7 +85,8 @@ subroutine RT_transient_ARPES(Xen,Xk,Xq)
  call parser("TRabsExcPol", l_single_exciton)
  l_few_excitons=.not.(l_exciton_distribution.or.l_single_exciton)
  !
- if (.not. (l_single_exciton .or. l_exciton_distribution .or. l_few_excitons ) ) call error(" Select either Exc states or Exc temp in input")
+ if (.not. (l_single_exciton .or. l_exciton_distribution .or. l_few_excitons ) ) &
+ &     call error(" Select either Exc states or Exc temp in input")
  !
  ! Par Setup
  !============
@@ -414,8 +415,8 @@ subroutine RT_transient_ARPES(Xen,Xk,Xq)
  call section('=','Plotting')
  !============================================================================= 
  !
- if(CIRCUIT_k%nbz>0) call plot_interpolated_values(Xk,Xen,0._SP,CIRCUIT_k,&
- &                                                  (/ID_ARPES/),(/1,RT_conf%W_n_steps/),1,(/2/),"interpolated","G_k_w",0)
+ if(CIRCUIT_k%nbz>0) call plot_interpolated_values(Xk,Xen,0._SP,CIRCUIT_k, (/ID_ARPES/),&
+ &            (/1,RT_conf%W_n_steps/),1,(/2/),"interpolated","G_k_w",i_T=0,W=real(GreenF_T_and_W%W))
  !if(   USER_k%nbz>0) call plot_interpolated_values(Xk,Xen,0._SP,USER_k,   &
  !&                                                  (/ID_ARPES/),(/1,NBW/),1,(/2/),"built_in",    "G_k_w",0)
  !

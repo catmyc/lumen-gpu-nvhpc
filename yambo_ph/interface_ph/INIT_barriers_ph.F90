@@ -24,7 +24,7 @@ subroutine INIT_barriers_ph()
  ! 
  ! Additional logicals ...
  !
- logical :: metallic_system, bss_tddft,bse_bsfxc,bss_chase,&
+ logical :: metallic_system, bss_tddft,bse_bsfxc,&
             TR_or_SI,gw0_raxis,tddft_r_space,bss_diago,bss_chase,bse_sex,&
 &           bss_haydock,gw0_ppa,gw0_mpa,gw0_cohsex,tddft_g_space,bss_inv,l_flag
  character(lchlen) :: always_on_runlevels,on_runlevels
