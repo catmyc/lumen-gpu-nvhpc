@@ -49,7 +49,8 @@ subroutine RAMAN_driver(E,k,q,X, Dip)
 &                          RAMAN_npol,RAMAN_n_omega,RAMAN_omega_grid, &
 &                          RAMAN_omega_grid_alloc,RAMAN_omega_grid_free, &
 &                          RAMAN_tensor_1ph_vs_omega_alloc,RAMAN_tensor_1ph_vs_omega_free, &
-&                          RAMAN_tensor_1ph_vs_omega
+&                          RAMAN_tensor_1ph_vs_omega, &
+&                          RAMAN_tensor_2ph_free
  use EXCPH,          ONLY:EXCPH_states,EXCPH_sum,L_kind_in,L_kind_out, &
 &                          BSE_alloc,BSE_free
  use LIVE_t,         ONLY:live_timing
@@ -180,6 +181,7 @@ subroutine RAMAN_driver(E,k,q,X, Dip)
  !
  call RAMAN_omega_grid_free()
  call RAMAN_tensor_1ph_vs_omega_free()
+ call RAMAN_tensor_2ph_free()
  !
  call timing('Raman',OPR='stop')
  !
