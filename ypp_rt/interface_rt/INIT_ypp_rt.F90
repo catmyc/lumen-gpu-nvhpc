@@ -542,7 +542,7 @@ subroutine INIT_ypp_rt(E,instr,FINALIZE)
    if (l_exc_wf.and.l_average_eh) call initactivate(1,"EHdensity")
    if (l_exc_wf.and.n_spin>1) call initactivate(1,"ElecSpin HoleSpin")
    if (l_spin) call initactivate(1,"Degen_Step")
-   if (l_exc_symm) call initactivate(1,"Degen_Step Symm_thresh FFTGvecs MinimizeMem")
+   if (l_exc_symm) call initactivate(1,"Degen_Step Symm_thresh Mix_thresh FFTGvecs MinimizeMem")
    if (l_interp) then
      call initactivate(-1,"BSQindex")
      call initactivate(1,"INTERP_mode INTERP_Grid BANDS_steps cooIn cooOut")
