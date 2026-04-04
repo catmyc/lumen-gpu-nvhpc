@@ -16,6 +16,8 @@
 #include<y_memory.h>
 !
 subroutine RAMAN_oneph_exc(E,k,q,X)
+ !! TODO introduce separation by intra/inter-exciton scattering element
+ !! TODO check other way of parallelizaiton, mb around omega
  !! **RAMAN_oneph_exc - 1-Phonon Excitonic Raman Tensor**
  !!
  !! Computes the 1-phonon Stokes Raman tensor using excitonic
@@ -150,7 +152,7 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
  ! We compute for the union of EXCPH_states and EXCPH_sum ranges,
  ! since both sets of exciton states appear in the Raman formula.
  !
- !TO CHECK
+ !TOCHECK w murali
  !
  i_exc_lo = min(EXCPH_states(1), EXCPH_sum(1)) 
  i_exc_hi = max(EXCPH_states(2), EXCPH_sum(2))
@@ -284,6 +286,7 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
 &                      * EXC_dip(i_pol_out,i_beta)
            ares_prod = conjg(res_prod)
            !
+           !TODO parallel here? 
            do iw=1,RAMAN_n_omega
              RAMAN_tensor_1ph_vs_omega(iw,il_idx,i_pol_in,i_pol_out) = &
 &              RAMAN_tensor_1ph_vs_omega(iw,il_idx,i_pol_in,i_pol_out) &

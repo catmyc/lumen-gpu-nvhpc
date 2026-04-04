@@ -72,10 +72,11 @@ module RAMAN
      YAMBO_FREE(RAMAN_tensor_1ph_vs_omega)
    end subroutine RAMAN_tensor_1ph_vs_omega_free
    !
-   subroutine RAMAN_tensor_2ph_alloc(nq,nmodes)
+   subroutine RAMAN_tensor_2ph_alloc(n_omega,nq,nmodes)
      implicit none
-     integer, intent(in) :: nq,nmodes
-     YAMBO_ALLOC(RAMAN_tensor_2ph,(3,nq,nmodes,nmodes,3,3))
+     integer, intent(in) :: n_omega,nq,nmodes
+     allocate(RAMAN_tensor_2ph(n_omega,3,nq,nmodes,nmodes,3,3))
+     !DAMBO_ALLOC(RAMAN_tensor_2ph,(n_omega,3,nq,nmodes,nmodes,3,3))
      RAMAN_tensor_2ph=cZERO
    end subroutine RAMAN_tensor_2ph_alloc
    !
