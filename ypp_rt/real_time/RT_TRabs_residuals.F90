@@ -84,7 +84,7 @@ subroutine RT_TRabs_residuals(what,N_trans,N_dirs,DIP_dir,Xen,Xk,nb,l_EQ)
        !
        i_kibz  = Xk%sstar(i_kbz,1)
        !
-       if (i_v<RT_bands(1) .or. i_c>RT_bands(2) ) cycle
+       if ( l_rt_carriers_in_use .and. (i_v<RT_bands(1) .or. i_c>RT_bands(2) ) ) cycle
        !
        if (.not. PAR_IND_CON_BANDS_DIP%element_1D(i_c)) cycle
        if (.not. PAR_IND_VAL_BANDS_DIP%element_1D(i_v)) cycle
