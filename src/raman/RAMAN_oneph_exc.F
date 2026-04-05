@@ -75,6 +75,7 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
  integer  :: il_idx,nmodes,iq_db
  integer  :: ik_bz,iv,ic,i_sp
  integer  :: i_exc_lo,i_exc_hi
+ logical  :: l_first_Gval
  type(PP_indexes) :: px
  real(SP) :: ph_E,broading_Ha,ram_fac
  complex(SP) :: Gval,res_prod,ares_prod
@@ -188,6 +189,8 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
  call live_timing()
  !
  call msg('sr','[RAMAN DBG] max|EXC_dip|        :',maxval(abs(EXC_dip)))
+ call msg('sr','[RAMAN DBG] Re(BS_E(1))   [Ha]:',real(BS_E(1),SP))
+ call msg('sr','[RAMAN DBG] Re(BS_E(end)) [Ha]:',real(BS_E(BSS_n_eig),SP))
  !
  ! ===================================
  ! Step 4: Setup computation parameters
@@ -225,6 +228,7 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
  !   R_{ab}(iw) += res_prod  / [(omega - E_S + i*eta)(omega - E_{S'} - omega_nu + i*eta)]
  !               + ares_prod / [(omega + E_S - i*eta)(omega + E_{S'} - omega_nu - i*eta)]
  !
+ l_first_Gval=.true.
  call PP_indexes_reset(px)
  call PARALLEL_index(px,uplim=elph_branches(2:2),low_range=elph_branches(1:1))
  !
@@ -274,6 +278,17 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
        !
        Gval = EXCPH_Gkkp(il, i_beta, i_alpha)
        !
+       !
+       if (l_first_Gval) then
+         call msg('sr','[RAMAN DBG exc] first il,alpha,beta:',(/il,i_alpha,i_beta/))
+         call msg('sr','[RAMAN DBG exc] ph_E (Ha)         :',ph_E)
+         call msg('sr','[RAMAN DBG exc] |Gval|            :',abs(Gval))
+         call msg('sr','[RAMAN DBG exc] |EXC_dip(1,alpha)|:',abs(EXC_dip(1,i_alpha)))
+         call msg('sr','[RAMAN DBG exc] |EXC_dip(1,beta)| :',abs(EXC_dip(1,i_beta)))
+         call msg('sr','[RAMAN DBG exc] |outer_res_w(1)|  :',abs(outer_res_w(1)))
+         call msg('sr','[RAMAN DBG exc] |inner_res_w(1)|  :',abs(inner_res_ph_w(1)))
+         l_first_Gval=.false.
+       endif
        ! Polarization loops with omega innermost
        !
        do i_pol_in=1,RAMAN_npol
@@ -285,6 +300,13 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
            res_prod  = conjg(EXC_dip(i_pol_in,i_alpha)) * Gval &
 &                      * EXC_dip(i_pol_out,i_beta)
            ares_prod = conjg(res_prod)
+           !
+           if (i_pol_in==1.and.i_pol_out==1.and.i_alpha==EXCPH_states(1).and. &
+&              i_beta==EXCPH_sum(1).and..not.l_first_Gval) then
+             call msg('sr','[RAMAN DBG exc] |res_prod| (1st)  :',abs(res_prod))
+             call msg('sr','[RAMAN DBG exc] |incr iw=1|        :', &
+&              abs(res_prod*outer_res_w(1)*inner_res_ph_w(1)+ares_prod*outer_ares_w(1)*inner_ares_ph_w(1)))
+           endif
            !
            !TODO parallel here? 
            do iw=1,RAMAN_n_omega
@@ -301,6 +323,9 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
      !
    enddo ! i_alpha (S)
    !
+   !
+   call msg('sr','[RAMAN DBG exc] il, max|tensor| before Stokes:', &
+&      (/real(il,SP), maxval(abs(RAMAN_tensor_1ph_vs_omega(:,il_idx,:,:)))/)) 
    ! Apply Stokes factor and prefactor (per mode, sweep omega)
    !
    do iw=1,RAMAN_n_omega
@@ -319,6 +344,8 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
  !
  call PP_redux_wait(RAMAN_tensor_1ph_vs_omega)
  !
+ call msg('sr','[RAMAN DBG exc] max|tensor| after reduce:', &
+&   maxval(abs(RAMAN_tensor_1ph_vs_omega)))
  call live_timing()
  !
  call PP_indexes_reset(px)
