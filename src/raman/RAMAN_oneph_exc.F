@@ -70,7 +70,9 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
  ! Work Space
  !
  integer, external     :: io_EXCPH_gkkp
- integer  :: ID_exc_gkkp,io_err
+ integer, external     :: io_ELPH
+ integer  :: ID_exc_gkkp,ID_elph,io_err
+ integer  :: elph_branches_save(2)
  integer  :: iw,il,i_alpha,i_beta,i_pol_in,i_pol_out,i_H,i_S
  integer  :: il_idx,nmodes,iq_db
  integer  :: ik_bz,iv,ic,i_sp
@@ -195,6 +197,16 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
  ! ===================================
  ! Step 4: Setup computation parameters
  ! ===================================
+ !
+ ! Read ELPH database header to populate ph_freqs_sq and Q_io_map.
+ ! This is required because RAMAN_oneph_exc may run before RAMAN_oneph_ip
+ ! which is the only other place io_ELPH is called.
+ !
+ elph_branches_save = elph_branches
+ call io_control(ACTION=OP_RD_CL,COM=REP,MODE=DUMP,SEC=(/1/),ID=ID_elph)
+ io_err=io_ELPH(ID_elph,'gkkp_expanded')
+ if (io_err/=0) call error('[RAMAN] gkkp_expanded database not found')
+ elph_branches = elph_branches_save
  !
  nmodes = elph_branches(2) - elph_branches(1) + 1
  iq_db  = Q_io_map(1)   ! Gamma point in ELPH database
