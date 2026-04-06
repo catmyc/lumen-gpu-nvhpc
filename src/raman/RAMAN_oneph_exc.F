@@ -410,8 +410,10 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
        do i_pol_in=1,RAMAN_npol
          do i_pol_out=1,RAMAN_npol
            !
-           ! Resonant:  conjg(d_a(S)) * G(S',S) * d_b(S')
-           ! Anti-res:  d_a(S) * conjg(G(S',S)) * conjg(d_b(S')) = conjg(res_prod)
+           ! Resonant:  conjg(d_a(S)) * G(S,S') * d_b(S')
+           !! Resonant:  conjg(d_a(S)) * G(S',S) * d_b(S')
+           ! Anti-res:  d_a(S) * conjg(G(S,S')) * conjg(d_b(S')) = conjg(res_prod)
+           !! Anti-res:  d_a(S) * conjg(G(S',S)) * conjg(d_b(S')) = conjg(res_prod)
            !
            res_prod  = conjg(EXC_dip(i_pol_in,i_alpha)) * Gval &
 &                      * EXC_dip(i_pol_out,i_beta)
@@ -445,7 +447,9 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
    do iw=1,RAMAN_n_omega
      RAMAN_tensor_1ph_vs_omega(iw,il_idx,:,:) = &
 &      RAMAN_tensor_1ph_vs_omega(iw,il_idx,:,:) &
-&      * sqrt(abs(RAMAN_omega_grid(iw) - ph_E)*RAMAN_omega_grid(iw)) * ram_fac
+&      * sqrt(abs(RAMAN_omega_grid(iw) - ph_E)/RAMAN_omega_grid(iw)) * ram_fac
+!TOCHECK murali has division article has multiplication
+!&      * sqrt(abs(RAMAN_omega_grid(iw) - ph_E)*RAMAN_omega_grid(iw)) * ram_fac
    enddo
    !
    call live_timing(steps=1)
