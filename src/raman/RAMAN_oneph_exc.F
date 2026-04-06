@@ -30,7 +30,7 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
  !!
  !! where d_a(S) = <0|v_a|S> = sum_H A_H(S) * <v_H|v_a|c_H>
  !! are polarization-resolved exciton dipoles,
- !! G_nu(S',S) = <S'|dV_nu|S> are exciton-phonon matrix elements,
+ !! ?? G_nu(S',S) = <S'|dV_nu|S> are exciton-phonon matrix elements,
  !! and E_S are exciton energies.
  !!
  !! The anti-resonant term has conjugated products and reversed
@@ -103,7 +103,6 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
  ! ===================================
  !
  ! 'check' reads headers, sets BSS_n_eig, BS_H_dim, L_kind_in/out
- ! BSS_alloc allocates BSS_eh_table(BS_H_dim, 5)
  ! BSE_alloc allocates BS_mat(BS_H_dim, BSS_n_eig), BS_E(BSS_n_eig), etc.
  ! 'load' reads eigenvectors (BS_mat), eigenvalues (BS_E), EH table (BSS_eh_table)
  !
@@ -257,6 +256,7 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
  ! Step 1: rotate all dipoles into dip_mat(3, BS_H_dim).
  ! Storing them contiguously lets the matmul below use stride-1 reads.
  call live_timing('Raman exciton dipoles',BS_H_dim)
+ ! BSS_alloc allocates BSSdd_eh_table(BS_H_dim, 5)
  do i_H=1,BS_H_dim
    ik_bz = BSS_eh_table(i_H,1)
    iv    = BSS_eh_table(i_H,2)
@@ -384,7 +384,8 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
        !
        ! Exciton-phonon matrix element (omega-independent scalar)
        !
-       Gval = EXCPH_Gkkp(il, i_beta, i_alpha)
+       !Gval = EXCPH_Gkkp(il, i_beta, i_alpha)
+       Gval = EXCPH_Gkkp(il, i_alpha, i_beta)
        !
        ! Precompute combined denominators once per (i_alpha,i_beta) pair.
        ! outer_res_w * inner_res_ph_w is pol-independent; precomputing it
@@ -444,7 +445,7 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
    do iw=1,RAMAN_n_omega
      RAMAN_tensor_1ph_vs_omega(iw,il_idx,:,:) = &
 &      RAMAN_tensor_1ph_vs_omega(iw,il_idx,:,:) &
-&      * sqrt(abs(RAMAN_omega_grid(iw) - ph_E)/RAMAN_omega_grid(iw)) * ram_fac
+&      * sqrt(abs(RAMAN_omega_grid(iw) - ph_E)*RAMAN_omega_grid(iw)) * ram_fac
    enddo
    !
    call live_timing(steps=1)
