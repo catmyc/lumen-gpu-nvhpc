@@ -87,12 +87,14 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
  real(SP) :: ph_E,broading_Ha,ram_fac
  complex(SP) :: Gval,res_prod,ares_prod
  complex(SP) :: delta_E_S,delta_E_Sp
- complex(SP) :: dip_tmp(3)
+ complex(SP), allocatable :: dip_mat(:,:)           ! (3, BS_H_dim) — transposed dipoles
  complex(SP), allocatable :: EXC_dip(:,:)           ! (3, i_exc_lo:i_exc_hi)
  complex(SP), allocatable :: outer_res_w(:)         ! (n_omega)
  complex(SP), allocatable :: outer_ares_w(:)        ! (n_omega)
  complex(SP), allocatable :: inner_res_ph_w(:)      ! (n_omega)
  complex(SP), allocatable :: inner_ares_ph_w(:)     ! (n_omega)
+ complex(SP), allocatable :: combined_res_w(:)      ! (n_omega) outer*inner resonant
+ complex(SP), allocatable :: combined_ares_w(:)     ! (n_omega) outer*inner anti-res
  !
  call section('=','1-phonon Excitonic Raman')
  !
@@ -250,34 +252,25 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
  i_exc_hi = max(EXCPH_states(2), EXCPH_sum(2))
  !
  YAMBO_ALLOC(EXC_dip,(3,i_exc_lo:i_exc_hi))
- EXC_dip=cZERO
+ YAMBO_ALLOC(dip_mat,(3,BS_H_dim))
  !
+ ! Step 1: rotate all dipoles into dip_mat(3, BS_H_dim).
+ ! Storing them contiguously lets the matmul below use stride-1 reads.
  call live_timing('Raman exciton dipoles',BS_H_dim)
- !
  do i_H=1,BS_H_dim
-   !
    ik_bz = BSS_eh_table(i_H,1)
    iv    = BSS_eh_table(i_H,2)
    ic    = BSS_eh_table(i_H,3)
-   i_sp  = BSS_eh_table(i_H,5)   ! valence spin (= conduction spin for non-SOC)
-   !
-   ! Rotate dipole <v|v_a|c> from IBZ to BZ k-point
-   !
-   call DIPOLE_rotate(ic,iv,ik_bz,i_sp,'DIP_v',k,dip_tmp)
-   !
-   ! Accumulate: d_a(S) += A_H(S) * <v_H|v_a|c_H>
-   ! This is a rank-1 update: EXC_dip(:, lo:hi) += dip_tmp(:) * BS_mat(H, lo:hi)
-   ! Could be replaced by ZGEMM for large systems.
-   !
-   do i_S=i_exc_lo,i_exc_hi
-     EXC_dip(:,i_S) = EXC_dip(:,i_S) + BS_mat(i_H,i_S) * dip_tmp(:)
-   enddo
-   !
+   i_sp  = BSS_eh_table(i_H,5)
+   call DIPOLE_rotate(ic,iv,ik_bz,i_sp,'DIP_v',k,dip_mat(:,i_H))
    call live_timing(steps=1)
-   !
  enddo
- !
  call live_timing()
+ !
+ ! Step 2: EXC_dip(3, N_S) = dip_mat(3, H) * BS_mat(H, N_S).
+ ! matmul is cache-optimal and compiler-mapped to BLAS ZGEMM at -O2/-O3.
+ EXC_dip = matmul(dip_mat, BS_mat(:,i_exc_lo:i_exc_hi))
+ YAMBO_FREE(dip_mat)
  !
  call msg('sr','[RAMAN DBG] max|EXC_dip|        :',maxval(abs(EXC_dip)))
  call msg('sr','[RAMAN DBG] Re(BS_E(1))   [Ha]:',real(BS_E(1),SP))
@@ -327,6 +320,8 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
  YAMBO_ALLOC(outer_ares_w,(RAMAN_n_omega))
  YAMBO_ALLOC(inner_res_ph_w,(RAMAN_n_omega))
  YAMBO_ALLOC(inner_ares_ph_w,(RAMAN_n_omega))
+ YAMBO_ALLOC(combined_res_w,(RAMAN_n_omega))
+ YAMBO_ALLOC(combined_ares_w,(RAMAN_n_omega))
  !
  ! ===================================
  ! Step 5: Main computation loop
@@ -391,6 +386,13 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
        !
        Gval = EXCPH_Gkkp(il, i_beta, i_alpha)
        !
+       ! Precompute combined denominators once per (i_alpha,i_beta) pair.
+       ! outer_res_w * inner_res_ph_w is pol-independent; precomputing it
+       ! avoids (RAMAN_npol^2 - 1) redundant products per omega point.
+       do iw=1,RAMAN_n_omega
+         combined_res_w(iw)  = outer_res_w(iw)  * inner_res_ph_w(iw)
+         combined_ares_w(iw) = outer_ares_w(iw) * inner_ares_ph_w(iw)
+       enddo
        !
        if (l_first_Gval) then
          call msg('sr','[RAMAN DBG exc] first il,alpha,beta:',(/il,i_alpha,i_beta/))
@@ -418,15 +420,13 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
 &              i_beta==EXCPH_sum(1).and..not.l_first_Gval) then
              call msg('sr','[RAMAN DBG exc] |res_prod| (1st)  :',abs(res_prod))
              call msg('sr','[RAMAN DBG exc] |incr iw=1|        :', &
-&              abs(res_prod*outer_res_w(1)*inner_res_ph_w(1)+ares_prod*outer_ares_w(1)*inner_ares_ph_w(1)))
+&              abs(res_prod*combined_res_w(1)+ares_prod*combined_ares_w(1)))
            endif
            !
-           !TODO parallel here? 
            do iw=1,RAMAN_n_omega
              RAMAN_tensor_1ph_vs_omega(iw,il_idx,i_pol_in,i_pol_out) = &
 &              RAMAN_tensor_1ph_vs_omega(iw,il_idx,i_pol_in,i_pol_out) &
-&              + res_prod  * outer_res_w(iw) * inner_res_ph_w(iw) &
-&              + ares_prod * outer_ares_w(iw) * inner_ares_ph_w(iw)
+&              + res_prod * combined_res_w(iw) + ares_prod * combined_ares_w(iw)
            enddo
            !
          enddo
@@ -467,6 +467,8 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
  YAMBO_FREE(outer_ares_w)
  YAMBO_FREE(inner_res_ph_w)
  YAMBO_FREE(inner_ares_ph_w)
+ YAMBO_FREE(combined_res_w)
+ YAMBO_FREE(combined_ares_w)
  YAMBO_FREE(EXC_dip)
  !
  call EXCPH_gkkp_free()
