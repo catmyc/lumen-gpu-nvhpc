@@ -384,7 +384,10 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
        !
        ! Exciton-phonon matrix element (omega-independent scalar)
        !
+       ! EXCPH_Gkkp(il, i_beta, i_alpha) = g_{S',S} = <S'|dV|S>
+       ! (i_beta=S' is bra/outer index, i_alpha=S is ket/inner index)
        !Gval = EXCPH_Gkkp(il, i_beta, i_alpha)
+       !TOCHECK TODO
        Gval = EXCPH_Gkkp(il, i_alpha, i_beta)
        !
        ! Precompute combined denominators once per (i_alpha,i_beta) pair.
@@ -410,12 +413,12 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
        do i_pol_in=1,RAMAN_npol
          do i_pol_out=1,RAMAN_npol
            !
-           ! Resonant:  conjg(d_a(S)) * G(S,S') * d_b(S')
-           !! Resonant:  conjg(d_a(S)) * G(S',S) * d_b(S')
-           ! Anti-res:  d_a(S) * conjg(G(S,S')) * conjg(d_b(S')) = conjg(res_prod)
-           !! Anti-res:  d_a(S) * conjg(G(S',S)) * conjg(d_b(S')) = conjg(res_prod)
+           ! Resonant:  conjg(d_a(S)) * conjg(g_{S,S'}) * d_b(S')
+           !            Python: dipS_res[a,S] * conj(ex_ph[S',S]) * dipSp_res[b,S']
+           ! Anti-res:  d_a(S) * g_{S,S'} * conjg(d_b(S')) = conjg(res_prod)
+           !            Python: dipS_ares[a,S] * ex_ph[S',S] * dipSp_ares[b,S']
            !
-           res_prod  = conjg(EXC_dip(i_pol_in,i_alpha)) * Gval &
+           res_prod  = conjg(EXC_dip(i_pol_in,i_alpha)) * conjg(Gval) &
 &                      * EXC_dip(i_pol_out,i_beta)
            ares_prod = conjg(res_prod)
            !
