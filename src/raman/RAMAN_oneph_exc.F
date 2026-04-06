@@ -52,7 +52,7 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
 &                          RAMAN_ph_freq_threshold,RAMAN_npol, &
 &                          RAMAN_tensor_1ph_vs_omega_alloc, &
 &                          RAMAN_tensor_1ph_vs_omega
- use IO_m,           ONLY:OP_RD_CL,REP,VERIFY,DUMP,NONE
+ use IO_m,           ONLY:OP_RD_CL,OP_RD,RD_CL,REP,VERIFY,DUMP,NONE
  use IO_int,         ONLY:io_control
  use LIVE_t,         ONLY:live_timing
  use parallel_m,     ONLY:PP_indexes,myid,PP_indexes_reset
@@ -198,18 +198,30 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
  ! Step 4: Setup computation parameters
  ! ===================================
  !
- ! Read ELPH database header to populate ph_freqs_sq and Q_io_map.
+ ! Read ELPH database to populate ph_freqs_sq, Q_io_map, elph_branches.
  ! This is required because RAMAN_oneph_exc may run before RAMAN_oneph_ip
  ! which is the only other place io_ELPH is called.
+ ! Two-step read: section 1 = header (Q_io_map etc.),
+ !                section iq_db+1 = Gamma fragment (ph_freqs_sq).
  !
  elph_branches_save = elph_branches
- call io_control(ACTION=OP_RD_CL,COM=REP,MODE=DUMP,SEC=(/1/),ID=ID_elph)
+ ! Step 4a: header
+ call io_control(ACTION=OP_RD,COM=REP,MODE=DUMP,SEC=(/1/),ID=ID_elph)
  io_err=io_ELPH(ID_elph,'gkkp_expanded')
  if (io_err/=0) call error('[RAMAN] gkkp_expanded database not found')
  elph_branches = elph_branches_save
  !
  nmodes = elph_branches(2) - elph_branches(1) + 1
  iq_db  = Q_io_map(1)   ! Gamma point in ELPH database
+ !
+ ! Step 4b: Gamma fragment -- populates ph_freqs_sq(iq_db,:)
+ ! 'no_matrix_elements' skips the large dVc arrays (not needed here)
+ call io_control(ACTION=RD_CL,SEC=(/iq_db+1/),ID=ID_elph)
+ io_err=io_ELPH(ID_elph,'gkkp_expanded no_matrix_elements')
+ if (io_err/=0) call error('[RAMAN] Error reading ph_freqs_sq from gkkp_expanded')
+ !
+ call msg('sr','[RAMAN DBG exc] ph_freqs_sq(iq_db,1) :',ph_freqs_sq(iq_db,1))
+ call msg('sr','[RAMAN DBG exc] max|ph_freqs_sq|      :',maxval(abs(ph_freqs_sq)))
  !
  broading_Ha = RAMAN_broadening / 2.0_SP
  ram_fac = 1.0_SP / real(k%nbz,SP) / sqrt(DL_vol)
