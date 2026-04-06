@@ -43,16 +43,21 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
  use D_lattice,      ONLY:DL_vol
  use X_m,            ONLY:X_t
  use DIPOLES,        ONLY:DIP_v
- use BS_solvers,     ONLY:BSS_n_eig,BSS_alloc,BSS_free,BS_mat,BSS_eh_table
+ use BS_solvers,     ONLY:BSS_n_eig,BSS_alloc,BSS_free,BS_mat,BSS_eh_table,BSS_eh_table_m1
  use BS,             ONLY:BS_H_dim
  use ELPH,           ONLY:ph_freqs_sq,elph_branches,ph_modes,Q_io_map
  use EXCPH,          ONLY:EXCPH_states,EXCPH_sum,BS_E, &
-&                          BSE_alloc,BSE_free,EXCPH_Gkkp,EXCPH_gkkp_free
+&                          BSE_alloc,BSE_free,EXCPH_Gkkp,EXCPH_Gkkp_sq,EXCPH_gkkp_free, &
+&                          EXCPH_gkkp_alloc,BS_mat_in,BS_mat_out,BSS_eh_table_in, &
+&                          BSS_eh_table_m1_in,n_exc_in,n_exc_out, &
+&                          BSE_in_alloc,BSE_out_alloc,BSE_in_free, &
+&                          k_plus_q_table,l_const_elph,l_abs_elph,l_abs_exc, &
+&                          l_elec_only,l_hole_only,EXCPH_kthresh,EXCPH_q
  use RAMAN,          ONLY:RAMAN_omega_grid,RAMAN_n_omega,RAMAN_broadening, &
 &                          RAMAN_ph_freq_threshold,RAMAN_npol, &
 &                          RAMAN_tensor_1ph_vs_omega_alloc, &
 &                          RAMAN_tensor_1ph_vs_omega
- use IO_m,           ONLY:OP_RD_CL,OP_RD,RD_CL,REP,VERIFY,DUMP,NONE
+ use IO_m,           ONLY:OP_RD_CL,OP_RD,RD_CL,OP_WR,WR_CL,REP,VERIFY,DUMP,NONE
  use IO_int,         ONLY:io_control
  use LIVE_t,         ONLY:live_timing
  use parallel_m,     ONLY:PP_indexes,myid,PP_indexes_reset
@@ -71,7 +76,7 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
  !
  integer, external     :: io_EXCPH_gkkp
  integer, external     :: io_ELPH
- integer  :: ID_exc_gkkp,ID_elph,io_err
+ integer  :: ID_exc_gkkp,ID_elph,ID_gkkp_inline,io_err
  integer  :: elph_branches_save(2)
  integer  :: iw,il,i_alpha,i_beta,i_pol_in,i_pol_out,i_H,i_S
  integer  :: il_idx,nmodes,iq_db
@@ -122,20 +127,104 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
  call io_control(ACTION=OP_RD_CL,COM=REP,SEC=(/1/),MODE=VERIFY,ID=ID_exc_gkkp)
  io_err=io_EXCPH_gkkp(ID_exc_gkkp)
  if (io_err/=0) then
-   call warning('[RAMAN] Exciton-phonon database not found. Run ExcGkkp first.')
-   call BSS_free()
-   call BSE_free()
-   return
+   call msg('sr','[RAMAN] EXCPH_Gkkp database not found. Computing at Gamma on the fly')
+   !
+   ! Inline Gamma-only EXCPH_Gkkp computation
+   ! ==========================================
+   ! Q_io_map, K_io_map and elph_branches are already populated by RAMAN_driver
+   ! before this subroutine is called (via ELPH_databases_grids_map + io_ELPH).
+   !
+   n_exc_in  = EXCPH_states(2) - EXCPH_states(1) + 1
+   n_exc_out = EXCPH_sum(2)    - EXCPH_sum(1)    + 1
+   !
+   ! Build inverse BSS table (required by EXCPH_gkkp_eval)
+   call build_inverse_BS_eh_table_from_BSS_table(k%nbz)
+   !
+   ! Allocate and fill Lin/Lout exciton arrays for Gamma
+   ! At Gamma (q=0) there is no symmetry rotation: Lout = Lin
+   call BSE_in_alloc(k)
+   call BSE_out_alloc()
+   BS_mat_in(:, EXCPH_states(1):EXCPH_states(2)) = &
+&    BS_mat(:, EXCPH_states(1):EXCPH_states(2))
+   BS_mat_out(:, EXCPH_sum(1):EXCPH_sum(2))      = &
+&    BS_mat(:, EXCPH_sum(1):EXCPH_sum(2))
+   BSS_eh_table_in    = BSS_eh_table
+   BSS_eh_table_m1_in = BSS_eh_table_m1
+   !
+   ! k+Gamma=k for all k: trivial k_plus_q table at iq_bz=1
+   do ik_bz=1,k%nbz
+     k_plus_q_table(ik_bz, 1) = ik_bz
+   enddo
+   !
+   ! Disable all debug/override flags
+   l_const_elph = .false. ; l_abs_elph  = .false. ; l_abs_exc  = .false.
+   l_elec_only  = .false. ; l_hole_only = .false.
+   EXCPH_kthresh = -1.0_SP
+   !
+   ! Allocate EXCPH_Gkkp, EXCPH_Gkkp_sq, Xi
+   call EXCPH_gkkp_alloc()
+   !
+   ! Open gkkp_expanded for EXCPH_gkkp_eval reads (keeps file open via OP_RD)
+   elph_branches_save = elph_branches
+   call io_control(ACTION=OP_RD,COM=REP,MODE=DUMP,SEC=(/1/),ID=ID_gkkp_inline)
+   io_err=io_ELPH(ID_gkkp_inline,'gkkp_expanded')
+   elph_branches = elph_branches_save
+   if (io_err/=0) then
+     call warning('[RAMAN] Cannot compute inline EXCPH_Gkkp: gkkp_expanded missing.')
+     call BSE_in_free() ; YAMBO_FREE(BS_mat_out)
+     call EXCPH_gkkp_free() ; call BSS_free() ; call BSE_free()
+     return
+   endif
+   !
+   ! Mode loop: parallel over modes, each calls EXCPH_gkkp_eval at Gamma
+   call PP_indexes_reset(px)
+   call PARALLEL_index(px,uplim=elph_branches(2:2),low_range=elph_branches(1:1))
+   !
+   call live_timing('EXCPH Gkkp at Gamma',px%n_of_elements(myid+1))
+   do il=elph_branches(1),elph_branches(2)
+     if (.not.px%element_1D(il)) cycle
+     call EXCPH_gkkp_eval(1,1,il,k,q,ID_gkkp_inline)
+     call live_timing(steps=1)
+   enddo
+   call live_timing()
+   call PP_indexes_reset(px)
+   !
+   call PP_redux_wait(EXCPH_Gkkp)
+   call PP_redux_wait(EXCPH_Gkkp_sq)
+   !
+   call msg('sr','[RAMAN] max|EXCPH_Gkkp| (inline) :',maxval(abs(EXCPH_Gkkp)))
+   !
+   ! Write Gamma fragment to disk so future runs skip this step
+   YAMBO_ALLOC(EXCPH_q,(q%nbz,3))
+   EXCPH_q = rZERO   ! Gamma is at (0,0,0)
+   call io_control(ACTION=OP_WR,SEC=(/1/),ID=ID_exc_gkkp)
+   io_err=io_EXCPH_gkkp(ID_exc_gkkp)
+   if (io_err==0) then
+     call io_control(ACTION=WR_CL,SEC=(/2/),ID=ID_exc_gkkp)
+     io_err=io_EXCPH_gkkp(ID_exc_gkkp)
+     call msg('sr','[RAMAN] EXCPH_Gkkp (Gamma) written to disk')
+   endif
+   YAMBO_FREE(EXCPH_q)
+   io_err=0   ! reset so computation continues
+   !
+   ! Free auxiliary arrays; EXCPH_Gkkp is kept for the main Raman loop
+   call BSE_in_free()
+   YAMBO_FREE(BS_mat_out)
+   !
+ else
+   !
+   ! DB found on disk: read the Gamma-point data (section 2)
+   call io_control(ACTION=OP_RD_CL,COM=NONE,SEC=(/2/),MODE=DUMP,ID=ID_exc_gkkp)
+   io_err=io_EXCPH_gkkp(ID_exc_gkkp)
+   if (io_err/=0) then
+     call warning('[RAMAN] Error reading exciton-phonon data at Gamma.')
+     call BSS_free()
+     call BSE_free()
+     return
+   endif
+   !
  endif
  !
- call io_control(ACTION=OP_RD_CL,COM=NONE,SEC=(/2/),MODE=DUMP,ID=ID_exc_gkkp)
- io_err=io_EXCPH_gkkp(ID_exc_gkkp)
- if (io_err/=0) then
-   call warning('[RAMAN] Error reading exciton-phonon data at Gamma.')
-   call BSS_free()
-   call BSE_free()
-   return
- endif
  !
  call msg('sr','[RAMAN DBG] EXCPH_Gkkp allocated :',allocated(EXCPH_Gkkp))
  if (allocated(EXCPH_Gkkp)) then
