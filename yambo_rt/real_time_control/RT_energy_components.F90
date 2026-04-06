@@ -11,7 +11,7 @@ subroutine RT_energy_components(en,k,dG_lesser,Energies,dE_IP,what)
  use DIPOLES,        ONLY:P_square
  use R_lattice,      ONLY:bz_samp
  use electrons,      ONLY:levels,n_spin,n_sp_pol
- use hamiltonian,    ONLY:V_hartree_sc,Hzero
+ use hamiltonian,    ONLY:V_hartree_sc,Hzero,rho_n,magn_n
  use units,          ONLY:HA2EV
  use FFT_m,          ONLY:fft_size
  use drivers,        ONLY:l_sc_is_libDFT,l_use_Hxc_collisions,l_sc_hartree
@@ -107,7 +107,8 @@ subroutine RT_energy_components(en,k,dG_lesser,Energies,dE_IP,what)
      !
      ! Exc Energy from dE_xc[rho_n] energy density ... to be fixed, E_xc_ref is wrong
      !
-     call XC_potential_driver(en,k,WF_kind,WF_xc_functional,0,l_msg_off=.true.)
+     if(n_spin==1) call XC_potential_driver(en,k,WF_kind,WF_xc_functional,0,l_msg_off=.true.,rho=rho_n)
+     if(n_spin> 1) call XC_potential_driver(en,k,WF_kind,WF_xc_functional,0,l_msg_off=.true.,rho=rho_n,magn=magn_n)
      !
      allocate(E_xc_rt(fft_size,n_spin))
      E_xc_rt(:,1)=E_xc
