@@ -12,12 +12,14 @@
 subroutine excitons_driver_ph(k,Xk,en,Xen,q)
  !
  use pars,          ONLY:SP,pi,schlen
+ use parser_m,      ONLY:parser
  use R_lattice,     ONLY:bz_samp
  use stderr,        ONLY:intc
  use electrons,     ONLY:levels,spin
  use YPP_interfaces,ONLY:excitons_sort_and_report
- use YPPm,          ONLY:l_sort,l_exc_wf,l_spin,l_amplitude,EXCITONS_user_indexes,BSiq, &
-&                        BS_R_right,BS_E,BS_E_SOC_corr,l_interp,l_dipoles
+ use YPPm,          ONLY:l_sort,l_exc_wf,l_spin,l_amplitude,exc_kind,&
+ &                       EXCITONS_user_indexes,BSiq, &
+ &                       BS_R_right,BS_E,BS_E_SOC_corr,l_interp,l_dipoles
  use BS_solvers,    ONLY:BSS_n_eig
  use YPP_ELPH,      ONLY:l_eliashberg,l_gkkp,l_ph_ass_dos
  !
@@ -39,30 +41,39 @@ subroutine excitons_driver_ph(k,Xk,en,Xen,q)
  !
  if(.not.l_flag) return
  !
- if(.not.l_interp) call section('*','Excitonic Properties @ Q-index #'//trim(intc(BSiq)))
- if(     l_interp) call section('*','Excitonic Properties')
+ exc_kind="exciton"
+ if(.not.l_interp) then
+   call section('*',exc_kind//'ic Properties @ Q-index #'//trim(intc(BSiq)))
+   iq= BSiq
+ else if(l_interp) then
+   call section('*',exc_kind//'ic Properties')
+   iq = 1
+ endif
  !
- iq = BSiq
- !
- call                excitons_read(k,Xk,en,Xen,BSiq,"check",io_err)
- !
- if (io_err==0) call excitons_read(k,Xk,en,Xen,BSiq,"eigenvalues",io_err)
- !
- if (io_err/=0) then
+ call excitons_read(k,Xk,en,Xen,BSiq,"check",.true.,io_err)
+ if (io_err==0) then
+   call excitons_read(k,Xk,en,Xen,BSiq,"eigenvalues",.true.,io_err)
+ else
    call warning("BSE databases not found.")
    return
  endif
  !
+ !
+ !
+ call parser("States",l_flag)
+ !
+ if (l_flag) then
    !
    ! Sort energies to find degenerate states
    !========================================
    YAMBO_ALLOC(BS_E_degs,(BSS_n_eig))
-   call excitons_find_degeneracies(BS_E,BS_E_degs)
+   call excitons_find_degeneracies(BS_E,BS_E_degs,BSS_n_eig)
    !
    ! Define the USER set of excitonic states
    !=========================================
    call get_user_excitonic_states( )
    !
+ endif
  !
  ! Exciton dispersion interpolation
  ! =======================================
@@ -78,7 +89,7 @@ subroutine excitons_driver_ph(k,Xk,en,Xen,q)
    return
  endif
  !
- call excitons_read(k,Xk,en,Xen,BSiq,"eigenvectors",io_err)
+ call excitons_read(k,Xk,en,Xen,BSiq,"eigenvectors",.true.,io_err)
  ! 
  !
  ! Excitonic Eliashberg function 
@@ -90,7 +101,7 @@ subroutine excitons_driver_ph(k,Xk,en,Xen,q)
  !
  ! CLEAN
  !
- call excitons_read(k,Xk,en,Xen,BSiq,"clean",io_err)
+ call excitons_read(k,Xk,en,Xen,BSiq,"clean",.true.,io_err)
  !
  YAMBO_FREE(EXCITONS_user_indexes)
  !
