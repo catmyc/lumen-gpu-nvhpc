@@ -18,7 +18,7 @@ subroutine Bare_Hamiltonian(E,Xk,k)
 &                         H_ref_bands,WF_G_max,WF_Go_indx
  use parallel_m,     ONLY:PP_indexes
  use parallel_m,     ONLY:PAR_IND_WF_k,PAR_IND_WF_linear
- use parallel_m,     ONLY:PAR_IND_B_mat_ordered,PAR_IND_WF_k 
+ use parallel_m,     ONLY:PAR_IND_B_mat_ordered
  use matrix_operate, ONLY:UP_matrix_index,matrix_index
  use QP_m,           ONLY:XCo_local
  use parallel_int,   ONLY:PP_redux_wait
@@ -97,19 +97,22 @@ subroutine Bare_Hamiltonian(E,Xk,k)
  !  !
  !endif
  !
- allocate(PAR_IND%element_2D(QP_nb,QP_nk))
  !
  ! TMP PAR_IND
  !
  if (l_real_time) then
+   allocate(PAR_IND%element_2D(QP_nb*QP_nb,QP_nk))
+   PAR_IND%element_2D=.false.
    do i1=1,QP_n_states
      ib =QP_table(i1,1)
      ibp=QP_table(i1,2)
      ik =QP_table(i1,3)
-     PAR_IND%element_2D(ib,ik)=PAR_IND_WF_k%element_1D(ik) .and. &
+     if(ib>ibp) cycle
+     PAR_IND%element_2D(ib+(ibp-ib)*QP_nb,ik)=PAR_IND_WF_k%element_1D(ik) .and. &
      &  PAR_IND_B_mat_ordered%element_1D( UP_matrix_index(ib-H_ref_bands(1)+1,ibp-H_ref_bands(1)+1) ) 
    enddo
  else
+   allocate(PAR_IND%element_2D(QP_nb,QP_nk))
    PAR_IND%element_2D=PAR_IND_WF_linear%element_2D
  endif
  !
