@@ -3,11 +3,12 @@
 !
 ! Copyright (C) 2006 The Yambo Team
 !
-! Authors (see AUTHORS file for details): AM
+! Authors (see AUTHORS file for details): DS
 !
 subroutine SET_defaults_comm()
  !
  use pars,           ONLY:SP
+ use QP_m,           ONLY:QP_ng_Sc
  use collision_ext,  ONLY:COLLISIONS_naming,COLLISIONS_cutoff,COLLISIONS_CV_only, &
 &                         COLLISIONS_load_SP,COLLISIONS_compr,COLL_bands_frozen_ch
  use hamiltonian,    ONLY:H_potential
@@ -18,6 +19,7 @@ subroutine SET_defaults_comm()
  !
  ! COLLISIONS I/O
  !
+ QP_ng_Sc=-1
 #if defined _PAR_IO
  COLLISIONS_cutoff=0.0000_SP
 #else

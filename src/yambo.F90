@@ -28,8 +28,7 @@ integer function yambo(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_d
  !
  use drivers,       ONLY:l_HF_and_locXC,&
 &                        l_optics,l_chi,l_em1s,l_ppa,l_mpa,l_bss,l_bse,l_em1d,l_X,&
-&                        l_gw0,l_life,l_acfdt,l_dipoles,l_elel_corr,l_gpu_test,&
-&                        l_slk_test
+&                        l_gw0,l_life,l_acfdt,l_dipoles,l_elel_corr,l_gpu_test
  use gpu_m,         ONLY:GPU_test_dim
  use X_m,           ONLY:X_t,i_X_kind_existing_DB
  use DIPOLES,       ONLY:DIPOLE_t
@@ -156,7 +155,7 @@ integer function yambo(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_d
  !
  ! Basical 
  !
- launch_me= .not.(l_slk_test.or.l_gpu_test)
+ launch_me= .not.l_gpu_test
  if(launch_me) call setup(en,q,Xen,Ken,k,Xk)
  !
  ! Update the default variables
@@ -173,13 +172,13 @@ integer function yambo(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_d
  ! In non-linear optics we do not need bare_qpg
  ! it will be loaded only if required
  !
- launch_me= .not.(l_slk_test.or.l_gpu_test)
+ launch_me= .not.l_gpu_test
  if(launch_me) call col_driver(maxval((/wf_ng,QP_ng_Sx,QP_ng_SH/)),q)
  !
  ! MAGN and DEN
  !=============
  !
- !launch_me= .not.(l_slk_test.or.l_gpu_test)
+ !launch_me= .not.(l_gpu_test)
  !if(launch_me) call eval_Mtot(en,k,q)
  !
  ! reset the section numbering
@@ -195,7 +194,7 @@ integer function yambo(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_d
  ! QP and RT CORRECTIONS
  !=======================
  !
- launch_me= .not.(l_slk_test.or.l_gpu_test)
+ launch_me= .not.(l_gpu_test)
  if(launch_me) call External_corrections(en,Xen,Ken,DIPen,Xk,k,X)
  !
  ! DIPOLES
@@ -224,6 +223,9 @@ integer function yambo(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_d
  if ( l_em1d .or.(l_life.and.l_elel_corr) ) i_X_kind=3
  if ( l_ppa                               ) i_X_kind=4
  if ( l_mpa                               ) i_X_kind=5
+#if defined _SC || defined _RT
+ if (l_eval_collisions) 		    i_X_kind=2
+#endif
  if ( i_X_kind==0 ) then
    i_X_kind=1
    if ( i_X_kind_existing_DB >0 ) i_X_kind=i_X_kind_existing_DB
@@ -266,16 +268,6 @@ integer function yambo(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_d
  !
  if (l_acfdt) call acfdt_tot_energy(Xen,Xk,En,k,q,X(1),Dip)
  if (l_acfdt) call mem_manager_report
- !
-#if defined _SCALAPACK 
- !
- ! SLK TESTER
- !============
- !
- if (l_slk_test) call SLK_test(en,k,q)
- if (l_slk_test) call mem_manager_report
- !
-#endif
  !
  ! GPU TESTER
  !============

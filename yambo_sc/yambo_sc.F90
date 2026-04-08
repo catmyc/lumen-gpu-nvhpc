@@ -219,7 +219,7 @@ integer function yambo_sc(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,co
    call COLLISIONS_init(en,X(:4),k,Xk,q,Xw(:2))
    COLLISIONS_parallel_SC_structure=.TRUE.
    call PARALLEL_global_indexes_sc(en,k,q,"Self_Energy")
-   call COLLISIONS_eval(en,X,k,Xk,q,Xw(:2))
+   call COLLISIONS_eval(en,X(i_X_kind),k,Xk,q,Xw(:2))
    call mem_manager_report
  endif
  !
