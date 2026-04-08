@@ -198,10 +198,8 @@ integer function io_DB1(E,k,ID)
      GS_PERTURBATION=EXT_NONE
    endif
    !
-   if (ver_is_gt_or_eq(ID,revision=1240).and.ver_is_gt_or_eq(ID,(/3,2,5/))) then
-     call io_elemental(ID, VAR="mag_syms",VAR_SZ=1,MENU=0)
-     call io_elemental(ID, L0=mag_syms,VAR=' Magnetic symmetries             ')
-   endif
+   call def_variable_elemental(ID, VAR="mag_syms",VAR_SZ=1,VAR_KIND=LP_YIO,MENU=0)
+   call  io_variable_elemental(ID, L0=mag_syms,VAR=' Magnetic symmetries             ')
    !
    if (variable_exist(ID,"non_symmorphic_syms").or.write_is_on(ID)) then
      call def_variable_elemental(ID, VAR="non_symmorphic_syms",VAR_SZ=1,VAR_KIND=LP_YIO,MENU=0)
@@ -297,7 +295,6 @@ integer function io_DB1(E,k,ID)
  else
    dl_tra=0._SP
  endif
- non_symmorphic_syms=any((/abs(dl_tra)>0.01/))
  !
  if (read_is_on(ID)) then
    do is=1,nsym
@@ -312,6 +309,8 @@ integer function io_DB1(E,k,ID)
      S_contains_TR(nsym+1:)=S_contains_TR(:nsym)
    endif
  endif
+ !
+ non_symmorphic_syms=any((/abs(dl_tra)>0.01/))
  !
  ! G-vectors
  !
