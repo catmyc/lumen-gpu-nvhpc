@@ -53,9 +53,6 @@ subroutine INIT_load(defs,en,q,k,X,Xw,Dip)
  use openmp,        ONLY:n_threads_X,n_threads_SE,n_threads_DIP,n_threads_K
  use openmp,        ONLY:n_threads_X,n_threads_SE,n_threads_SX,n_threads_DIP,n_threads_K
 #endif
-#if defined _SCALAPACK
- use SLK_m,         ONLY:SLK_test_H_dim
-#endif
  use gpu_m,         ONLY:GPU_test_dim
  use PHOTOLUM,      ONLY:PL_weights
 #if defined _MEM_CHECK
@@ -335,13 +332,6 @@ subroutine INIT_load(defs,en,q,k,X,Xw,Dip)
  call it('f',defs,'GreenF2QP',  '[F GW] Use real axis Green`s function to define the QPs',verb_level=V_qp)
  call it('f',defs,'OnMassShell','[F GW] On mass shell approximation',verb_level=V_qp)
  !
-#if defined _SCALAPACK
- !
- ! SLK test
- !
- call it(defs,'SLKdim',  '[SLK] Matrix Dimension',SLK_test_H_dim)
-#endif
- !
  ! GPU test
  !
  call it(defs,'GPUdim',  '[GPU] Matrix Dimension',GPU_test_dim)
@@ -399,7 +389,6 @@ subroutine INIT_load(defs,en,q,k,X,Xw,Dip)
  !
  ! Distorsion of excitonic band structure
  call it(defs,'AlphaQ'       ,'[EXCPH] Excitonic band structure 2D distortion',alphaQ,verb_level=V_resp)
- !
  !
  if (initmode==4) then
    !

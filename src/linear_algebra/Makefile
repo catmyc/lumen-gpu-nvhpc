@@ -13,7 +13,6 @@ STDLOG         =../../log/compile_yambo.log
 
 ifeq ($(scalapack),-D_SCALAPACK)
   SLK_objs = \
-  SLK_test.o \
   SLK_ORTHO_group.o \
   SLK_ORTHO_init.o \
   SLK_setup.o \

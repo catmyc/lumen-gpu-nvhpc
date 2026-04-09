@@ -28,7 +28,9 @@ EXCPH_eval_renorm.o \
 EXCPH_ave_sat_DbGrid.o \
 io_EXCPH_gkkp.o \
 EXCPH_X_phass_from_Hpert.o \
-ELEC_WF_phases.o
+ELEC_WF_phases.o \
+Smear_func.o \
+daw.o
 F77_NOOPT_SRC="xerbla.o slamch.o"
 FC_LOCAL_SRC="sgfft.o"
 FC_NOOPT_SRC="mod_parser_m.o mod_logo.o"

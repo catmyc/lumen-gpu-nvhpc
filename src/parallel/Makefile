@@ -21,7 +21,7 @@ objs =  check_for_a_redundant_IO.o \
         PARALLEL_structure.o PARALLEL_build_up_child_INTER_chains.o \
         PARALLEL_distribute_BZk_using_IBZk.o \
         PARALLEL_global_BZINDX.o \
-        PARALLEL_global_defaults.o PARALLEL_global_reset.o PARALLEL_global_dimensions.o PARALLEL_global_ScaLapacK.o \
+        PARALLEL_global_defaults.o PARALLEL_global_reset.o PARALLEL_global_dimensions.o \
         PARALLEL_global_Response_G.o PARALLEL_global_Self_Energy.o PARALLEL_global_Response_T.o PARALLEL_global_Response_T_transitions.o \
         PARALLEL_global_Response_IO.o PARALLEL_global_DIPOLES.o \
         PARALLEL_global_indexes.o \

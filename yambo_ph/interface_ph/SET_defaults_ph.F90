@@ -15,7 +15,7 @@ subroutine SET_defaults_ph(INSTR,IND,OD,COM_DIR)
 &                     elph_Ham_bands,elph_Ham_ik,elph_branches,RES_tresh,FAN_deltaE_treshold,DW_deltaE_treshold,&
 &                     elph_bands
  use EXCPH,      ONLY:Lin_path,Lout_path,EXCPH_states,EXCPH_sum,L_damping,EXC_q0, &
-&                     EXCPH_deltaE_treshold,EXCPH_kthresh
+&                     EXCPH_deltaE_treshold,EXCPH_kthresh,DmType
 
  !
  implicit none
@@ -54,5 +54,6 @@ subroutine SET_defaults_ph(INSTR,IND,OD,COM_DIR)
  EXCPH_deltaE_treshold=0.001/HA2EV ! This is a cutoff for denominator in the exc-ph spectra
  EXC_q0=(/0.0,0.0,0.0/)
  EXCPH_kthresh=-1. ! If negative, use all kpoints (turn positive only for debug)
+ DmType="Lorentzian" 
  !
 end subroutine

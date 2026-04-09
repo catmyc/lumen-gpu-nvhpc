@@ -16,5 +16,3 @@ SERIAL_PSEUDOHERM_chase.o : mod_linear_algebra.o
 SERIAL_SVD.o : mod_linear_algebra.o
 SERIAL_SVD.o : mod_wrapper.o
 SLK_setup.o : mod_linear_algebra.o
-SLK_test.o : mod_linear_algebra.o
-SLK_test.o : mod_wrapper.o

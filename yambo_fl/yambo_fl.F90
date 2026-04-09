@@ -179,7 +179,7 @@ integer function yambo_fl(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,co
  ! MAGN and DEN
  !=============
  !
- !launch_me= .not.(l_slk_test.or.l_gpu_test)
+ !launch_me= .not.l_gpu_test
  !if(launch_me) call eval_Mtot(en,k,q)
  !
  ! reset the section numbering
