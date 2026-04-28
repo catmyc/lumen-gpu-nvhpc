@@ -289,6 +289,12 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
  call msg('sr','[RAMAN DBG] BS_E(S1)      [Ha]:',real(BS_E(i_S),SP))
  call msg('sr','[RAMAN DBG] |BS_mat(1,S1)|     :',abs(BS_mat(1,i_S)))
  call msg('sr','[RAMAN DBG] |BS_mat(2,S1)|     :',abs(BS_mat(2,i_S)))
+ call msg('sr','--------------------------------')
+ call msg('sr','[RAMAN DBG] norm BS_mat(:,1)    :',sum(abs(BS_mat(:,1))**2))
+ call msg('sr','[RAMAN DBG] BS_E(1:5)      [Ha]:',real(BS_E(1:5),SP))
+ call msg('sr','[RAMAN DBG] |EXC_dip(:,1)|     :',abs(EXC_dip(:,1)))
+ call msg('sr','[RAMAN DBG] |EXC_dip(:,2)|     :',abs(EXC_dip(:,2)))
+ call msg('sr','[RAMAN DBG] |EXC_dip(:,3)|     :',abs(EXC_dip(:,3)))
  !
  ! ===================================
  ! Step 4: Setup computation parameters
