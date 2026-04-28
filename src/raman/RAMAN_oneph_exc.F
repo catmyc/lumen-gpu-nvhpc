@@ -269,12 +269,26 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
  !
  ! Step 2: EXC_dip(3, N_S) = dip_mat(3, H) * BS_mat(H, N_S).
  ! matmul is cache-optimal and compiler-mapped to BLAS ZGEMM at -O2/-O3.
+ ! Debug: print DIP_v for first H state (compare with Python dip_expanded[0,0,0,:])
+ call msg('sr','[RAMAN DBG] dip_mat(1,1) Re/Im  :',(/real(dip_mat(1,1),SP),aimag(dip_mat(1,1))/))
+ call msg('sr','[RAMAN DBG] dip_mat(2,1) Re/Im  :',(/real(dip_mat(2,1),SP),aimag(dip_mat(2,1))/))
+ call msg('sr','[RAMAN DBG] dip_mat(3,1) Re/Im  :',(/real(dip_mat(3,1),SP),aimag(dip_mat(3,1))/))
+ call msg('sr','[RAMAN DBG] BS_mat(1,S1) Re/Im  :',(/real(BS_mat(1,EXCPH_states(1)),SP),aimag(BS_mat(1,EXCPH_states(1)))/))
+ call msg('sr','[RAMAN DBG] BSS_eh_table(1,1:3) :',BSS_eh_table(1,1:3))
  EXC_dip = matmul(dip_mat, BS_mat(:,i_exc_lo:i_exc_hi))
  YAMBO_FREE(dip_mat)
  !
  call msg('sr','[RAMAN DBG] max|EXC_dip|        :',maxval(abs(EXC_dip)))
  call msg('sr','[RAMAN DBG] Re(BS_E(1))   [Ha]:',real(BS_E(1),SP))
  call msg('sr','[RAMAN DBG] Re(BS_E(end)) [Ha]:',real(BS_E(BSS_n_eig),SP))
+ ! Compare element-by-element with Python ex_dip[:,0]
+ i_S = EXCPH_states(1)
+ call msg('sr','[RAMAN DBG] EXC_dip(1,S1) Re/Im:',(/real(EXC_dip(1,i_S),SP),aimag(EXC_dip(1,i_S))/))
+ call msg('sr','[RAMAN DBG] EXC_dip(2,S1) Re/Im:',(/real(EXC_dip(2,i_S),SP),aimag(EXC_dip(2,i_S))/))
+ call msg('sr','[RAMAN DBG] EXC_dip(3,S1) Re/Im:',(/real(EXC_dip(3,i_S),SP),aimag(EXC_dip(3,i_S))/))
+ call msg('sr','[RAMAN DBG] BS_E(S1)      [Ha]:',real(BS_E(i_S),SP))
+ call msg('sr','[RAMAN DBG] |BS_mat(1,S1)|     :',abs(BS_mat(1,i_S)))
+ call msg('sr','[RAMAN DBG] |BS_mat(2,S1)|     :',abs(BS_mat(2,i_S)))
  !
  ! ===================================
  ! Step 4: Setup computation parameters
