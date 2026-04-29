@@ -145,6 +145,15 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
    ! At Gamma (q=0) there is no symmetry rotation: Lout = Lin
    call BSE_in_alloc(k)
    call BSE_out_alloc()
+   call msg('sr','--------------------------------')
+   call msg('sr','[RAMAN DBG] BS_mat(1,1) Re/Im :',(/real(BS_mat(1,1),SP),aimag(BS_mat(1,1))/))
+   call msg('sr','[RAMAN DBG] BS_mat(2,1) Re/Im :',(/real(BS_mat(2,1),SP),aimag(BS_mat(2,1))/))
+   call msg('sr','[RAMAN DBG] BS_mat(3,1) Re/Im :',(/real(BS_mat(3,1),SP),aimag(BS_mat(3,1))/))
+   call msg('sr','[RAMAN DBG] BS_mat(1,2) Re/Im :',(/real(BS_mat(1,2),SP),aimag(BS_mat(1,2))/))
+   call msg('sr','[RAMAN DBG] BSS_eh_table(1,1:3):',BSS_eh_table(1,1:3)
+   call msg('sr','[RAMAN DBG] BSS_eh_table(2,1:3):',BSS_eh_table(2,1:3))
+   call msg('sr','[RAMAN DBG] BSS_eh_table(3,1:3):',BSS_eh_table(3,1:3))
+   call msg('sr','--------------------------------')
    BS_mat_in(:, EXCPH_states(1):EXCPH_states(2)) = &
 &    BS_mat(:, EXCPH_states(1):EXCPH_states(2))
    BS_mat_out(:, EXCPH_sum(1):EXCPH_sum(2))      = &
