@@ -1,8 +1,8 @@
 !
 ! License-Identifier: GPL
 !
-! Copyright (C) 2000-2021 the YAMBO team
-!              http://www.yambo-code.org
+! Copyright (C) 2025-2026 the Lumen team
+!           https://www.lumen-code.org/
 !
 ! Authors (see AUTHORS file for details): PMI, NM 
 !

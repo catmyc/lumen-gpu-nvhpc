@@ -1,10 +1,10 @@
 !
 ! License-Identifier: GPL
 !
-! Copyright (C) 2000-2021 the YAMBO team
-!              http://www.yambo-code.org
+! Copyright (C) 2025-2026 the Lumen team
+!              https://www.lumen-code.org 
 !
-! Authors (see AUTHORS file for details): PM
+! Authors (see AUTHORS file for details): PMI
 !
 ! Raman tensor driver
 !
@@ -154,8 +154,16 @@ subroutine RAMAN_driver(E,k,q,X, Dip)
    !
    ! === Excitonic Raman ===
    !
-   call msg('sr','Computing excitonic Raman tensor...')
-   call RAMAN_oneph_exc(E,k,q,X)
+   if (l_raman_1ph) then
+     call msg('sr','Computing 1-phonon excitonic Raman tensor...')
+     call RAMAN_oneph_exc(E,k,q,X)
+   endif
+   !
+   if (l_raman_2ph) then
+     !call msg('sr','Computing 2-phonon excitonic Raman tensor...')
+     call warning('2-phonon excitonic Raman is not implemented. Check in newer Lumen version.')
+     !call RAMAN_twoph_exc(E,k,q,X)
+   endif
    !
  else
    !
@@ -167,8 +175,9 @@ subroutine RAMAN_driver(E,k,q,X, Dip)
    endif
    !
    if (l_raman_2ph) then
-     call msg('sr','Computing 2-phonon IP Raman tensor...')
-     call RAMAN_twoph_ip(E,k,q,X)
+     !call msg('sr','Computing 2-phonon IP Raman tensor...')
+     call warning('2-phonon IP Raman is not implemented. Check in newer Lumen version.')
+     !call RAMAN_twoph_ip(E,k,q,X)
    endif
    !
  endif

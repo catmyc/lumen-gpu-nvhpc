@@ -1,10 +1,10 @@
 !
 ! License-Identifier: GPL
 !
-! Copyright (C) 2000-2021 the YAMBO team
+! Copyright (C) 2025-2026 the Lumen team
 !              http://www.yambo-code.org
 !
-! Authors (see AUTHORS file for details): PMI
+! Authors (see AUTHORS file for details): PMI, NM
 !
 ! 1-phonon Raman tensor at independent-particle (IP) level
 ! Physical review. B, 2026-02, Vol.113 (8), Article 085201
