@@ -1114,7 +1114,6 @@ subroutine find_q_nns(q,q_grid_b_iku,idx_q,idx_is,idx_G)
  use pars,          ONLY:SP
  use R_lattice,     ONLY:bz_samp,RIM_W_ng,g_vec,ng_vec,rl_sop
  use vec_operate,   ONLY:v_is_zero
- use y_memory_alloc
  !
  implicit none
  !
@@ -1208,8 +1207,8 @@ subroutine find_q_nnns(q,q_grid_b_iku,idx_q,idx_is,idx_G)
  use pars,          ONLY:SP
  use R_lattice,     ONLY:bz_samp,RIM_W_ng,g_vec,ng_vec,rl_sop
  use vec_operate,   ONLY:v_is_zero
- !
-#include<y_memory.h>
+ ! 
+ implicit none
  !
  type(bz_samp):: q
  real(SP)     :: q_grid_b_iku(3,3)
