@@ -1,10 +1,10 @@
 !
 ! License-Identifier: GPL
 !
-! Copyright (C) 2000-2021 the YAMBO team
-!              http://www.yambo-code.org
+! Copyright (C) 2025-2026 the Lumen team
+!              https://www.lumen-code.org 
 !
-! Authors (see AUTHORS file for details): PM
+! Authors (see AUTHORS file for details): PMI
 !
 ! Raman tensor driver
 !
@@ -15,23 +15,15 @@
 subroutine RAMAN_driver(E,k,q,X, Dip)
  !! **RAMAN_driver - Resonant Raman Tensor Calculation**
  !!
- !! Computes the resonant Raman scattering tensor using third-order
- !! perturbation theory. Supports both independent-particle (IP)
- !! and excitonic (BSE) intermediate states, as well as 1-phonon
+ !! Computes the resonant Raman scattering tensor.
+ !! Supports both independent-particle (IP) level of theory
+ !! and including excitonic effects (BSE), as well as 1-phonon
  !! and 2-phonon processes.
  !!
- !! **Physical Formula (1-phonon excitonic)**:
- !!
- !! R_{ab}(\nu) = \sum_{S,S'} <0|v_b|S'><S'|g_\nu|S><S|v_a|0>
- !!               / [(omega_L - E_S)(omega_L - E_{S'} - omega_\nu)]
- !!               + anti-resonant terms
- !!
- !! **Physical Formula (1-phonon IP)**:
- !! Uses electron-phonon matrix elements g_{cc'} and g_{vv'} with
- !! electronic dipoles <c|v|v> for the transitions.
- !!
+ !! 
  !! **References**:
- !!   - Reichardt et al., Sci. Adv. 6, eabb5915 (2020)
+ !!   - PHYSICAL REVIEW B 113, 085201 (2026) for 1 and 2ph IP level
+ !!   - Reichardt et al., Sci. Adv. 6, eabb5915 (2020) for 1ph BSE level 
  !!
  use pars,           ONLY:SP,cZERO,rZERO,schlen
  use units,          ONLY:HA2EV
@@ -154,8 +146,16 @@ subroutine RAMAN_driver(E,k,q,X, Dip)
    !
    ! === Excitonic Raman ===
    !
-   call msg('sr','Computing excitonic Raman tensor...')
-   call RAMAN_oneph_exc(E,k,q,X)
+   if (l_raman_1ph) then
+     call msg('sr','Computing 1-phonon excitonic Raman tensor...')
+     call RAMAN_oneph_exc(E,k,q,X)
+   endif
+   !
+   if (l_raman_2ph) then
+     !call msg('sr','Computing 2-phonon excitonic Raman tensor...')
+     call warning('2-phonon excitonic Raman is not implemented. Check in newer Lumen version.')
+     !call RAMAN_twoph_exc(E,k,q,X)
+   endif
    !
  else
    !
@@ -167,8 +167,9 @@ subroutine RAMAN_driver(E,k,q,X, Dip)
    endif
    !
    if (l_raman_2ph) then
-     call msg('sr','Computing 2-phonon IP Raman tensor...')
-     call RAMAN_twoph_ip(E,k,q,X)
+     !call msg('sr','Computing 2-phonon IP Raman tensor...')
+     call warning('2-phonon IP Raman is not implemented. Check in newer Lumen version.')
+     !call RAMAN_twoph_ip(E,k,q,X)
    endif
    !
  endif

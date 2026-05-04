@@ -1,10 +1,10 @@
 !
 ! License-Identifier: GPL
 !
-! Copyright (C) 2000-2021 the YAMBO team
-!              http://www.yambo-code.org
+! Copyright (C) 2025-2026 the Lumen team
+!           https://www.lumen-code.org/
 !
-! Authors (see AUTHORS file for details): PMI
+! Authors (see AUTHORS file for details): PMI, NM 
 !
 ! 1-phonon Raman tensor with excitonic (BSE) intermediate states
 ! Reichardt and Wirtz, Sci. Adv. 2020; 6 : eabb5915 ! 
@@ -23,14 +23,17 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
  !! Computes the 1-phonon Stokes Raman tensor using excitonic
  !! intermediate states from the BSE solution.
  !!
- !! R_{ab}(nu,omega_L) = sum_{S,S'}
- !!   conjg(d_a(S)) * G_nu(S',S) * d_b(S')
- !!   / [(omega_L - E_S + i*eta)(omega_L - E_{S'} - omega_nu + i*eta)]
- !!   + anti-resonant terms
+ !! \tilde{M}^{\lambda}_{\mu\nu}(\omega_\lambda, \omega_L - \omega_\lambda)=
+ !!\sum_{S,S'}\frac{d_S^\mu \left(g^{\lambda}_{S,S'}\right)^* \left(d_{S'}^\nu\right)^*}{
+ !!(\hbar \omega_L - E_S + i\gamma)\,(\hbar \omega_L - \hbar \omega_\lambda - E_{S'} + i\gamma)}
+ !!+\sum_{S,S'}\frac{\left(d_S^\mu\right)^* g^{\lambda}_{S,S'} d_{S'}^\nu}{
+ !!(\hbar \omega_L + E_S - i\gamma)\,(\hbar \omega_L - \hbar \omega_\lambda + E_{S'} - i\gamma)}
  !!
- !! where d_a(S) = <0|v_a|S> = sum_H A_H(S) * <v_H|v_a|c_H>
- !! are polarization-resolved exciton dipoles,
- !! ?? G_nu(S',S) = <S'|dV_nu|S> are exciton-phonon matrix elements,
+ !! Eq. (3) from cited paper 
+ !!
+ !! where d_S^\mu  
+ !! are exciton dipoles (Eq. (4) from cited paper)
+ !! g^{\lambda}_{S,S'} are exciton-phonon matrix elements (Eq. (5) from cited paper). 
  !! and E_S are exciton energies.
  !!
  !! The anti-resonant term has conjugated products and reversed
@@ -113,10 +116,11 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
  call BSE_alloc(k,q)
  call EXCPH_load_L(1,X,'load','Lin')
  !
+ !TOCHECK consistency if S' here is the same as S' in the article 
  call msg('sr','BSE Hilbert space dim  :',BS_H_dim)
  call msg('sr','BSE number of eigenstates :',BSS_n_eig)
- call msg('sr','Exciton states (in)    :',EXCPH_states)
- call msg('sr','Exciton states (sum)   :',EXCPH_sum)
+ call msg('sr','Exciton states S  (emission dipole)  :', EXCPH_states)
+ call msg('sr',"Exciton states S' (adsorption dipole)   :", EXCPH_sum)
  !
  ! ===================================
  ! Step 2: Load exciton-phonon matrix elements (once, all modes at Gamma)
@@ -145,6 +149,15 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
    ! At Gamma (q=0) there is no symmetry rotation: Lout = Lin
    call BSE_in_alloc(k)
    call BSE_out_alloc()
+   !call msg('sr','--------------------------------')
+   !call msg('sr','[RAMAN DBG] BS_mat(1,1) Re/Im :',(/real(BS_mat(1,1),SP),aimag(BS_mat(1,1))/))
+   !call msg('sr','[RAMAN DBG] BS_mat(2,1) Re/Im :',(/real(BS_mat(2,1),SP),aimag(BS_mat(2,1))/))
+   !call msg('sr','[RAMAN DBG] BS_mat(3,1) Re/Im :',(/real(BS_mat(3,1),SP),aimag(BS_mat(3,1))/))
+   !call msg('sr','[RAMAN DBG] BS_mat(1,2) Re/Im :',(/real(BS_mat(1,2),SP),aimag(BS_mat(1,2))/))
+   !call msg('sr','[RAMAN DBG] BSS_eh_table(1,1:3):',BSS_eh_table(1,1:3))
+   !call msg('sr','[RAMAN DBG] BSS_eh_table(2,1:3):',BSS_eh_table(2,1:3))
+   !call msg('sr','[RAMAN DBG] BSS_eh_table(3,1:3):',BSS_eh_table(3,1:3))
+   !call msg('sr','--------------------------------')
    BS_mat_in(:, EXCPH_states(1):EXCPH_states(2)) = &
 &    BS_mat(:, EXCPH_states(1):EXCPH_states(2))
    BS_mat_out(:, EXCPH_sum(1):EXCPH_sum(2))      = &
@@ -193,7 +206,7 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
    call PP_redux_wait(EXCPH_Gkkp)
    call PP_redux_wait(EXCPH_Gkkp_sq)
    !
-   call msg('sr','[RAMAN] max|EXCPH_Gkkp| (inline) :',maxval(abs(EXCPH_Gkkp)))
+   !call msg('sr','[RAMAN] max|EXCPH_Gkkp| (inline) :',maxval(abs(EXCPH_Gkkp)))
    !
    ! Write Gamma fragment to disk so future runs skip this step
    YAMBO_ALLOC(EXCPH_q,(q%nbz,3))
@@ -230,15 +243,13 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
  call msg('sr','[RAMAN DBG] EXCPH_Gkkp allocated :',allocated(EXCPH_Gkkp))
  if (allocated(EXCPH_Gkkp)) then
    call msg('sr','[RAMAN DBG] EXCPH_Gkkp shape    :',shape(EXCPH_Gkkp))
-   call msg('sr','[RAMAN DBG] max|EXCPH_Gkkp|     :',maxval(abs(EXCPH_Gkkp)))
+ !  call msg('sr','[RAMAN DBG] max|EXCPH_Gkkp|     :',maxval(abs(EXCPH_Gkkp)))
  endif
  !
  ! ===================================
  ! Step 3: Compute polarization-resolved exciton dipoles
  ! ===================================
  !
- ! d_a(S) = <0|v_a|S> = sum_H A_H(S) * <v_H|v_a|c_H>
- !        = sum_H BS_mat(H, S) * DIPOLE_rotate(ic_H, iv_H, ik_bz_H)
  !
  ! BSS_eh_table(H, 1:5) = (ik_bz, iv, ic, isp_c, isp_v)
  !
@@ -269,12 +280,32 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
  !
  ! Step 2: EXC_dip(3, N_S) = dip_mat(3, H) * BS_mat(H, N_S).
  ! matmul is cache-optimal and compiler-mapped to BLAS ZGEMM at -O2/-O3.
+ ! Debug: print DIP_v for first H state (compare with Python dip_expanded[0,0,0,:])
+ !call msg('sr','[RAMAN DBG] dip_mat(1,1) Re/Im  :',(/real(dip_mat(1,1),SP),aimag(dip_mat(1,1))/))
+ !call msg('sr','[RAMAN DBG] dip_mat(2,1) Re/Im  :',(/real(dip_mat(2,1),SP),aimag(dip_mat(2,1))/))
+ !call msg('sr','[RAMAN DBG] dip_mat(3,1) Re/Im  :',(/real(dip_mat(3,1),SP),aimag(dip_mat(3,1))/))
+ !call msg('sr','[RAMAN DBG] BS_mat(1,S1) Re/Im  :',(/real(BS_mat(1,EXCPH_states(1)),SP),aimag(BS_mat(1,EXCPH_states(1)))/))
+ !call msg('sr','[RAMAN DBG] BSS_eh_table(1,1:3) :',BSS_eh_table(1,1:3))
  EXC_dip = matmul(dip_mat, BS_mat(:,i_exc_lo:i_exc_hi))
  YAMBO_FREE(dip_mat)
  !
- call msg('sr','[RAMAN DBG] max|EXC_dip|        :',maxval(abs(EXC_dip)))
- call msg('sr','[RAMAN DBG] Re(BS_E(1))   [Ha]:',real(BS_E(1),SP))
- call msg('sr','[RAMAN DBG] Re(BS_E(end)) [Ha]:',real(BS_E(BSS_n_eig),SP))
+ !call msg('sr','[RAMAN DBG] max|EXC_dip|        :',maxval(abs(EXC_dip)))
+ !call msg('sr','[RAMAN DBG] Re(BS_E(1))   [Ha]:',real(BS_E(1),SP))
+ !call msg('sr','[RAMAN DBG] Re(BS_E(end)) [Ha]:',real(BS_E(BSS_n_eig),SP))
+ ! Compare element-by-element with Python ex_dip[:,0]
+ i_S = EXCPH_states(1)
+ !call msg('sr','[RAMAN DBG] EXC_dip(1,S1) Re/Im:',(/real(EXC_dip(1,i_S),SP),aimag(EXC_dip(1,i_S))/))
+ !call msg('sr','[RAMAN DBG] EXC_dip(2,S1) Re/Im:',(/real(EXC_dip(2,i_S),SP),aimag(EXC_dip(2,i_S))/))
+ !call msg('sr','[RAMAN DBG] EXC_dip(3,S1) Re/Im:',(/real(EXC_dip(3,i_S),SP),aimag(EXC_dip(3,i_S))/))
+ !call msg('sr','[RAMAN DBG] BS_E(S1)      [Ha]:',real(BS_E(i_S),SP))
+ !call msg('sr','[RAMAN DBG] |BS_mat(1,S1)|     :',abs(BS_mat(1,i_S)))
+ !call msg('sr','[RAMAN DBG] |BS_mat(2,S1)|     :',abs(BS_mat(2,i_S)))
+ !call msg('sr','--------------------------------')
+ !call msg('sr','[RAMAN DBG] norm BS_mat(:,1)    :',sum(abs(BS_mat(:,1))**2))
+ !call msg('sr','[RAMAN DBG] BS_E(1:5)      [Ha]:',real(BS_E(1:5),SP))
+ !call msg('sr','[RAMAN DBG] |EXC_dip(:,1)|     :',abs(EXC_dip(:,1)))
+ !call msg('sr','[RAMAN DBG] |EXC_dip(:,2)|     :',abs(EXC_dip(:,2)))
+ !call msg('sr','[RAMAN DBG] |EXC_dip(:,3)|     :',abs(EXC_dip(:,3)))
  !
  ! ===================================
  ! Step 4: Setup computation parameters
@@ -302,8 +333,8 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
  io_err=io_ELPH(ID_elph,'gkkp_expanded no_matrix_elements')
  if (io_err/=0) call error('[RAMAN] Error reading ph_freqs_sq from gkkp_expanded')
  !
- call msg('sr','[RAMAN DBG exc] ph_freqs_sq(iq_db,1) :',ph_freqs_sq(iq_db,1))
- call msg('sr','[RAMAN DBG exc] max|ph_freqs_sq|      :',maxval(abs(ph_freqs_sq)))
+ !call msg('sr','[RAMAN DBG exc] ph_freqs_sq(iq_db,1) :',ph_freqs_sq(iq_db,1))
+ !call msg('sr','[RAMAN DBG exc] max|ph_freqs_sq|      :',maxval(abs(ph_freqs_sq)))
  !
  broading_Ha = RAMAN_broadening / 2.0_SP
  ram_fac = 1.0_SP / real(k%nbz,SP) / sqrt(DL_vol)
@@ -333,7 +364,7 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
  !   res_prod  = conjg(d_a(S)) * G(S',S) * d_b(S')         [omega-independent]
  !   ares_prod = conjg(res_prod)                             [exact identity]
  !
- !   R_{ab}(iw) += res_prod  / [(omega - E_S + i*eta)(omega - E_{S'} - omega_nu + i*eta)]
+ !    \tilde{M}^{\lambda}_{\mu\nu}(iw) += res_prod  / [(omega - E_S + i*eta)(omega - E_{S'} - omega_nu + i*eta)]
  !               + ares_prod / [(omega + E_S - i*eta)(omega + E_{S'} - omega_nu - i*eta)]
  !
  l_first_Gval=.true.
@@ -398,16 +429,17 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
          combined_ares_w(iw) = outer_ares_w(iw) * inner_ares_ph_w(iw)
        enddo
        !
-       if (l_first_Gval) then
-         call msg('sr','[RAMAN DBG exc] first il,alpha,beta:',(/il,i_alpha,i_beta/))
-         call msg('sr','[RAMAN DBG exc] ph_E (Ha)         :',ph_E)
-         call msg('sr','[RAMAN DBG exc] |Gval|            :',abs(Gval))
-         call msg('sr','[RAMAN DBG exc] |EXC_dip(1,alpha)|:',abs(EXC_dip(1,i_alpha)))
-         call msg('sr','[RAMAN DBG exc] |EXC_dip(1,beta)| :',abs(EXC_dip(1,i_beta)))
-         call msg('sr','[RAMAN DBG exc] |outer_res_w(1)|  :',abs(outer_res_w(1)))
-         call msg('sr','[RAMAN DBG exc] |inner_res_w(1)|  :',abs(inner_res_ph_w(1)))
-         l_first_Gval=.false.
-       endif
+       !DEBUG DBG TODELETE
+       !if (l_first_Gval) then
+       !  call msg('sr','[RAMAN DBG exc] first il,alpha,beta:',(/il,i_alpha,i_beta/))
+       !  call msg('sr','[RAMAN DBG exc] ph_E (Ha)         :',ph_E)
+       !  call msg('sr','[RAMAN DBG exc] |Gval|            :',abs(Gval))
+       !  call msg('sr','[RAMAN DBG exc] |EXC_dip(1,alpha)|:',abs(EXC_dip(1,i_alpha)))
+       !  call msg('sr','[RAMAN DBG exc] |EXC_dip(1,beta)| :',abs(EXC_dip(1,i_beta)))
+       !  call msg('sr','[RAMAN DBG exc] |outer_res_w(1)|  :',abs(outer_res_w(1)))
+       !  call msg('sr','[RAMAN DBG exc] |inner_res_w(1)|  :',abs(inner_res_ph_w(1)))
+       !  l_first_Gval=.false.
+       !endif
        ! Polarization loops with omega innermost
        !
        do i_pol_in=1,RAMAN_npol
@@ -465,8 +497,8 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
  !
  call PP_redux_wait(RAMAN_tensor_1ph_vs_omega)
  !
- call msg('sr','[RAMAN DBG exc] max|tensor| after reduce:', &
-&   maxval(abs(RAMAN_tensor_1ph_vs_omega)))
+ !call msg('sr','[RAMAN DBG exc] max|tensor| after reduce:', &
+!&   maxval(abs(RAMAN_tensor_1ph_vs_omega)))
  call live_timing()
  !
  call PP_indexes_reset(px)
