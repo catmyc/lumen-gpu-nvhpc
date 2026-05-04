@@ -23,14 +23,17 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
  !! Computes the 1-phonon Stokes Raman tensor using excitonic
  !! intermediate states from the BSE solution.
  !!
- !! R_{ab}(nu,omega_L) = sum_{S,S'}
- !!   conjg(d_a(S)) * G_nu(S',S) * d_b(S')
- !!   / [(omega_L - E_S + i*eta)(omega_L - E_{S'} - omega_nu + i*eta)]
- !!   + anti-resonant terms
+ !! \tilde{M}^{\lambda}_{\mu\nu}(\omega_\lambda, \omega_L - \omega_\lambda)=
+ !!\sum_{S,S'}\frac{d_S^\mu \left(g^{\lambda}_{S,S'}\right)^* \left(d_{S'}^\nu\right)^*}{
+ !!(\hbar \omega_L - E_S + i\gamma)\,(\hbar \omega_L - \hbar \omega_\lambda - E_{S'} + i\gamma)}
+ !!+\sum_{S,S'}\frac{\left(d_S^\mu\right)^* g^{\lambda}_{S,S'} d_{S'}^\nu}{
+ !!(\hbar \omega_L + E_S - i\gamma)\,(\hbar \omega_L - \hbar \omega_\lambda + E_{S'} - i\gamma)}
  !!
- !! where d_a(S) = <0|v_a|S> = sum_H A_H(S) * <v_H|v_a|c_H>
- !! are polarization-resolved exciton dipoles,
- !! ?? G_nu(S',S) = <S'|dV_nu|S> are exciton-phonon matrix elements,
+ !! Eq. (3) from cited paper 
+ !!
+ !! where d_S^\mu  
+ !! are exciton dipoles (Eq. (4) from cited paper)
+ !! g^{\lambda}_{S,S'} are exciton-phonon matrix elements (Eq. (5) from cited paper). 
  !! and E_S are exciton energies.
  !!
  !! The anti-resonant term has conjugated products and reversed
@@ -247,8 +250,6 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
  ! Step 3: Compute polarization-resolved exciton dipoles
  ! ===================================
  !
- ! d_a(S) = <0|v_a|S> = sum_H A_H(S) * <v_H|v_a|c_H>
- !        = sum_H BS_mat(H, S) * DIPOLE_rotate(ic_H, iv_H, ik_bz_H)
  !
  ! BSS_eh_table(H, 1:5) = (ik_bz, iv, ic, isp_c, isp_v)
  !
@@ -363,7 +364,7 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
  !   res_prod  = conjg(d_a(S)) * G(S',S) * d_b(S')         [omega-independent]
  !   ares_prod = conjg(res_prod)                             [exact identity]
  !
- !   R_{ab}(iw) += res_prod  / [(omega - E_S + i*eta)(omega - E_{S'} - omega_nu + i*eta)]
+ !    \tilde{M}^{\lambda}_{\mu\nu}(iw) += res_prod  / [(omega - E_S + i*eta)(omega - E_{S'} - omega_nu + i*eta)]
  !               + ares_prod / [(omega + E_S - i*eta)(omega + E_{S'} - omega_nu - i*eta)]
  !
  l_first_Gval=.true.
