@@ -1,10 +1,10 @@
 !
 ! License-Identifier: GPL
 !
-! Copyright (C) 2000-2021 the YAMBO team
-!              http://www.yambo-code.org
+! Copyright (C) 2025-2026 the YAMBO team
+!          https://www.lumen-code.org/ 
 !
-! Authors (see AUTHORS file for details): PM
+! Authors (see AUTHORS file for details): PMi
 !
 ! Raman tensor module
 !
@@ -25,8 +25,8 @@ module RAMAN
  real(SP)    :: RAMAN_omega_light        ! Incident light energy (Ha)
  real(SP)    :: RAMAN_broadening         ! Lorentzian broadening (Ha)
  real(SP)    :: RAMAN_ph_freq_threshold  ! Phonon frequency threshold (Ha)
- integer     :: RAMAN_npol              ! Number of polarization directions (1-3)
- integer     :: RAMAN_bands(2)          ! Band range for el-ph Raman loops
+ integer     :: RAMAN_npol               ! Number of polarization directions (1-3)
+ integer     :: RAMAN_bands(2)           ! Band range for el-ph Raman loops
  !
  ! Raman tensor arrays
  !====================
@@ -39,9 +39,9 @@ module RAMAN
  complex(SP), allocatable :: RAMAN_tensor_2ph(:,:,:,:,:,:,:)
  !
  ! Frequency grid for omega_light scan
- real(SP)    :: RAMAN_omega_range(3)     ! min, max, npoints (eV)
+ real(SP)    :: RAMAN_omega_range(3)          ! min, max, npoints (eV)
  real(SP), allocatable :: RAMAN_omega_grid(:) ! omega_light values (Ha)
- integer     :: RAMAN_n_omega            ! number of omega points
+ integer     :: RAMAN_n_omega                 ! number of omega points
  !
  ! Multi-omega 1ph tensor: (n_omega, nmodes, 3, 3)
  complex(SP), allocatable :: RAMAN_tensor_1ph_vs_omega(:,:,:,:)
@@ -76,6 +76,7 @@ module RAMAN
      implicit none
      integer, intent(in) :: n_omega,nq,nmodes
      allocate(RAMAN_tensor_2ph(n_omega,3,nq,nmodes,nmodes,3,3))
+     !Merge with develop/bug-fixes that has 7 rank tensors
      !DAMBO_ALLOC(RAMAN_tensor_2ph,(n_omega,3,nq,nmodes,nmodes,3,3))
      RAMAN_tensor_2ph=cZERO
    end subroutine RAMAN_tensor_2ph_alloc

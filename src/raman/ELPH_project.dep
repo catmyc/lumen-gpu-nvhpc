@@ -2,4 +2,5 @@
  RAMAN_oneph_ip.o
  RAMAN_oneph_exc.o
  RAMAN_twoph_ip.o
+ RAMAN_twoph_exc.o
  RAMAN_output.o
