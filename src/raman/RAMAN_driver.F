@@ -15,23 +15,15 @@
 subroutine RAMAN_driver(E,k,q,X, Dip)
  !! **RAMAN_driver - Resonant Raman Tensor Calculation**
  !!
- !! Computes the resonant Raman scattering tensor using third-order
- !! perturbation theory. Supports both independent-particle (IP)
- !! and excitonic (BSE) intermediate states, as well as 1-phonon
+ !! Computes the resonant Raman scattering tensor.
+ !! Supports both independent-particle (IP) level of theory
+ !! and including excitonic effects (BSE), as well as 1-phonon
  !! and 2-phonon processes.
  !!
- !! **Physical Formula (1-phonon excitonic)**:
- !!
- !! R_{ab}(\nu) = \sum_{S,S'} <0|v_b|S'><S'|g_\nu|S><S|v_a|0>
- !!               / [(omega_L - E_S)(omega_L - E_{S'} - omega_\nu)]
- !!               + anti-resonant terms
- !!
- !! **Physical Formula (1-phonon IP)**:
- !! Uses electron-phonon matrix elements g_{cc'} and g_{vv'} with
- !! electronic dipoles <c|v|v> for the transitions.
- !!
+ !! 
  !! **References**:
- !!   - Reichardt et al., Sci. Adv. 6, eabb5915 (2020)
+ !!   - PHYSICAL REVIEW B 113, 085201 (2026) for 1 and 2ph IP level
+ !!   - Reichardt et al., Sci. Adv. 6, eabb5915 (2020) for 1ph BSE level 
  !!
  use pars,           ONLY:SP,cZERO,rZERO,schlen
  use units,          ONLY:HA2EV

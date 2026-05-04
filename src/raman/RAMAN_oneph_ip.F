@@ -7,7 +7,7 @@
 ! Authors (see AUTHORS file for details): PMI, NM
 !
 ! 1-phonon Raman tensor at independent-particle (IP) level
-! Physical review. B, 2026-02, Vol.113 (8), Article 085201
+! Phys. Rev. B 113, 085201 – Published 2 February, 2026 
 ! DOI: 10.1103/ty8m-mgml 
 ! Appendix
 !
@@ -19,15 +19,22 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
  !! **RAMAN_oneph_ip - 1-Phonon IP Raman Tensor**
  !!
  !! Computes the 1-phonon Stokes Raman tensor at the independent-particle
- !! level. Uses electronic dipoles <c|v|v> and electron-phonon matrix
+ !! level. Uses electronic dipoles <c|v|v>(<v|v|c> in Lumen) and electron-phonon matrix
  !! elements g_{cc'}(k,q=0) and g_{vv'}(k,q=0).
  !!
  !! The Raman tensor for mode nu is:
- !!
- !! R_{ab}(nu) = (1/N_k*sqrt(V)) * sum_{k,cv}
- !!   d_a(ck,vk) * [g_cc'(nu)*d_b(c'k,vk) - d_b(ck,v'k)*g_v'v(nu)]
- !!   / [(omega_L - Delta_E_cv)(omega_L - Delta_E_cv - omega_nu)]
+ !! M^{\mu \nu}_{\mathrm{res}}(\omega_L, \omega_\lambda) =
+ !! \sum_{\mathbf{k},c,v,v'}\frac{\left(d^{\nu}_{\mathbf{k}c'v}\right)^*\left(g^{\lambda}_{\mathbf{k}cc'}\right)^*
+ !! d^{\mu}_{\mathbf{k}cv}}{\left(\hbar \omega_L - \Delta E_{\mathbf{k}c',\mathbf{k}v} 
+ !! - \hbar \omega_\lambda + i\gamma\right)
+ !!\left(\hbar \omega_L - \Delta E_{\mathbf{k}c,\mathbf{k}v} + i\gamma\right)}
+ !!-\sum_{\mathbf{k},c,v,v'}\frac{\left(d^{\nu}_{\mathbf{k}cv'}\right)^*
+ !!\left(g^{\lambda}_{\mathbf{k}v'v}\right)^*d^{\mu}_{\mathbf{k}cv}}{
+ !!\left(\hbar \omega_L - \Delta E_{\mathbf{k}c,\mathbf{k}v'} - \hbar \omega_\lambda + i\gamma\right)
+ !!\left(\hbar \omega_L - \Delta E_{\mathbf{k}c,\mathbf{k}v} + i\gamma\right)}.
  !!   + anti-resonant terms
+ !! Eq (D2) from the referenced paper
+ !! Dipoles are in the paper convention
  !!
  !! where Delta_E_cv = E_c(k) - E_v(k) and d_a = <c|v_a|v> are
  !! electronic velocity matrix elements (dipoles).
@@ -132,19 +139,19 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
  !
  ! Diagnostics: check that key ingredients are non-zero
  !
- call msg('sr','[RAMAN DBG] DIP_v allocated :',allocated(DIP_v))
- call msg('sr','[RAMAN DBG] GKKP%dVc allocated :',allocated(GKKP%dVc))
- if (allocated(DIP_v)) then
-   call msg('sr','[RAMAN DBG] DIP_v shape    :',shape(DIP_v))
-   call msg('sr','[RAMAN DBG] max|DIP_v|     :',maxval(abs(DIP_v)))
- endif
- if (allocated(GKKP%dVc)) then
-   call msg('sr','[RAMAN DBG] GKKP%dVc shape :',shape(GKKP%dVc))
-   call msg('sr','[RAMAN DBG] max|GKKP%dVc|  :',maxval(abs(GKKP%dVc)))
- endif
- call msg('sr','[RAMAN DBG] elph_bands      :',elph_bands)
- call msg('sr','[RAMAN DBG] RAMAN_bands     :',RAMAN_bands)
- call msg('sr','[RAMAN DBG] ram_fac         :',ram_fac)
+ !call msg('sr','[RAMAN DBG] DIP_v allocated :',allocated(DIP_v))
+ !call msg('sr','[RAMAN DBG] GKKP%dVc allocated :',allocated(GKKP%dVc))
+ !if (allocated(DIP_v)) then
+ !  call msg('sr','[RAMAN DBG] DIP_v shape    :',shape(DIP_v))
+ !  call msg('sr','[RAMAN DBG] max|DIP_v|     :',maxval(abs(DIP_v)))
+ !endif
+ !if (allocated(GKKP%dVc)) then
+ !  call msg('sr','[RAMAN DBG] GKKP%dVc shape :',shape(GKKP%dVc))
+ !  call msg('sr','[RAMAN DBG] max|GKKP%dVc|  :',maxval(abs(GKKP%dVc)))
+ !endif
+ call msg('sr','[RAMAN] elph_bands      :',elph_bands)
+ call msg('sr','[RAMAN] RAMAN_bands     :',RAMAN_bands)
+ !call msg('sr','[RAMAN DBG] ram_fac         :',ram_fac)
  !
  ! Precompute symmetry-rotated dipoles for all (ic_cond, iv_val, ik_bz)
  ! This avoids calling DIPOLE_rotate millions of times inside the hot loops.
@@ -175,6 +182,7 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
  YAMBO_ALLOC(inner_res_ph_w,(RAMAN_n_omega))
  YAMBO_ALLOC(inner_ares_ph_w,(RAMAN_n_omega))
  !
+ ! Parallelization over omega range was problematic because of some cache misses 
  ! Setup parallel distribution over phonon modes
  !
  call PP_indexes_reset(px)
