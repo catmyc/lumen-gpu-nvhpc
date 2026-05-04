@@ -24,9 +24,6 @@ integer function INIT(en,q,k,X,Xw,Dip,instr,lnstr,CLOSE_Gs,FINALIZE)
 &                         l_sc_magnetic,l_sc_electric,l_dipoles,l_pf_fxc,l_nl_optics,l_mpa,l_phel_corr,l_X,l_screen,&
 &                         l_EXCPH_optics,l_EXCPH_lifetime,l_fl_optics,&
 &                         l_raman
-#if defined _SCALAPACK
- use drivers,        ONLY:l_slk_test
-#endif
  use drivers,        ONLY:l_gpu_test
  use pars,           ONLY:SP
  use parser_m,       ONLY:parser
