@@ -78,7 +78,9 @@ subroutine EXCPH_lifetime(k,q,X)
  use EXCPH,          ONLY:EXCPH_sum,EXCPH_states,BS_E,BS_all_E,BS_E_in,L_damping,n_exc_in, &
 &                         EXC_LifeTime,min_EXC_E,EXCPH_Gkkp_sq,DB_Q_map,l_no_matrix_elements, &
 &                         RESIDUALS_and_EIGENVALUES_alloc,RESIDUALS_and_EIGENVALUES_free,alphaQ, &
-&                         l_EXCPH_offdiago,EXCPH_Gkkp,EXC_LineWidth 
+&                         l_EXCPH_offdiago,EXCPH_Gkkp,EXC_LineWidth,DmType,LORENTZIAN,GAUSSIAN, &
+&                         Smearing_type,ADAPTIVE
+ 
  use ELPH,           ONLY:use_PH_DbGd,elph_branches,FAN_deltaE_treshold,Q_io_map
  use BS_solvers,     ONLY:deg_exc_thrshld
  use vec_operate,    ONLY:degeneration_finder,iku_v_norm,iku_v_2D_norm,degeneration_average
@@ -114,6 +116,19 @@ subroutine EXCPH_lifetime(k,q,X)
  call parser('KeepDeg',  l_keep_deg)
  call parser('ExtendOutput', l_extend_output)
  call parser('ExcPhOffDiago', l_EXCPH_offdiago)
+ !
+ if(trim(DmType)=="Lorentzian") then
+   call msg('rs','Smearing type: Lorentzian')
+   Smearing_type=LORENTZIAN
+ elseif(trim(DmType)=="Gaussian") then
+   call msg('rs','Smearing type: Gaussian')
+   Smearing_type=GAUSSIAN
+ elseif(trim(DmType)=="Adaptive") then
+   call msg('rs','Smearing type: Adaptive')
+   Smearing_type=ADAPTIVE
+ else
+   call error("Unknown smearing model")
+ endif 
  !
  call section('*','EXCPH-LifeTime')
  !
