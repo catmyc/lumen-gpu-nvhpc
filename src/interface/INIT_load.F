@@ -746,7 +746,7 @@ call it(defs,'ElPhRndNq',  '[ELPH] Read random Q-points',elph_nQ_used,verb_level
  call it('f',defs,'ExtendOutput', '[EXCPH] Print additional output with q-resolved lifetimes and resonances')
  call it('f',defs,'DbGdWEIGHTs', '[EXCPH] Use Double-grid also for satellite &
 &  weights and renormalization',verb_level=V_resp)
- call it(defs,'DmType',     '[EXCPH] Smearing type(Lorentizan | Gaussian | Adaptive)',DmType)
+ call it(defs,'DmType',     '[EXCPH] Smearing type(Lorentzian | Gaussian | Adaptive)',DmType)
  call it('f',defs,'PLqres', '[EXCPH] Write contribution from each q-point')
  !
  ! Testing only zone <
