@@ -90,6 +90,7 @@ subroutine ODIAGO_driver(N,neig,ncpu_blacs,M_slk,V_right,V_left,E_cmpl,E_real)
      YAMBO_ALLOC(V_loc%blc,(rows(1):rows(2),cols(1):cols(2),1))
      V_loc%blc=cZERO
      !
+#if defined _SCALAPACK
      ! Hermitian case
      if(neig==N) then
        ! All eigenvectors required
@@ -116,6 +117,7 @@ subroutine ODIAGO_driver(N,neig,ncpu_blacs,M_slk,V_right,V_left,E_cmpl,E_real)
      call MATRIX_transfer( M_in = V_loc , M=V_right )
      YAMBO_FREE(V_loc%blc)
      call MATRIX_reset(V_loc)
+#endif
      !
    endif
    !

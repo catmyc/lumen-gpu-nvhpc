@@ -370,7 +370,7 @@ subroutine EXCPH_lifetime(k,q,X)
   function Simple_pole()
     use EXCPH,          ONLY:min_EXC_E,DB_Q_map
     use ELPH,           ONLY:FAN_deltaE_treshold,PH_freqs_sq,Q_io_map
-    use functions,      ONLY:bose_f,boltzman_f,Lorentzian_func
+    use functions,      ONLY:bose_f,boltzman_f,Lorentzian_func,Gaussian_func
     use units,          ONLY:HA2EV
     implicit none
     !
@@ -401,8 +401,16 @@ subroutine EXCPH_lifetime(k,q,X)
     !
     F_boltz=boltzman_f(E_beta-min_EXC_E)  ! Bose function? Boltzman function?
     !
-    Simple_pole=(1._SP+N_bose+F_boltz)*Lorentzian_func(E_alpha-E_beta-ph_E,L_damping) &
-&                    +(N_bose-F_boltz)*Lorentzian_func(E_alpha-E_beta+ph_E,L_damping)
+    if(Smearing_type==LORENTZIAN) then
+       Simple_pole=(1._SP+N_bose+F_boltz)*Lorentzian_func(E_alpha-E_beta-ph_E,L_damping) &
+&                       +(N_bose-F_boltz)*Lorentzian_func(E_alpha-E_beta+ph_E,L_damping)
+     
+    elseif(Smearing_type==GAUSSIAN) then
+       Simple_pole=(1._SP+N_bose+F_boltz)*Gaussian_func(E_alpha-E_beta-ph_E,L_damping) &
+&                       +(N_bose-F_boltz)*Gaussian_func(E_alpha-E_beta+ph_E,L_damping)
+    else
+      call error("Smearing function not implemented ")
+    endif
     !
     ! DEBUG <
     ! write(200+i_alpha,*) E_alpha*HA2EV,E_beta*HA2EV,ph_E*HA2EV
@@ -413,7 +421,7 @@ subroutine EXCPH_lifetime(k,q,X)
   function DbGrid_pole()
     use EXCPH,          ONLY:min_EXC_E_DbGd,EXC_E_DbGd
     use ELPH,           ONLY:FAN_deltaE_treshold,PH_freqs,PH_freqs_sq,Q_io_map
-    use functions,      ONLY:bose_f,boltzman_f,Lorentzian_func
+    use functions,      ONLY:bose_f,boltzman_f,Lorentzian_func,Gaussian_func
     implicit none
     !
     real(SP) :: DbGrid_pole
@@ -469,8 +477,15 @@ subroutine EXCPH_lifetime(k,q,X)
       N_bose  =bose_f(ph_E)
       F_boltz=boltzman_f(E_beta-min_EXC_E_DbGd)  ! Bose function? Boltzman function?
       !
-      DbGrid_pole=DbGrid_pole+(1._SP+N_bose+F_boltz)*Lorentzian_func(E_alpha-E_beta-ph_E,L_damping) &
-&                                  +(N_bose-F_boltz)*Lorentzian_func(E_alpha-E_beta+ph_E,L_damping)
+      if(Smearing_type==LORENTZIAN) then
+         DbGrid_pole=DbGrid_pole+(1._SP+N_bose+F_boltz)*Lorentzian_func(E_alpha-E_beta-ph_E,L_damping) &
+&                                     +(N_bose-F_boltz)*Lorentzian_func(E_alpha-E_beta+ph_E,L_damping)
+      elseif(Smearing_type==GAUSSIAN) then
+         DbGrid_pole=DbGrid_pole+(1._SP+N_bose+F_boltz)*Gaussian_func(E_alpha-E_beta-ph_E,L_damping) &
+&                                     +(N_bose-F_boltz)*Gaussian_func(E_alpha-E_beta+ph_E,L_damping)
+      else
+        call error("Smearing function not implemented ")
+      endif
       !
     enddo
     !
