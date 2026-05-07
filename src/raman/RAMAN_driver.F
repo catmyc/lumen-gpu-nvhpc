@@ -32,7 +32,7 @@ subroutine RAMAN_driver(E,k,q,X, Dip)
  use D_lattice,      ONLY:DL_vol
  use parser_m,       ONLY:parser
  use X_m,            ONLY:X_t
- use DIPOLES,         ONLY:DIPOLE_t,DIP_v
+ use DIPOLES,         ONLY:DIPOLE_t,DIP_v,DIP_v_free
  use drivers,        ONLY:l_raman_1ph,l_raman_2ph,l_raman_exc
  use ELPH,           ONLY:elph_branches,l_GKKP_expanded_DB_exists
  use IO_m,           ONLY:NONE,OP_RD_CL,DUMP,OP_RD,REP,VERIFY
@@ -183,6 +183,7 @@ subroutine RAMAN_driver(E,k,q,X, Dip)
  call RAMAN_omega_grid_free()
  call RAMAN_tensor_1ph_vs_omega_free()
  call RAMAN_tensor_2ph_free()
+ call DIP_v_free()
  !
  call timing('Raman',OPR='stop')
  !
