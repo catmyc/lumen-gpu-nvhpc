@@ -61,6 +61,12 @@ subroutine RT_transient_absorption(Xen,Xk,Xq)
    return
  endif
  !
+
+ ! for fullq when fullq and abs and inter-exc and EXCITONS_n_user_states > 0
+ if (STRING_match(TRabsWHAT,"fullq") .and. STRING_match(TRabsWHAT,"abs") .and. STRING_match(TRabsMODE,"inter-exc") .and. EXCITONS_n_user_states>0) then
+   call RT_transient_absorption_fullq(Xen,Xk,Xq)
+   return
+ endif
  l_TRabs_YPP=.TRUE.
  !
  ! Instead of imposing the conductivity sum rule by hand, it sums explicitly the 1/w2 term
@@ -291,17 +297,17 @@ subroutine RT_transient_absorption(Xen,Xk,Xq)
    !
    N_trans_real=0
    if (l_BS) then
-     if((.not.l_neq_exc).or.l_EQ) call RT_TRabs_residuals("BSE",N_trans_real,N_DIP_dirs,DIP_dir,Xen,Xk,nb,l_EQ)
+     if((.not.l_neq_exc).or.l_EQ) call RT_TRabs_residuals("BSE",N_trans_real,N_DIP_dirs,DIP_dir,Xen,Xk,nb,l_EQ,1)
      ! Inter and intra excitons transitions
-     if(      l_neq_exc         ) call RT_TRabs_residuals("EXC",N_trans_real,N_DIP_dirs,DIP_dir,Xen,Xk,nb,l_EQ)
+     if(      l_neq_exc         ) call RT_TRabs_residuals("EXC",N_trans_real,N_DIP_dirs,DIP_dir,Xen,Xk,nb,l_EQ,1)
    else
      ! IP spectrum
-     if (l_cv) call RT_TRabs_residuals("cv IP",N_trans_real,N_DIP_dirs,DIP_dir,Xen,Xk,nb,l_EQ)
+     if (l_cv) call RT_TRabs_residuals("cv IP",N_trans_real,N_DIP_dirs,DIP_dir,Xen,Xk,nb,l_EQ,1)
    endif
    !
    if (l_rt_carriers_in_use) then
-     if (l_vv) call RT_TRabs_residuals("vv IP",N_trans_real,N_DIP_dirs,DIP_dir,Xen,Xk,nb,l_EQ)
-     if (l_cc) call RT_TRabs_residuals("cc IP",N_trans_real,N_DIP_dirs,DIP_dir,Xen,Xk,nb,l_EQ)
+     if (l_vv) call RT_TRabs_residuals("vv IP",N_trans_real,N_DIP_dirs,DIP_dir,Xen,Xk,nb,l_EQ,1)
+     if (l_cc) call RT_TRabs_residuals("cc IP",N_trans_real,N_DIP_dirs,DIP_dir,Xen,Xk,nb,l_EQ,1)
    endif
    ! 
    call PP_redux_wait(TRabs_RES_right,COMM=PAR_COM_DIPk_ibz_INDEX%COMM)

@@ -118,6 +118,7 @@ module YPP_real_time
  complex(SP), allocatable :: TRabs_RES_left(:,:,:)  ! I_trans, DIP_dir, 1 ( RES_0 ) - 2 ( dRES)
  complex(SP), allocatable :: TRabs_RES_right(:,:,:)
  complex(SP), allocatable :: Epsilon_ij(:,:,:)
+ complex(SP), allocatable :: BS_mat_q(:,:)
  complex(SP), allocatable :: B_Hall(:,:)
  !
  ! (RT) carriers

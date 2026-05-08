@@ -9,7 +9,7 @@
 !
 #include<y_memory.h>
 !
-subroutine RT_TRabs_output(what,how,ofile,N_files,W,TIME)
+subroutine RT_TRabs_output(what,how,ofile,N_files,W,TIME,iq)
  !
  use pars,            ONLY:SP,schlen,pi,cI
  use units,           ONLY:HBAR_eVfs,FEMTO,SPEED_OF_LIGHT_SI,HA2EV
@@ -21,14 +21,14 @@ subroutine RT_TRabs_output(what,how,ofile,N_files,W,TIME)
  use frequency,       ONLY:w_samp
  use BS,              ONLY:BS_K_dim
  use BS_solvers,      ONLY:BSS_desc
- use stderr,          ONLY:STRING_match,set_real_printed_length
+ use stderr,          ONLY:STRING_match,set_real_printed_length,intc
  use y_memory_alloc
  !
  implicit none
  !
  character(*)      :: what,how
  character(schlen) :: ofile(20)
- integer           :: N_files
+ integer           :: N_files,iq
  type(w_samp)      :: W
  real(SP)          :: TIME
  !
@@ -97,7 +97,7 @@ subroutine RT_TRabs_output(what,how,ofile,N_files,W,TIME)
    do i_dir=1,3
      do j_dir=1,3
        if (.not.TRabs_lEPS(i_dir,j_dir)) cycle
-       file="eps_"//TRabs_EPS_label(i_dir,j_dir)//"_"//how
+       file="eps_"//TRabs_EPS_label(i_dir,j_dir)//"_"//how//"_q"//trim(intc(iq))
        do i_freq=1,W%n_freqs
          data=(/aimag(Epsilon_ij(i_freq,i_dir,j_dir)),real(Epsilon_ij(i_freq,i_dir,j_dir))/)
          call OUTPUT_driver(file,TITLES=(/"Energy"/),R_VALUES=(/real(W%p(i_freq))/),UNIT="eV")
@@ -135,7 +135,7 @@ subroutine RT_TRabs_output(what,how,ofile,N_files,W,TIME)
      N_files=N_files+1
      base="delta_eps"
      if (STRING_match(TRabsMODE,"eq").or.STRING_match(TRabsMODE,"inter-exc")) base="eps"
-     ofile(N_files)="YPP-TR_"//trim(base)//"_"//TRabs_EPS_label(i,j)//"_"//desc
+     ofile(N_files)="YPP-TR_"//trim(base)//"_"//TRabs_EPS_label(i,j)//"_"//desc//"_q"//trim(intc(iq))
    end subroutine
    !
 end subroutine RT_TRabs_output

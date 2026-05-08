@@ -40,7 +40,7 @@ subroutine RT_TRabs_rotate_exciton(DIP_kind,DIP_dir,DIP_f,Xen,Xk)
  use stderr,          ONLY:intc
  use electrons,       ONLY:levels,spin,spin_occ
  use X_m,             ONLY:global_gauge
- use YPP_real_time,   ONLY:TRabs_Eeh_treshold,TRabs_Exc_Pol
+ use YPP_real_time,   ONLY:TRabs_Eeh_treshold,TRabs_Exc_Pol,BS_mat_q
  use BS,              ONLY:BS_K_dim,BS_bands
  use BS_solvers,      ONLY:BSS_eh_table,BS_mat,BSS_n_eig
  use YPPm,            ONLY:BS_E,EXCITONS_n_user_states,EXCITONS_user_indexes
@@ -102,7 +102,7 @@ subroutine RT_TRabs_rotate_exciton(DIP_kind,DIP_dir,DIP_f,Xen,Xk)
      !
      call DIPOLE_rotate(i_c,i_v,i_kbz,i_spin,trim(DIP_kind),Xk,DIP_rot)
      !
-     DIP_tmp= DIP_tmp+DIP_f*DIP_rot(:)*BS_mat(i_cv,i_l)*sqrt(f_eh(1))
+     DIP_tmp= DIP_tmp+DIP_f*DIP_rot(:)*BS_mat_q(i_cv,i_l)*sqrt(f_eh(1))
      !
    enddo
    !
@@ -255,12 +255,12 @@ subroutine RT_TRabs_rotate_exciton(DIP_kind,DIP_dir,DIP_f,Xen,Xk)
  do i_exc=1,EXCITONS_n_user_states
    do i_exc_p=1,EXCITONS_n_user_states
      i_l=EXCITONS_user_indexes(i_exc_p)
-     A_vec_tmp(:,i_exc)= A_vec_tmp(:,i_exc)+U(i_exc,i_exc_p)*BS_mat(:,i_l)
+     A_vec_tmp(:,i_exc)= A_vec_tmp(:,i_exc)+U(i_exc,i_exc_p)*BS_mat_q(:,i_l)
    enddo
  enddo
  do i_exc=1,EXCITONS_n_user_states
    i_l=EXCITONS_user_indexes(i_exc)
-   BS_mat(:,i_l)=A_vec_tmp(:,i_exc)
+   BS_mat_q(:,i_l)=A_vec_tmp(:,i_exc)
  enddo
  !
  deallocate(A_vec_tmp)
@@ -293,7 +293,7 @@ subroutine RT_TRabs_rotate_exciton(DIP_kind,DIP_dir,DIP_f,Xen,Xk)
      !
      call DIPOLE_rotate(i_c,i_v,i_kbz,i_spin,trim(DIP_kind),Xk,DIP_rot)
      !
-     DIP_exc(:,i_exc)= DIP_exc(:,i_exc)+DIP_f*DIP_rot(:)*BS_mat(i_cv,i_l)*sqrt(f_eh(1))
+     DIP_exc(:,i_exc)= DIP_exc(:,i_exc)+DIP_f*DIP_rot(:)*BS_mat_q(i_cv,i_l)*sqrt(f_eh(1))
      !
    enddo
    !
