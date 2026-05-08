@@ -5,7 +5,7 @@
 !
 ! Copyright (C) 2026 The Lumen Team
 !
-! Authors (see AUTHORS file for details): Tianxiang Qian
+! Authors (see AUTHORS file for details): QT
 !
 ! headers
 !

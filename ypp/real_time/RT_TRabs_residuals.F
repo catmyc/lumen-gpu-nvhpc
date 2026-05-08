@@ -3,7 +3,7 @@
 !
 ! Copyright (C) 2021 The Yambo Team
 !
-! Authors (see AUTHORS file for details): DS AM
+! Authors (see AUTHORS file for details): DS AM QT
 !
 ! headers
 !
