@@ -96,6 +96,7 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
  ! DIP_v has shape: (3, ic, iv, ik, i_sp_pol)
  ! Note: DIP_v stores <v|p|c> so DIP_v(a,ic,iv,ik) = <v_k|v_a|c_k>
  ! For absorption we use conjg(DIP_v)
+ ! In this subroutine the dipoles will be converted to the absorption dipoles (conjg(DIP_v))
  !
  ! We also need gkkp at q=0 (Gamma point)
  !
@@ -172,6 +173,8 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
    enddo
    call live_timing(steps=1)
  enddo
+ !Converting to the absorption Dipoles
+ dip_rot = conjg(dip_rot)
  call live_timing()
  !
  !
