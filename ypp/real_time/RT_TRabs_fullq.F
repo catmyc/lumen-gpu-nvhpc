@@ -3,7 +3,7 @@
 !
 ! Copyright (C) 2026 The Lumen Team
 !
-! Authors (see AUTHORS file for details): QT
+! Authors (see AUTHORS file for details): TQ
 !
 ! headers
 !
