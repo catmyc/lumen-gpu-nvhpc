@@ -12,6 +12,7 @@
 !     - proper indentation
 !     - del of old/unused source code
 !     - ...
+!
 ! headers
 !
 #include<dev_defs.h>
@@ -19,7 +20,7 @@
 !
 subroutine QP_interpolate_W(X,Xw,q,mode)
  !
- use pars,          ONLY:SP,pi,zero_dfl,schlen,DP,rZERO
+ use pars,          ONLY:SP,pi,zero_dfl,schlen,DP,rZERO,cZERO_DP
  use com,           ONLY:msg
  use R_lattice,     ONLY:bz_samp,RIM_W_ng,g_vec,k_grid_b,bare_qpg,eps_env,&
 &                        RIM_W_is_diagonal,RIM_W,DEV_VAR(RIM_W),f_coeff,idir,RIM_W_E,cut_is_slab,&
@@ -164,6 +165,9 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
  !
  call msg('r', 'G-vectors loaded', maxval(G_max_ibz))
  call msg('r', 'Number of interpolated frequencies', Xw%n_freqs)
+ !
+ vX_nn=cZERO_DP
+ vX_nnn=cZERO_DP
 
  !
  !Load only the G needed
@@ -210,6 +214,10 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
            if (ig1==1) idm=13
            do nn=1,idm
              if (idx_q_2(1,iq1,nn) == iq) then
+               ! 2026/05/11 Next two lines are a workaround to avoid
+               !            out of bounds error message. To check for proper fix
+               ig2=idx_G_2(ig1,iq1,nn)
+               if (ig2>X%ng) cycle
                vX_nnn(nn,iq1,1,ig1,iomega) = X_mat(idx_G_2(1,iq1,nn),idx_G_2(ig1,iq1,nn),iomega)
              endif
            enddo
@@ -225,6 +233,10 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
            if (idx_q(1,iq1,iqn2)==1) then
              do nn=1,7
                if (idx_q_2(1,iq1,nn) == iq) then
+                 ! 2026/05/11 Same as above. Next two lines are a workaround to avoid
+                 !            out of bounds error message. To check for proper fix
+                 ig2=idx_G_2(ig1,iq1,nn)
+                 if (ig2>X%ng) cycle
                  vX_nnn(nn,iq1,ig1,1,iomega) = X_mat(idx_G_2(ig1,iq1,nn),idx_G_2(1,iq1,nn),iomega)
                endif
              enddo
@@ -239,12 +251,11 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
    enddo
    enddo
    !
-   call X_ALLOC_global('X')
+   call X_ALLOC_elemental('X')
    !
  enddo
  !
  X%ng = ng_save
- YAMBO_FREE(X_mat)
  !
  !~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  !Calculation of the interpolation coefficients
