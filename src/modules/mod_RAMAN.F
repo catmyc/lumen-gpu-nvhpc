@@ -24,7 +24,7 @@ module RAMAN
  !
  real(SP)    :: RAMAN_omega_light        ! Incident light energy (Ha)
  real(SP)    :: RAMAN_broadening         ! Lorentzian broadening (Ha)
- real(SP)    :: RAMAN_ph_freq_threshold  ! Phonon frequency threshold (Ha)
+ real(SP)    :: RAMAN_ph_freq_threshold  ! Phonon frequency threshold (Ha, converted from eV in input)
  integer     :: RAMAN_npol               ! Number of polarization directions (1-3)
  integer     :: RAMAN_bands(2)           ! Band range for el-ph Raman loops
  !

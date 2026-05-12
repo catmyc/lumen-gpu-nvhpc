@@ -1,7 +1,7 @@
 !
 ! License-Identifier: GPL
 !
-! Copyright (C) 2000-2026 the YAMBO team
+! Copyright (C) 2025-2026 the YAMBO team
 !              http://www.yambo-code.org
 !
 ! Authors (see AUTHORS file for details): PMI
@@ -189,8 +189,10 @@ subroutine RAMAN_twoph_ip(E,k,q,X)
  ! ==========================================================================
  ! [3] ALLOCATE WORK SPACES
  ! ==========================================================================
- YAMBO_ALLOC(dVc_q, (ph_modes,elph_bands(1):elph_bands(2),elph_bands(1):elph_bands(2),nk_ibz,n_sp_pol))
- YAMBO_ALLOC(dVc_mq,(ph_modes,elph_bands(1):elph_bands(2),elph_bands(1):elph_bands(2),nk_ibz,n_sp_pol))
+ ! Last dim is 1: GKKP%dVc holds one q-fragment at a time (Nq_mem=1);
+ ! all access sites index this dimension as (...,1) explicitly.
+ YAMBO_ALLOC(dVc_q, (ph_modes,elph_bands(1):elph_bands(2),elph_bands(1):elph_bands(2),nk_ibz,1))
+ YAMBO_ALLOC(dVc_mq,(ph_modes,elph_bands(1):elph_bands(2),elph_bands(1):elph_bands(2),nk_ibz,1))
  dVc_q  = cZERO
  dVc_mq = cZERO
  !
@@ -202,7 +204,7 @@ subroutine RAMAN_twoph_ip(E,k,q,X)
  YAMBO_ALLOC(D_inner_Sp_ares_w, (RAMAN_n_omega,4))
  !
  ! 4-slot work tensor (will be reduced to 3 final slots after q-sym + EA merge)
- allocate(T_4(RAMAN_n_omega,4,nq,nmodes,nmodes,3,3))
+ YAMBO_ALLOC(T_4,(RAMAN_n_omega,4,nq,nmodes,nmodes,3,3))
  T_4 = cZERO
  !
  ! Output (3 final slots)
@@ -667,7 +669,7 @@ subroutine RAMAN_twoph_ip(E,k,q,X)
  YAMBO_FREE(D_inner_Sp_w)
  YAMBO_FREE(D_inner_Sp_ares_w)
  YAMBO_FREE(i_minus_q)
- deallocate(T_4)
+ YAMBO_FREE(T_4)
  !
 contains
  !
@@ -697,7 +699,7 @@ contains
    integer,     intent(in)    :: imq(:), nq_in, nm_in
    integer :: iq_, il_, jl_
    complex(SP), allocatable :: tmp(:,:,:,:,:,:)
-   allocate(tmp(size(T,1),nq_in,nm_in,nm_in,3,3))
+   YAMBO_ALLOC(tmp,(size(T,1),nq_in,nm_in,nm_in,3,3))
    !
    ! AA self-symmetrize:  T[1, q, il, jl] += T[1, -q, jl, il]
    do iq_=1,nq_in
@@ -729,7 +731,7 @@ contains
    enddo
    T(:,3,:,:,:,:,:) = T(:,3,:,:,:,:,:) + tmp
    !
-   deallocate(tmp)
+   YAMBO_FREE(tmp)
  end subroutine q_symmetrize
  !
  ! -------------------------------------------------------------------
@@ -738,11 +740,11 @@ contains
    complex(SP), allocatable :: flat(:)
    integer :: ntot
    ntot = size(T)
-   allocate(flat(ntot))
+   YAMBO_ALLOC(flat,(ntot))
    flat = reshape(T, (/ntot/))
    call PP_redux_wait(flat)
    T = reshape(flat, shape(T))
-   deallocate(flat)
+   YAMBO_FREE(flat)
  end subroutine reduce_T_4
  !
 end subroutine RAMAN_twoph_ip

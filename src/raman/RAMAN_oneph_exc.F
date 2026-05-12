@@ -108,8 +108,9 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
  ! 'check' reads headers, sets BSS_n_eig, BS_H_dim, L_kind_in/out
  ! BSE_alloc allocates BS_mat(BS_H_dim, BSS_n_eig), BS_E(BSS_n_eig), etc.
  ! 'load' reads eigenvectors (BS_mat), eigenvalues (BS_E), EH table (BSS_eh_table)
- !
- call EXCPH_load_L(1,X,'check','Lout')
+ ! TODO TOCHECK 
+ ! Do we need Lout?
+ !call EXCPH_load_L(1,X,'check','Lout')
  call EXCPH_load_L(1,X,'check','Lin')
  !
  call BSS_alloc()
@@ -145,8 +146,8 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
    ! Build inverse BSS table (required by EXCPH_gkkp_eval)
    call build_inverse_BS_eh_table_from_BSS_table(k%nbz)
    !
-   ! Allocate and fill Lin/Lout exciton arrays for Gamma
-   ! At Gamma (q=0) there is no symmetry rotation: Lout = Lin
+   ! TOCHECK
+   ! Allocate and fill exciton arrays for Gamma
    call BSE_in_alloc(k)
    call BSE_out_alloc()
    !call msg('sr','--------------------------------')
@@ -202,6 +203,10 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
    enddo
    call live_timing()
    call PP_indexes_reset(px)
+   !
+   ! Close the gkkp_expanded file opened above with OP_RD
+   call io_control(ACTION=RD_CL,SEC=(/1/),ID=ID_gkkp_inline)
+   io_err=io_ELPH(ID_gkkp_inline,'gkkp_expanded')
    !
    call PP_redux_wait(EXCPH_Gkkp)
    call PP_redux_wait(EXCPH_Gkkp_sq)

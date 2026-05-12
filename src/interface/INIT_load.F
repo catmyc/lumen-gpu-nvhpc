@@ -175,7 +175,6 @@ subroutine INIT_load(defs,en,q,k,X,Xw,Dip)
  call it('r',defs,'ExcGkkp',       '[R][EXCPH] Exciton-Phonon Matrix Elelements')
  call it('r',defs,'ExcPhOptics',   '[R][EXCPH] Exciton-Phonon Optics')
  call it('r',defs,'ExcPhLifeT',    '[R][EXCPH] Exciton-Phonon Life-Times')
- call it('r',defs,'RamanTensor',    '[R][RAMAN] Raman Tensor Calculation')
 #endif
 #if defined _PHEL 
  call it('r',defs,'ph_el_corr',    '[R] Phonon-Electron Correlation')   
@@ -771,7 +770,7 @@ call it(defs,'ElPhRndNq',  '[ELPH] Read random Q-points',elph_nQ_used,verb_level
  !
  call it(defs,'RamanOmRange', '[RAMAN] Incident photon energy range (min max npts) [eV]',RAMAN_omega_range)
  call it(defs,'RamanBroad',   '[RAMAN] Lorentzian broadening [eV]',RAMAN_broadening,E_unit)
- call it(defs,'RamanPhTresh', '[RAMAN] Phonon frequency threshold [Ha]',RAMAN_ph_freq_threshold,E_unit)
+ call it(defs,'RamanPhTresh', '[RAMAN] Phonon frequency threshold [eV]',RAMAN_ph_freq_threshold,E_unit)
  call it(defs,'RamanNpol',    '[RAMAN] Number of polarization directions',RAMAN_npol)
  call it(defs,'RamanBands',  '[RAMAN] Bands range for Raman',RAMAN_bands)
  call it('f',defs,'Raman1Ph',    '[RAMAN] Compute 1-phonon Raman tensor')
