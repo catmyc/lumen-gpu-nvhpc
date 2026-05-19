@@ -13,7 +13,7 @@
 !
 subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
  !
- use pars,            ONLY:SP,pi,cZERO,rZERO,schlen,DP,cI
+ use pars,            ONLY:SP,pi,cZERO,rZERO,schlen,DP,cI,cONE
  use stderr,          ONLY:intc
  use parser_m,        ONLY:parser
  use R_lattice,       ONLY:bz_samp,q0_def_norm,d3k_factor
@@ -24,7 +24,7 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
  use YPP_real_time,   ONLY:RT_conf,RT_time,TRabsDIP_dir,TRabsWHAT,TRabsDIP_plane,&
 &                          TRabs_RES_left,TRabs_RES_right,TRabsMODE,TRabs_E,Epsilon_ij,&
 &                          TRabs_lEPS,TRabs_EPS_label,TRabs_Exc_Pol,TRabs_Exc,BS_mat_q
- use YPPm,            ONLY:DIPs,BS_E,BS_R_left,BS_R_right,EXCITONS_user_indexes
+ use YPPm,            ONLY:DIPs,BS_E,BS_R_left,BS_R_right,EXCITONS_user_indexes,EXCITONS_n_user_states
  use X_m,             ONLY:global_gauge
  use IO_m,            ONLY:LOG,OP_RD,DUMP,REP
  use IO_int,          ONLY:io_control
@@ -55,11 +55,12 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
  type(w_samp)            :: W_bss
  integer                 :: N_trans,i_T,io_err,i_trans,&
 &                           N_DIP_dirs,i_dir,j_dir,N_res,N_files,DIP_dir_table(3),ic,jc,iq_ibz,i_l_refer,q_start,q_finish,&
-&                           sstep,i_star,iq_s,iq_bz,il,ID_phases
- real(SP)                :: DIP_dir(3,3),Co,min_exc_E,values(3),N_lq
- complex(SP)             :: diam(3,3)
- logical                 :: warn
+&                           sstep,i_star,iq_s,iq_bz,il,ID_phases,Nq,l_range(2)
+ real(SP)                :: DIP_dir(3,3),Co,min_exc_E,values(3),N_lq,N_sum
+ complex(SP)             :: diam(3,3),DIP_f
+ logical                 :: warn,l_exciton_distribution,l_single_exciton
  character(2)            :: label
+ character(6)            :: DIP_kind
  character(schlen)       :: ofile(20),filename(3,3),headers(3)
  type(PP_indexes)        :: PX_bs
 
@@ -76,11 +77,33 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
  !
  ! ...logicals
  warn=.true.
+ call parser("EXCTemp", l_exciton_distribution)
+ call parser("TRabsExcPol", l_single_exciton)
  ! ...transitions
  !
  !
+ N_sum = 0
  q_start = 1
  q_finish = Xq%nibz
+ !
+ !
+ if(trim(global_gauge)=="length") then
+  !
+  DIP_kind="DIP_iR"
+  DIP_f=-cI
+  !
+ else if(trim(global_gauge)=="velocity") then
+  !
+  ! N.B.: In case the velocity gauge is chosen the definition of the excitonic
+  !       dip_tmp <\lambda|v|\lambda> used here is not exact. The reason is that
+  !       v=[x,H], and, in the excitonic case, H^{exc} should be used.
+  !       However H^{IP} is used in practice by yambo.
+  !       For a discussion see PRB 95, 155203 (2017)
+  !
+  DIP_kind="DIP_v"
+  DIP_f=cONE
+  !
+ endif
  !
  ! Setup of Report
  !
@@ -137,7 +160,7 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
  DIP_dir=rZERO
  call msg('s','Creating '//trim(TRabsDIP_plane)//' related dipole directions')
  call msg('s','Dipole direction seed (defines `x` axis)',TRabsDIP_dir)
- call msg('s','Exciton polarization ',TRabs_Exc_Pol)
+ if (l_single_exciton) call msg('s','Exciton polarization ',TRabs_Exc_Pol)
  !
  TRabsDIP_dir=TRabsDIP_dir/v_norm( TRabsDIP_dir )
  !
@@ -243,6 +266,7 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
  !
  !
  !
+ if (l_single_exciton) q_finish = 1
  !
  ! loop on iq in ibz
  do iq_ibz=q_start,q_finish 
@@ -261,13 +285,38 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
    deallocate(Ress)
    deallocate(BS_E_degs)
    !
-   ! get bolzman distribution
    i_l_refer=EXCITONS_user_indexes(1)
-   N_lq=boltzman_f(real(BS_E(i_l_refer))-min_exc_E)
+   !
+   if (l_single_exciton) then
+     l_range= (/i_l_refer,i_l_refer/)
+   else
+     l_range= (/i_l_refer,i_l_refer+EXCITONS_n_user_states/)
+   endif
+   !
+   ! get bolzman distribution
+   do i_l_refer=l_range(1),l_range(2)
+   !
+   if (l_single_exciton) then
+    N_lq=1
+   else
+    N_lq=boltzman_f(real(BS_E(i_l_refer))-min_exc_E)
+   endif
+   !
+   if (N_lq<1.E-3) cycle
+   !
+   call msg("s","starting exciton state is",i_l_refer)
+   !
+   N_sum = N_sum + N_lq
    call msg("s","N is",N_lq)
    !
+   if (l_single_exciton) then
+     Nq=1
+   else
+     Nq=Xq%nstar(iq_ibz)
+   endif
+   !
    ! building for stars of iq
-   do i_star=1,Xq%nstar(iq_ibz)
+   do i_star=1,Nq  !Xq%nstar(iq_ibz)
     iq_s=Xq%star(iq_ibz,i_star)
     iq_bz = Xq%k_table(iq_ibz,iq_s)
     call msg("s","istar is",i_star)
@@ -289,8 +338,11 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
     Epsilon_ij=cZERO
     diam           =cZERO
     !
+    !
+    if (l_single_exciton) call RT_TRabs_rotate_exciton(DIP_kind,DIP_dir,DIP_f,Xen,Xk)
     ! Inter and intra excitons transitions
-    call RT_TRabs_exc_residuals(N_DIP_dirs,DIP_dir,DIP_dir_table,Xen,Xk,iq_ibz,iq_s,iq_bz)
+    !
+    call RT_TRabs_exc_residuals(N_DIP_dirs,DIP_dir,DIP_dir_table,Xen,Xk,iq_ibz,iq_s,iq_bz,i_l_refer)
     !
     ! 
     call PP_redux_wait(TRabs_RES_right,COMM=PAR_COM_DIPk_ibz_INDEX%COMM)
@@ -315,13 +367,14 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
     Epsilon_ij(:,:,:)= N_lq*Epsilon_ij(:,:,:)
     ofile=" "
     N_files=0
-    call RT_Trabs_output("init",label,ofile,N_files,W_bss,0._SP,iq_bz)
-    call RT_Trabs_output("open","all",ofile,N_files,W_bss,0._SP,iq_bz)
-    call RT_Trabs_output("write",label,ofile,N_files,W_bss,0._SP,iq_bz)
-    call RT_Trabs_output("close",label,ofile,N_files,W_bss,0._SP,iq_bz)
-   enddo
-   call excitons_read(Xk,Xk,Xen,Xen,iq_ibz,"clean",warn,io_err)
- enddo
+    call RT_Trabs_output("init",label,ofile,N_files,W_bss,0._SP,iq_bz,i_l_refer)
+    call RT_Trabs_output("open","all",ofile,N_files,W_bss,0._SP,iq_bz,i_l_refer)
+    call RT_Trabs_output("write",label,ofile,N_files,W_bss,0._SP,iq_bz,i_l_refer)
+    call RT_Trabs_output("close",label,ofile,N_files,W_bss,0._SP,iq_bz,i_l_refer)
+   enddo !istar
+  enddo !i_l_refer
+  call excitons_read(Xk,Xk,Xen,Xen,iq_ibz,"clean",warn,io_err)
+ enddo !iq
  !
  !
  !
@@ -342,7 +395,6 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
      if (.not.TRabs_lEPS(i_dir,j_dir)) cycle
      call of_open_close(filename(i_dir,j_dir),'ot')
      call msg("o "//trim(filename(i_dir,j_dir)),'#')
-     call msg("o "//trim(filename(i_dir,j_dir)),'# Warning. All qpoints selected meaningful')
      call msg("o "//trim(filename(i_dir,j_dir)),'#')
      call msg("o "//trim(filename(i_dir,j_dir)),'#',headers,INDENT=0,USE_TABS=.TRUE.)
      call msg("o "//trim(filename(i_dir,j_dir)),'#')
@@ -367,7 +419,8 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
      call of_open_close(filename(i_dir,j_dir))
    enddo
  enddo
-
+ !
+ call msg("s","N_sum is",N_sum)
  !
  ! Free...
  YAMBO_FREE(S_index)

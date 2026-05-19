@@ -202,7 +202,7 @@ subroutine RT_TRabs_residuals(what,N_trans,N_dirs,DIP_dir,Xen,Xk,nb,l_EQ)
 end subroutine RT_TRabs_residuals
 
 
-subroutine RT_TRabs_exc_residuals(N_dirs,DIP_dir,DIP_dir_table,Xen,Xk,iq_ibz,iq_s,iq_bz)
+subroutine RT_TRabs_exc_residuals(N_dirs,DIP_dir,DIP_dir_table,Xen,Xk,iq_ibz,iq_s,iq_bz,i_l_ref)
  !
  use pars,            ONLY:SP,pi,cI,cZERO,cONE,schlen
  use parser_m,        ONLY:parser
@@ -227,14 +227,14 @@ subroutine RT_TRabs_exc_residuals(N_dirs,DIP_dir,DIP_dir_table,Xen,Xk,iq_ibz,iq_
  implicit none
  !
  integer           :: N_trans,N_dirs
- integer, intent(in) :: iq_ibz,iq_s,iq_bz
+ integer, intent(in) :: iq_ibz,iq_s,iq_bz,i_l_ref
  type(levels)      :: Xen
  type(bz_samp)     :: Xk
  real(SP)          :: DIP_dir(3,3)
  !
  ! Work space
  !
- integer           :: i_cv,i_v,i_c,i_kbz,i_kibz,i_spin,i_l,i_l_ref,bands(2,2),i_n,i_np,i_dir,j_dir, &
+ integer           :: i_cv,i_v,i_c,i_kbz,i_kibz,i_spin,i_l,bands(2,2),i_n,i_np,i_dir,j_dir, &
 &                     i_cv_p,i_v_p,i_c_p,i_kbz_p,i_spin_p,i_exc,i_exc_p,i_dip,DIP_dir_table(3)
  character(6)      :: DIP_kind
  character(schlen) :: fileroot,filename(3,3),headers(9)
@@ -264,12 +264,8 @@ subroutine RT_TRabs_exc_residuals(N_dirs,DIP_dir,DIP_dir_table,Xen,Xk,iq_ibz,iq_
  ! EXC-EXC residuals
  ! -------------
    !
-   call RT_TRabs_rotate_exciton(DIP_kind,DIP_dir,DIP_f,Xen,Xk)
-   !
    call parser("TRabsGoldModes",l_gold_modes)
    call parser("TRabsNoIntra",  l_skip_intra)
-   !
-   i_l_ref=EXCITONS_user_indexes(1)
    !
    call live_timing("Computing inter/intra exciton dipoles",TRabs_Exc(2)-TRabs_Exc(1)+1)
    !
@@ -278,7 +274,7 @@ subroutine RT_TRabs_exc_residuals(N_dirs,DIP_dir,DIP_dir_table,Xen,Xk,iq_ibz,iq_
    do i_dir=1,N_dirs
      do j_dir=1,N_dirs
        if (.not.TRabs_lEPS(DIP_dir_table(i_dir),DIP_dir_table(j_dir))) cycle
-       filename(i_dir,j_dir)=trim(fileroot)//TRabs_EPS_label(DIP_dir_table(i_dir),DIP_dir_table(j_dir))//"_BS_q"//trim(intc(iq_bz))
+       filename(i_dir,j_dir)=trim(fileroot)//TRabs_EPS_label(DIP_dir_table(i_dir),DIP_dir_table(j_dir))//"_q"//trim(intc(iq_bz))//"_l"//trim(intc(i_l_ref))
      enddo
    enddo
    !

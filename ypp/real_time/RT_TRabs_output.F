@@ -9,7 +9,7 @@
 !
 #include<y_memory.h>
 !
-subroutine RT_TRabs_output(what,how,ofile,N_files,W,TIME,iq)
+subroutine RT_TRabs_output(what,how,ofile,N_files,W,TIME,iq,i_l_ref)
  !
  use pars,            ONLY:SP,schlen,pi,cI
  use units,           ONLY:HBAR_eVfs,FEMTO,SPEED_OF_LIGHT_SI,HA2EV
@@ -28,7 +28,7 @@ subroutine RT_TRabs_output(what,how,ofile,N_files,W,TIME,iq)
  !
  character(*)      :: what,how
  character(schlen) :: ofile(20)
- integer           :: N_files,iq
+ integer           :: N_files,iq,i_l_ref
  type(w_samp)      :: W
  real(SP)          :: TIME
  !
@@ -135,7 +135,7 @@ subroutine RT_TRabs_output(what,how,ofile,N_files,W,TIME,iq)
      N_files=N_files+1
      base="delta_eps"
      if (STRING_match(TRabsMODE,"eq").or.STRING_match(TRabsMODE,"inter-exc")) base="eps"
-     ofile(N_files)="YPP-TR_"//trim(base)//"_"//TRabs_EPS_label(i,j)//"_"//desc//"_q"//trim(intc(iq))
+     ofile(N_files)="YPP-TR_"//trim(base)//"_"//TRabs_EPS_label(i,j)//"_"//desc//"_q"//trim(intc(iq))//"_l"//trim(intc(i_l_ref))
    end subroutine
    !
 end subroutine RT_TRabs_output
