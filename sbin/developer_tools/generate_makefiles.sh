@@ -13,7 +13,7 @@ define_ext_libs () {
 ext_libs=""
 
 llocal="-lqe_pseudo -lmath77 -lslatec"
-lPLA="\$(lldiago) \$(lelpa) \$(lscalapack) \$(lblacs) \$(lmagma) \$(llapack) \$(lblas)"
+lPLA="\$(lldiago) \$(lelpa) \$(lchase) \$(lscalapack) \$(lmagma) \$(llapack) \$(lblas)"
 lSL="\$(lslepc) \$(lpetsc)"
 lIO="\$(liotk) \$(lnetcdff) \$(lnetcdf) \$(lhdf5)"
 lextlibs="\$(llibxc) \$(lfft) \$(lfutile) \$(lyaml)  \$(ldevxlib) \$(llapack) \$(lblas) \$(lcudalib)"
@@ -181,7 +181,7 @@ cat config/makefileref >> $1/Makefile
 }
 
 
-folders_list="src yambo_ph yambo_sc yambo_rt yambo_nl"
+folders_list="src yambo_ph yambo_sc yambo_rt yambo_nl yambo_fl"
 
 for folder in $folders_list ; do
   target=$(basename $folder)
@@ -203,7 +203,7 @@ for folder in $folders_list ; do
 done
 
 
-folders_list="ypp ypp_ph ypp_sc ypp_rt ypp_nl"
+folders_list="ypp ypp_ph ypp_sc ypp_rt ypp_nl ypp_fl"
 
 for folder in $folders_list ; do
   target=$(basename $folder)

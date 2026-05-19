@@ -16,9 +16,6 @@ subroutine INIT_activate()
 &                         l_real_time,l_ppa,l_mpa,l_lrc_fxc,l_gw0,l_elel_corr,l_elel_scatt,l_elph_corr,l_td_sex,&
 &                         l_elph_Hamiltonian,l_elph_scatt,l_elphoton_corr,l_elphoton_scatt,l_em1d,l_eval_collisions,&
 &                         l_sc_magnetic,l_sc_electric,l_dipoles,l_pf_fxc,l_nl_optics,l_nl_p_and_p,l_X
-#if defined _SCALAPACK
- use drivers,        ONLY:l_slk_test
-#endif
  use drivers,        ONLY:l_gpu_test
  !
  implicit none
@@ -68,13 +65,6 @@ subroutine INIT_activate()
    call CPU_activate("SE")
    call initactivate(1,'SE_Threads')
  endif
- !
-#if defined _SCALAPACK
- if (l_slk_test) then
-   call initactivate(1,"SLKdim")
-   call CPU_activate("SLK")
- endif
-#endif
  !
  if (l_gpu_test) then
    call initactivate(1,"GPUdim")
@@ -145,11 +135,11 @@ subroutine INIT_activate()
    X_kind         ="Xd"
    if (l_X) X_kind="Xx"
    !
-   if (.not.l_rpa_IP) call X_activate(X_kind,(/'NGsBlk'/))
+   if (.not.l_rpa_IP) call X_activate(X_kind,(/'NGsBlk'/),1)
    !
    call X_activate(X_kind,(/'QpntsR','BndsRn',&
 &                  'GrFnTp','EnRnge','DmRnge','DmERef','CGrdSp','ETStps','EMStps',&
-&                  'DrudeW','EhEngy','LongDr'/))
+&                  'DrudeW','EhEngy','LongDr'/),12)
    call initactivate(1,'DrClassic')
    if (.not.l_rpa_IP) call initactivate(1,'WriteXo')
    !
@@ -206,7 +196,7 @@ subroutine INIT_activate()
    !
    call initactivate(1,'DrudeWBS Reflectivity')
    call initactivate(1,'BoseCut ShiftedPaths')
-   call initactivate(1,'BSEQptR BSEBands BSEFrozenBands BSKCut BSKIOmode BSEEhEny BSehWind NoDiagSC')
+   call initactivate(1,'BSEQptR BSEBands BSEFrozenBands BSKCut BSEEhEny BSehWind NoDiagSC')
    !
  endif                    
  !
@@ -233,6 +223,13 @@ subroutine INIT_activate()
      call initactivate(1,'BSSSlepcMaxIt BSSSlepcNCV BSSSlepcMPD BSSSlepcTol BSSSlepcMatrixFormat')
    endif
    !
+   if (index(BSS_mode,'x')/=0) then
+        call initactivate(1,'WRbsWF BSSPertWidth BSSNEig')
+   endif
+   if (index(BSS_mode,'c')/=0) then
+        call initactivate(1,'WRbsWF BSSPertWidth BSSNEig')
+   endif
+   !
    ! Special project dependent variables
    !
    if (index(BSS_mode,'i')/=0)  call initactivate(1,'BSPLInvTrs')
@@ -244,7 +241,7 @@ subroutine INIT_activate()
    call INIT_QP_ctl_switch('X')
    !
    call initactivate(1,'ShiftedPaths')
-   call X_activate('Xs',(/'QpntsR','BndsRn','NGsBlk','GrFnTp','DmRnge','CGrdSp','EhEngy','LongDr','DrudeW'/))
+   call X_activate('Xs',(/'QpntsR','BndsRn','NGsBlk','GrFnTp','DmRnge','CGrdSp','EhEngy','LongDr','DrudeW'/),9)
    call initactivate(1,'XTermKind')
    call initactivate(1,'XTermEn')
  endif
@@ -258,15 +255,16 @@ subroutine INIT_activate()
    call initactivate(1,'ShiftedPaths')
    if (l_ppa) then
      call X_activate('Xp',(/'QpntsR','BndsRn','NGsBlk','CGrdSp',&
-&                           'EhEngy','LongDr','PPAPnt'/))
+&                           'EhEngy','LongDr','PPAPnt'/),7)
    endif
    if (l_mpa) then
      call X_activate('Xm',(/'QpntsR','BndsRn','NGsBlk','CGrdSp',&
-&                           'EhEngy','LongDr','EnSamp','EnGrid','EnRnge','ImRnge','DmRnge','ETStps','IntSol'/))
+     &                      'EhEngy','LongDr','EnSamp','EnGrid',&
+     &                      'EnRnge','ImRnge','DmRnge','ETStps','IntSol'/),13)
      call initactivate(1,'mpERdb')
    endif
    if (l_cohsex) then
-     call X_activate('Xs',(/'QpntsR','BndsRn','NGsBlk','EhEngy','LongDr'/))
+     call X_activate('Xs',(/'QpntsR','BndsRn','NGsBlk','EhEngy','LongDr'/),5)
    endif
    call initactivate(1,'XTermKind')
    call initactivate(1,'XTermEn')
@@ -280,7 +278,7 @@ subroutine INIT_activate()
    !
    call initactivate(1,'ShiftedPaths')
    call initactivate(1,'EXXRLvcs VXCRKvcs AC_n_LAM AC_n_FR AC_E_Rng')
-   call X_activate('Xx',(/'QpntsR','BndsRn','NGsBlk','CGrdSp','EhEngy','LongDr'/))
+   call X_activate('Xx',(/'QpntsR','BndsRn','NGsBlk','CGrdSp','EhEngy','LongDr'/),6)
  endif
  !
  ! GW/Life
@@ -324,7 +322,7 @@ subroutine INIT_activate()
          if (.not.l_ppa.and..not.l_mpa.and..not.l_cohsex) &
 &          call X_activate('Xd',(/'BndsRn','NGsBlk',&
 &                          'DmRnge','DmERef','CGrdSp','ETStps','EMStps',&
-&                          'DrudeW','EhEngy','LongDr'/)) 
+&                          'DrudeW','EhEngy','LongDr'/),10) 
          if (.not.l_cohsex) call initactivate(1,'GTermKind GTermEn DysSolver')
          if (     l_cohsex) call initactivate(1,'UseEbands')
          if (trim(QP_solver)=="g") then
@@ -341,7 +339,7 @@ subroutine INIT_activate()
      !
      if (l_life) then
        call initactivate(1,'LifeTrCG')
-       if (l_elel_corr) call X_activate('Xd',(/'BndsRn','NGsBlk','DmRnge','CGrdSp','DrudeW','EhEngy','LongDr'/)) 
+       if (l_elel_corr) call X_activate('Xd',(/'BndsRn','NGsBlk','DmRnge','CGrdSp','DrudeW','EhEngy','LongDr'/),7) 
      endif
    endif
    !
@@ -352,30 +350,36 @@ subroutine INIT_activate()
  !
  contains
    !
-   subroutine CPU_activate(what)
-     character(*) :: what 
+end subroutine
+!
+!
+subroutine X_activate(mode,what,n)
+  implicit none
+  character(2), intent(in) :: mode
+  integer,      intent(in) :: n
+  character(6), intent(in) :: what(n)
+  ! Work Space
+  integer     ::i1
+  do i1=1,n
+    call initactivate(1,what(i1)//mode)
+  enddo
+end subroutine
+!
+!
+subroutine CPU_activate(what)
+ use drivers,     ONLY:l_sc_run 
+ implicit none
+ character(*) :: what 
 #if defined _MPI
-     call initactivate(1,"PAR_def_mode")
-     call initactivate(1,what//"_CPU")
-     call initactivate(1,what//"_ROLEs")
-     if (what=="X_and_IO".or.what=="X".or.what=="BS") call initactivate(1,what//"_nCPU_LinAlg_INV")
-     if (what=="BS")                                  call initactivate(1,what//"_nCPU_LinAlg_DIAGO")
-     if (what=="SE".and.l_sc_run)                     call initactivate(1,what//"_nCPU_LinAlg_DIAGO")
+ call initactivate(1,"PAR_def_mode")
+ call initactivate(1,what//"_CPU")
+ call initactivate(1,what//"_ROLEs")
+ if (what=="X_and_IO".or.what=="X".or.what=="BS") call initactivate(1,what//"_nCPU_LinAlg_INV")
+ if (what=="BS")                                  call initactivate(1,what//"_nCPU_LinAlg_DIAGO")
+ if (what=="SE".and.l_sc_run)                     call initactivate(1,what//"_nCPU_LinAlg_DIAGO")
 #endif
 #if defined _SCALAPACK &&  defined _MPI
-     if (what=="SLK")             call initactivate(1,what//"_nCPU_LinAlg_INV")
+ if (what=="SLK")             call initactivate(1,what//"_nCPU_LinAlg_INV")
 #endif
-     !
-   end subroutine
-   !
-   subroutine X_activate(mode,what)
-     character(2)::mode
-     character(6)::what(:)
-     ! Work Space
-     integer     ::i1
-     do i1=1,size(what,1)
-       call initactivate(1,what(i1)//mode)
-     enddo
-   end subroutine
-   !
+ !
 end subroutine

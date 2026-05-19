@@ -13,8 +13,8 @@ subroutine INIT_load(defs,en,q,k,X,Xw,Dip)
  use frequency,     ONLY:w_samp
  use it_tools,      ONLY:it
  use it_m,          ONLY:initdefs,E_unit,G_unit,T_unit,Bfield_unit,MEM_unit,&
-&                        Angle_unit,V_parallel,initmode,&
-&                        V_RL,V_kpt,V_sc,V_qp,V_io,V_general,V_resp,V_real_time,V_nl_optics
+&                        V_parallel,initmode,&
+&                        V_RL,V_kpt,V_sc,V_qp,V_io,V_general,V_resp
  use X_m,           ONLY:Chi_mode,X_t,q_plus_G_direction,Q_Shift_Order,&
 &                        global_gauge,Chi_linalg_mode, &
 &                        X_terminator_Kind,X_terminator_E,X_DbGd_percentual
@@ -33,10 +33,12 @@ subroutine INIT_load(defs,en,q,k,X,Xw,Dip)
 &                        bz_samp,RIM_ng,RIM_epsm1,eps_env,RIM_id_epsm1_reference,&
 &                        RIM_n_rand_pts,RIM_sphe_n_rand_pts,cyl_ph_radius,box_length,cut_geometry,ws_cutoff
  use BS,            ONLY:BSE_mode,BSE_prop,BSK_mode,BS_eh_en,BS_eh_win,BS_q,BS_bands,BS_bands_frozen_ch,&
-&                        BS_n_g_W,BS_n_g_exch,BS_n_g_fxc,BSE_L_kind,BS_K_cutoff,BSK_IO_mode,BSE_dipole_geometry
+&                        BS_n_g_W,BS_n_g_exch,BS_n_g_fxc,BSE_L_kind,BS_K_cutoff,BSK_IO_mode,BSE_dipole_geometry,&
+&                        BSE_disk_IO,BSK_IO_shape
  use BS_solvers,    ONLY:BSS_mode,Haydock_threshold,Haydock_iterIO,BSS_n_freqs,BSS_target_E,BSS_trange_E,&
 &                        BSS_dr,BSS_er,BSS_E_dir,BSS_Q_dir,BSS_damp_reference,BSS_inversion_mode,&
-&                        BSS_Wd,K_INV_EPS,K_INV_PL,BSS_n_eig_Input,BSS_first_eig,Haydock_iterMAX,BSS_ldiago_solver
+&                        BSS_Wd,K_INV_EPS,K_INV_PL,BSS_n_eig_Input,BSS_first_eig,Haydock_iterMAX,BSS_ldiago_solver,&
+&                        alphaQ
 #if defined _SLEPC
  use BS_solvers,    ONLY:BSS_slepc_extraction,BSS_slepc_ncv,BSS_slepc_tol,BSS_slepc_maxit,&
  &                       BSS_slepc_precondition,BSS_slepc_approach,BSS_slepc_mpd,BSS_slepc_matrix_format
@@ -50,9 +52,6 @@ subroutine INIT_load(defs,en,q,k,X,Xw,Dip)
 #if defined _OPENMP
  use openmp,        ONLY:n_threads_X,n_threads_SE,n_threads_DIP,n_threads_K
  use openmp,        ONLY:n_threads_X,n_threads_SE,n_threads_SX,n_threads_DIP,n_threads_K
-#endif
-#if defined _SCALAPACK
- use SLK_m,         ONLY:SLK_test_H_dim
 #endif
  use gpu_m,         ONLY:GPU_test_dim
  use PHOTOLUM,      ONLY:PL_weights
@@ -104,7 +103,7 @@ subroutine INIT_load(defs,en,q,k,X,Xw,Dip)
  !=======
  !
 #if defined _MPI 
- call CPU_structure_load( )
+ call CPU_structure_load(defs)
 #endif
  !
  ! Cutoff on the density
@@ -146,7 +145,7 @@ subroutine INIT_load(defs,en,q,k,X,Xw,Dip)
  call it(defs,'EXCTemp', 'Excitonic Temperature (for luminescence spectra and EXCPH)',Boltz_Temp,T_unit)
  call it(defs,'BoseCut', 'Finite T Bose function cutoff',bose_E_cut,verb_level=V_general)
  call it('f',defs,'WFbuffIO','[IO] Wave-functions buffered I/O',verb_level=V_io) 
- call it('f',defs,'NoDiagSC','New setup for non-diagonal supercells',verb_level=V_general) 
+ call it('f',defs,'NoDiagSC','New setup for non-diagonal supercells') 
  call it('f',defs,'DegFix','Force the code to impose the energy levels to respect their degeneracy',verb_level=V_general) 
  !
  ! Parallel Setup
@@ -180,7 +179,7 @@ subroutine INIT_load(defs,en,q,k,X,Xw,Dip)
  call it(defs,'EXXRLvcs', '[XX] Exchange    RL components',QP_ng_Sx,G_unit)
  call it('f',defs,'UseNLCC',  '[XC] If present, add NLCC contributions to the charge density ',verb_level=V_qp)
  call it(defs,'VXCRLvcs', '[XC] XCpotential RL components',QP_ng_Vxc,G_unit)
- call it(defs,'CORRLvcs', '[GW] Correlation RL components',QP_ng_Sc,G_unit)
+ call it(defs,'CORRLvcs', '[GW] Correlation RL components [if -1 uses all the G-vectors of W_{G,Gp}]',QP_ng_Sc,G_unit)
  call it(defs,'GbndRnge', '[GW] G[W] bands range',QP_n_G_bands)
  call it('f',defs,'UseEbands', '[GW] Force COHSEX to use empty bands',verb_level=V_qp)
  call it(defs,'GDamping', '[GW] G[W] damping',QP_G_damp,E_unit,verb_level=V_qp)
@@ -215,26 +214,28 @@ subroutine INIT_load(defs,en,q,k,X,Xw,Dip)
  !
  ! BSE/BSK
  !
- call it(defs,'BSEmod',  '[BSE] resonant/retarded/coupling',BSE_mode,case="a")
- call it(defs,'Lkind',   '[BSE,X] bar(default)/full/tilde',BSE_L_kind,verb_level=V_resp)
+ call it(defs,'BSEmod',    '[BSE] resonant/retarded/coupling',BSE_mode,case="a")
+ call it(defs,'Lkind',     '[BSE,X] bar(default)/full/tilde',BSE_L_kind,verb_level=V_resp)
+ call it(defs,'BSKIOshape','[BSK] "1D_linear"/"2D_standard"',BSK_IO_shape,verb_level=V_resp)
+ call it(defs,'BSEdiskIO','[BSE] high(restart always) |medium(restart only corr.) |low(writes at the end)|none',BSE_disk_IO)
  call it(defs,'BSEBands','[BSK] Bands range',BS_bands)
  call it(defs,'BSEFrozenBands','[BSK] Bands expluded from BSE construction',BS_bands_frozen_ch,verb_level=V_resp)
- call it(defs,'BSENGBlk','[BSK] Screened interaction block size [if -1 uses all the G-vectors of W(q,G,Gp)]',BS_n_g_W,G_unit)
+ call it(defs,'BSENGBlk','[BSK] Screened interaction block size [if -1 uses all the G-vectors of W_{G,Gp}]',BS_n_g_W,G_unit)
  call it(defs,'BSENGexx','[BSK] Exchange components',BS_n_g_exch,G_unit)
  call it(defs,'BSENGfxc','[BSK] Fxc components', BS_n_g_fxc,G_unit,verb_level=V_resp)
  call it(defs,'RhoMapThresh','[BSK] Density cutoff for <Fxc> integrals region',rho_map_thresh,verb_level=V_resp)
  call it(defs,'FxcMode', '[TDDFT] ("G-XXX" or "R-XXX" with XXX=def/full/cut_Gmax/cut_GmGp") ',FXC_mode,verb_level=V_resp)
  call it(defs,'BSEEhEny','[BSK] Electron-hole energy range',BS_eh_en,E_unit,verb_level=V_resp)
  call it(defs,'BSKCut',  '[BSK] Cutoff on the BSE Kernel, 0=full 1=none',BS_K_cutoff,verb_level=V_resp)
- call it(defs,'BSKIOmode','[BSK] ("1D_linear"/"2D_standard" + "norestart" + "write_all_steps")',BSK_IO_mode,verb_level=V_resp)
  call it(defs,'BSKmod',  '[BSE] IP/Hartree/HF/ALDA/SEX/BSfxc',BSK_mode,protect=.FALSE.,case="A")
  call it(defs,'Gauge' ,  '[BSE/X] Gauge (length|velocity)',global_gauge,verb_level=V_resp)
  call it('f',defs,'NoCondSumRule' ,'[BSE/X] Do not impose the conductivity sum rule in velocity gauge',verb_level=V_resp)
  call it('f',defs,'MetDamp' ,      '[BSE] Define '//slash//'w+=sqrt('//slash//'w*('//slash//'w+i'//slash//'eta))',verb_level=V_resp)
- call it(defs,'BSSmod',    '[BSS] (h)aydock/(d)iagonalization/(s)lepc/(i)nversion/(t)ddft`',BSS_mode,protect=.FALSE.)
+ call it(defs,'BSSmod',    '[BSS] (h)aydock/(d)iago/(o)ld-diago/(s)lepc/(i)nversion/(c)hase'&
+&       ,BSS_mode,protect=.FALSE.)
  call it(defs,'BSEprop',   '[BSS] Can be any among abs/jdos/kerr/asymm/anHAll/magn/dich/photolum/esrt/MEspin/MEorb',BSE_prop)
  call it(defs,'BSEdips',   '[BSS] Can be "trace/none" or "xy/xz/yz" to define off-diagonal rotation plane',BSE_dipole_geometry)
- call it(defs,'BSSldiaLib','[BSS] Library used with ldiago solver `(s)calapack/(e)lpa`',BSS_ldiago_solver)
+ call it(defs,'BSSldiaLib','[BSS] Library used with ldiago solver `(s)scalapack/(e1)elpa1/(e2)elpa2`',BSS_ldiago_solver)
  call it(defs,'BSSInvMode','[BSS] Inversion solver modality `(f)ull/(p)erturbative`',BSS_inversion_mode)
  call it(defs,'BSSInvPFratio','[BSS] Inversion solver. Ratio between the number of frequencies solved pert/full',&
 &             K_INV_EPS%PERT_FULL_ratio)
@@ -331,13 +332,6 @@ subroutine INIT_load(defs,en,q,k,X,Xw,Dip)
  call it('f',defs,'GreenF2QP',  '[F GW] Use real axis Green`s function to define the QPs',verb_level=V_qp)
  call it('f',defs,'OnMassShell','[F GW] On mass shell approximation',verb_level=V_qp)
  !
-#if defined _SCALAPACK
- !
- ! SLK test
- !
- call it(defs,'SLKdim',  '[SLK] Matrix Dimension',SLK_test_H_dim)
-#endif
- !
  ! GPU test
  !
  call it(defs,'GPUdim',  '[GPU] Matrix Dimension',GPU_test_dim)
@@ -393,6 +387,9 @@ subroutine INIT_load(defs,en,q,k,X,Xw,Dip)
  call it('f',defs,'DipPDirect', '[DIP] Directly compute <v> also when using other approaches for dipoles',verb_level=V_resp)
  call it('f',defs,'DipBandsALL','[DIP] Compute all bands range, not only valence and conduction',verb_level=V_resp)
  !
+ ! Distorsion of excitonic band structure
+ call it(defs,'AlphaQ'       ,'[EXCPH] Excitonic band structure 2D distortion',alphaQ,verb_level=V_resp)
+ !
  if (initmode==4) then
    !
    call LEVELS_frozen(en)
@@ -401,54 +398,6 @@ subroutine INIT_load(defs,en,q,k,X,Xw,Dip)
  endif
  ! 
  contains 
-   !
-#if defined _MPI 
-   !
-   subroutine CPU_structure_load()
-     use parallel_m, ONLY:n_CPU_str_max,CPU_structure,PARALLEL_default_mode
-     integer           :: i_s
-     character(schlen) :: name,possible_fields
-     !
-     call it(defs,"PAR_def_mode",'[PARALLEL] Default distribution mode ("balanced"/"memory"/"workload"/"KQmemory")',&
-&            PARALLEL_default_mode,verb_level=V_parallel)
-     !
-     do i_s=1,n_CPU_str_max 
-       !
-       if (i_s==1) possible_fields='(k,c,v)'     ! DIP
-       if (i_s==2) possible_fields='(q,g,k,c,v)' ! X_and_IO
-       if (i_s==3) possible_fields='(q,g,k,c,v)' ! X
-       if (i_s==4) possible_fields='(k,eh,t)'    ! BS
-       if (i_s==5) possible_fields='(q,g,qp,b)'  ! SE
-       if (i_s==7) possible_fields='(p,d) '      ! SLK
-       if (i_s==9) possible_fields='(k) '        ! BZ
-       !
-       if (i_s==6)  cycle                        ! RT
-       if (i_s==8)  cycle                        ! NL
-       if (i_s==10) cycle                        ! PH
-       if (i_s==11) cycle                        ! OSCLL
-       !
-       if (i_s==12)possible_fields='(q,g,qp,b)'  ! SX
-       !
-       if (len_trim(CPU_structure(i_s)%Short_Description)==0) cycle
-       !
-       name=trim(CPU_structure(i_s)%Short_Description)//"_CPU"
-       call it(defs,trim(name),'[PARALLEL] CPUs for each role',&
-&              CPU_structure(i_s)%CPU_string,verb_level=V_parallel)
-       name=trim(CPU_structure(i_s)%Short_Description)//"_ROLEs"
-       call it(defs,trim(name),'[PARALLEL] CPUs roles '//trim(possible_fields),&
-&              CPU_structure(i_s)%ROLE_string,verb_level=V_parallel)
-       name=trim(CPU_structure(i_s)%Short_Description)//"_nCPU_LinAlg_INV"
-       call it(defs,trim(name),'[PARALLEL] CPUs for Linear Algebra (if -1 it is automatically set)',&
-&              CPU_structure(i_s)%nCPU_lin_algebra_INV,verb_level=V_parallel)
-       name=trim(CPU_structure(i_s)%Short_Description)//"_nCPU_LinAlg_DIAGO"
-       call it(defs,trim(name),'[PARALLEL] CPUs for Linear Algebra (if -1 it is automatically set)',&
-&              CPU_structure(i_s)%nCPU_lin_algebra_DIAGO,verb_level=V_parallel)
-       !
-     enddo
-     !
-   end subroutine
-   !
-#endif
    !
    subroutine Xload(X,wv)
      !
@@ -530,3 +479,57 @@ subroutine INIT_load(defs,en,q,k,X,Xw,Dip)
    end subroutine
    !
 end subroutine
+!
+!
+#if defined _MPI 
+!
+subroutine CPU_structure_load(defs)
+  use pars,          ONLY:schlen
+  use it_tools,      ONLY:it
+  use it_m,          ONLY:initdefs,V_parallel
+  use parallel_m,    ONLY:n_CPU_str_max,CPU_structure,PARALLEL_default_mode
+  !
+  implicit none
+  !
+  type(initdefs)    :: defs
+  !
+  integer           :: i_s
+  character(schlen) :: name,possible_fields
+  !
+  call it(defs,"PAR_def_mode",'[PARALLEL] Default distribution mode ("balanced"/"memory"/"workload"/"KQmemory")',&
+&         PARALLEL_default_mode,verb_level=V_parallel)
+  !
+  do i_s=1,n_CPU_str_max 
+    !
+    if (i_s==1) possible_fields='(k,c,v)'     ! DIP
+    if (i_s==2) possible_fields='(q,g,k,c,v)' ! X_and_IO
+    if (i_s==3) possible_fields='(q,g,k,c,v)' ! X
+    if (i_s==4) possible_fields='(k,eh,t)'    ! BS
+    if (i_s==5) possible_fields='(q,qp,b)'    ! SE
+    if (i_s==7) possible_fields='(p,d) '      ! SLK
+    if (i_s==9) possible_fields='(k) '        ! BZ
+    if (i_s==12)possible_fields='(q,g,qp,b)'  ! SX
+    !
+    if (i_s==6)  cycle    ! RT
+    if (i_s==8)  cycle    ! NL
+    if (i_s==10) cycle    ! PH_SE
+    if (i_s==11) cycle    ! OSCLL
+    !
+    if (len_trim(CPU_structure(i_s)%Short_Description)==0) cycle
+    name=trim(CPU_structure(i_s)%Short_Description)//"_CPU"
+    call it(defs,trim(name),'[PARALLEL] CPUs for each role',&
+&           CPU_structure(i_s)%CPU_string,verb_level=V_parallel)
+    name=trim(CPU_structure(i_s)%Short_Description)//"_ROLEs"
+    call it(defs,trim(name),'[PARALLEL] CPUs roles '//trim(possible_fields),&
+&           CPU_structure(i_s)%ROLE_string,verb_level=V_parallel)
+    name=trim(CPU_structure(i_s)%Short_Description)//"_nCPU_LinAlg_INV"
+    call it(defs,trim(name),'[PARALLEL] CPUs for Linear Algebra (if -1 it is automatically set)',&
+&           CPU_structure(i_s)%nCPU_lin_algebra_INV,verb_level=V_parallel)
+    name=trim(CPU_structure(i_s)%Short_Description)//"_nCPU_LinAlg_DIAGO"
+    call it(defs,trim(name),'[PARALLEL] CPUs for Linear Algebra (if -1 it is automatically set)',&
+&           CPU_structure(i_s)%nCPU_lin_algebra_DIAGO,verb_level=V_parallel)
+  enddo
+  !
+end subroutine
+   !
+#endif

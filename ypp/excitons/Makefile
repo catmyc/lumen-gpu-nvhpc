@@ -13,7 +13,8 @@ STDLOG         =../../log/compile_ypp.log
 
 objs = excitons_driver.o excitons_get_user_states.o excitons_sort_and_report.o excitons_find_degeneracies.o \
        excitons_spin.o excitons_read.o excitons_interpolate_setup.o excitons_bands.o \
-       excitons_amplitudes.o excitons_WFs.o excitons_degeneracy_average.o excitons_kinematics.o
+       excitons_amplitudes.o excitons_WFs.o excitons_degeneracy_average.o excitons_kinematics.o \
+       excitons_symmetries.o excitons_lifetimes.o
 F77_NOOPT_SRC="xerbla.o slamch.o"
 FC_LOCAL_SRC="sgfft.o"
 FC_NOOPT_SRC="mod_parser_m.o mod_logo.o"
@@ -31,7 +32,7 @@ precomp_flags  =$(xcpp) -D_$(os)
 #
 idriver=$(IFLAG)$(includedir)/driver $(IFLAG)$(includedir)/version
 lf90include=$(IFLAG)$(includedir) $(IFLAG)$(includedir)/headers/common $(IFLAG)$(includedir)/headers/parser $(idriver)
-lf90libinclude=$(iiotk) $(inetcdff) $(inetcdf) $(ipetsc) $(islepc) $(imagma) $(ielpa) $(ildiago) $(ihdf5) $(ilibxc) $(idevxlib) $(icudalib) $(ifft) $(ifutile) $(iyaml) $(idriver)
+lf90libinclude=$(iiotk) $(inetcdff) $(inetcdf) $(ipetsc) $(islepc) $(imagma) $(ichase) $(ielpa) $(ildiago) $(ihdf5) $(ilibxc) $(idevxlib) $(icudalib) $(ifft) $(ifutile) $(iyaml) $(idriver)
 
 #
 # OPERATIONS

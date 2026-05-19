@@ -9,12 +9,13 @@ subroutine INIT_ypp_load(defs)
  !
  use it_tools,      ONLY:it
  use it_m,          ONLY:initdefs,E_unit,G_unit,V_general,V_RL,&
-&                        Time_unit,Bfield_unit,V_real_time,T_unit,V_nl_optics,V_io,V_sc
+&                        Time_unit,Bfield_unit,T_unit,V_io
  use wave_func,     ONLY:wf_ng
  use LIVE_t,        ONLY:nhash
- use D_lattice,     ONLY:Tel,Bose_Temp
+ use D_lattice,     ONLY:Tel,Bose_Temp,non_periodic_directions
  use R_lattice,     ONLY:BZ_FineGd_mode
  use electrons,     ONLY:n_spinor
+ use BS_solvers,    ONLY:alphaQ
  use interpolate,   ONLY:INTERP_shell_factor,INTERP_mode,NN_n_of_nearest
  use YPPm,          ONLY:E_field,alat_used_for_output,B_field,B_psi,B_theta,BANDS_bands,BANDS_path,&
 &                        BZ_FineGd_nkpts_to_use,BZ_random_nkpts,CIRCUIT_E_DB_path,coo_in,coo_out,current_dir,&
@@ -24,7 +25,8 @@ subroutine INIT_ypp_load(defs)
 &                        PDOS_j,PDOS_wfcs,PDOS_kinds,PDOS_l,PDOS_m,perturbative_SOC_path,PtsPath,r_fixed,seed_name,&
 &                        SOC_bands_buffer,SOC_bands_to_map,SOC_split,state_ctl,AVE_exc,BSiq_via_command_line,&
 &                        WF_multiplier,WF_ref,what_to_write,BSiq,PROJECT_mode,PROJECT_N_perp,PROJECT_steps,PROJECT_threshold,&
-&                        DIPs_direction,DIPs_E_range,DIPs_C_bands,DIPs_V_bands,DIPs_kind,center_kind,MAGNON_Res_threshold
+&                        DIPs_direction,DIPs_E_range,DIPs_C_bands,DIPs_V_bands,DIPs_kind,center_kind,MAGNON_Res_threshold,&
+&                        epsi0,symm_thresh,mix_thresh,EXC_mass,EXC_Phi_Grid,EXC_shift,EXC_temp
  use YPP_symm,      ONLY:wf_ng_cut
  !
  implicit none
@@ -38,6 +40,14 @@ subroutine INIT_ypp_load(defs)
  !
  call INIT_C_driver_runlevels(defs)
  !
+ !=======
+ ! CPU's
+ !=======
+ !
+#if defined _MPI 
+ call CPU_structure_load(defs)
+#endif
+ !
  ! ... derived
  !=============
  !
@@ -49,11 +59,13 @@ subroutine INIT_ypp_load(defs)
  call it('r',defs,'High_Symm',   '[R] High_Symmetry points and paths') 
  call it('r',defs,'Regular_Grid','[R] Regular grid')
  call it('r',defs,'amplitude',   '[R] Amplitude')
+ call it('r',defs,'ExcRadLife',  '[R] Exciton Radiative Lifetimes')
  call it('r',defs,'plot',        '[R] Plot')
  call it('r',defs,'density',     '[R] Density')
  call it('r',defs,'current',     '[R] Current')
  call it('r',defs,'bnds',        '[R] Bands')
  call it('r',defs,'wavefunction','[R] Wavefunction')
+ call it('r',defs,'group_symm',  '[R] Symmetry analisis based on group theory')
  call it('r',defs,'interpolate', '[R] Interpolate')
  call INIT_QP_ctl_load(defs,3)
  call it('r',defs,'spin',         '[R] Spin')
@@ -154,20 +166,33 @@ subroutine INIT_ypp_load(defs)
  call it(defs,'ElecSpin', '[cc] The spin of the elec can be "up" "dn" "average" "diag"',elec_spin)
  call it('f',defs,'PrtDOS', 'Print Exciton Density of States') 
  !
+ ! Exciton lifetimes
+ !
+ call it(defs,'NonPDirs','[EXC life] Non periodic chartesian directions (X,Y,Z,XY...)',non_periodic_directions)
+ call it(defs,'Texc'    ,'[EXC life] Temp',EXC_temp,T_unit)
+ call it(defs,'Mexc'    ,'[EXC life] Exciton Mass components (M_XX, M_YY, M_ZZ)',EXC_mass)
+ call it(defs,'Epsi0'   ,'[EXC life] static dielectric matrix (for 3D case) (eps_XX | eps_YY | eps_ZZ)',epsi0)
+ call it(defs,'PhiGrid' ,'[EXC life] angle grid (for 2D)',EXC_Phi_Grid)
+ call it(defs,'Excshift' ,'[EXC life] Energy shift',EXC_shift,E_unit)
+ !
  ! WFs
  !
  call it(defs,'FFTGvecs','[FFT] Plane-waves',wf_ng,G_unit)
  call it(defs,'Degen_Step', 'Maximum energy separation of two degenerate states',deg_energy,E_unit)
+ call it(defs,'Symm_thresh', 'Threshold for accepting symmetry character',symm_thresh)
+ call it(defs,'Mix_thresh', 'Threshold for considering 2 states dependent',mix_thresh,verb_level=V_general)
+ call it('f',defs,'MinimizeMem', 'Minimize memory use')
  call it(defs,'WFMult', 'Multiplication factor to the excitonic wavefunction',WF_multiplier,verb_level=V_general)
  call it(defs,'BSQindex','Q-Index of the BS state(s)',BSiq,protect=.not.BSiq_via_command_line)
+ call it(defs,'AlphaQ',"Distortion of excitonic dispersion E'(Q)=E(Q)+\alpha*|Q| ",alphaQ,verb_level=V_general)
  !
  ! PLOT
  !
  ! p_dir: plot cut in the a1,a2,a3 basis
  ! 
- ! p_format: (c)ube/(g)nuplot/(x)crysden
+ ! p_format: (c)ube/(g)nuplot/(x)crysden in real space, or simply (k)-space
  !
- call it(defs,'Format', 'Output format [(c)ube/(g)nuplot/(x)crysden]',p_format)
+ call it(defs,'Format', 'Output format [(c)ube/(g)nuplot/(x)crysden;(k)-space]',p_format)
  call it(defs,'Direction', '[rlu] [1/2/3] for 1d or [12/13/23] for 2d [123] for 3D',p_dir)
  call it(defs,'MagDir', 'Magnetization component',mag_dir)
  call it(defs,'CurrentDir', '[cc] Carthesian direction (used to average in 2D/3D plots or to plot in 1D)',current_dir)
@@ -197,6 +222,7 @@ subroutine INIT_ypp_load(defs)
  !
  if(n_spinor==2) call it('f',defs,'ExpandSymm' , 'Add inv and magnetic symms if possible')
  call it('f',defs,'RmAllSymm' , 'Remove all symmetries')
+ call it('f',defs,'RmNoSymmo' , 'Remove non-symmorphic symmetries')
  call it('f',defs,'RmTimeRev' , 'Remove Time Reversal')
  call it('f',defs,'KeepKGrid' , 'Do not expand the k-grid')
  !

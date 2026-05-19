@@ -1,0 +1,5 @@
+objs = \
+INIT_activate_fl.o \
+INIT_load_fl.o \
+INIT_fl.o \
+INIT_read_command_line_fl.o

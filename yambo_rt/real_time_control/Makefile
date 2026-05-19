@@ -11,8 +11,24 @@ include ../../config/setup
 
 STDLOG         =../../log/compile_yambo_rt.log
 
-objs = mod_RT_lifetimes.o mod_RT_occupations.o mod_real_time.o mod_RT_control.o mod_RT_iterative.o mod_RT_operations.o mod_RT_output.o \
-       External_corrections_rt.o \
+objs = \
+mod_RT_lifetimes.o \
+mod_RT_occupations.o \
+mod_real_time.o \
+mod_RT_control.o \
+mod_RT_iterative.o \
+mod_RT_operations.o \
+mod_RT_output.o \
+io_RT_components.o \
+io_RT_components_G_lesser.o \
+io_RT_components_header.o \
+io_RT_components_OBS.o \
+io_RT_components_Reference.o \
+io_RT_components_TIME_points.o \
+io_RT_components_V_bands.o \
+variables_RT_static.o \
+variables_RT_dynamic.o \
+External_corrections_rt.o \
        RT_alloc.o RT_free.o RT_Dynamics_is_over.o RT_RESTART_database_copy.o $(debug_objs) RT_do_it.o RT_current_AND_polarization.o \
        RT_Lifetimes_merge_intra_k.o RT_Lifetimes_merge_inter_k.o RT_Lifetimes_merge_driver.o \
        RT_output_INIT.o RT_output.o RT_databases_IO.o COLLISIONS_compose_rt.o \
@@ -39,7 +55,7 @@ precomp_flags  =$(xcpp) -D_$(os)
 #
 idriver=$(IFLAG)$(includedir)/driver $(IFLAG)$(includedir)/version
 lf90include=$(IFLAG)$(includedir) $(IFLAG)$(includedir)/headers/common $(IFLAG)$(includedir)/headers/parser $(idriver)
-lf90libinclude=$(iiotk) $(inetcdff) $(inetcdf) $(ipetsc) $(islepc) $(imagma) $(ielpa) $(ildiago) $(ihdf5) $(ilibxc) $(idevxlib) $(icudalib) $(ifft) $(ifutile) $(iyaml) $(idriver)
+lf90libinclude=$(iiotk) $(inetcdff) $(inetcdf) $(ipetsc) $(islepc) $(imagma) $(ichase) $(ielpa) $(ildiago) $(ihdf5) $(ilibxc) $(idevxlib) $(icudalib) $(ifft) $(ifutile) $(iyaml) $(idriver)
 
 #
 # OPERATIONS

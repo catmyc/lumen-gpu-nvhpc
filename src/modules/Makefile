@@ -43,7 +43,9 @@ endif
 
 endif
 
-DEV_objects = mod_cusolverdn_y.o mod_gpu.o 
+DEV_objects = \
+mod_cusolverdn_y.o \
+mod_gpu.o 
 
 mod_memory = \
 $(DEV_objects_BASE) \
@@ -70,7 +72,9 @@ mod_TDDFT.o \
 mod_timing.o \
 mod_X.o
 
-objs = $(mods_parser) $(mod_memory) $(mod_matrices) \
+objs = $(mods_parser) \
+$(mod_memory) \
+$(mod_matrices) \
 mod_zeros.o \
 mod_PHOTOLUM.o \
 mod_vec_operate.o \
@@ -101,7 +105,7 @@ precomp_flags  =$(xcpp) -D_$(os)
 #
 idriver=$(IFLAG)$(includedir)/driver $(IFLAG)$(includedir)/version
 lf90include=$(IFLAG)$(includedir) $(IFLAG)$(includedir)/headers/common $(IFLAG)$(includedir)/headers/parser $(idriver)
-lf90libinclude=$(iiotk) $(inetcdff) $(inetcdf) $(ipetsc) $(islepc) $(imagma) $(ielpa) $(ildiago) $(ihdf5) $(ilibxc) $(idevxlib) $(icudalib) $(ifft) $(ifutile) $(iyaml) $(idriver)
+lf90libinclude=$(iiotk) $(inetcdff) $(inetcdf) $(ipetsc) $(islepc) $(imagma) $(ichase) $(ielpa) $(ildiago) $(ihdf5) $(ilibxc) $(idevxlib) $(icudalib) $(ifft) $(ifutile) $(iyaml) $(idriver)
 
 #
 # OPERATIONS

@@ -11,7 +11,7 @@ include ../config/setup
 
 STDLOG         =../log/compile_a2y.log
 
-ext_libs=-lqe_pseudo -lmath77 -lslatec $(lldiago) $(lelpa) $(lscalapack) $(lblacs) $(lmagma) $(llapack) $(lblas) $(liotk) $(lnetcdff) $(lnetcdf) $(lhdf5) $(llibxc) $(lfft) $(lfutile) $(lyaml)  $(ldevxlib) $(llapack) $(lblas) $(lcudalib) -lm
+ext_libs=-lqe_pseudo -lmath77 -lslatec $(lldiago) $(lelpa) $(lchase) $(lscalapack) $(lmagma) $(llapack) $(lblas) $(liotk) $(lnetcdff) $(lnetcdf) $(lhdf5) $(llibxc) $(lfft) $(lfutile) $(lyaml)  $(ldevxlib) $(llapack) $(lblas) $(lcudalib) -lm
 ifeq ($(do_intla),yes)
   ext_libs="intla $(ext_libs)"
 endif
@@ -38,7 +38,7 @@ precomp_flags  =$(xcpp) $(a2ycpp) -D_$(os)
 #
 idriver=$(IFLAG)$(includedir)/driver $(IFLAG)$(includedir)/version
 lf90include=$(IFLAG)$(includedir) $(IFLAG)$(includedir)/headers/common $(IFLAG)$(includedir)/headers/parser $(idriver)
-lf90libinclude=$(iiotk) $(inetcdff) $(inetcdf) $(ipetsc) $(islepc) $(imagma) $(ielpa) $(ildiago) $(ihdf5) $(ilibxc) $(idevxlib) $(icudalib) $(ifft) $(ifutile) $(iyaml) $(idriver)
+lf90libinclude=$(iiotk) $(inetcdff) $(inetcdf) $(ipetsc) $(islepc) $(imagma) $(ichase) $(ielpa) $(ildiago) $(ihdf5) $(ilibxc) $(idevxlib) $(icudalib) $(ifft) $(ifutile) $(iyaml) $(idriver)
 
 #
 # OPERATIONS

@@ -13,13 +13,13 @@ subroutine INIT_ypp(E,instr,FINALIZE)
  !
  use units,          ONLY:FS2AUT
  use YPPm,           ONLY:l_plot,l_SOC_map,l_map_kpts,l_mag,l_k_grid,l_high_sym_pts,BSiq,&
-&                         l_free_hole,l_fix_syms,l_excitons,l_magnons,l_dipoles,l_exc_wf,DIPs_kind,&
+&                         l_free_hole,l_fix_syms,l_excitons,l_magnons,l_dipoles,l_exc_wf,l_exc_symm,DIPs_kind,&
 &                         l_amplitude,l_bands,l_bz_grids,l_current,BANDS_bands,BSiq_via_command_line,&
 &                         l_density,l_dos,l_electrons,l_q_grid,l_QP_DBs_create_and_modify,&
-&                         l_QP_DBs_manipulate,l_random_grid,l_shifted_grid,l_sort,l_sp_wf,l_spin,&
-&                         l_wannier,l_wavefunction,n_FineGd_DBs,n_u_interp_pts,n_u_k_pts,n_u_q_pts,&
+&                         l_QP_DBs_manipulate,l_random_grid,l_shifted_grid,l_sort,l_sp_symm,l_sp_wf,l_spin,&
+&                         l_wannier,l_wavefunction,l_group_symm,n_FineGd_DBs,n_u_interp_pts,n_u_k_pts,n_u_q_pts,&
 &                         U_k_pts,U_interp_pts,U_q_pts,U_q_shifts,FineGd_DB1_paths,l_angular_momentum,l_position,&
-&                         l_QP_DB_expand,l_average_eh,l_interp,l_regular_grid,DIPs
+&                         l_QP_DB_expand,l_average_eh,l_interp,l_regular_grid,l_exc_rad_life,DIPs
  use pars,           ONLY:pi,schlen
  use it_tools,       ONLY:ofiles_append,infile_dump,runlevel_is_on
  use it_m,           ONLY:initdefs,initmode,infile,nrnlvls,rnlvls,infile_verbosity,&
@@ -57,6 +57,9 @@ subroutine INIT_ypp(E,instr,FINALIZE)
  integer, external::io_RIM,io_COL_CUT,io_ATMPROJ_pwscf,io_DIPOLES
  logical, external::file_exists 
  !
+ integer, external::io_KB_pwscf,io_KB_abinit
+ integer          ::io_KB_pwscf_err,io_KB_abinit_err
+ !
  if (FINALIZE) then
    call call_INIT_load('Game_Over')
    if (master_cpu) then
@@ -75,6 +78,13 @@ subroutine INIT_ypp(E,instr,FINALIZE)
  !
  ! DATABASES 
  !===========
+ !
+ !
+ call io_control(ACTION=OP_RD_CL,COM=NONE,SEC=(/1/),MODE=DUMP,ID=ID)
+ io_KB_pwscf_err=io_KB_pwscf(ID)
+ ! 
+ call io_control(ACTION=OP_RD_CL,COM=NONE,SEC=(/1/),MODE=DUMP,ID=ID)
+ io_KB_abinit_err=io_KB_abinit(ID)
  !
  ! ATOMIC PROJECTIONS pwscf
  !
@@ -179,8 +189,10 @@ subroutine INIT_ypp(E,instr,FINALIZE)
      endif
      if ( trim(rstr_piece(i1)) == 'excitons' .or. trim(rstr_piece(i1)) == 'magnons') then
        l_wavefunction   =STRING_match(rstr_piece(i1+1),'w')
+       l_group_symm     =STRING_match(rstr_piece(i1+1),'g')
        l_sort           =STRING_match(rstr_piece(i1+1),'s').and..not.STRING_match(rstr_piece(i1+1),'sp')
        l_amplitude      =STRING_match(rstr_piece(i1+1),'a')
+       l_exc_rad_life   =STRING_match(rstr_piece(i1+1),'l')
        !
        l_spin  =STRING_match(rstr_piece(i1+1),'sp').and.n_spin>1
        l_mag   =STRING_match(rstr_piece(i1+1),'m').and.n_spin>1
@@ -199,6 +211,7 @@ subroutine INIT_ypp(E,instr,FINALIZE)
        l_density        =STRING_match(rstr_piece(i1+1),'d')
        l_dos            =STRING_match(rstr_piece(i1+1),'s')
        l_wavefunction   =STRING_match(rstr_piece(i1+1),'w')
+       l_group_symm     =STRING_match(rstr_piece(i1+1),'g')
        l_bands          =STRING_match(rstr_piece(i1+1),'b')
        l_mag            =STRING_match(rstr_piece(i1+1),'m').and.n_spin>1
        !
@@ -213,11 +226,13 @@ subroutine INIT_ypp(E,instr,FINALIZE)
  if (l_spin)           call initactivate(1,'spin')
  if (l_mag)            call initactivate(1,'magnetization')
  if (l_wavefunction)   call initactivate(1,'wavefunction')
+ if (l_group_symm)     call initactivate(1,'group_symm')
  if (l_interp)         call initactivate(1,'interpolate')
  !
  if (l_current)        call initactivate(1,'current')
  if (l_density)        call initactivate(1,'density')
  if (l_sort)           infile_editing=.false.
+ if (l_exc_rad_life)   call initactivate(1,'ExcRadLife')
  if (l_dos)            call initactivate(1,'dos')
  if (l_bands)          call initactivate(1,'bnds')
  !
@@ -243,9 +258,12 @@ subroutine INIT_ypp(E,instr,FINALIZE)
  l_free_hole =runlevel_is_on('freehole')
  l_average_eh=runlevel_is_on('avehole')
  l_amplitude=runlevel_is_on('amplitude')
+ l_exc_rad_life   =runlevel_is_on('ExcRadLife')
  l_exc_wf   =runlevel_is_on('wavefunction').and.(runlevel_is_on('excitons').or.runlevel_is_on('magnons'))
- l_interp    =runlevel_is_on('interpolate').and.(runlevel_is_on('excitons').or.runlevel_is_on('magnons'))
- l_sp_wf    =runlevel_is_on('wavefunction').and. runlevel_is_on('electrons')
+ l_exc_symm =runlevel_is_on('group_symm').and.(runlevel_is_on('excitons').or.runlevel_is_on('magnons'))
+ l_interp   =runlevel_is_on('interpolate').and.(runlevel_is_on('excitons').or.runlevel_is_on('magnons'))
+ l_sp_wf    =runlevel_is_on('wavefunction').and.runlevel_is_on('electrons')
+ l_sp_symm  =runlevel_is_on('group_symm').and.runlevel_is_on('electrons')
  l_density  =runlevel_is_on('density').and.runlevel_is_on('electrons')
  l_current  =runlevel_is_on('current').and.runlevel_is_on('electrons')
  l_mag      =runlevel_is_on('magnetization')
@@ -276,7 +294,10 @@ subroutine INIT_ypp(E,instr,FINALIZE)
  l_QP_DBs_manipulate = runlevel_is_on('QPDB_merge')
  l_QP_DB_expand = runlevel_is_on('QPDB_expand')
  !
- if (l_fix_syms) call initactivate(1,"Efield1 Efield2 BField Bpsi Btheta RmAllSymm RmTimeRev RmSpaceInv GvecsCut KeepKGrid")
+ if (l_fix_syms) then
+   call initactivate(1,"Efield1 Efield2 BField Bpsi Btheta GvecsCut KeepKGrid")
+   call initactivate(1,"RmAllSymm RmNoSymmo RmTimeRev RmSpaceInv")
+ endif
  !
  ! Wannier 90 interface
  if (l_wannier) call initactivate(1,"Seed WriteAMU QPdbPath")
@@ -328,6 +349,10 @@ subroutine INIT_ypp(E,instr,FINALIZE)
  ! Electrons
  if (l_electrons) then
    if (l_dos.or.l_bands) call INIT_QP_ctl_switch('G')
+   if (l_sp_symm) then
+     call INIT_QP('')
+     call initactivate(1,"Symm_thresh FFTGvecs")
+   endif
    if (l_dos) then
      call initactivate(1,"DOSERange DOSESteps DOS_broad DOS_bands DOSUsesOcc")
      call initactivate(1,"PDOS_atoms PDOS_kinds PDOS_wfcs PDOS_l PDOS_j PDOS_m")
@@ -346,6 +371,7 @@ subroutine INIT_ypp(E,instr,FINALIZE)
  if (l_excitons.or.l_magnons) then
    call initactivate(1,"States En_treshold Res_treshold BSQindex")
    if (l_amplitude) call INIT_QP_ctl_switch('G')
+   if (l_exc_rad_life) call initactivate(1,"NonPDirs Texc Mexc PhiGrid Degen_Step Excshift Epsi0")
    if (l_exc_wf.or.l_amplitude) call initactivate(1,"Degen_Step Weight_treshold")
    if (l_exc_wf.and.(.not.l_free_hole.and..not.l_average_eh)) &
    &  call initactivate(1,"Cells Hole CenterKind Dimension") 
@@ -354,6 +380,7 @@ subroutine INIT_ypp(E,instr,FINALIZE)
    if (l_exc_wf.and.l_average_eh) call initactivate(1,"EHdensity")
    if (l_exc_wf.and.n_spin>1) call initactivate(1,"ElecSpin HoleSpin")
    if (l_spin) call initactivate(1,"Degen_Step")
+   if (l_exc_symm) call initactivate(1,"Degen_Step Symm_thresh FFTGvecs MinimizeMem")
    if (l_interp) then
      call initactivate(-1,"BSQindex")
      call initactivate(1,"INTERP_mode INTERP_Grid BANDS_steps cooIn cooOut")

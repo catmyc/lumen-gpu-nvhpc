@@ -13,9 +13,10 @@ STDLOG         =../../log/compile_ypp.log
 
 objs = electrons_driver.o electrons_spin_factors.o electrons_pdos_factors.o electrons_magn_factors.o \
        electrons_dos.o electrons_dos_elemental.o electrons_dos_setup.o \
-       electrons_density.o electrons_bands.o \
+       electrons_density.o electrons_bands.o electrons_symmetries.o \
        electrons_WFs.o electrons_current.o electrons_magnetization.o \
-       electrons_bands_interpolate.o electrons_spin_and_magn_interpolate.o
+       electrons_bands_interpolate.o electrons_spin_and_magn_interpolate.o \
+       transitions_symmetries.o
 F77_NOOPT_SRC="xerbla.o slamch.o"
 FC_LOCAL_SRC="sgfft.o"
 FC_NOOPT_SRC="mod_parser_m.o mod_logo.o"
@@ -33,7 +34,7 @@ precomp_flags  =$(xcpp) -D_$(os)
 #
 idriver=$(IFLAG)$(includedir)/driver $(IFLAG)$(includedir)/version
 lf90include=$(IFLAG)$(includedir) $(IFLAG)$(includedir)/headers/common $(IFLAG)$(includedir)/headers/parser $(idriver)
-lf90libinclude=$(iiotk) $(inetcdff) $(inetcdf) $(ipetsc) $(islepc) $(imagma) $(ielpa) $(ildiago) $(ihdf5) $(ilibxc) $(idevxlib) $(icudalib) $(ifft) $(ifutile) $(iyaml) $(idriver)
+lf90libinclude=$(iiotk) $(inetcdff) $(inetcdf) $(ipetsc) $(islepc) $(imagma) $(ichase) $(ielpa) $(ildiago) $(ihdf5) $(ilibxc) $(idevxlib) $(icudalib) $(ifft) $(ifutile) $(iyaml) $(idriver)
 
 #
 # OPERATIONS

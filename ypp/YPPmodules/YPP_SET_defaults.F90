@@ -13,10 +13,11 @@ subroutine YPP_SET_defaults()
 &                         l_dos,l_exc_wf   ,l_mag,l_norm_to_one,l_sort,l_sp_wf,l_spin,l_wannier,mag_dir    ,&
 &                         N_path_pts,ncell ,output_fname,p_dir,p_format   ,perturbative_SOC_path,&
 &                         plot_title,PtsPath,seed_name,SOC_bands_buffer,SOC_bands_to_map,state_ctl ,V_value,&
-&                         WF_ref,what_to_write,SP,DOS_bands,AVE_exc,l_interp,  &
+&                         WF_ref,what_to_write,SP,DOS_bands,AVE_exc,l_interp,l_exc_rad_life,  &
 &                         BSiq,l_PROJECT_atom,PDOS_atoms,PDOS_kinds,PDOS_wfcs,PDOS_l,PDOS_j,PDOS_m,&
 &                         EXCITON_Res_treshold,EXCITON_E_treshold,l_PROJECT_line,l_PROJECT_plane,K_grid,&
-&                         MAGNON_Res_threshold,DIPs_C_bands,DIPs_V_bands,DIPs_E_range
+&                         MAGNON_Res_threshold,DIPs_C_bands,DIPs_V_bands,DIPs_E_range,&
+&                         symm_thresh,mix_thresh,l_sp_symm,l_exc_symm,exc_kind
  use YPP_symm,       ONLY:wf_ng_cut
  use units,          ONLY:FS2AUT,HA2EV
  use interpolate,    ONLY:INTERP_shell_factor,interpls,max_interpls
@@ -78,11 +79,14 @@ subroutine YPP_SET_defaults()
  mag_dir    ='X'
  p_format   ='g'
  l_exc_wf   =.false.
+ l_exc_symm =.false.
+ l_exc_rad_life = .false.
  l_density  =.false.
  l_current  =.false.
  V_value    ='RE'
  l_mag=.false.
  l_sp_wf=.false.
+ l_sp_symm  =.false.
  l_norm_to_one=.false.
  output_fname=' '
  plot_title=' '
@@ -113,6 +117,12 @@ subroutine YPP_SET_defaults()
  WF_multiplier=1._SP
  BSiq=1
  AVE_exc='h'
+ exc_kind="exciton"
+ !
+ ! EXC Symm analysis
+ !
+ symm_thresh=0.01_SP
+ mix_thresh=0.01_SP
  !
  ! Wannier interface
  !

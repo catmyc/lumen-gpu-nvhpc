@@ -15,7 +15,7 @@ subroutine XCo_local(E,Xk,PAR_IND,l_herm,l_eval_en,rho,magn)
  !
  use pars,          ONLY:SP,pi
  use electrons,     ONLY:levels,n_spin,n_spinor,spin
- use QP_m,          ONLY:QP_Vxc,QP_n_states,QP_table
+ use QP_m,          ONLY:QP_Vxc,QP_n_states,QP_nb,QP_table
  use R_lattice,     ONLY:bz_samp
  use FFT_m,         ONLY:fft_size
  use wave_func,     ONLY:WF
@@ -40,7 +40,7 @@ subroutine XCo_local(E,Xk,PAR_IND,l_herm,l_eval_en,rho,magn)
  !
  ! Work Space
  !
- integer     ::i1,ifft,iwf,iwfp,ib,ibp,ik,i_sp_pol
+ integer     ::i1,ifft,iwf,iwfp,ib,ibp,ik,i_sp_pol,i_par_band
  logical     ::l_alloc_free_Vxc,l_alloc_free_Exc
  complex(SP) ::c_ws(fft_size,n_spinor)
  !
@@ -87,14 +87,19 @@ subroutine XCo_local(E,Xk,PAR_IND,l_herm,l_eval_en,rho,magn)
      ibp=QP_table(i1,2)
      ik =QP_table(i1,3)
      !
-     if (l_herm .and. ib>ibp) then
+     i_par_band=ib
+     !
+     if (l_herm) then
+       i_par_band=ib+(ibp-ib)*QP_nb
        !
-       QP_Vxc(i1) = conjg(QP_Vxc(i1-1))
-       cycle
+       if (ib>ibp) then
+         QP_Vxc(i1) = conjg(QP_Vxc(i1-1))
+         cycle
+       endif
        !
      endif
      !
-     if (.not.PAR_IND%element_2D(ib,ik)) cycle
+     if (.not.PAR_IND%element_2D(i_par_band,ik)) cycle
      !
      ! <iwf|V_xc|iwfp>
      !

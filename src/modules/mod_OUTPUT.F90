@@ -35,15 +35,6 @@ module OUTPUT
  !
  interface
    !
-   subroutine OUTPUT_unit_conversion(Ivar,Rvar,DESC,KIND,PARSER_call)
-     use pars,  ONLY:SP
-     real(SP)    ,optional :: Rvar
-     integer     ,optional :: Ivar
-     character(*),optional :: DESC
-     character(*),optional :: KIND
-     logical     ,optional :: PARSER_call
-   end subroutine
-   !
    subroutine OUTPUT_driver(file,action,TITLES,I_VALUES,R_VALUES,ORDER,UNIT,KIND)
      use pars,  ONLY:SP
      character(*)            :: file

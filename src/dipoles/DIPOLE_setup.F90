@@ -7,7 +7,7 @@
 !
 subroutine DIPOLE_setup(Dip)
  !
- use drivers,        ONLY:l_real_time,l_sc_run,l_nl_optics
+ use drivers,        ONLY:l_real_time,l_sc_run,l_nl_optics,l_fl_optics
  use DIPOLES,        ONLY:DIPOLE_t,x_space_obs,g_space_obs,covariant_obs,shifted_grids_obs,&
 &                         der_k_obs,specific_obs,eval_OVERLAPS
  use IO_m,           ONLY:io_DIP
@@ -67,7 +67,7 @@ endif
  !---------------------------------------------
  call parser('PDirect'  ,Dip%force_v_g_space)
  if (.not.STRING_same(Dip%approach,"g-space v")) then
-   Dip%force_v_g_space=Dip%force_v_g_space.or.l_sc_run.or.l_real_time.or.l_nl_optics
+   Dip%force_v_g_space=Dip%force_v_g_space.or.l_sc_run.or.l_real_time.or.l_nl_optics.or.l_fl_optics
    ! For some reason (to understand) also in the PL case Dip%force_v_g_space=.TRUE.
    Dip%force_v_g_space     =Dip%force_v_g_space.or.l_BS_photolum
  endif

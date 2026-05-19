@@ -104,21 +104,4 @@ subroutine INIT_activate_sc()
    call initactivate(1,'EvPolarization ExtF_Dir ExtF_Int FrSndOrd')
  endif
  !
- contains
-   !
-   subroutine CPU_activate(what)
-     character(*) :: what 
-#if defined _MPI
-     call initactivate(1,"PAR_def_mode")
-     call initactivate(1,what//"_CPU")
-     call initactivate(1,what//"_ROLEs")
-     if (what=="X_and_IO")         call initactivate(1,what//"_nCPU_LinAlg_INV")
-     if (what=="SE".and.l_sc_run)  call initactivate(1,what//"_nCPU_LinAlg_DIAGO")
-#endif
-#if defined _SCALAPACK &&  defined _MPI
-     if (what=="SLK")             call initactivate(1,what//"_nCPU_LinAlg_INV")
-#endif
-     !
-   end subroutine
-   !
 end subroutine

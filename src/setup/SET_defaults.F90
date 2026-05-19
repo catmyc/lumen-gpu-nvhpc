@@ -29,7 +29,8 @@ subroutine SET_defaults(INSTR,IND,OD,COM_DIR)
  use functions,  ONLY:bose_E_cut
  use D_lattice,  ONLY:i_space_inv,inv_index,n_atoms_species_max,n_atomic_species,mag_syms,&
 &                     input_Tel_is_negative,non_periodic_directions,lattice,Bose_Temp,    &
-&                     molecule_position,l_0D,l_1D,l_2D,l_3D,Boltz_Temp
+&                     non_symmorphic_syms,molecule_position,l_0D,l_1D,l_2D,l_3D,Boltz_Temp,&
+&                     old_nsym
  use pseudo,     ONLY:pp_n_l_times_proj_max,pp_kbv_dim
  use R_lattice,  ONLY:n_g_shells,ng_closed,bse_scattering,coll_scattering,&
 &                     Xk_grid_is_uniform,RIM_id_epsm1_reference,RIM_epsm1,&
@@ -49,15 +50,16 @@ subroutine SET_defaults(INSTR,IND,OD,COM_DIR)
 &                     Haydock_threshold,Haydock_iterIO,Haydock_iterMAX,BSS_uses_DbGd,BSS_Wd,BSS_n_eig,BSS_n_eig_Input,&
 &                     BSS_damp_reference,BSS_Vnl_included,BSS_uses_GreenF,BSS_inversion_mode,BSS_target_E,&
 &                     BSS_perturbative_width,K_INV_EPS,K_INV_PL,K_INV_PI_PH,BSS_desc,BSS_ldiago_solver,BSS_trange_E,&
-&                     BSS_kernel_IO_on_the_fly,BSS_kernel_stored_size,BSS_kernel_last_stored_block,deg_exc_thrshld
+&                     BSS_kernel_IO_on_the_fly,BSS_kernel_stored_size,BSS_kernel_last_stored_block,deg_exc_thrshld,&
+&                     alphaQ
  use descriptors,ONLY:IO_desc_reset
 #if defined _SLEPC
  use BS_solvers, ONLY:BSS_slepc_extraction,BSS_slepc_ncv,BSS_slepc_tol,BSS_slepc_maxit,&
 &                     BSS_slepc_precondition,BSS_slepc_approach,BSS_slepc_matrix_format,BSS_slepc_mpd,&
 &                     BSS_slepc_pseudo_herm
 #endif
- use BS,         ONLY:BS_n_g_W,BS_eh_en,BS_identifier,BS_q,BS_eh_win,MAX_BSK_LIN_size,&
-&                     BS_K_dim,BS_not_const_eh_f,BSK_mode,l_BSE_kernel_complete,&
+ use BS,         ONLY:BS_n_g_W,BS_eh_en,BS_identifier,BS_q,BS_eh_win,MAX_BSK_LIN_size,BSK_IO_shape,&
+&                     BS_K_dim,BS_not_const_eh_f,BSK_mode,l_BSE_kernel_complete,BSE_disk_IO,&
 &                     BS_K_is_ALDA,BSE_mode,BSE_prop,BSE_L_kind,BS_K_cutoff,BS_perturbative_SOC,BSK_IO_mode
  use TDDFT,      ONLY:FXC_type,FXC_n_g_corr,FXC_mode,&
 &                     FXC_per_memstps,FXC_LRC_alpha,FXC_PF_alpha,FXC_LRC_beta,FXC_SVD_digits,&
@@ -217,6 +219,7 @@ subroutine SET_defaults(INSTR,IND,OD,COM_DIR)
  l_2D=.FALSE.
  l_1D=.FALSE.
  l_0D=.FALSE.
+ old_nsym=0
  !
  ! R_lattice
  !
@@ -258,6 +261,7 @@ subroutine SET_defaults(INSTR,IND,OD,COM_DIR)
  i_space_inv=-1
  inv_index=0
  mag_syms=.FALSE.
+ non_symmorphic_syms=.FALSE.
  !
  ! Pseudo
  !
@@ -386,10 +390,12 @@ subroutine SET_defaults(INSTR,IND,OD,COM_DIR)
  BS_q=1
  BS_eh_win=100._SP
  BSE_L_kind='BAR'
+ BSE_disk_IO='medium'
  BSE_mode='resonant'
  BSE_prop='abs'
  BSK_mode=' '
- BSK_IO_mode='2D_standard'
+ BSK_IO_shape='2D_standard'
+ BSK_IO_mode ='2D_standard'
  l_BSE_kernel_complete=.false.
  TDDFT_mode=' '
  FXC_mode="G-def"
@@ -401,7 +407,7 @@ subroutine SET_defaults(INSTR,IND,OD,COM_DIR)
  BSS_inversion_mode='pf'
  BSS_ldiago_solver='s'
 #if defined _ELPA
- BSS_ldiago_solver='e'
+ BSS_ldiago_solver='e2'
 #endif
  BSS_er=(/0._SP,10._SP/)/HA2EV
  BSS_dr=0.1_SP/HA2EV
@@ -436,11 +442,12 @@ subroutine SET_defaults(INSTR,IND,OD,COM_DIR)
  BSS_trange_E=-1._SP/HA2EV
  MAX_BSK_LIN_size=45000*45000 ! 46341 is the sqare root of the maximum integer in IP: 2147483647
  deg_exc_thrshld=0.001_SP/HA2EV
+ alphaQ=rZERO
  !
  call IO_desc_reset(BSS_desc)
  !
 #if defined _SLEPC
- BSS_slepc_matrix_format='shell'
+ BSS_slepc_matrix_format='explicit'
  BSS_slepc_approach='none'
  BSS_slepc_precondition='none'
  BSS_slepc_extraction='ritz'

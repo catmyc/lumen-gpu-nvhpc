@@ -8,9 +8,11 @@
 subroutine INIT_barriers()
  !
  use drivers,    ONLY:l_acfdt,l_bse,l_bss,l_cohsex,l_gw0,&
-&                     l_eval_collisions,l_life,l_ppa,l_mpa,l_real_time,l_sc_run,l_tddft,l_nl_optics,l_screen
+&                     l_eval_collisions,l_life,l_ppa,l_mpa,l_real_time,l_sc_run,l_tddft,l_nl_optics,l_screen,&
+&                     l_setup
+ use D_lattice,  ONLY:i_time_rev,i_space_inv,non_symmorphic_syms
  use pars,       ONLY:lchlen
- use D_lattice,  ONLY:i_time_rev,i_space_inv
+ use com,        ONLY:exp_user
  use R_lattice,  ONLY:Xk_grid_is_uniform
  use BS,         ONLY:BSK_mode
  use BS_solvers, ONLY:BSS_mode
@@ -22,7 +24,7 @@ subroutine INIT_barriers()
  ! 
  ! Additional logicals ...
  !
- logical :: metallic_system, bss_tddft,bse_bsfxc,&
+ logical :: metallic_system, bss_tddft,bse_bsfxc, bss_chase,&
             TR_or_SI,gw0_raxis,tddft_r_space,bss_diago,bse_sex,&
 &           bss_haydock,gw0_ppa,gw0_mpa,gw0_cohsex,tddft_g_space,bss_inv,l_flag
  character(lchlen) :: always_on_runlevels,on_runlevels
@@ -45,6 +47,7 @@ subroutine INIT_barriers()
  bse_bsfxc=trim(BSK_mode)=='BSfxc'
  !
  bss_diago=l_bss.and.(index(BSS_mode,'d')/=0.or.index(BSS_mode,'o')/=0)
+ bss_chase=l_bss.and.index(BSS_mode,'c')/=0
  bss_inv=l_bss.and.index(BSS_mode,'i')/=0
  bss_haydock=l_bss.and.index(BSS_mode,'h')/=0
  bss_tddft=l_bss.and.index(BSS_mode,'t')/=0
@@ -101,7 +104,7 @@ subroutine INIT_barriers()
  endif
  !
  if (gw0_raxis) then
-   on_runlevels='dyson gw0 em1d el_el_corr el_ph_corr ph_el_corr el_photon_corr HF_and_locXC'
+   on_runlevels='dyson gw0 em1d el_el_corr el_ph_corr ph_el_corr el_photon_corr HF_and_locXC rim_w'
    call switch_off_runlevel('all',except=trim(on_runlevels)//' '//trim(always_on_runlevels))
    goto 1
  endif
@@ -162,5 +165,10 @@ subroutine INIT_barriers()
  ! MORE
  !======
  if ( (l_ppa.and.trim(QP_solver)=='s').or.l_cohsex ) QP_solver='n'
+ !
+ if (non_symmorphic_syms .and. .not.exp_user .and. .not.l_setup) then
+   call warning("All runlevels are off with non-symmorphic symmetries")
+   call switch_off_runlevel('all',except=trim(always_on_runlevels))
+ endif 
  !
 end subroutine

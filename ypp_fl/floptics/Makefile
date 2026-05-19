@@ -1,0 +1,164 @@
+#
+# Warning: this makefile is generated via the script sbin/developer_tools/generate_makefiles.sh
+# Any dire change in the file will be lost.
+# Please edit the generation script or the reference file config/makefileref
+#
+target  =lib_YPP_floptics.a
+wdir    =ypp_fl/floptics
+
+include ../../config/defs
+include ../../config/setup
+
+STDLOG         =../../log/compile_ypp_fl.log
+
+objs = FL_bands_interpolation.o
+F77_NOOPT_SRC="xerbla.o slamch.o"
+FC_LOCAL_SRC="sgfft.o"
+FC_NOOPT_SRC="mod_parser_m.o mod_logo.o"
+ifeq ($(findstring _PGI,$(compiler)),_PGI)
+   FC_NOOPT_SRC=" bz_samp_indexes.o"
+endif
+
+precomp_flags  =$(xcpp) -D_$(os)
+#
+# Module dependencies
+#
+-include local_modules.dep
+#
+# VARIABLES
+#
+idriver=$(IFLAG)$(includedir)/driver $(IFLAG)$(includedir)/version
+lf90include=$(IFLAG)$(includedir) $(IFLAG)$(includedir)/headers/common $(IFLAG)$(includedir)/headers/parser $(idriver)
+lf90libinclude=$(iiotk) $(inetcdff) $(inetcdf) $(ipetsc) $(islepc) $(imagma) $(ichase) $(ielpa) $(ildiago) $(ihdf5) $(ilibxc) $(idevxlib) $(icudalib) $(ifft) $(ifutile) $(iyaml) $(idriver)
+
+#
+# OPERATIONS
+#
+exe: $(objs)
+	$(mk_exe)
+#
+lib: $(objs) 
+	$(mk_lib) 
+	$(modmove) 
+
+#
+# Sources that do not want optimization
+#
+$(F77_NOOPT_SRC):
+	$(f77_no_opt_elemental_compilation)
+$(FC_NOOPT_SRC):
+	$(F90_no_opt_elemental_compilation)
+
+#
+# Special sources
+#
+$(FC_LOCAL_SRC):
+	$(F90_local_elemental_compilation)
+
+#
+# Suffixes
+#
+.SUFFIXES: .F90 .f90 .c .f .o .a
+
+#
+# Rules
+#
+.F90.o:
+	$(F90_elemental_compilation)
+.f.o:
+	$(f77_elemental_compilation)
+.c.o:
+	$(c_elemental_compilation)
+
+#
+# Linking
+#---------
+define mk_exe
+ $(PREFIX)(echo "$(fc) $(fcflags) $(lf90include) $(lf90libinclude) -o $(target) $(objs) $(yambo_libs) $(ext_libs)" >> $(STDLOG) )
+ eval $(fc) $(fcflags) $(lf90include) $(lf90libinclude) -o $(target) $(objs) $(yambo_libs) $(ext_libs)
+ $(PREFIX)(if test ! -d $(exec_prefix); then mkdir $(exec_prefix); fi; \
+ if test ! -L $(exec_prefix)/$(target); then ln -sr $(target) $(exec_prefix); fi; \
+ $(ECHO) "\t[$(wdir)] $(target) (link)"; \
+ )
+endef
+
+#
+# Compilation
+#-------------
+define c_elemental_compilation
+ $(PREFIX)(echo "$(cc) $(cflags) $(precomp_flags) $(lf90include) -c $(srcdir)/$(wdir)/$*.c" >> $(STDLOG) )
+ $(PREFIX)(eval $(cc) $(cflags) $(precomp_flags) $(lf90include) -c $(srcdir)/$(wdir)/$*.c  >> $(STDLOG) 2>&1 )
+ $(msg)
+endef
+
+define f77_elemental_compilation
+ $(PREFIX)(echo "$(f77) -c $(fflags) $(srcdir)/$(wdir)/$*.f"   >> $(STDLOG) )
+ $(PREFIX)(eval $(f77) -c $(fflags) $(srcdir)/$(wdir)/$*.f   >> $(STDLOG) 2>&1 )
+ $(msg)
+endef
+
+define f77_no_opt_elemental_compilation
+ $(PREFIX)(echo "$(f77) -c $(fuflags) $(srcdir)/$(wdir)/$*.f"  >> $(STDLOG) )
+ $(PREFIX)(eval $(f77) -c $(fuflags) $(srcdir)/$(wdir)/$*.f  >> $(STDLOG) 2>&1 )
+ $(msg)
+endef
+
+define F90_no_opt_elemental_compilation
+ $(PREFIX)(echo "$(fpp) $(precomp_flags) $(lf90include) $(lf90libinclude) $(srcdir)/$(wdir)/$*.F90 >> $*.tmp_source" >> $(STDLOG) )
+ $(PREFIX)(eval $(fpp) $(precomp_flags) $(lf90include) $(lf90libinclude) $(srcdir)/$(wdir)/$*.F90 >> $*.tmp_source)
+ $(PREFIX)($(compdir)/sbin/replacer.sh $*.tmp_source)
+ $(PREFIX)(mv $*.tmp_source_space $*$(f90suffix))
+ $(PREFIX)(echo "$(fc) -c $(fcuflags) $(lf90include) $(lf90libinclude) $*$(f90suffix)"  >> $(STDLOG) )
+ $(PREFIX)(eval $(fc) -c $(fcuflags) $(lf90include) $(lf90libinclude) $*$(f90suffix)  >> $(STDLOG) 2>&1 )
+ $(msg)
+endef
+
+define F90_local_elemental_compilation
+ $(PREFIX)(echo "$(fpp) $(precomp_flags) $*.F90 > $*$(f90suffix)" >> $(STDLOG) )
+ $(PREFIX)(eval $(fpp) $(precomp_flags) $*.F90 > $*$(f90suffix) >>& $(STDLOG) 2>&1 )
+ $(PREFIX)($(fc) -c $(fcflags) $(lf90include) $(lf90libinclude) $*$(f90suffix) >>& $(STDLOG) 2>&1 )
+ $(msg)
+endef
+
+define F90_elemental_compilation
+ $(PREFIX)(echo "$(fpp) $(precomp_flags) $(lf90include) $(lf90libinclude) $(srcdir)/$(wdir)/$*.F90 >> $*.tmp_source" >> $(STDLOG) )
+ $(PREFIX)(eval $(fpp) $(precomp_flags) $(lf90include) $(lf90libinclude) $(srcdir)/$(wdir)/$*.F90 > $*.tmp_source)
+ $(PREFIX)($(compdir)/sbin/replacer.sh $*.tmp_source)
+ $(PREFIX)(mv $*.tmp_source_space $*$(f90suffix))
+ $(PREFIX)(echo "$(fc) -c $(fcflags) $(lf90include) $(lf90libinclude) $*$(f90suffix)"  >> $(STDLOG))
+ $(PREFIX)(eval $(fc) -c $(fcflags) $(lf90include) $(lf90libinclude) $*$(f90suffix)  >> $(STDLOG) 2>&1)
+ $(msg)
+endef
+
+define modmove
+ $(PREFIX)(MODS=`find $(compdir)/$(wdir) -name '*.mod'`;\
+ for modfile in $$MODS ; do \
+  modfname=`basename $$modfile` ;\
+  if test ! -L $(compdir)/include/$$modfname; then \
+  ln -sr $$modfile $(compdir)/include/ ;\
+  fi; \
+ done)
+endef
+
+define mk_lib
+ $(PREFIX)(for object in $(objs); do if test -f $$object; then \
+  echo "$(ar) $(arflags) $(target) $$object" >> $(STDLOG); \
+  eval $(ar) $(arflags) $(target) $$object; \
+ fi; done)
+ $(PREFIX)(if test -f $(target) && test ! -L $(libdir)/$(target); then \
+  echo "ln -sr $(target) $(libdir)" >> $(STDLOG); \
+  ln -sr $(target) $(libdir); \
+  chmod u+x $(target); \
+  fi; \
+  $(ECHO) "\t[$(wdir)] $(target) (lib)"; \
+ )
+endef
+
+#
+# Utils
+#-------
+define msg
+ $(PREFIX)($(ECHO) "\t[$(wdir)] $*" )
+endef
+
+

@@ -14,3 +14,4 @@ io_EXCPH_gkkp.o : mod_EXCPH.o
 io_EXCPH_SE.o : mod_EXCPH.o
 Satellite_DbGrid.o : mod_EXCPH.o
 Satellite_Simple.o : mod_EXCPH.o
+Smear_func.o : mod_EXCPH.o

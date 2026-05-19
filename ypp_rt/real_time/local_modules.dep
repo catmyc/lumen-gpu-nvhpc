@@ -25,6 +25,8 @@ RT_time_configuration_setup.o : mod_YPP_real_time.o
 RT_TRabs.o : mod_YPP_real_time.o
 RT_TRabs_output.o : mod_YPP_real_time.o
 RT_TRabs_residuals.o : mod_YPP_real_time.o
+RT_TRabs_rotate_exciton.o : mod_YPP_real_time.o
+RT_TR_ARPES.o : mod_YPP_real_time.o
 RT_X_effective.o : mod_YPP_real_time.o
 RT_X_inversion.o : mod_YPP_real_time.o
 RT_X_LRR_real_field.o : mod_YPP_real_time.o

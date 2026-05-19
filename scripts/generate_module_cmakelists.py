@@ -5,7 +5,7 @@ modules = [
     "acfdt", "allocations", "bse", "bz_ops", "collisions", "common", "communicate", "coulomb",
     "dipoles", "driver", "el-ph", "gpu_test", "gpu_test_mod", "hamiltonian", "interface",
     "interpolate", "io", "io_parallel", "io_serial", "linear_algebra", "main.f90", "matrices",
-    "memory", "modules", "nloptics", "output", "parallel", "parser", "pol_function", "qp",
+    "memory", "modules", "nloptics", "floptics", "output", "parallel", "parser", "pol_function", "qp",
     "qp_control", "real_time_control", "real_time_drivers", "real_time_hamiltonian",
     "real_time_initialize", "real_time_propagation", "sc", "setup", "stop_and_restart",
     "tddft", "timing", "tools", "wf_and_fft", "xc_functionals"
