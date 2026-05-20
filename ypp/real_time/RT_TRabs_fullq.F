@@ -23,7 +23,7 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
  use RT_control,      ONLY:RT_apply,CARR_RT_IO_t
  use YPP_real_time,   ONLY:RT_conf,RT_time,TRabsDIP_dir,TRabsWHAT,TRabsDIP_plane,&
 &                          TRabs_RES_left,TRabs_RES_right,TRabsMODE,TRabs_E,Epsilon_ij,&
-&                          TRabs_lEPS,TRabs_EPS_label,TRabs_Exc_Pol,TRabs_Exc,BS_mat_q
+&                          TRabs_lEPS,TRabs_EPS_label,TRabs_Exc_Pol,TRabs_Exc,BS_mat_q,TRabs_Xct_cutoff
  use YPPm,            ONLY:DIPs,BS_E,BS_R_left,BS_R_right,EXCITONS_user_indexes,EXCITONS_n_user_states
  use X_m,             ONLY:global_gauge
  use IO_m,            ONLY:LOG,OP_RD,DUMP,REP
@@ -58,7 +58,7 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
 &                           sstep,i_star,iq_s,iq_bz,il,ID_phases,Nq,l_range(2)
  real(SP)                :: DIP_dir(3,3),Co,min_exc_E,values(3),N_lq,N_sum
  complex(SP)             :: diam(3,3),DIP_f
- logical                 :: warn,l_exciton_distribution,l_single_exciton
+ logical                 :: warn,l_exciton_distribution,l_single_exciton,xctcutoff_mode
  character(2)            :: label
  character(6)            :: DIP_kind
  character(schlen)       :: ofile(20),filename(3,3),headers(3)
@@ -77,6 +77,7 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
  !
  ! ...logicals
  warn=.true.
+ call parser("TRabsXctcutoff", xctcutoff_mode)
  call parser("EXCTemp", l_exciton_distribution)
  call parser("TRabsExcPol", l_single_exciton)
  ! ...transitions
@@ -209,6 +210,15 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
  call build_inverse_BS_eh_table_from_BSS_table(Xk%nbz)
  !
  !
+ i_l_refer=EXCITONS_user_indexes(1)
+   !
+ if (l_single_exciton) then
+   l_range= (/i_l_refer,i_l_refer/)
+ else if (xctcutoff_mode) then
+   l_range= (/1,BSS_n_eig/)
+ else
+   l_range= (/i_l_refer,i_l_refer+EXCITONS_n_user_states/)
+ endif
  !
  !
  ! find lowest exciton energy for bolzman
@@ -285,38 +295,16 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
    deallocate(Ress)
    deallocate(BS_E_degs)
    !
-   i_l_refer=EXCITONS_user_indexes(1)
-   !
-   if (l_single_exciton) then
-     l_range= (/i_l_refer,i_l_refer/)
-   else
-     l_range= (/i_l_refer,i_l_refer+EXCITONS_n_user_states/)
-   endif
-   !
-   ! get bolzman distribution
-   do i_l_refer=l_range(1),l_range(2)
-   !
-   if (l_single_exciton) then
-    N_lq=1
-   else
-    N_lq=boltzman_f(real(BS_E(i_l_refer))-min_exc_E)
-   endif
-   !
-   if (N_lq<1.E-3) cycle
-   !
-   call msg("s","starting exciton state is",i_l_refer)
-   !
-   N_sum = N_sum + N_lq
-   call msg("s","N is",N_lq)
-   !
    if (l_single_exciton) then
      Nq=1
    else
      Nq=Xq%nstar(iq_ibz)
    endif
    !
-   ! building for stars of iq
-   do i_star=1,Nq  !Xq%nstar(iq_ibz)
+   ! get bolzman distribution
+   do i_star=1,Nq  !Xq%nstar(iq_ibz) !i_l_refer=l_range(1),l_range(2)
+   !
+   !
     iq_s=Xq%star(iq_ibz,i_star)
     iq_bz = Xq%k_table(iq_ibz,iq_s)
     call msg("s","istar is",i_star)
@@ -337,6 +325,27 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
     TRabs_RES_right=cZERO
     Epsilon_ij=cZERO
     diam           =cZERO
+    !
+   !
+   !
+   ! building for stars of iq
+   do i_l_refer=l_range(1),l_range(2) !i_star=1,Nq  !Xq%nstar(iq_ibz)
+    write(*,*) real(BS_E(i_l_refer)),min_exc_E,TRabs_Xct_cutoff
+    if (xctcutoff_mode) then
+      if ((real(BS_E(i_l_refer))-min_exc_E) > TRabs_Xct_cutoff) cycle
+    endif
+    if (l_single_exciton) then
+     N_lq=1
+    else
+     N_lq=boltzman_f(real(BS_E(i_l_refer))-min_exc_E)
+    endif
+    !
+    if (N_lq<1.E-3) cycle
+    !
+    call msg("s","starting exciton state is",i_l_refer)
+    ! 
+    N_sum = N_sum + N_lq
+    call msg("s","N is",N_lq)
     !
     !
     if (l_single_exciton) call RT_TRabs_rotate_exciton(DIP_kind,DIP_dir,DIP_f,Xen,Xk)

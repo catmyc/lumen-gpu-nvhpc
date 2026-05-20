@@ -110,6 +110,7 @@ module YPP_real_time
  real(SP)          :: TRabs_Exc_pol(3)=0._SP
  real(SP)          :: TRabsDIP_dir(3)=0._SP
  real(SP)          :: TRabs_Eeh_treshold=1.E-5_SP/HA2EV
+ real(SP)          :: TRabs_Xct_cutoff=1.E-1_SP/HA2EV
  character(schlen) :: TRabsWHAT="abs"
  character(schlen) :: TRabsDIP_plane="none"
  character(schlen) :: TRabsMODE="cv"

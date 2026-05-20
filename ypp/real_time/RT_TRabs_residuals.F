@@ -324,9 +324,9 @@ subroutine RT_TRabs_exc_residuals(N_dirs,DIP_dir,DIP_dir_table,Xen,Xk,iq_ibz,iq_
      !
      N_trans=N_trans+1
      TRabs_E(N_trans) = real(BS_E(i_l)-BS_E(i_l_ref),SP)
-     !
-     if ( (i_l>=EXCITONS_user_indexes(1) .and. i_l<=EXCITONS_user_indexes(1)+EXCITONS_n_user_states) & 
-     &    .or. (abs(TRabs_E(N_trans))<0.001_SP .and. .not.l_gold_modes )  ) then
+     ! ( (i_l>=EXCITONS_user_indexes(1) .and. i_l<=EXCITONS_user_indexes(1)+EXCITONS_n_user_states) & 
+     ! &    .or. (abs(TRabs_E(N_trans))<0.001_SP .and. .not.l_gold_modes )  ) then
+     if ( i_l == i_l_ref .or. (abs(TRabs_E(N_trans))<0.0001_SP .and. .not.l_gold_modes )  ) then
        call live_timing(steps=1)
        cycle
      endif
