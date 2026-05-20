@@ -2,49 +2,130 @@
 
 set(MODULE_NAME linear_algebra)
 
+# Conditional objects based on CHASE support
+if(WITH_CHASE)
+    set(CHASE_objs
+    SERIAL_HERMITIAN_chase.F90
+    SERIAL_PSEUDOHERM_chase.F90
+         if(WITH_SCALAPACK)
+        PARALLEL_HERMITIAN_chase.F90         endif()
+    )
+endif()
+
+# Conditional objects based on CHASE support
+if(WITH_CHASE)
+    set(CHASE_objs
+    SERIAL_HERMITIAN_chase.F90
+    SERIAL_PSEUDOHERM_chase.F90
+         if(WITH_SCALAPACK)
+        PARALLEL_HERMITIAN_chase.F90         endif()
+    )
+endif()
+
+# Conditional objects based on CHASE support
+if(WITH_CHASE)
+    set(CHASE_objs
+    SERIAL_HERMITIAN_chase.F90
+    SERIAL_PSEUDOHERM_chase.F90
+         if(WITH_SCALAPACK)
+        PARALLEL_HERMITIAN_chase.F90         endif()
+    )
+endif()
+
+# Conditional objects based on CHASE support
+if(WITH_CHASE)
+    set(CHASE_objs
+    SERIAL_HERMITIAN_chase.F90
+    SERIAL_PSEUDOHERM_chase.F90
+         if(WITH_SCALAPACK)
+        PARALLEL_HERMITIAN_chase.F90         endif()
+    )
+endif()
+
+# Conditional objects based on CHASE support
+if(WITH_CHASE)
+    set(CHASE_objs
+    SERIAL_HERMITIAN_chase.F90
+    SERIAL_PSEUDOHERM_chase.F90
+         if(WITH_SCALAPACK)
+        PARALLEL_HERMITIAN_chase.F90         endif()
+    )
+endif()
+
+# Conditional objects based on CHASE support
+if(WITH_CHASE)
+    set(CHASE_objs
+    SERIAL_HERMITIAN_chase.F90
+    SERIAL_PSEUDOHERM_chase.F90
+         if(WITH_SCALAPACK)
+        PARALLEL_HERMITIAN_chase.F90         endif()
+    )
+endif()
+
+# Conditional objects based on CHASE support
+if(WITH_CHASE)
+    set(CHASE_objs
+    SERIAL_HERMITIAN_chase.F90
+    SERIAL_PSEUDOHERM_chase.F90
+         if(WITH_SCALAPACK)
+        PARALLEL_HERMITIAN_chase.F90         endif()
+    )
+endif()
+
 # Conditional objects based on SCALAPACK support
 if(WITH_SCALAPACK)
     set(SLK_objects
-        SLK_test.F90
-        SLK_ORTHO_group.F90
-        SLK_ORTHO_init.F90
-        SLK_setup.F90
-        PARALLEL_inversion.F90
-        PARALLEL_HERMITIAN_diagonalization.F90
-        PARALLEL_lin_system.F90
-        PARALLEL_M_by_M.F90
-        PARALLEL_M_by_V.F90
-        SLK_tools.F90
-    )
+    SLK_ORTHO_group.F90
+    SLK_ORTHO_init.F90
+    SLK_setup.F90
+    PARALLEL_inversion.F90
+    PARALLEL_HERMITIAN_diago.F90
+    PARALLEL_HERMITIAN_diagd.F90
+    PARALLEL_HERMITIAN_diagx.F90
+    PARALLEL_HERMITIAN_diagr.F90
+    PARALLEL_lin_system.F90
+    PARALLEL_M_by_M.F90
+    PARALLEL_M_by_V.F90
+    SLK_tools.F90    )
 endif()
 
 # Conditional objects based on SLEPC support
 if(WITH_SLEPC)
     set(SLEPC_objects
-        MATRIX_slepc.F90
+    MATRIX_slepc.F90    )
+endif()
+
+# Conditional objects based on CHASE support
+if(WITH_CHASE)
+    set(CHASE_objs
+    SERIAL_HERMITIAN_chase.F90
+    SERIAL_PSEUDOHERM_chase.F90
+         if(WITH_SCALAPACK)
+        PARALLEL_HERMITIAN_chase.F90         endif()
     )
 endif()
 
 # Conditional objects based on GPU and PGI compiler support
 if(ENABLE_GPU AND ENABLE_PGI)
     set(GPU_objects
-        SERIAL_lin_system_gpu.F90
-    )
+    SERIAL_lin_system_gpu.F90    )
 endif()
 
 set(OBJS_MODULE
-mod_wrapper.F90
-mod_wrapper_omp.F90
-mod_linear_algebra.F90
-LINEAR_ALGEBRA_driver.F90
-SERIAL_SVD.F90
-SERIAL_inversion.F90
-SERIAL_diagonalization.F90
-SERIAL_HERMITIAN_diagonalization.F90
-SERIAL_lin_system.F90
-${SLK_objects}
-${SLEPC_objects}
-${GPU_objects}
+  mod_wrapper.F90
+  mod_wrapper_omp.F90
+  mod_linear_algebra.F90
+  LINEAR_ALGEBRA_driver.F90
+  SERIAL_SVD.F90
+  SERIAL_inversion.F90
+  SERIAL_diago.F90
+  SERIAL_HERMITIAN_diago.F90
+  SERIAL_HERMITIAN_diagx.F90
+  SERIAL_lin_system.F90
+  ${SLK_objects}
+  ${SLEPC_objects}
+  ${CHASE_objs}
+  ${GPU_objects}
 )
 
 file(GLOB MODULE_SOURCES

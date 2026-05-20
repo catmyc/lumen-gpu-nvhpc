@@ -5,36 +5,35 @@ set(MODULE_NAME qp)
 # Conditional objects based on QED support
 if(WITH_QED)
     set(QED_objects
-        QED_Radiative_Lifetimes.F90
-        QED_Sigma_c.F90
-    )
+    QED_Radiative_Lifetimes.F90
+    QED_Sigma_c.F90    )
 endif()
 
 set(OBJS_MODULE
-QP_driver.F90
-QP_newton.F90
-QP_mpa.F90
-QP_interpolate_W.F90
-QP_ppa_cohsex.F90
-QP_ppa_EET_terminator.F90
-QP_logicals.F90
-QP_secant_driver.F90
-QP_real_axis.F90
-QP_W2Sc.F90
-QP_life_transitions.F90
-QP_secant.F90
-QP_bracket.F90
-QP_expand.F90
-QP_descriptions.F90
-QP_report_and_write.F90
-QP_Green_Function.F90
-QP_of.F90
-QP_states_simmetrize.F90
-XCo_driver.F90
-XCo_Hartree_Fock.F90
-XCo_local.F90
-XCo_report.F90
-${QED_objects}
+  QP_driver.F90
+  QP_newton.F90
+  QP_mpa.F90
+  QP_interpolate_W.F90
+  QP_ppa_cohsex.F90
+  QP_ppa_EET_terminator.F90
+  QP_logicals.F90
+  QP_secant_driver.F90
+  QP_real_axis.F90
+  QP_W2Sc.F90
+  QP_life_transitions.F90
+  QP_secant.F90
+  QP_bracket.F90
+  QP_expand.F90
+  QP_descriptions.F90
+  QP_report_and_write.F90
+  QP_Green_Function.F90
+  QP_of.F90
+  QP_states_simmetrize.F90
+  XCo_driver.F90
+  XCo_Hartree_Fock.F90
+  XCo_local.F90
+  XCo_report.F90
+  ${QED_objects}
 )
 
 file(GLOB MODULE_SOURCES

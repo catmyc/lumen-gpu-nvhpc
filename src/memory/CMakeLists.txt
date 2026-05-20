@@ -3,18 +3,18 @@
 set(MODULE_NAME memory)
 
 set(OBJS_MODULE
-MEM_defaults.F90
-MEM_manager_init.F90
-MEM_library.F90
-MEM_bits.F90
-MEM_report.F90
-MEM_treshold_estimate.F90
-MEM_error.F90
-MEM_free.F90
-MEM_global_mesg.F90
-MEM_manager_alloc.F90
-MEM_manager_init.F90
-MEM_manager_messages.F90
+  MEM_defaults.F90
+  MEM_manager_init.F90
+  MEM_library.F90
+  MEM_bits.F90
+  MEM_report.F90
+  MEM_treshold_estimate.F90
+  MEM_error.F90
+  MEM_free.F90
+  MEM_global_mesg.F90
+  MEM_manager_alloc.F90
+  MEM_manager_init.F90
+  MEM_manager_messages.F90
 )
 
 file(GLOB MODULE_SOURCES

@@ -3,8 +3,8 @@
 set(MODULE_NAME acfdt)
 
 set(OBJS_MODULE
-acfdt_tot_energy.F90
-gauss_leg_grid.F90
+  acfdt_tot_energy.F90
+  gauss_leg_grid.F90
 )
 
 file(GLOB MODULE_SOURCES

@@ -11,7 +11,8 @@ include ../../config/setup
 
 STDLOG         =../../log/compile_yambo.log
 
-objs = X_ALLOC_parallel.o X_ALLOC_global.o X_ALLOC_elemental.o MPA_ALLOC_parallel.o DIPOLE_ALLOC_elemental.o DIPOLE_ALLOC_global.o
+objs = mod_ALLOC.o \
+X_ALLOC_parallel.o X_ALLOC_global.o X_ALLOC_elemental.o MPA_ALLOC_parallel.o DIPOLE_ALLOC_elemental.o DIPOLE_ALLOC_global.o
 F77_NOOPT_SRC="xerbla.o slamch.o"
 FC_LOCAL_SRC="sgfft.o"
 FC_NOOPT_SRC="mod_parser_m.o mod_logo.o"

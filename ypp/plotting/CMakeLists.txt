@@ -3,23 +3,33 @@
 set(MODULE_NAME plotting)
 
 set(OBJS_MODULE
-plot_and_project_1D.F90
-plot_check_and_launch.F90
-plot_gnuplot.F90
-plot_xcrysden.F90
-plot_cube.F90
-plot_interpolated_values.F90
-PROJECTION_plot.F90
-PROJECTION_setup.F90
-PROJECTION_perpendicular_sampling.F90
-PROJECTION_axis.F90
-PROJECTION_k_on_the_path_or_plane.F90
+  plot_and_project_1D.F90
+  plot_check_and_launch.F90
+  plot_gnuplot.F90
+  plot_xcrysden.F90
+  plot_cube.F90
+  plot_interpolated_values.F90
+  PROJECTION_plot.F90
+  PROJECTION_setup.F90
+  PROJECTION_perpendicular_sampling.F90
+  PROJECTION_axis.F90
+  PROJECTION_k_on_the_path_or_plane.F90
 )
+# CMakeLists.txt.in - Template for module folder
 
-file(GLOB MODULE_SOURCES
-  CONFIGURE_DEPENDS
-  ${CMAKE_CURRENT_SOURCE_DIR}/*.F90
-)
+set(MODULE_NAME plotting)
+
+# CMakeLists.txt.in - Template for module folder
+
+set(MODULE_NAME plotting)
+
+# CMakeLists.txt.in - Template for module folder
+
+set(MODULE_NAME plotting)
+
+# CMakeLists.txt.in - Template for module folder
+
+set(MODULE_NAME plotting)
 
 preprocess_fortran(PROCESSED_SOURCES ${OBJS_MODULE})
 

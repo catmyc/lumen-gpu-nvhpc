@@ -3,15 +3,25 @@
 set(MODULE_NAME qp)
 
 set(OBJS_MODULE
-QP_DBs_create_and_modify.F90 
-QP_DBs_manipulate.F90 
-QP_DB_expand.F90
+  QP_DBs_create_and_modify.F90
+  QP_DBs_manipulate.F90
+  QP_DB_expand.F90
 )
+# CMakeLists.txt.in - Template for module folder
 
-file(GLOB MODULE_SOURCES
-  CONFIGURE_DEPENDS
-  ${CMAKE_CURRENT_SOURCE_DIR}/*.F90
-)
+set(MODULE_NAME qp)
+
+# CMakeLists.txt.in - Template for module folder
+
+set(MODULE_NAME qp)
+
+# CMakeLists.txt.in - Template for module folder
+
+set(MODULE_NAME qp)
+
+# CMakeLists.txt.in - Template for module folder
+
+set(MODULE_NAME qp)
 
 preprocess_fortran(PROCESSED_SOURCES ${OBJS_MODULE})
 

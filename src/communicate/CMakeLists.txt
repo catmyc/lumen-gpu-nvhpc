@@ -3,21 +3,21 @@
 set(MODULE_NAME communicate)
 
 set(OBJS_MODULE
-mod_logo.F90
-acknowledge_yambo.F90
-REPORT_Occupations.F90
-section.F90
-REPORT_Energies.F90
-com_compose_msg.F90
-com_utilities_subroutines.F90
-com_utilities_functions.F90
-com_utilities_netcdf.F90
-msg_manager.F90
-msg_characters_vector_int.F90
-msg_integers_vector_int.F90
-msg_reals_vector_int.F90
-DESC_write.F90
-DESC_compare.F90
+  mod_logo.F90
+  acknowledge_yambo.F90
+  REPORT_Occupations.F90
+  section.F90
+  REPORT_Energies.F90
+  com_compose_msg.F90
+  com_utilities_subroutines.F90
+  com_utilities_functions.F90
+  com_utilities_netcdf.F90
+  msg_manager.F90
+  msg_characters_vector_int.F90
+  msg_integers_vector_int.F90
+  msg_reals_vector_int.F90
+  DESC_write.F90
+  DESC_compare.F90
 )
 
 file(GLOB MODULE_SOURCES

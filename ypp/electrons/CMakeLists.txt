@@ -3,26 +3,38 @@
 set(MODULE_NAME electrons)
 
 set(OBJS_MODULE
-electrons_driver.F90
-electrons_spin_factors.F90
-electrons_pdos_factors.F90
-electrons_magn_factors.F90
-electrons_dos.F90
-electrons_dos_elemental.F90
-electrons_dos_setup.F90
-electrons_density.F90
-electrons_bands.F90
-electrons_WFs.F90
-electrons_current.F90
-electrons_magnetization.F90
-electrons_bands_interpolate.F90
-electrons_spin_and_magn_interpolate.F90
+  electrons_driver.F90
+  electrons_spin_factors.F90
+  electrons_pdos_factors.F90
+  electrons_magn_factors.F90
+  electrons_dos.F90
+  electrons_dos_elemental.F90
+  electrons_dos_setup.F90
+  electrons_density.F90
+  electrons_bands.F90
+  electrons_symmetries.F90
+  electrons_WFs.F90
+  electrons_current.F90
+  electrons_magnetization.F90
+  electrons_bands_interpolate.F90
+  electrons_spin_and_magn_interpolate.F90
+  transitions_symmetries.F90
 )
+# CMakeLists.txt.in - Template for module folder
 
-file(GLOB MODULE_SOURCES
-  CONFIGURE_DEPENDS
-  ${CMAKE_CURRENT_SOURCE_DIR}/*.F90
-)
+set(MODULE_NAME electrons)
+
+# CMakeLists.txt.in - Template for module folder
+
+set(MODULE_NAME electrons)
+
+# CMakeLists.txt.in - Template for module folder
+
+set(MODULE_NAME electrons)
+
+# CMakeLists.txt.in - Template for module folder
+
+set(MODULE_NAME electrons)
 
 preprocess_fortran(PROCESSED_SOURCES ${OBJS_MODULE})
 

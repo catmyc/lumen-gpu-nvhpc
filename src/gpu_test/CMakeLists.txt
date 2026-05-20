@@ -3,9 +3,9 @@
 set(MODULE_NAME gpu_test)
 
 set(OBJS_MODULE
-${CMAKE_CURRENT_SOURCE_DIR}/saxpy_explicit.F90
-${CMAKE_CURRENT_SOURCE_DIR}/GPU_test.F90
-${CMAKE_CURRENT_SOURCE_DIR}/startup.F90
+  saxpy_explicit.F90
+  GPU_test.F90
+  startup.F90
 )
 
 file(GLOB MODULE_SOURCES

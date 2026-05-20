@@ -3,39 +3,39 @@
 set(MODULE_NAME io)
 
 set(OBJS_MODULE
-ver_is_gt_or_eq.F90
-io_E_SOC_map.F90
-io_RIM.F90
-io_RIM_W.F90
-io_GROT.F90
-io_QINDX.F90
-io_QP_and_GF.F90
-io_X.F90
-io_MPA.F90
-io_DB1.F90
-io_WF.F90
-io_WF_phases.F90
-io_KB_abinit.F90
-io_KB_pwscf.F90
-io_HF_and_locXC.F90
-io_BS_Fxc.F90
-io_NLCC_pwscf.F90
-io_ATMPROJ_pwscf.F90
-io_descriptors.F90
-io_BSS_diago.F90
-io_BSS_Haydock.F90
-io_BSS_invert.F90
-io_USPP_pwscf.F90
-io_header.F90
-io_Double_Grid.F90
-io_COL_CUT.F90
-io_DB1_selective_scan.F90
-variables_X.F90
-variables_DIPOLES.F90
-variables_Overlaps.F90
-io_out_of_date.F90
-io_full_SYMMs.F90
-io_kpts.F90
+  ver_is_gt_or_eq.F90
+  io_E_SOC_map.F90
+  io_RIM.F90
+  io_RIM_W.F90
+  io_GROT.F90
+  io_QINDX.F90
+  io_kpts.F90
+  io_QP_and_GF.F90
+  io_X.F90
+  io_MPA.F90
+  io_DB1.F90
+  io_WF.F90
+  io_WF_phases.F90
+  io_KB_abinit.F90
+  io_KB_pwscf.F90
+  io_HF_and_locXC.F90
+  io_BS_Fxc.F90
+  io_NLCC_pwscf.F90
+  io_ATMPROJ_pwscf.F90
+  io_descriptors.F90
+  io_BSS_diago.F90
+  io_BSS_Haydock.F90
+  io_BSS_invert.F90
+  io_USPP_pwscf.F90
+  io_header.F90
+  io_Double_Grid.F90
+  io_COL_CUT.F90
+  io_DB1_selective_scan.F90
+  variables_X.F90
+  variables_DIPOLES.F90
+  variables_Overlaps.F90
+  io_out_of_date.F90
+  io_full_SYMMs.F90
 )
 
 file(GLOB MODULE_SOURCES

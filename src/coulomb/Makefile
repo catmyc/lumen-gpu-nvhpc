@@ -11,7 +11,8 @@ include ../../config/setup
 
 STDLOG         =../../log/compile_yambo.log
 
-objs = col_driver.o rim.o rim_integrate_v.o rim_integrate_w.o rim_spherical.o \
+objs = mod_cutoff_ws.o \
+       col_driver.o rim.o rim_integrate_v.o rim_integrate_w.o rim_spherical.o \
        bessel_F2.o bessel_F3.o bessel_F4.o bessel_F5.o bessel_F6.o bessel_J0.o \
        cutoff_driver.o cutoff_sphere.o cutoff_box.o \
        cutoff_test.o cutoff_cylinder.o cutoff_ws.o cutoff_ws_tools.o cutoff_slab.o 

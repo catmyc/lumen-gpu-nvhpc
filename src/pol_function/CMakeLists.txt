@@ -3,25 +3,24 @@
 set(MODULE_NAME pol_function)
 
 set(OBJS_MODULE
-OPTICS_driver.F90
-OPTICS_select_q_and_G.F90
-X_drude.F90
-X_half_mat_check.F90
-X_pre_setup.F90
-X_eh_setup.F90
-X_dielectric_matrix.F90
-X_irredux.F90
-X_irredux_residuals.F90
-X_redux.F90
-X_AVERAGE_do_it.F90
-X_AVERAGE_setup.F90
-X_OUTPUT.F90
-X_GreenF_remap.F90
-X_GreenF_convoluted.F90
-X_delta_part.F90
-X_GreenF_analytical.F90
-X_Double_Grid_setup.F90
-X_mat_filling.F90
+  OPTICS_driver.F90
+  OPTICS_select_q_and_G.F90
+  X_drude.F90
+  X_half_mat_check.F90
+  X_pre_setup.F90
+  X_eh_setup.F90
+  X_dielectric_matrix.F90
+  X_irredux.F90
+  X_irredux_residuals.F90
+  X_redux.F90
+  X_average.F90
+  X_OUTPUT.F90
+  X_GreenF_remap.F90
+  X_GreenF_convoluted.F90
+  X_delta_part.F90
+  X_GreenF_analytical.F90
+  X_Double_Grid_setup.F90
+  X_mat_filling.F90
 )
 
 file(GLOB MODULE_SOURCES

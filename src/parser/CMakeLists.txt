@@ -3,18 +3,19 @@
 set(MODULE_NAME parser)
 
 set(OBJS_MODULE
-PARSER_lib.F90
-mod_parser_m.F90
-mod_itm.F90
-mod_it_tools.F90
-PARSER_close_G.F90
-PARSER_convert_INT.F90
-PARSER_convert_REAL.F90
-PARSER_array.F90
-PARSER_dump_the_additional_lines.F90
-initinfio.F90
-initactivate.F90
-initverbosity.F90
+  OUTPUT_unit_conversion.F90
+  PARSER_lib.F90
+  mod_parser_m.F90
+  mod_itm.F90
+  mod_it_tools.F90
+  PARSER_close_G.F90
+  PARSER_convert_INT.F90
+  PARSER_convert_REAL.F90
+  PARSER_array.F90
+  PARSER_dump_the_additional_lines.F90
+  initinfio.F90
+  initactivate.F90
+  initverbosity.F90
 )
 
 file(GLOB MODULE_SOURCES

@@ -5,7 +5,7 @@ set(SYSTEM_LIBS
   z
   #sz
   #curl
-  crypto
+  #crypto
 )
 add_library(SystemDeps INTERFACE)
 target_link_libraries(SystemDeps INTERFACE ${SYSTEM_LIBS})

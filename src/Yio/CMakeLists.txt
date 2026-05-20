@@ -3,21 +3,21 @@
 set(MODULE_NAME Yio)
 
 set(OBJS_MODULE
-${CMAKE_CURRENT_SOURCE_DIR}/io_connect.F90
-${CMAKE_CURRENT_SOURCE_DIR}/io_disconnect.F90
-${CMAKE_CURRENT_SOURCE_DIR}/io_control.F90
-${CMAKE_CURRENT_SOURCE_DIR}/io_utilities.F90
-${CMAKE_CURRENT_SOURCE_DIR}/io_elemental.F90
-${CMAKE_CURRENT_SOURCE_DIR}/io_bulk.F90
-${CMAKE_CURRENT_SOURCE_DIR}/io_fragment.F90
-${CMAKE_CURRENT_SOURCE_DIR}/io_fragment_disconnect.F90
-${CMAKE_CURRENT_SOURCE_DIR}/def_variable_elemental.F90
-${CMAKE_CURRENT_SOURCE_DIR}/io_variable_elemental.F90
-${CMAKE_CURRENT_SOURCE_DIR}/def_variable_bulk.F90
-${CMAKE_CURRENT_SOURCE_DIR}/io_variable_bulk.F90
-${CMAKE_CURRENT_SOURCE_DIR}/IO_make_directories.F90
-${CMAKE_CURRENT_SOURCE_DIR}/IO_and_Messaging_switch.F90
-${CMAKE_CURRENT_SOURCE_DIR}/IO_temporary_jobdir_and_strings.F90
+  io_connect.F90
+  io_disconnect.F90
+  io_control.F90
+  io_utilities.F90
+  io_elemental.F90
+  io_bulk.F90
+  io_fragment.F90
+  io_fragment_disconnect.F90
+  def_variable_elemental.F90
+  io_variable_elemental.F90
+  def_variable_bulk.F90
+  io_variable_bulk.F90
+  IO_make_directories.F90
+  IO_and_Messaging_switch.F90
+  IO_temporary_jobdir_and_strings.F90
 )
 
 file(GLOB MODULE_SOURCES

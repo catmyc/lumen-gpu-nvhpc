@@ -10,9 +10,8 @@ set(OBJS_MODULE
   fft_check_size.F90
   WF_free.F90
   WF_alloc.F90
-  WF_shift_kpoint.F90
   WF_symm_kpoint_g.F90
-  WF_symm_kpoint_incl.F90
+  WF_symm_kpoint_g_tmp.F90
   scatter_Bamp_spin.F90
   scatter_Bamp_incl.F90
   scatter_Gamp_incl.F90
@@ -20,8 +19,8 @@ set(OBJS_MODULE
   WF_phase_matrices.F90
   WF_load.F90
   WF_apply_symm_incl.F90
-  eval_R_minus_R.F90 
-  scatter_Modscr.F90 
+  eval_R_minus_R.F90
+  scatter_Modscr.F90
   load_cc.F90
   PP_uspp_init.F90
   PP_addus_vloc_aug.F90

@@ -3,14 +3,24 @@
 set(MODULE_NAME bits)
 
 set(OBJS_MODULE
-WANNIER_driver.F90
-WF_map_perturbative_SOC.F90
+  WANNIER_driver.F90
+  WF_map_perturbative_SOC.F90
 )
+# CMakeLists.txt.in - Template for module folder
 
-file(GLOB MODULE_SOURCES
-  CONFIGURE_DEPENDS
-  ${CMAKE_CURRENT_SOURCE_DIR}/*.F90
-)
+set(MODULE_NAME bits)
+
+# CMakeLists.txt.in - Template for module folder
+
+set(MODULE_NAME bits)
+
+# CMakeLists.txt.in - Template for module folder
+
+set(MODULE_NAME bits)
+
+# CMakeLists.txt.in - Template for module folder
+
+set(MODULE_NAME bits)
 
 preprocess_fortran(PROCESSED_SOURCES ${OBJS_MODULE})
 

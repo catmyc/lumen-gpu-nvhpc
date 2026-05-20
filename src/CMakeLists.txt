@@ -73,3 +73,14 @@ endif()
 if(ENABLE_MPI)
   target_link_libraries(yambo PRIVATE MPI::MPI_Fortran)
 endif()
+
+
+
+
+
+
+
+
+
+
+

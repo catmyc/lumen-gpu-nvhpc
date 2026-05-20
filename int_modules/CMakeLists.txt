@@ -3,9 +3,9 @@
 set(MODULE_NAME int_modules)
 
 set(OBJS_MODULE
-mod_com2y.F90 
-mod_wf2y.F90 
-mod_xc2y.F90
+  mod_com2y.F90
+  mod_wf2y.F90
+  mod_xc2y.F90
 )
 
 file(GLOB MODULE_SOURCES

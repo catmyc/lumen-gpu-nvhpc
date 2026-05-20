@@ -3,14 +3,24 @@
 set(MODULE_NAME stop_and_restart)
 
 set(OBJS_MODULE
-${CMAKE_CURRENT_SOURCE_DIR}/STOP_now.F90 
-${CMAKE_CURRENT_SOURCE_DIR}/CLOSE_the_run.F90
+  STOP_now.F90
+  CLOSE_the_run.F90
 )
+# CMakeLists.txt.in - Template for module folder
 
-file(GLOB MODULE_SOURCES
-  CONFIGURE_DEPENDS
-  ${CMAKE_CURRENT_SOURCE_DIR}/*.F90
-)
+set(MODULE_NAME stop_and_restart)
+
+# CMakeLists.txt.in - Template for module folder
+
+set(MODULE_NAME stop_and_restart)
+
+# CMakeLists.txt.in - Template for module folder
+
+set(MODULE_NAME stop_and_restart)
+
+# CMakeLists.txt.in - Template for module folder
+
+set(MODULE_NAME stop_and_restart)
 
 preprocess_fortran(PROCESSED_SOURCES ${OBJS_MODULE})
 

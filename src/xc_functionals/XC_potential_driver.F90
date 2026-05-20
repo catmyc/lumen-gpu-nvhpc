@@ -29,8 +29,8 @@ subroutine XC_potential_driver(en,Xk,KIND,FUNCTIONAL,ORDER,EXX_FRACTION,EXX_SCRE
  use electrons,      ONLY:levels,n_spin
  use FFT_m,          ONLY:fft_size
  use com,            ONLY:msg
- use xc_f03_lib_m,   ONLY:XC_LDA_X, XC_LDA_C_PW
  use interfaces,     ONLY:el_density_and_current,el_magnetization
+ use xc_functionals, ONLY:XC_LDA_X, XC_LDA_C_PW
  use xc_functionals, ONLY:XC_EXCHANGE_CORRELATION,xc_string,XC_libxc_driver,&
 &                         XC_NOT_AVAILABLE,XC_FACTOR,current_xc_string,LIBXC_message_done,XC_HYB_GGA_XC_GAUPBE
  use IO_int,         ONLY:IO_and_Messaging_switch

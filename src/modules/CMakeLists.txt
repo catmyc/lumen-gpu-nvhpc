@@ -95,6 +95,18 @@ file(GLOB MODULE_SOURCES
   ${CMAKE_CURRENT_SOURCE_DIR}/*.F90
 )
 
+
+#Libxc headers, before preprocess
+if(WITH_LIBXC)
+  # 1. Standard include mechanism for compilation
+  include_directories(${LIBXC_INCLUDE_DIR})
+
+  # 2. Inject Libxc into Yambo's custom preprocessor tracking variable
+  list(APPEND YAMBO_INCLUDE_DIRS "${LIBXC_INCLUDE_DIR}")
+endif()
+
+
+
 preprocess_fortran(PROCESSED_SOURCES ${OBJS_MODULE})
 
 add_library(${MODULE_NAME}_src OBJECT ${PROCESSED_SOURCES})

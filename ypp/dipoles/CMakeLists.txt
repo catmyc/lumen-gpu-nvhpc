@@ -3,13 +3,23 @@
 set(MODULE_NAME dipoles)
 
 set(OBJS_MODULE
-DIPOLE_ypp_driver.F90
+  DIPOLE_ypp_driver.F90
 )
+# CMakeLists.txt.in - Template for module folder
 
-file(GLOB MODULE_SOURCES
-  CONFIGURE_DEPENDS
-  ${CMAKE_CURRENT_SOURCE_DIR}/*.F90
-)
+set(MODULE_NAME dipoles)
+
+# CMakeLists.txt.in - Template for module folder
+
+set(MODULE_NAME dipoles)
+
+# CMakeLists.txt.in - Template for module folder
+
+set(MODULE_NAME dipoles)
+
+# CMakeLists.txt.in - Template for module folder
+
+set(MODULE_NAME dipoles)
 
 preprocess_fortran(PROCESSED_SOURCES ${OBJS_MODULE})
 

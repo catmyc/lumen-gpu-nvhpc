@@ -3,15 +3,25 @@
 set(MODULE_NAME interface)
 
 set(OBJS_MODULE
-INIT_ypp.F90
-INIT_load_ypp.F90
-QP_DBs_initialize.F90
+  INIT_ypp.F90
+  INIT_load_ypp.F90
+  QP_DBs_initialize.F90
 )
+# CMakeLists.txt.in - Template for module folder
 
-file(GLOB MODULE_SOURCES
-  CONFIGURE_DEPENDS
-  ${CMAKE_CURRENT_SOURCE_DIR}/*.F90
-)
+set(MODULE_NAME interface)
+
+# CMakeLists.txt.in - Template for module folder
+
+set(MODULE_NAME interface)
+
+# CMakeLists.txt.in - Template for module folder
+
+set(MODULE_NAME interface)
+
+# CMakeLists.txt.in - Template for module folder
+
+set(MODULE_NAME interface)
 
 preprocess_fortran(PROCESSED_SOURCES ${OBJS_MODULE})
 

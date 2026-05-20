@@ -3,21 +3,21 @@
 set(MODULE_NAME interpolate)
 
 set(OBJS_MODULE
-mod_interpolate_tools.F90
-mod_interpolate.F90
-INTERPOLATION_driver_seed.F90
-INTERPOLATION_driver_do.F90
-INTERPOLATION_driver_end.F90
-INTERPOLATION_BZ_coeff.F90
-INTERPOLATION_BZ.F90
-INTERPOLATION_BZ_setup.F90
-INTERPOLATION_coefficients.F90
-INTERPOLATION_fourier.F90
-INTERPOLATION_create_the_grid.F90
-INTERPOLATION_vec_in_star.F90
-INTERPOLATION_nearest_E.F90
-INTERPOLATION_nearest_k.F90
-INTERPOLATION_integral_respect.F90
+  mod_interpolate.F90
+  mod_interpolate_tools.F90
+  INTERPOLATION_driver_seed.F90
+  INTERPOLATION_driver_do.F90
+  INTERPOLATION_driver_end.F90
+  INTERPOLATION_BZ_coeff.F90
+  INTERPOLATION_BZ.F90
+  INTERPOLATION_BZ_setup.F90
+  INTERPOLATION_coefficients.F90
+  INTERPOLATION_fourier.F90
+  INTERPOLATION_create_the_grid.F90
+  INTERPOLATION_vec_in_star.F90
+  INTERPOLATION_nearest_E.F90
+  INTERPOLATION_nearest_k.F90
+  INTERPOLATION_integral_respect.F90
 )
 
 file(GLOB MODULE_SOURCES

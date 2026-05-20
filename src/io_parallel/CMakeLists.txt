@@ -3,14 +3,14 @@
 set(MODULE_NAME io_parallel)
 
 set(OBJS_MODULE
-io_BS_header.F90
-io_BS_PAR_init.F90
-io_BS_PAR_free.F90
-io_BS_PAR_block.F90
-io_DIPOLES.F90
-io_Overlaps.F90
-variables_BS.F90
-variables_BS_more.F90
+  io_BS_header.F90
+  io_BS_PAR_init.F90
+  io_BS_PAR_free.F90
+  io_BS_PAR_block.F90
+  io_DIPOLES.F90
+  io_Overlaps.F90
+  variables_BS.F90
+  variables_BS_more.F90
 )
 
 file(GLOB MODULE_SOURCES

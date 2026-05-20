@@ -3,22 +3,22 @@
 set(MODULE_NAME interface)
 
 set(OBJS_MODULE
-INIT_C_driver_runlevels.F90
-INIT_load.F90
-INIT.F90
-INIT_read_command_line.F90
-INIT_check_databases.F90
-INIT_activate.F90
-INIT_read_command_line_corr_scatt.F90
-INIT_QP.F90
-INIT_report_and_log_files.F90
-INIT_input_file.F90
-INIT_q_points.F90
-INIT_barriers.F90
-INIT_QP_ctl_load.F90
-INIT_QP_ctl_switch.F90
-LEVELS_mirror.F90
-LEVELS_respect_degenerations.F90
+  INIT_C_driver_runlevels.F90
+  LEVELS_respect_degenerations.F90
+  LEVELS_mirror.F90
+  INIT_load.F90
+  INIT.F90
+  INIT_read_command_line.F90
+  INIT_check_databases.F90
+  INIT_activate.F90
+  INIT_read_command_line_corr_scatt.F90
+  INIT_QP.F90
+  INIT_report_and_log_files.F90
+  INIT_input_file.F90
+  INIT_q_points.F90
+  INIT_barriers.F90
+  INIT_QP_ctl_load.F90
+  INIT_QP_ctl_switch.F90
 )
 
 file(GLOB MODULE_SOURCES

@@ -3,13 +3,13 @@
 set(MODULE_NAME allocations)
 
 set(OBJS_MODULE
-mod_ALLOC.F90
-X_ALLOC_parallel.F90 
-X_ALLOC_global.F90 
-X_ALLOC_elemental.F90 
-MPA_ALLOC_parallel.F90 
-DIPOLE_ALLOC_elemental.F90 
-DIPOLE_ALLOC_global.F90
+  mod_ALLOC.F90
+  X_ALLOC_parallel.F90
+  X_ALLOC_global.F90
+  X_ALLOC_elemental.F90
+  MPA_ALLOC_parallel.F90
+  DIPOLE_ALLOC_elemental.F90
+  DIPOLE_ALLOC_global.F90
 )
 
 file(GLOB MODULE_SOURCES

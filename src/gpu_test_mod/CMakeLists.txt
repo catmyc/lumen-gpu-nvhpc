@@ -3,10 +3,10 @@
 set(MODULE_NAME gpu_test_mod)
 
 set(OBJS_MODULE
-${CMAKE_CURRENT_SOURCE_DIR}/mod_data.F90
-${CMAKE_CURRENT_SOURCE_DIR}/mod_dev_memory.F90
-${CMAKE_CURRENT_SOURCE_DIR}/mod_dev_linalg.F90
-${CMAKE_CURRENT_SOURCE_DIR}/mod_gpu_loc.F90
+  mod_data.F90
+  mod_dev_memory.F90
+  mod_dev_linalg.F90
+  mod_gpu_loc.F90
 )
 
 file(GLOB MODULE_SOURCES

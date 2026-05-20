@@ -3,14 +3,24 @@
 set(MODULE_NAME timing)
 
 set(OBJS_MODULE
-${CMAKE_CURRENT_SOURCE_DIR}/TIMING_clock_write.F90 
-${CMAKE_CURRENT_SOURCE_DIR}/TIMING_overview.F90
+  TIMING_clock_write.F90
+  TIMING_overview.F90
 )
+# CMakeLists.txt.in - Template for module folder
 
-file(GLOB MODULE_SOURCES
-  CONFIGURE_DEPENDS
-  ${CMAKE_CURRENT_SOURCE_DIR}/*.F90
-)
+set(MODULE_NAME timing)
+
+# CMakeLists.txt.in - Template for module folder
+
+set(MODULE_NAME timing)
+
+# CMakeLists.txt.in - Template for module folder
+
+set(MODULE_NAME timing)
+
+# CMakeLists.txt.in - Template for module folder
+
+set(MODULE_NAME timing)
 
 preprocess_fortran(PROCESSED_SOURCES ${OBJS_MODULE})
 

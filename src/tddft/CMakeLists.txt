@@ -2,17 +2,17 @@
 
 set(MODULE_NAME tddft)
 
-set(OBJS_MODULE 
-#TDDFT_BSK_2_FXC.F90       # Old nanoquanta kernel. Broken feature
-#TDDFT_BSK_disk_2_FXC.F90  # Old nanoquanta kernel. Broken feature
-TDDFT_do_X_W_typs.F90
-TDDFT_ALDA_G_space.F90
-TDDFT_ALDA_lower_cutoff.F90
-TDDFT_ALDA_eh_space_R_kernel.F90
-TDDFT_ALDA_eh_space_G_collisions_L.F90
-TDDFT_ALDA_eh_space_G_collisions_R.F90
-TDDFT_ALDA_eh_space_G_kernel.F90
-TDDFT_PF_coefficient.F90
+set(OBJS_MODULE
+  #TDDFT_BSK_2_FXC.F90       # Old nanoquanta kernel. Broken feature
+  #TDDFT_BSK_disk_2_FXC.F90  # Old nanoquanta kernel. Broken feature
+  TDDFT_do_X_W_typs.F90
+  TDDFT_ALDA_G_space.F90
+  TDDFT_ALDA_lower_cutoff.F90
+  TDDFT_ALDA_eh_space_R_kernel.F90
+  TDDFT_ALDA_eh_space_G_collisions_L.F90
+  TDDFT_ALDA_eh_space_G_collisions_R.F90
+  TDDFT_ALDA_eh_space_G_kernel.F90
+  TDDFT_PF_coefficient.F90
 )
 
 file(GLOB MODULE_SOURCES
