@@ -58,7 +58,7 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
 &                           sstep,i_star,iq_s,iq_bz,il,ID_phases,Nq,l_range(2)
  real(SP)                :: DIP_dir(3,3),Co,min_exc_E,values(3),N_lq,N_sum
  complex(SP)             :: diam(3,3),DIP_f
- logical                 :: warn,l_exciton_distribution,l_single_exciton,xctcutoff_mode
+ logical                 :: warn,l_exciton_distribution,l_single_exciton,xctcutoff_mode,l_ylimit_mode
  character(2)            :: label
  character(6)            :: DIP_kind
  character(schlen)       :: ofile(20),filename(3,3),headers(3)
@@ -78,7 +78,7 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
  ! ...logicals
  warn=.true.
  call parser("TRabsXctcutoff", xctcutoff_mode)
- call parser("EXCTemp", l_exciton_distribution)
+ call parser("TRabsylimt", l_ylimit_mode)
  call parser("TRabsExcPol", l_single_exciton)
  ! ...transitions
  !
@@ -108,6 +108,11 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
  !
  ! Setup of Report
  !
+ !
+ if(l_ylimit_mode) then
+   TRabs_Exc(1)=1
+   TRabs_Exc(2)=BSS_n_eig
+ endif
  !
  if(TRabs_Exc(1)<=0) TRabs_Exc(1)=1
  if(TRabs_Exc(2)==0) TRabs_Exc(2)=BSS_n_eig
@@ -217,7 +222,7 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
  else if (xctcutoff_mode) then
    l_range= (/1,BSS_n_eig/)
  else
-   l_range= (/i_l_refer,i_l_refer+EXCITONS_n_user_states/)
+   l_range= (/i_l_refer,EXCITONS_user_indexes(2)/)
  endif
  !
  !
@@ -287,13 +292,15 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
    call excitons_read(Xk,Xk,Xen,Xen,iq_ibz,"eigenvectors",warn,io_err)
    !
    ! get number of degenerations
-   allocate(Ress(BSS_n_eig))
-   allocate(BS_E_degs(BSS_n_eig))
-   Ress(:)=real(BS_R_left(:)*BS_R_right(:),SP)
-   call excitons_find_degeneracies(BS_E,BS_E_degs,BSS_n_eig)
-   call excitons_get_user_states(BS_E_degs,Ress,BSS_n_eig,.false.)
-   deallocate(Ress)
-   deallocate(BS_E_degs)
+   if (l_single_exciton)  then
+     allocate(Ress(BSS_n_eig))
+     allocate(BS_E_degs(BSS_n_eig))
+     Ress(:)=real(BS_R_left(:)*BS_R_right(:),SP)
+     call excitons_find_degeneracies(BS_E,BS_E_degs,BSS_n_eig)
+     call excitons_get_user_states(BS_E_degs,Ress,BSS_n_eig,.false.)
+     deallocate(Ress)
+     deallocate(BS_E_degs)
+   endif
    !
    if (l_single_exciton) then
      Nq=1
@@ -320,19 +327,18 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
     !
     YAMBO_FREE(Xen%df)
     !
-    TRabs_E        =rZERO
-    TRabs_RES_left =cZERO
-    TRabs_RES_right=cZERO
-    Epsilon_ij=cZERO
-    diam           =cZERO
     !
    !
    !
    ! building for stars of iq
    do i_l_refer=l_range(1),l_range(2) !i_star=1,Nq  !Xq%nstar(iq_ibz)
-    write(*,*) real(BS_E(i_l_refer)),min_exc_E,TRabs_Xct_cutoff
+    TRabs_E        =rZERO
+    TRabs_RES_left =cZERO
+    TRabs_RES_right=cZERO
+    Epsilon_ij=cZERO
+    diam           =cZERO
     if (xctcutoff_mode) then
-      if ((real(BS_E(i_l_refer))-min_exc_E) > TRabs_Xct_cutoff) cycle
+      if ((real(BS_E(i_l_refer))-min_exc_E) > TRabs_Xct_cutoff) exit
     endif
     if (l_single_exciton) then
      N_lq=1
@@ -340,7 +346,7 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
      N_lq=boltzman_f(real(BS_E(i_l_refer))-min_exc_E)
     endif
     !
-    if (N_lq<1.E-3) cycle
+    if (N_lq<1.E-3) exit
     !
     call msg("s","starting exciton state is",i_l_refer)
     ! 

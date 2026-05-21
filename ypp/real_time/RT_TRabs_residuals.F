@@ -22,7 +22,7 @@ subroutine RT_TRabs_residuals(what,N_trans,N_dirs,DIP_dir,Xen,Xk,nb,l_EQ)
  use X_m,             ONLY:global_gauge
  use LIVE_t,          ONLY:live_timing
  use YPP_real_time,   ONLY:TRabs_RES_left,TRabs_RES_right,TRabs_E,TRabs_Eeh_treshold,&
-&                          TRabs_Exc,TRabs_lEPS,TRabs_EPS_label
+&                          TRabs_Exc,TRabs_lEPS,TRabs_EPS_label,TRabs_ylimt
  use BS,              ONLY:BS_K_dim,BS_bands
  use BS_solvers,      ONLY:BSS_eh_table,BS_mat,BSS_n_eig
  use YPPm,            ONLY:BS_E,EXCITONS_n_user_states,EXCITONS_user_indexes
@@ -215,7 +215,7 @@ subroutine RT_TRabs_exc_residuals(N_dirs,DIP_dir,DIP_dir_table,Xen,Xk,iq_ibz,iq_
  use X_m,             ONLY:global_gauge
  use LIVE_t,          ONLY:live_timing
  use YPP_real_time,   ONLY:TRabs_RES_left,TRabs_RES_right,TRabs_E,TRabs_Eeh_treshold,&
-&                          TRabs_Exc,TRabs_lEPS,TRabs_EPS_label,BS_mat_q
+&                          TRabs_Exc,TRabs_lEPS,TRabs_EPS_label,BS_mat_q,TRabs_ylimt
  use BS,              ONLY:BS_K_dim,BS_bands
  use BS_solvers,      ONLY:BSS_eh_table,BS_mat,BSS_n_eig
  use YPPm,            ONLY:BS_E,EXCITONS_n_user_states,EXCITONS_user_indexes
@@ -331,6 +331,11 @@ subroutine RT_TRabs_exc_residuals(N_dirs,DIP_dir,DIP_dir_table,Xen,Xk,iq_ibz,iq_
        cycle
      endif
      !
+     !
+     if ( abs(real(BS_E(i_l))-real(BS_E(i_l_ref))) > TRabs_ylimt  ) then
+       call live_timing(steps=1)
+       cycle
+     endif
      dip_tmp=cZERO
      !
      do i_cv = 1,BS_K_dim(1)
