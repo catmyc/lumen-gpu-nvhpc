@@ -174,10 +174,11 @@ module interfaces
      integer,  optional, intent(in) ::bands(2)
    end subroutine el_magnetization
    !
-   subroutine el_density_of_states(Xk,Xen,dos_E,DOS_broadening,DOS_bands,dos_value,&
+   subroutine el_density_of_states(Xk,Xen,dos_E,DOS_broadening,DOS_bands,dos_value,smear_f,&
 &                                  USE_the_DbGd,USE_Eo,USE_W,USE_occupations,WF_fac,PDOS_fac)
      use pars,           ONLY:SP
      use electrons,      ONLY:levels
+     use smearing,       ONLY:real_smearing
      use R_lattice,      ONLY:bz_samp 
      use electrons,      ONLY:n_spin
      type(bz_samp), intent(in)  :: Xk
@@ -185,6 +186,7 @@ module interfaces
      real(SP),      intent(in)  :: dos_E,DOS_broadening
      integer,       intent(in)  :: DOS_bands(2)
      real(SP),      intent(out) :: dos_value(n_spin)
+     procedure(real_smearing) :: smear_f 
      logical,  optional, intent(in) :: USE_Eo,USE_W,USE_occupations,USE_the_DbGd
      real(SP), pointer, optional, intent(in) :: WF_fac(:,:,:)
      real(SP), pointer, optional, intent(in) :: PDOS_fac(:,:,:)

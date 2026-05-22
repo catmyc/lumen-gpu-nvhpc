@@ -13,6 +13,7 @@ subroutine QP_fit_widths(i_ACTION,bands,en,k,qp)
  !
  use pars,          ONLY:SP,DP
  use units,         ONLY:HA2EV
+ use functions,     ONLY:Fermi_fnc_derivative
  use R_lattice,     ONLY:bz_samp
  use QP_m,          ONLY:QP_t
  use QP_CTL_m,      ONLY:QP_action
@@ -48,7 +49,8 @@ subroutine QP_fit_widths(i_ACTION,bands,en,k,qp)
    do i_spin =1 , n_sp_pol
      do i_s=1,qp%n_states
        if (spin(qp%table(i_s,:))/=i_spin) cycle
-       call el_density_of_states(k,en,qp%E_bare(i_s),dos_broad,bands,DOS(i_spin,i_s),USE_the_DbGd=.FALSE.,USE_Eo=.TRUE.)
+       call el_density_of_states(k,en,qp%E_bare(i_s),dos_broad,bands,DOS(i_spin,i_s),Fermi_fnc_derivative, &
+&                               USE_the_DbGd=.FALSE.,USE_Eo=.TRUE.)
      enddo
    enddo
  endif

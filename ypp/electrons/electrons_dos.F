@@ -59,10 +59,6 @@ subroutine electrons_dos(Xk,Xen)
  call QP_state_table_setup(Xen)
  call QP_apply(DOS_bands,Xen,Xk,'G',msg_fmt='rs')
  !
- ! Broadening type
- ! =================
- ifindex(H_potential,"FOCK")>0: 
- !
  ! Setup
  !=======
  call electrons_dos_setup( Xen, dos_E, DOS_bands )  

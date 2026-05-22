@@ -17,4 +17,6 @@ module smearing
    end function real_smearing
  end interface
  !
+  procedure(real_smearing), pointer :: smear_r => null()
+ !
 end module smearing
