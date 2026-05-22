@@ -85,7 +85,7 @@ subroutine EXCPH_lifetime(k,q,X)
  use BS_solvers,     ONLY:deg_exc_thrshld
  use vec_operate,    ONLY:degeneration_finder,iku_v_norm,iku_v_2D_norm,degeneration_average
  use frequency,      ONLY:w_samp
- use stderr,         ONLY:intc
+ use stderr,         ONLY:intc,STRING_match
  use parallel_m,     ONLY:PP_indexes,myid,PP_indexes_reset
  use parallel_int,   ONLY:PP_redux_wait,PARALLEL_index
  use LIVE_t,         ONLY:live_timing
