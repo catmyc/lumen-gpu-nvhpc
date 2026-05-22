@@ -7,16 +7,14 @@
 !
 module smearing
  !
- use pars,  ONLY:SP
- !
  implicit none
  !
  abstract interface
    function real_smearing(x, damp) result(res)
-            real(SP), intent(in) :: x, damp
-            real(SP)             :: res
-        end function real_smearing
-    end interface
-contains
+     use pars,  ONLY:SP
+     real(SP), intent(in) :: x, damp
+     real(SP)             :: res
+   end function real_smearing
+ end interface
  !
 end module smearing
