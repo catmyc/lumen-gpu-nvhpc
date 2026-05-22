@@ -6,10 +6,11 @@
 ! Authors (see AUTHORS file for details): DS AM
 !
 subroutine el_density_of_states(Xk,Xen,dos_E,DOS_broadening,DOS_bands,dos_value,&
-&                               USE_the_DbGd,USE_Eo,USE_W,USE_occupations,WF_fac,PDOS_fac)
+&             USE_the_DbGd,USE_Eo,USE_W,USE_occupations,WF_fac,PDOS_fac,smear_f)
  !
  use pars,           ONLY:SP
  use electrons,      ONLY:levels
+ use smearing,       ONLY:real_smearing 
  use R_lattice,      ONLY:bz_samp
  use D_lattice,      ONLY:DL_vol
  use functions,      ONLY:Fermi_fnc_derivative
@@ -26,6 +27,7 @@ subroutine el_density_of_states(Xk,Xen,dos_E,DOS_broadening,DOS_bands,dos_value,
  logical,  optional, intent(in) :: USE_Eo,USE_W,USE_the_DbGd,USE_occupations
  real(SP), pointer, optional, intent(in) :: WF_fac(:,:,:)
  real(SP), pointer, optional, intent(in) :: PDOS_fac(:,:,:)
+ procedure(real_smearing), optional, intent(in) :: smear_f 
  !
  ! Work space
  !
@@ -35,6 +37,15 @@ subroutine el_density_of_states(Xk,Xen,dos_E,DOS_broadening,DOS_bands,dos_value,
  !
  dos_value=0._SP
  !
+ ! Smearing function
+ !===================
+ procedure(real_smearing), pointer :: smear_dos => null()
+ if(present(smear_f)) then
+   smear_dos => smear_f
+ else
+   smear_dos => Fermi_fnc_derivative 
+ end if
+ ! 
  USE_the_DbGd_=.FALSE.
  if (present(USE_the_DbGd))    USE_the_DbGd_=USE_the_DbGd
  !
@@ -74,7 +85,7 @@ subroutine el_density_of_states(Xk,Xen,dos_E,DOS_broadening,DOS_bands,dos_value,
        if ( abs(E-dos_E)>20._SP*DOS_broadening ) cycle
        if (USE_occ) f_occ=Xen%f(ib,ik,i_sp_pol)
        if (USE_W_)  DOS_broadening_=DOS_broadening+abs(Xen%W(ib,ik,i_sp_pol))
-       el_dos_tmp(i_sp_pol)=f_occ*Xk%weights(ik)*Fermi_fnc_derivative(E-dos_E,DOS_broadening_)
+       el_dos_tmp(i_sp_pol)=f_occ*Xk%weights(ik)*smear_dos(E-dos_E,DOS_broadening_)
        !
        if (USE_the_DbGd_) then
          !
@@ -83,7 +94,7 @@ subroutine el_density_of_states(Xk,Xen,dos_E,DOS_broadening,DOS_bands,dos_value,
            if (USE_occ) f_occ=Xen%FG%f(ib,iE_fg,i_sp_pol)
            if (USE_W_.and.allocated(Xen%FG%W)) DOS_broadening_=DOS_broadening+abs(Xen%FG%W(ib,ik_fg,i_sp_pol))
            el_dos_tmp(i_sp_pol)=el_dos_tmp(i_sp_pol)+f_occ*Xk%FGibz%weights(ik_fg)*&
-&                               Fermi_fnc_derivative(Xen%FG%E(ib,iE_fg,i_sp_pol)-dos_E,DOS_broadening_)
+&                               smear_f(Xen%FG%E(ib,iE_fg,i_sp_pol)-dos_E,DOS_broadening_)
          enddo
          ! 
        endif

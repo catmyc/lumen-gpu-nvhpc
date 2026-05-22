@@ -163,6 +163,7 @@ subroutine INIT_ypp_load(defs)
  ! DOS
  !
  call it(defs,'DOS_broad', 'Broadening of the DOS',DOS_broadening,E_unit) 
+ call it(defs,'BrdType'    'Broqdening type (FermiDer | Lorentzian | Gaussian) + Adaptive', BrdType)
  call it(defs,'DOS_bands', 'DOS bands',DOS_bands) 
  call it(defs,'DOSERange', 'Energy range',DOS_E_range,unit=E_unit) 
  call it(defs,'DOSESteps', 'Energy steps',DOS_E_steps) 

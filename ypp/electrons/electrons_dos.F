@@ -20,7 +20,7 @@ subroutine electrons_dos(Xk,Xen)
  use YPP_interfaces, ONLY:electrons_dos_elemental,PROJECTION_plot,PROJECTION_setup
  use YPPm,           ONLY:output_fname,DOS_bands,DOS_E_steps,K_transform,&
 &                         INTERP_grid,l_PROJECT_atom,l_PROJECT_line,l_PROJECT_plane,&
-&                         PROJECT_N_perp,PROJECT_N_par,SLICE_E,SLICE_k
+&                         PROJECT_N_perp,PROJECT_N_par,SLICE_E,SLICE_k,BrdType
  use com,            ONLY:msg,of_open_close
  use QP_CTL_m,       ONLY:QP_apply
  use interpolate,    ONLY:INTERPOLATION_driver_seed,INTERPOLATION_driver_do,GRID_k,INTERP_obj
@@ -58,6 +58,10 @@ subroutine electrons_dos(Xk,Xen)
  !
  call QP_state_table_setup(Xen)
  call QP_apply(DOS_bands,Xen,Xk,'G',msg_fmt='rs')
+ !
+ ! Broadening type
+ ! =================
+ ifindex(H_potential,"FOCK")>0: 
  !
  ! Setup
  !=======
