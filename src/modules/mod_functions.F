@@ -125,6 +125,32 @@ module functions
      !  
    end function Lorentzian_func
    !
+   pure function Gaussian_func(x, damp)
+     !
+     ! Normalized Gaussian Function
+     ! damp is treated as FWHM (Full Width at Half Maximum)
+     !
+     use pars, ONLY:DP,pi
+     real(SP), intent(in) :: x,damp
+     real(SP) :: Gaussian_func
+     !
+     ! Double-precision temporaries
+     real(DP) :: xd, dd, val, ln2
+     !
+     xd = real(x, DP)
+     dd = real(damp, DP)
+     ln2 = log(2.0_DP)
+     !
+     ! Normalized Gaussian formula using FWHM:
+     ! val = sqrt(4*ln2 / (pi * dd**2)) * exp(-4*ln2 * xd**2 / dd**2)
+     !
+     val = sqrt(4.0_DP * ln2 / (real(pi, DP) * dd**2)) * &
+           exp(-4.0_DP * ln2 * (xd**2 / dd**2))
+     !
+     Gaussian_func = real(val, SP)
+     !  
+   end function Gaussian_func
+   !
    ! Fermi functions
    !-----------------
    !
