@@ -57,6 +57,7 @@ subroutine X_irredux(iq,what,X_par,Xen,Xk,Xw,X,Dip)
  use drivers,       ONLY:l_sc_run,l_eval_collisions
  use SC,            ONLY:it_now
 #endif
+ use stderr,        ONLY:STRING_match
  use gpu_m,         ONLY:have_gpu
  use devxlib,       ONLY:devxlib_memcpy_d2d,devxlib_memcpy_d2h,devxlib_memcpy_h2d
  use timing_m,      ONLY:timing
@@ -120,6 +121,15 @@ subroutine X_irredux(iq,what,X_par,Xen,Xk,Xw,X,Dip)
  if (iq==1) then
    call DIPOLE_dimensions(Xen,Dip,X%ib,X%q0)
    call DIPOLE_IO(Xk,Xen,Dip,'read ',io_err,'X')
+ endif
+ !
+ ! Damping type
+ ! ==================
+ if(STRING_match(Xw%damp_type,"Lorentzian") then
+    delta_approx=
+ elseif(STRING_match(Xw%damp_type,"Guassian") the
+ else then
+   call error("Unknown damping model")
  endif
  !
  ! WF load

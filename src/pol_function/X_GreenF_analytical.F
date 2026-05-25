@@ -9,10 +9,11 @@
 !
 #include<y_memory.h>
 !
-subroutine X_GreenF_analytical(iq,transitions,Xw,Xen,Xk,GreenF,ordering,space,no_occupations,X_terminator)
+subroutine X_GreenF_analytical(iq,transitions,Xw,Xen,Xk,GreenF,ordering,space, &
+&                              no_occupations,X_terminator,delta_rep)
  !
  ! Compute the GreenF in frequency space starting from it analytical
- ! expression as the Fourier Transform of a Lorentzian
+ ! expression as the Fourier Transform of a Lorentzian or a Gaussian
  !
  ! In the K case, the anti-res part of Lo uses a w+\Omega (and not -\Omega) simply
  ! because this routine is always called using the i_res \Omega. Indeed 
@@ -26,6 +27,7 @@ subroutine X_GreenF_analytical(iq,transitions,Xw,Xen,Xk,GreenF,ordering,space,no
  use electrons,  ONLY:levels,spin_occ
  use R_lattice,  ONLY:qindx_X,bz_samp
  use frequency,  ONLY:w_samp
+ use smearing,   ONLY:delta_approx_type
  use parallel_m, ONLY:PAR_Xk_bz_index
  use y_memory_alloc
  !
@@ -40,6 +42,7 @@ subroutine X_GreenF_analytical(iq,transitions,Xw,Xen,Xk,GreenF,ordering,space,no
  logical      :: no_occupations
  logical      :: X_terminator
  logical      :: intra_band
+ procedure(delta_approx_type) :: delta_rep 
  !
  ! Work Space
  !
@@ -48,8 +51,6 @@ subroutine X_GreenF_analytical(iq,transitions,Xw,Xen,Xk,GreenF,ordering,space,no
 &                ik_FineGd,ikp_FineGd,ik,ikp,ikbz_mem
  real(SP)     :: ffac,cg_ffac,f_e,f_h,weight,W_,En1,En2
  complex(SP)  :: Z_,pole,pole_X_term
- !
- complex(SP),external      ::Lorentzian_FT
  !
  GreenF  = cZERO
  !
@@ -94,14 +95,14 @@ subroutine X_GreenF_analytical(iq,transitions,Xw,Xen,Xk,GreenF,ordering,space,no
    !
    do iw=1,Xw%n_freqs
      !
-     GreenF(iw)= Lorentzian_FT(Xw%p(iw),pole,ordering)*ffac
+     GreenF(iw)= delta_rep(Xw%p(iw),pole,ordering)*ffac
      !
      if (X_terminator.and.ic>Xen%nbm(i_spin)) then
-       GreenF(iw)= GreenF(iw) -Lorentzian_FT(Xw%p(iw),pole_X_term,ordering)*ffac  
+       GreenF(iw)= GreenF(iw) -delta_rep(Xw%p(iw),pole_X_term,ordering)*ffac  
      endif
      !
      if (X_terminator.and.ic<=Xen%nbm(i_spin)) then
-       GreenF(iw)= -Lorentzian_FT(Xw%p(iw),pole_X_term,ordering)*ffac 
+       GreenF(iw)= -delta_rep(Xw%p(iw),pole_X_term,ordering)*ffac 
      endif
      !
    enddo
@@ -172,14 +173,14 @@ subroutine X_GreenF_analytical(iq,transitions,Xw,Xen,Xk,GreenF,ordering,space,no
    !
    do iw=1,Xw%n_freqs
      !
-     GreenF(iw)=GreenF(iw)+Lorentzian_FT(Xw%p(iw),pole,ordering)*ffac
+     GreenF(iw)=GreenF(iw)+delta_rep(Xw%p(iw),pole,ordering)*ffac
      !
      if (X_terminator.and.ic>Xen%nbm(i_spin)) then 
-       GreenF(iw)= GreenF(iw) -Lorentzian_FT(Xw%p(iw),pole_X_term,ordering)*ffac
+       GreenF(iw)= GreenF(iw) -delta_rep(Xw%p(iw),pole_X_term,ordering)*ffac
      endif
      !
      if (X_terminator.and.ic<=Xen%nbm(i_spin)) then
-       GreenF(iw)= -Lorentzian_FT(Xw%p(iw),pole_X_term,ordering)*ffac
+       GreenF(iw)= -delta_rep(Xw%p(iw),pole_X_term,ordering)*ffac
      endif      
      !
    enddo  

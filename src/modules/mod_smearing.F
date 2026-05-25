@@ -20,15 +20,15 @@ module smearing
  procedure(real_smearing), pointer :: smear_r => null()
  !
   abstract interface
-   function smear_FT(W, pole, ordering) result(res)
+   function delta_approx_type(W, pole, ordering) result(res)
      use pars,  ONLY:SP
      complex(SP), intent(in) :: pole, W
      character(*)            :: ordering
      complex(SP)             :: res
-   end function smear_FT
+   end function delta_approx_type
  end interface
  !
- procedure(smear_FT), pointer :: Green_F => null()
+ procedure(delta_approx_type), pointer :: delta_appox => null()
 
  !
 end module smearing

@@ -13,7 +13,7 @@ function Gaussian_FT(W,pole,ordering)
  !
  implicit none
  !
- complex(SP), intent(in)  :: pole,W,Gaussian_FT
+ complex(SP), intent(in)  :: pole,W
  complex(SP)  :: Gaussian_FT
  character(*) :: ordering
  !              

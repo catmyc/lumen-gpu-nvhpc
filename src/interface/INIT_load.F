@@ -841,7 +841,7 @@ call it(defs,'ElPhRndNq',  '[ELPH] Read random Q-points',elph_nQ_used,verb_level
      ! Work Space
      ! 
      integer           ::i1,V_iq,V_DmRnge
-     integer,parameter ::n_des=18
+     integer,parameter ::n_des=19
      character(8)      ::nms(n_des),sfx
      character(100)    ::des(n_des)
      character(schlen) ::lch1,lch2
@@ -867,6 +867,7 @@ call it(defs,'ElPhRndNq',  '[ELPH] Read random Q-points',elph_nQ_used,verb_level
      des(16)='Transferred momenta'
      des(17)='Polarization function bands'
      des(18)='Damping reference energy'
+     des(19)='Damping type (Lorentzian | Gaussian ) +- Adaptive'
      !
      do i1=1,n_des
        lch1=des(i1)
@@ -906,6 +907,7 @@ call it(defs,'ElPhRndNq',  '[ELPH] Read random Q-points',elph_nQ_used,verb_level
      call it(defs,nms(16),des(16),X%iq,verb_level=V_iq)
      call it(defs,nms(17),des(17),X%ib,verb_level=0)
      call it(defs,nms(18),des(18),wv%damp_reference,E_unit,verb_level=V_resp)
+     call it(defs,nms(19),des(19),wv%damp_type,verb_level=V_resp)
      !
    end subroutine
    !
