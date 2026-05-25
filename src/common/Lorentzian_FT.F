@@ -33,7 +33,8 @@ function Lorentzian_FT(W,pole,ordering)
  !
  implicit none
  !
- complex(SP)  ::pole,W,Lorentzian_FT
+ complex(SP), intent(in) :: pole,W
+ complex(SP)  ::Lorentzian_FT
  character(*) ::ordering
  !              
  logical      ::ord_t_ordered,ord_true_t_or,ord_retarded_,ord_resonant_,ord_ares_tord,ord_ares_reta
