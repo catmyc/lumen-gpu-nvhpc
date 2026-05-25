@@ -31,7 +31,9 @@ subroutine K_inversion_Lo(iq,W,E,k,Lo_dim,Lo)
  use BS,             ONLY:BS_bands
 #endif
  use smearing,      ONLY:delta_rep
- use BS,             ONLY:l_BS_photolum
+ use functions,     ONLY:Gaussian_FT,Lorentzian_FT
+ use stderr,        ONLY:STRING_match
+ use BS,            ONLY:l_BS_photolum
  use PHOTOLUM,       ONLY:BSS_PL_f,BSS_dipoles_PL,PL,PL_prefactor
  use y_memory_alloc
  !
@@ -60,12 +62,12 @@ subroutine K_inversion_Lo(iq,W,E,k,Lo_dim,Lo)
  !
  ! Damping type
  ! ==================
- if(STRING_match(Xw%damp_type,"Adaptive") call error("Adaptive smearing not implemented with BSE")
- if(STRING_match(Xw%damp_type,"Lorentzian") then
-    delta_rep=Lorentzian_FP
- elseif(STRING_match(Xw%damp_type,"Guassian") the
-    delta_rep=Gaussian_FP
- else then
+ if(STRING_match(W%damp_type,"Adaptive")) call error("Adaptive smearing not implemented with BSE")
+ if(STRING_match(W%damp_type,"Lorentzian")) then
+    delta_rep=>Lorentzian_FT
+ elseif(STRING_match(W%damp_type,"Guassian")) then
+    delta_rep=>Gaussian_FT
+ else
    call error("Unknown damping model")
  endif
  !

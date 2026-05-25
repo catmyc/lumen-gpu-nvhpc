@@ -33,7 +33,7 @@ subroutine X_irredux(iq,what,X_par,Xen,Xk,Xw,X,Dip)
  use wrapper,       ONLY:V_plus_alpha_V,vv_caxpy
  use LIVE_t,        ONLY:live_timing
  use com,           ONLY:msg
- use functions,     ONLY:Lorentzian_FP,Gaussian_FP
+ use functions,     ONLY:Lorentzian_FT,Gaussian_FT
  use matrix,        ONLY:PAR_matrix
  use stderr,        ONLY:intc
  use wave_func,     ONLY:WF
@@ -128,10 +128,10 @@ subroutine X_irredux(iq,what,X_par,Xen,Xk,Xw,X,Dip)
  ! Damping type
  ! ==================
  if(STRING_match(Xw%damp_type,"Lorentzian")) then
-    delta_rep=Lorentzian_FP
+    delta_rep=>Lorentzian_FT
  elseif(STRING_match(Xw%damp_type,"Guassian")) then
-    delta_rep=Gaussian_FP
- else then
+    delta_rep=>Gaussian_FT
+ else
    call error("Unknown damping model")
  endif
  !

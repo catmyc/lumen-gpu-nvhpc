@@ -32,6 +32,7 @@ subroutine OPTICS_driver(Xen,Xk,q,wv,X,Dip)
  use interfaces,    ONLY:WF_load,WF_free,WF_load
  use matrix,        ONLY:MATRIX_reset
  use stderr,        ONLY:STRING_match
+ use com,           ONLY:msg
  use y_memory_alloc
  !
  implicit none
