@@ -11,7 +11,7 @@
 !
 module frequency
  !
- use pars,  ONLY:SP
+ use pars,  ONLY:SP,schlen
  use units, ONLY:HA2EV
  use y_memory_alloc
  !

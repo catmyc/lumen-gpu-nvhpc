@@ -28,7 +28,7 @@ module smearing
    end function delta_approx_type
  end interface
  !
- procedure(delta_approx_type), pointer :: delta_appox => null()
+ procedure(delta_approx_type), pointer :: delta_rep => null()
 
  !
 end module smearing

@@ -31,6 +31,7 @@ subroutine OPTICS_driver(Xen,Xk,q,wv,X,Dip)
  use TDDFT,         ONLY:F_xc_gspace,FXC_K_diagonal
  use interfaces,    ONLY:WF_load,WF_free,WF_load
  use matrix,        ONLY:MATRIX_reset
+ use stderr,        ONLY:STRING_match
  use y_memory_alloc
  !
  implicit none
@@ -59,6 +60,12 @@ subroutine OPTICS_driver(Xen,Xk,q,wv,X,Dip)
  ! PARALLEL indexes
  !==================
  call PARALLEL_global_indexes(Xen,Xk,q,"Response_G_space",X=X)
+ !
+ ! Damping type
+ ! =================
+ if(STRING_match(wv%damp_type,"Adaptive")) then
+   call msg('rs',"Adaptive smearing")
+ endif
  !
  ! WF distribution 
  !=================

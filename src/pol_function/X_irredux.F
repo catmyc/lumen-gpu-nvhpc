@@ -33,6 +33,7 @@ subroutine X_irredux(iq,what,X_par,Xen,Xk,Xw,X,Dip)
  use wrapper,       ONLY:V_plus_alpha_V,vv_caxpy
  use LIVE_t,        ONLY:live_timing
  use com,           ONLY:msg
+ use functions,     ONLY:Lorentzian_FP,Gaussian_FP
  use matrix,        ONLY:PAR_matrix
  use stderr,        ONLY:intc
  use wave_func,     ONLY:WF
@@ -57,6 +58,7 @@ subroutine X_irredux(iq,what,X_par,Xen,Xk,Xw,X,Dip)
  use drivers,       ONLY:l_sc_run,l_eval_collisions
  use SC,            ONLY:it_now
 #endif
+ use smearing,      ONLY:delta_rep
  use stderr,        ONLY:STRING_match
  use gpu_m,         ONLY:have_gpu
  use devxlib,       ONLY:devxlib_memcpy_d2d,devxlib_memcpy_d2h,devxlib_memcpy_h2d
@@ -92,7 +94,7 @@ subroutine X_irredux(iq,what,X_par,Xen,Xk,Xw,X,Dip)
  !
  integer, external    :: X_eh_setup
  type(elemental_collision), target :: Xo_scatt
-
+ !
  !
  ! Defaults & Setups
  !===================
@@ -125,9 +127,10 @@ subroutine X_irredux(iq,what,X_par,Xen,Xk,Xw,X,Dip)
  !
  ! Damping type
  ! ==================
- if(STRING_match(Xw%damp_type,"Lorentzian") then
-    delta_approx=
- elseif(STRING_match(Xw%damp_type,"Guassian") the
+ if(STRING_match(Xw%damp_type,"Lorentzian")) then
+    delta_rep=Lorentzian_FP
+ elseif(STRING_match(Xw%damp_type,"Guassian")) then
+    delta_rep=Gaussian_FP
  else then
    call error("Unknown damping model")
  endif
@@ -326,10 +329,10 @@ subroutine X_irredux(iq,what,X_par,Xen,Xk,Xw,X,Dip)
 #if defined _ELPH
    if(     allocated(Xen%GreenF)) call X_GreenF_convoluted(iq,X_poles_tab(i_bg,:),Xw,Xen,Xk,GreenF,X%ordering)
    if(.not.allocated(Xen%GreenF)) & 
-&       call X_GreenF_analytical(iq,X_poles_tab(i_bg,:),Xw,Xen,Xk,GreenF,X%ordering,'G',.FALSE.,l_X_terminator)
+&    call X_GreenF_analytical(iq,X_poles_tab(i_bg,:),Xw,Xen,Xk,GreenF,X%ordering,'G',.FALSE.,l_X_terminator,delta_rep)
 #else
    !
-   call X_GreenF_analytical(iq,X_poles_tab(i_bg,:),Xw,Xen,Xk,GreenF,X%ordering,'G',.FALSE.,l_X_terminator)
+   call X_GreenF_analytical(iq,X_poles_tab(i_bg,:),Xw,Xen,Xk,GreenF,X%ordering,'G',.FALSE.,l_X_terminator,delta_rep)
    !
 #endif
    !
