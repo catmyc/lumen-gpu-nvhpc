@@ -31,6 +31,9 @@ subroutine K_diago_response_functions(iq,i_BS_mat,W,BS_E,BS_R_left_abs,BS_R_righ
  use PHOTOLUM,       ONLY:PL,PL_prefactor
  use BS,             ONLY:l_BS_kerr,l_BS_kerr_asymm,l_BS_magnons,l_BS_photolum,&
 &                         l_BS_dichroism,l_BS_mespin,l_BS_meorb
+ use smearing,      ONLY:delta_rep
+ use stderr,        ONLY:STRING_match
+ use functions,     ONLY:Lorentzian_FT,Gaussian_FT
  !
  implicit none
  !
@@ -62,6 +65,16 @@ subroutine K_diago_response_functions(iq,i_BS_mat,W,BS_E,BS_R_left_abs,BS_R_righ
  if(l_BS_abs) para_term_w0(2)=cZERO
  !
  if (trim(global_gauge)=='length') g_fac=cONE*Co_factor/bare_qpg(iq,i_G_shift)**2
+ !
+ ! Damping type
+ ! ==================
+ if(STRING_match(W%damp_type,"Lorentzian")) then
+    delta_rep=>Lorentzian_FT
+ elseif(STRING_match(W%damp_type,"Gaussian")) then
+    delta_rep=>Gaussian_FT
+ else
+   call error("Unknown damping model")
+ endif
  !
  if( BS_perturbative_SOC.and.n_sp_pol==1) n_SOC=2
  !
@@ -132,11 +145,11 @@ subroutine K_diago_response_functions(iq,i_BS_mat,W,BS_E,BS_R_left_abs,BS_R_righ
        ! DS. Note. Jdos with coupling seems to have the wrong ordering, i.e.
        !           Re[Jdos(w)]=-Re[Jdos(-w)] while it should be Re[Jdos(w)]=Re[Jdos(-w)]
        do iw=1,W%n_freqs
-         Joint_DOS(iw,2)=Joint_DOS(iw,2)-ares_fac/(W%p(iw)-EXC_E(i_pert_SOC))
+         Joint_DOS(iw,2)=Joint_DOS(iw,2)-ares_fac*delta_rep(W%p(iw),EXC_E(i_pert_SOC),'r')
        enddo
        if (l_ADD_the_ARES_using_the_RES) then
          do iw=1,W%n_freqs
-           Joint_DOS(iw,2)=Joint_DOS(iw,2)+1._SP/(W%p(iw)+conjg(EXC_E(i_pert_SOC)))
+           Joint_DOS(iw,2)=Joint_DOS(iw,2)-1._SP*delta_rep(W%p(iw),EXC_E(i_pert_SOC),'Ra')
 	 enddo
        endif
      endif
@@ -146,11 +159,11 @@ subroutine K_diago_response_functions(iq,i_BS_mat,W,BS_E,BS_R_left_abs,BS_R_righ
          nVAR=nVAR+1
        endif
        do iw=1,W%n_freqs
-         Resp_ii(iw,2)=Resp_ii(iw,2)-res_abs/(W%p(iw)-EXC_E(i_pert_SOC))
+         Resp_ii(iw,2)=Resp_ii(iw,2)-res_abs*delta_rep(W%p(iw),EXC_E(i_pert_SOC),'r')
        enddo
        if (l_ADD_the_ARES_using_the_RES) then
          do iw=1,W%n_freqs
-           Resp_ii(iw,2)=Resp_ii(iw,2)+conjg(res_abs)/(W%p(iw)+conjg(EXC_E(i_pert_SOC)))
+           Resp_ii(iw,2)=Resp_ii(iw,2)-conjg(res_abs)*delta_rep(W%p(iw),EXC_E(i_pert_SOC),'Ra')
 	 enddo
        endif
        para_term_w0(2)=para_term_w0(2)+res_abs*g_fac*EXC_E(i_pert_SOC)
@@ -161,11 +174,11 @@ subroutine K_diago_response_functions(iq,i_BS_mat,W,BS_E,BS_R_left_abs,BS_R_righ
          nVAR=nVAR+1
        endif
        do iw=1,W%n_freqs
-         Resp_ij(iw,2)=Resp_ij(iw,2)-res_kerr/(W%p(iw)-EXC_E(i_pert_SOC))
+         Resp_ij(iw,2)=Resp_ij(iw,2)-res_kerr*delta_rep(W%p(iw),EXC_E(i_pert_SOC),'r')
        enddo
        if (l_ADD_the_ARES_using_the_RES) then
          do iw=1,W%n_freqs
-           Resp_ij(iw,2)=Resp_ij(iw,2)+conjg(res_kerr)/(W%p(iw)+conjg(EXC_E(i_pert_SOC)))
+           Resp_ij(iw,2)=Resp_ij(iw,2)-conjg(res_kerr)*delta_rep(W%p(iw),EXC_E(i_pert_SOC),'Ra')
 	 enddo
        endif
        B_Hall(2)=B_Hall(2)+res_kerr*g_fac
@@ -177,11 +190,11 @@ subroutine K_diago_response_functions(iq,i_BS_mat,W,BS_E,BS_R_left_abs,BS_R_righ
          nVAR=nVAR+1
        endif
        do iw=1,W%n_freqs
-         X_dichroism(iw,2)=X_dichroism(iw,2)-res_dich/(W%p(iw)-EXC_E(i_pert_SOC))
+         X_dichroism(iw,2)=X_dichroism(iw,2)-res_dich*delta_rep(W%p(iw),EXC_E(i_pert_SOC),'r')
        enddo
        if (l_ADD_the_ARES_using_the_RES) then
          do iw=1,W%n_freqs
-           X_dichroism(iw,2)=X_dichroism(iw,2)+conjg(res_dich)/(W%p(iw)+conjg(EXC_E(i_pert_SOC)))
+           X_dichroism(iw,2)=X_dichroism(iw,2)-conjg(res_dich)*delta_rep(W%p(iw),EXC_E(i_pert_SOC),'Ra')
 	 enddo
        endif
      endif
@@ -192,11 +205,11 @@ subroutine K_diago_response_functions(iq,i_BS_mat,W,BS_E,BS_R_left_abs,BS_R_righ
          nVAR=nVAR+1
        endif
        do iw=1,W%n_freqs
-         X_mespin(iw,2)=X_mespin(iw,2)-res_mespin/(W%p(iw)-EXC_E(i_pert_SOC))
+         X_mespin(iw,2)=X_mespin(iw,2)-res_mespin*delta_rep(W%p(iw),EXC_E(i_pert_SOC),'r')
        enddo
        if (l_ADD_the_ARES_using_the_RES) then
          do iw=1,W%n_freqs
-           X_mespin(iw,2)=X_mespin(iw,2)+conjg(res_mespin)/(W%p(iw)+conjg(EXC_E(i_pert_SOC)))
+           X_mespin(iw,2)=X_mespin(iw,2)-conjg(res_mespin)*delta_rep(W%p(iw),EXC_E(i_pert_SOC),'Ra')
 	 enddo
        endif
      endif
@@ -207,11 +220,11 @@ subroutine K_diago_response_functions(iq,i_BS_mat,W,BS_E,BS_R_left_abs,BS_R_righ
          nVAR=nVAR+1
        endif
        do iw=1,W%n_freqs
-         X_meorb(iw,2)=X_meorb(iw,2)-res_meorb/(W%p(iw)-EXC_E(i_pert_SOC))
+         X_meorb(iw,2)=X_meorb(iw,2)-res_meorb*delta_rep(W%p(iw),EXC_E(i_pert_SOC),'r')
        enddo
        if (l_ADD_the_ARES_using_the_RES) then
          do iw=1,W%n_freqs
-           X_meorb(iw,2)=X_meorb(iw,2)+conjg(res_meorb)/(W%p(iw)+conjg(EXC_E(i_pert_SOC)))
+           X_meorb(iw,2)=X_meorb(iw,2)-conjg(res_meorb)*delta_rep(W%p(iw),EXC_E(i_pert_SOC),'Ra')
 	 enddo
        endif
      endif
@@ -222,13 +235,13 @@ subroutine K_diago_response_functions(iq,i_BS_mat,W,BS_E,BS_R_left_abs,BS_R_righ
          nVAR=nVAR+n_spinor
        endif
        do iw=1,W%n_freqs
-         X_magnons(iw,1,2)=X_magnons(iw,1,2)-res_magn(1)/(W%p(iw)-EXC_E(i_pert_SOC))
-         X_magnons(iw,2,2)=X_magnons(iw,2,2)-res_magn(2)/(W%p(iw)-EXC_E(i_pert_SOC))
+         X_magnons(iw,1,2)=X_magnons(iw,1,2)-res_magn(1)*delta_rep(W%p(iw),EXC_E(i_pert_SOC),'r')
+         X_magnons(iw,2,2)=X_magnons(iw,2,2)-res_magn(2)*delta_rep(W%p(iw),EXC_E(i_pert_SOC),'r')
        enddo
        if (l_ADD_the_ARES_using_the_RES) then
          do iw=1,W%n_freqs
-           X_magnons(iw,1,2)=X_magnons(iw,1,2)+conjg(res_magn(2))/(W%p(iw)+conjg(EXC_E(i_pert_SOC)))
-           X_magnons(iw,2,2)=X_magnons(iw,2,2)+conjg(res_magn(1))/(W%p(iw)+conjg(EXC_E(i_pert_SOC)))
+           X_magnons(iw,1,2)=X_magnons(iw,1,2)-conjg(res_magn(2))*delta_rep(W%p(iw),EXC_E(i_pert_SOC),'Ra')
+           X_magnons(iw,2,2)=X_magnons(iw,2,2)-conjg(res_magn(1))*delta_rep(W%p(iw),EXC_E(i_pert_SOC),'Ra')
 	 enddo
        endif
      endif
