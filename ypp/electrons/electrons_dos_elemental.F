@@ -39,6 +39,7 @@ subroutine electrons_dos_elemental(k,E,bands,el_dos,dos_E,spin_fac,pdos_fac, &
  integer               :: i_E
  logical               :: LIVE_t_,USE_occ,l_spin,l_pdos
  type(PP_indexes)      :: px
+ logical               :: l_adaptive_smear 
  !
  ! Use occupations?
  !==================
@@ -58,8 +59,14 @@ subroutine electrons_dos_elemental(k,E,bands,el_dos,dos_E,spin_fac,pdos_fac, &
   call error("Unknown error broadening function ")
  endif
  !
+ l_adaptive_smear=.false.
  if(STRING_match(BrdType,"Adpative")) then
-  call msg('rs','Adaptive smearing ')
+  if(n_spin/=1) then 
+    call msg('s',"Adaptive smearing not implemented in polarized systems")
+  else
+    call msg('rs','Adaptive smearing ')
+    l_adaptive_smear=.true.
+  endif
  endif
  !
  ! Parallel setup and live_timing
@@ -81,6 +88,10 @@ subroutine electrons_dos_elemental(k,E,bands,el_dos,dos_E,spin_fac,pdos_fac, &
  if (     LIVE_t_) call live_timing('DOS',px%n_of_elements(myid+1))
  !
  el_dos=rZERO
+ !
+ if(l_adaptive_smear) then
+   call Build_grad_denominator(k,E,bands)
+ endif
  !
  do i_E=1,DOS_E_steps
    !

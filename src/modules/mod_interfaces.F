@@ -400,6 +400,13 @@ module interfaces
      complex(SP), intent(out) DEV_ATTR :: WF_symm(fft_size,n_spinor)
    end subroutine WF_apply_symm_gpu
    !
+   subroutine Build_grad_denominator(k,E,bands)
+     use pars,          ONLY:SP
+     type(levels)      :: E
+     type(bz_samp)     :: k
+     integer, intent(in) :: bands
+   end subsourinte Build_grad_demominator
+   !
  end interface
  !
 end module interfaces
