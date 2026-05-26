@@ -196,7 +196,7 @@ subroutine INIT_activate()
    if (.not.l_rpa_IP) call X_activate(X_kind,(/'NGsBlk'/))
    !
    call X_activate(X_kind,(/'QpntsR','BndsRn',&
-&                  'GrFnTp','EnRnge','DmRnge','DmType','DmERef','DmType','CGrdSp','ETStps',
+&                  'GrFnTp','EnRnge','DmRnge','DmType','DmERef','DmType','CGrdSp','ETStps', &
 &                  'EMStps','DrudeW','EhEngy','LongDr'/))
    call initactivate(1,'DrClassic')
    if (.not.l_rpa_IP) call initactivate(1,'WriteXo')
@@ -318,7 +318,8 @@ subroutine INIT_activate()
 #endif
    !
    call initactivate(1,'ShiftedPaths')
-   call X_activate('Xs',(/'QpntsR','BndsRn','NGsBlk','GrFnTp','DmRnge','DmType','CGrdSp','EhEngy','LongDr','DrudeW'/))
+   call X_activate('Xs',(/'QpntsR','BndsRn','NGsBlk','GrFnTp','DmRnge','DmType','CGrdSp', &
+&                         'EhEngy','LongDr','DrudeW'/))
    call initactivate(1,'XTermKind')
    call initactivate(1,'XTermEn')
    call initactivate(1,'OptDipAverage')
