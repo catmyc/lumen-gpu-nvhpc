@@ -8,6 +8,7 @@
 subroutine electrons_dos_elemental(k,E,bands,el_dos,dos_E,spin_fac,pdos_fac, & 
 & USE_the_DbGd,QUIET,FORCE_occ)
  !
+ use com,            ONLY:msg
  use pars,           ONLY:SP,rZERO
  use electrons,      ONLY:levels,n_spin
  use smearing,       ONLY:smear_r
