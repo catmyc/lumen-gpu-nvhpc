@@ -22,9 +22,9 @@ module smearing
   abstract interface
    function delta_approx_type(W, pole, ordering) result(res)
      use pars,  ONLY:SP
-     complex(SP), intent(in) :: pole, W
-     character(*)            :: ordering
-     complex(SP)             :: res
+     complex(SP), intent(in)  :: pole, W
+     character(*), intent(in) :: ordering
+     complex(SP)              :: res
    end function delta_approx_type
  end interface
  !

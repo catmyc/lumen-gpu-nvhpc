@@ -129,7 +129,7 @@ subroutine X_irredux(iq,what,X_par,Xen,Xk,Xw,X,Dip)
  ! ==================
  if(STRING_match(Xw%damp_type,"Lorentzian")) then
     delta_rep=>Lorentzian_FT
- elseif(STRING_match(Xw%damp_type,"Guassian")) then
+ elseif(STRING_match(Xw%damp_type,"Gaussian")) then
     delta_rep=>Gaussian_FT
  else
    call error("Unknown damping model")

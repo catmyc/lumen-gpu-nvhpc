@@ -36,6 +36,9 @@ subroutine K_IP(iq,Ken,Xk,Dip,W_bss)
  use BS_solvers,    ONLY:B_Hall
  use PHOTOLUM,      ONLY:PL,PL_prefactor,PL_weights
  use units,         ONLY:SPEED_OF_LIGHT
+ use smearing,      ONLY:delta_rep
+ use stderr,        ONLY:STRING_match
+ use functions,     ONLY:Lorentzian_FT,Gaussian_FT
  use y_memory_alloc
  !
  implicit none
@@ -53,7 +56,7 @@ subroutine K_IP(iq,Ken,Xk,Dip,W_bss)
  logical           ::dip_v,dip_r
  complex(SP)       ::res_abs,E_plus_W0,E_plus_W(2/n_sp_pol),Z_eh,E_eh,g_fac
  !
- integer       :: i_ColFG
+ integer       :: i_ColFG,iw
  complex(SP), allocatable :: E_DbGd(:)
  !
  complex(SP)       ::P_weighted(3),res_kerr,res_magn(2),res_dich,res_mespin,res_meorb
@@ -76,6 +79,16 @@ subroutine K_IP(iq,Ken,Xk,Dip,W_bss)
  !
  !...Drude
  if(l_BS_abs) call X_Drude(1,Ken,Xk,W_bss,BSS_Wd,X_drude_term)
+ !
+ ! Damping type
+ ! ==================
+ if(STRING_match(W_bss%damp_type,"Lorentzian")) then
+    delta_rep=>Lorentzian_FT
+ elseif(STRING_match(W_bss%damp_type,"Gaussian")) then
+    delta_rep=>Gaussian_FT
+ else
+   call error("Unknown damping model")
+ endif
  !
  ! Prefactors
  !------------
@@ -300,17 +313,25 @@ subroutine K_IP(iq,Ken,Xk,Dip,W_bss)
        if(trim(global_gauge)=='velocity') g_fac=Co_factor/E_plus_W(i_pert_SOC)**2
        !
        if (l_BS_jdos) then
-         Joint_DOS(:,3) =Joint_DOS(:,3)+(-1._SP)**(i_res_ares)/(W_bss%p(:)-E_plus_W(i_pert_SOC))
+	 do iw=1,W_bss%n_freqs
+           Joint_DOS(iw,3) =Joint_DOS(iw,3)+(-1._SP)**(i_res_ares)*delta_rep(W_bss%p(iw),E_plus_W(i_pert_SOC),'r')
+	 enddo
          if (BS_K_anti_resonant.and.l_BS_ares_from_res) then
-           Joint_DOS(:,3) =Joint_DOS(:,3) +    1._SP/(W_bss%p(:)+conjg(E_plus_W(i_pert_SOC)))
+	   do iw=1,W_bss%n_freqs
+            Joint_DOS(iw,3) =Joint_DOS(iw,3) - delta_rep(W_bss%p(iw),E_plus_W(i_pert_SOC),'Ra')
+	   enddo
          endif
        endif
        !
        if (l_BS_abs) then
          do i_ColFG=1,BS_nkFGbz_in_Tgrp(i_T_g)
-           Resp_ii(:,3)=Resp_ii(:,3)-res_abs/(W_bss%p(:)-E_plus_W(i_pert_SOC)-E_DbGd(i_ColFG))
+	   do iw=1,W_bss%n_freqs
+             Resp_ii(iw,3)=Resp_ii(iw,3)-res_abs*delta_rep(W_bss%p(iw),E_plus_W(i_pert_SOC)+E_DbGd(i_ColFG),'r')
+	   enddo
            if (BS_K_anti_resonant.and.l_BS_ares_from_res) then
-             Resp_ii(:,3)=Resp_ii(:,3)+conjg(res_abs)/(W_bss%p(:)+conjg(E_plus_W(i_pert_SOC)+E_DbGd(i_ColFG)))
+	     do iw=1,W_bss%n_freqs
+               Resp_ii(iw,3)=Resp_ii(iw,3)-conjg(res_abs)*delta_rep(W_bss%p(iw),E_plus_W(i_pert_SOC)+E_DbGd(i_ColFG),'Ra')
+             enddo
            endif
          enddo
        endif
@@ -324,9 +345,13 @@ subroutine K_IP(iq,Ken,Xk,Dip,W_bss)
        !
        if (l_BS_kerr) then
          !
-         Resp_ij(:,3)=Resp_ij(:,3)-  res_kerr/(W_bss%p(:)-E_plus_W(i_pert_SOC))
+	 do iw=1,W_bss%n_freqs
+           Resp_ij(iw,3)=Resp_ij(iw,3) - res_kerr*delta_rep(W_bss%p(iw),E_plus_W(i_pert_SOC),'r')
+	 enddo
          if (BS_K_anti_resonant.and.l_BS_ares_from_res) then
-           Resp_ij(:,3)=Resp_ij(:,3)+conjg(res_kerr)/(W_bss%p(:)+conjg(E_plus_W(i_pert_SOC)))
+	   do iw=1,W_bss%n_freqs
+             Resp_ij(iw,3)=Resp_ij(iw,3)-conjg(res_kerr)*delta_rep(W_bss%p(iw),E_plus_W(i_pert_SOC),'Ra')
+	   enddo
          endif
          !
          ! Anomalous Hal term, Eq.(1.12) PRB 48, 11705 (1993)
@@ -345,32 +370,48 @@ subroutine K_IP(iq,Ken,Xk,Dip,W_bss)
        endif
        !
        if (l_BS_dichroism) then
-         X_dichroism(:,3)=X_dichroism(:,3)-res_dich/(W_bss%p(:)-E_plus_W(i_pert_SOC)) 
+	 do iw=1,W_bss%n_freqs
+           X_dichroism(iw,3)=X_dichroism(iw,3)-res_dich*delta_rep(W_bss%p(iw),E_plus_W(i_pert_SOC),'r') 
+	 enddo
          if (BS_K_anti_resonant.and.l_BS_ares_from_res) then
-           X_dichroism(:,3)=X_dichroism(:,3)+res_dich/(W_bss%p(:)+conjg(E_plus_W(i_pert_SOC))) ! DS to check conjg factor
+	   do iw=1,W_bss%n_freqs
+             X_dichroism(iw,3)=X_dichroism(iw,3)-res_dich*delta_rep(W_bss%p(iw),E_plus_W(i_pert_SOC),'Ra') ! DS to check conjg factor
+	   enddo
          endif
        endif
        !
        if (l_BS_magnons) then
-         X_magnons(:,1,3)=X_magnons(:,1,3)-res_magn(1)/(W_bss%p(:)-E_plus_W(i_pert_SOC))
-         X_magnons(:,2,3)=X_magnons(:,2,3)-res_magn(2)/(W_bss%p(:)-E_plus_W(i_pert_SOC))
+	 do iw=1,W_bss%n_freqs
+           X_magnons(iw,1,3)=X_magnons(iw,1,3)-res_magn(1)*delta_rep(W_bss%p(iw),E_plus_W(i_pert_SOC),'r')
+           X_magnons(iw,2,3)=X_magnons(iw,2,3)-res_magn(2)*delta_rep(W_bss%p(iw),E_plus_W(i_pert_SOC),'r')
+	 enddo
          if (BS_K_anti_resonant.and.l_BS_ares_from_res) then
-           X_magnons(:,1,3)=X_magnons(:,1,3)+conjg(res_magn(2))/(W_bss%p(:)+conjg(E_plus_W(i_pert_SOC)))
-           X_magnons(:,2,3)=X_magnons(:,2,3)+conjg(res_magn(1))/(W_bss%p(:)+conjg(E_plus_W(i_pert_SOC)))
+	   do iw=1,W_bss%n_freqs
+             X_magnons(iw,1,3)=X_magnons(iw,1,3)-conjg(res_magn(2))*delta_rep(W_bss%p(iw),E_plus_W(i_pert_SOC),'Ra')
+             X_magnons(iw,2,3)=X_magnons(iw,2,3)-conjg(res_magn(1))*delta_rep(W_bss%p(iw),E_plus_W(i_pert_SOC),'Ra')
+	   enddo
          endif
        endif
        !
        if (l_BS_mespin) then
-           X_mespin(:,3)=X_mespin(:,3)-res_mespin/(W_bss%p(:)-E_plus_W(i_pert_SOC))
+	   do iw=1,W_bss%n_freqs
+             X_mespin(iw,3)=X_mespin(iw,3)-res_mespin*delta_rep(W_bss%p(iw),E_plus_W(i_pert_SOC),'r')
+	   enddo
            if (BS_K_anti_resonant.and.l_BS_ares_from_res) then
-             X_mespin(:,3)=X_mespin(:,3)+conjg(res_mespin)/(W_bss%p(:)+conjg(E_plus_W(i_pert_SOC)))
+	     do iw=1,W_bss%n_freqs
+               X_mespin(iw,3)=X_mespin(iw,3)-conjg(res_mespin)*delta_rep(W_bss%p(iw),E_plus_W(i_pert_SOC),'Ra')
+	     enddo
            endif
        endif
        !
        if (l_BS_meorb) then
-           X_meorb(:,3)=X_meorb(:,3)-res_meorb/(W_bss%p(:)-E_plus_W(i_pert_SOC))
+	   do iw=1,W_bss%n_freqs
+             X_meorb(iw,3)=X_meorb(iw,3)-res_meorb*delta_rep(W_bss%p(iw),E_plus_W(i_pert_SOC),'r')
+	   enddo
            if (BS_K_anti_resonant.and.l_BS_ares_from_res) then
-             X_meorb(:,3)=X_meorb(:,3)+conjg(res_meorb)/(W_bss%p(:)+conjg(E_plus_W(i_pert_SOC)))
+	     do iw=1,W_bss%n_freqs
+               X_meorb(iw,3)=X_meorb(iw,3)-conjg(res_meorb)*delta_rep(W_bss%p(iw),E_plus_W(i_pert_SOC),'Ra')
+	     enddo
            endif
        endif
      enddo

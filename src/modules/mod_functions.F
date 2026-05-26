@@ -302,9 +302,9 @@ module functions
     !
     implicit none
     !
-    complex(SP), intent(in) :: pole,W
+    complex(SP), intent(in)  :: pole,W
+    character(*), intent(in) :: ordering
     complex(SP)  ::Lorentzian_FT
-    character(*) ::ordering
     !              
     logical      ::ord_t_ordered,ord_true_t_or,ord_retarded_,ord_resonant_,ord_ares_tord,ord_ares_reta
     !
@@ -379,9 +379,9 @@ module functions
     !
     implicit none
     !
-    complex(SP), intent(in)  :: pole,W
+    complex(SP),  intent(in) :: pole,W
+    character(*), intent(in) :: ordering
     complex(SP)  :: Gaussian_FT
-    character(*) :: ordering
     !              
     logical      ::ord_t_ordered,ord_true_t_or,ord_retarded_,ord_resonant_,ord_ares_tord,ord_ares_reta
     !
