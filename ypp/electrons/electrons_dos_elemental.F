@@ -57,6 +57,10 @@ subroutine electrons_dos_elemental(k,E,bands,el_dos,dos_E,spin_fac,pdos_fac, &
   call error("Unknown error broadening function ")
  endif
  !
+ if(STRING_match(BrdType,"Adpative")) then
+  call msg('rs','Adaptive smearing ')
+ endif
+ !
  ! Parallel setup and live_timing
  !================================
  !
