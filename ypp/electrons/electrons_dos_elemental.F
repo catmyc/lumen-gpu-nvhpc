@@ -5,6 +5,8 @@
 !
 ! Authors (see AUTHORS file for details): AM DS
 !
+#include<y_memory.h>
+!
 subroutine electrons_dos_elemental(k,E,bands,el_dos,dos_E,spin_fac,pdos_fac, & 
 & USE_the_DbGd,QUIET,FORCE_occ)
  !
@@ -13,7 +15,7 @@ subroutine electrons_dos_elemental(k,E,bands,el_dos,dos_E,spin_fac,pdos_fac, &
  use electrons,      ONLY:levels,n_spin
  use smearing,       ONLY:smear_r
  use functions,      ONLY:Lorentzian_func,Gaussian_func,Fermi_fnc_derivative
- use R_lattice,      ONLY:bz_samp 
+ use R_lattice,      ONLY:bz_samp,k_map 
  use YPPm,           ONLY:DOS_broadening,DOS_E_steps,BrdType
  use interfaces,     ONLY:el_density_of_states
  use LIVE_t,         ONLY:live_timing
@@ -22,6 +24,8 @@ subroutine electrons_dos_elemental(k,E,bands,el_dos,dos_E,spin_fac,pdos_fac, &
  use IO_int,         ONLY:IO_and_Messaging_switch
  use parser_m,       ONLY:parser
  use stderr,         ONLY:STRING_match
+ !
+ use y_memory_alloc     
  !
  implicit none
  !
@@ -40,6 +44,7 @@ subroutine electrons_dos_elemental(k,E,bands,el_dos,dos_E,spin_fac,pdos_fac, &
  logical               :: LIVE_t_,USE_occ,l_spin,l_pdos
  type(PP_indexes)      :: px
  logical               :: l_adaptive_smear 
+ real(SP), allocatable :: grad_denoms(:,:)
  !
  ! Use occupations?
  !==================
@@ -66,6 +71,12 @@ subroutine electrons_dos_elemental(k,E,bands,el_dos,dos_E,spin_fac,pdos_fac, &
   else
     call msg('rs','Adaptive smearing ')
     l_adaptive_smear=.true.
+    if(.not.allocated(k%k_table))       call k_build_up_BZ_tables(k)
+    call k_map_nearest_by_dir(k,k_map) 
+    !
+    YAMBO_ALLOC(grad_denoms,(bands(1):bands(2),k%nibz))
+    !
+    call Build_grad_denominator(k,k_map,bands,E%E(bands(1):bands(2),:,1),grad_denoms)
   endif
  endif
  !
@@ -88,10 +99,6 @@ subroutine electrons_dos_elemental(k,E,bands,el_dos,dos_E,spin_fac,pdos_fac, &
  if (     LIVE_t_) call live_timing('DOS',px%n_of_elements(myid+1))
  !
  el_dos=rZERO
- !
- if(l_adaptive_smear) then
-   call Build_grad_denominator(k,E,bands)
- endif
  !
  do i_E=1,DOS_E_steps
    !
