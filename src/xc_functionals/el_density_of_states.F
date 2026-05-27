@@ -75,6 +75,7 @@ subroutine el_density_of_states(Xk,Xen,dos_E,DOS_broadening,DOS_bands,dos_value,
        !
        if(USE_grad_d) then
          DOS_broadening_=DOS_broadening*HA2EV*grad_denoms(ib,ik)*RL_vol/real(Xk%nbz)
+         DOS_broadening_=DOS_broadening_+DOS_broadening/30.0
        endif
        !
        el_dos_tmp=0._SP
