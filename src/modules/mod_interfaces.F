@@ -175,7 +175,7 @@ module interfaces
    end subroutine el_magnetization
    !
    subroutine el_density_of_states(Xk,Xen,dos_E,DOS_broadening,DOS_bands,dos_value,smear_f,&
-&                     USE_the_DbGd,USE_Eo,USE_W,USE_occupations,WF_fac,PDOS_fac,grad_denoms)
+&                     USE_the_DbGd,USE_Eo,USE_W,USE_occupations,WF_fac,PDOS_fac)
      use pars,           ONLY:SP
      use electrons,      ONLY:levels
      use smearing,       ONLY:real_smearing
@@ -190,7 +190,6 @@ module interfaces
      logical,  optional, intent(in) :: USE_Eo,USE_W,USE_occupations,USE_the_DbGd
      real(SP), pointer, optional, intent(in) :: WF_fac(:,:,:)
      real(SP), pointer, optional, intent(in) :: PDOS_fac(:,:,:)
-     real(SP), optional, intent(in) :: grad_denoms(DOS_bands(1):DOS_bands(2),Xk%nibz)
    end subroutine el_density_of_states
    !
 #if defined _SLEPC && !defined _NL

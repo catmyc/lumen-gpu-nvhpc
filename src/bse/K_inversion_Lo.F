@@ -62,7 +62,6 @@ subroutine K_inversion_Lo(iq,W,E,k,Lo_dim,Lo)
  !
  ! Damping type
  ! ==================
- if(STRING_match(W%damp_type,"Adaptive")) call error("Adaptive smearing not implemented with BSE")
  if(STRING_match(W%damp_type,"Lorentzian")) then
     delta_rep=>Lorentzian_FT
  elseif(STRING_match(W%damp_type,"Guassian")) then

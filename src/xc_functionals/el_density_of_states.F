@@ -6,7 +6,7 @@
 ! Authors (see AUTHORS file for details): DS AM
 !
 subroutine el_density_of_states(Xk,Xen,dos_E,DOS_broadening,DOS_bands,dos_value,smear_f,&
-&                   USE_the_DbGd,USE_Eo,USE_W,USE_occupations,WF_fac,PDOS_fac,grad_denoms)
+&                   USE_the_DbGd,USE_Eo,USE_W,USE_occupations,WF_fac,PDOS_fac)
  !
  use pars,           ONLY:SP
  use units,          ONLY:HA2EV
@@ -29,15 +29,12 @@ subroutine el_density_of_states(Xk,Xen,dos_E,DOS_broadening,DOS_bands,dos_value,
  procedure(real_smearing) :: smear_f 
  real(SP), pointer, optional, intent(in) :: WF_fac(:,:,:)
  real(SP), pointer, optional, intent(in) :: PDOS_fac(:,:,:)
- real(SP), optional, intent(in) :: grad_denoms(DOS_bands(1):DOS_bands(2),Xk%nibz)
- real(SP) :: max_grad
  !
  ! Work space
  !
  integer   :: i_sp_pol,ik,ik_fg,ib,iE_fg
  real(SP)  :: el_dos_tmp(n_sp_pol),f_occ,E,proj_fac(n_spin),DOS_broadening_
  logical   :: ik_ibz_done(Xk%nibz),USE_Eo_,USE_W_,USE_the_DbGd_,USE_occ,USE_WFs,USE_PDOS
- logical   :: USE_grad_d
  !
  dos_value=0._SP
  !
@@ -48,12 +45,6 @@ subroutine el_density_of_states(Xk,Xen,dos_E,DOS_broadening,DOS_bands,dos_value,
  if (present(USE_Eo))          USE_Eo_=USE_Eo
  if (.not.allocated(Xen%Eo))   USE_Eo_=.FALSE.
  if (USE_the_DbGd)             USE_Eo_=.FALSE.
- !
- USE_grad_d=.FALSE.
- if (present(grad_denoms))   then
-   USE_grad_d=.TRUE.
-   max_grad=maxval(grad_denoms)
- endif
  !
  USE_W_=.FALSE.
  if (present(USE_W))           USE_W_ =USE_W.and.(allocated(Xen%W))
@@ -76,10 +67,6 @@ subroutine el_density_of_states(Xk,Xen,dos_E,DOS_broadening,DOS_bands,dos_value,
    do ik=1,Xk%nibz
      !
      do ib=DOS_bands(1),DOS_bands(2)
-       !
-       if(USE_grad_d) then
-         DOS_broadening_=DOS_broadening*(1._SP+grad_denoms(ib,ik)/max_grad)
-       endif
        !
        el_dos_tmp=0._SP
        f_occ=spin_occ

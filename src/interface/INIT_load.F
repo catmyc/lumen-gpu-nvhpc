@@ -868,7 +868,7 @@ call it(defs,'ElPhRndNq',  '[ELPH] Read random Q-points',elph_nQ_used,verb_level
      des(16)='Transferred momenta'
      des(17)='Polarization function bands'
      des(18)='Damping reference energy'
-     des(19)='Damping type (Lorentzian | Gaussian ) +- Adaptive'
+     des(19)='Damping type (Lorentzian | Gaussian )'
      !
      do i1=1,n_des
        lch1=des(i1)

@@ -62,12 +62,6 @@ subroutine OPTICS_driver(Xen,Xk,q,wv,X,Dip)
  !==================
  call PARALLEL_global_indexes(Xen,Xk,q,"Response_G_space",X=X)
  !
- ! Damping type
- ! =================
- if(STRING_match(wv%damp_type,"Adaptive")) then
-   call msg('rs',"Adaptive smearing")
- endif
- !
  ! WF distribution 
  !=================
  call PARALLEL_WF_distribute(K_index=PAR_IND_Xk_ibz,B_index=PAR_IND_CON_BANDS_X(X%whoami),&
