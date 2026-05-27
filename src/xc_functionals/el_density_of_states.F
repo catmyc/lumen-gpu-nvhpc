@@ -49,7 +49,7 @@ subroutine el_density_of_states(Xk,Xen,dos_E,DOS_broadening,DOS_bands,dos_value,
  if (USE_the_DbGd)             USE_Eo_=.FALSE.
  !
  USE_grad_d=.FALSE.
- if (present(grad_denoms))     USE_grad_d=USE_grad_d
+ if (present(grad_denoms))     USE_grad_d=.TRUE.
  !
  USE_W_=.FALSE.
  if (present(USE_W))           USE_W_ =USE_W.and.(allocated(Xen%W))
