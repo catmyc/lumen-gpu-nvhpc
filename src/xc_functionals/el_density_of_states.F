@@ -9,6 +9,7 @@ subroutine el_density_of_states(Xk,Xen,dos_E,DOS_broadening,DOS_bands,dos_value,
 &                   USE_the_DbGd,USE_Eo,USE_W,USE_occupations,WF_fac,PDOS_fac,grad_denoms)
  !
  use pars,           ONLY:SP
+ use units,          ONLY:HA2EV
  use electrons,      ONLY:levels
  use smearing,       ONLY:real_smearing
  use R_lattice,      ONLY:bz_samp,RL_vol
@@ -73,7 +74,7 @@ subroutine el_density_of_states(Xk,Xen,dos_E,DOS_broadening,DOS_bands,dos_value,
      do ib=DOS_bands(1),DOS_bands(2)
        !
        if(USE_grad_d) then
-         DOS_broadening_=DOS_broadening*grad_denoms(ib,ik)*RL_vol/real(Xk%nbz)
+         DOS_broadening_=DOS_broadening*HA2EV*grad_denoms(ib,ik)*RL_vol/real(Xk%nbz)
        endif
        !
        el_dos_tmp=0._SP

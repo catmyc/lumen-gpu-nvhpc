@@ -104,9 +104,15 @@ subroutine electrons_dos_elemental(k,E,bands,el_dos,dos_E,spin_fac,pdos_fac, &
    !
    if (.not.px%element_1D(i_E)) cycle
    !
+   if(l_adaptive_smear) then
+   call el_density_of_states(k,E,dos_E(i_E),DOS_broadening,bands,el_dos(i_E,:),smear_r,  &             
+&                              USE_W=.true.,USE_the_DbGd=USE_the_DbGd,USE_occupations=USE_occ,&
+&                              WF_fac=spin_fac,PDOS_fac=pdos_fac,grad_denoms=grad_denoms) 
+   else 
    call el_density_of_states(k,E,dos_E(i_E),DOS_broadening,bands,el_dos(i_E,:),smear_r,  &             
 &                              USE_W=.true.,USE_the_DbGd=USE_the_DbGd,USE_occupations=USE_occ,&
 &                              WF_fac=spin_fac,PDOS_fac=pdos_fac) 
+   endif
    !
    if (LIVE_t_) call live_timing(steps=1)
    !
