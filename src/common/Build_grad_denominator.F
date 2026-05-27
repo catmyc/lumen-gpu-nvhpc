@@ -31,7 +31,7 @@ subroutine Build_grad_denominator(k,k_map,bands,denoms,grad_denoms)
  ! Work space
  !
  real(SP) :: grad_tmp(bands(1):bands(2)),delta_q,grad_cart(bands(1):bands(2),3)
- integer  :: ik_minus,idx(3),ik_plus,ikp_ibz,ikm_ibz,ik_bz,id_red,ik,id
+ integer  :: ik_minus,idx(3),ik_plus,ikp_ibz,ikm_ibz,ik_bz,id_red,ik,id,ib
  integer, parameter :: istep = 1
  !
  grad_denoms=rZERO
@@ -71,6 +71,14 @@ subroutine Build_grad_denominator(k,k_map,bands,denoms,grad_denoms)
        !
    end do
    grad_denoms(:,ik)=sqrt(grad_cart(:,1)**2+grad_cart(:,2)**2+grad_cart(:,3)**2)
+   write(100,*) grad_denoms(:,ik)
  end do
-   
+ !
+ do ik=1,k%nibz
+ do ib=bands(1),bands(2)
+   if(grad_denoms(ib,ik)<1._SP) grad_denoms(ib,ik)=1._SP
+   if(grad_denoms(ib,ik)>4._SP) grad_denoms(ib,ik)=4._SP
+ enddo
+ enddo
+ !  
 end subroutine

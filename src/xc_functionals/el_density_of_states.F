@@ -30,6 +30,7 @@ subroutine el_density_of_states(Xk,Xen,dos_E,DOS_broadening,DOS_bands,dos_value,
  real(SP), pointer, optional, intent(in) :: WF_fac(:,:,:)
  real(SP), pointer, optional, intent(in) :: PDOS_fac(:,:,:)
  real(SP), optional, intent(in) :: grad_denoms(DOS_bands(1):DOS_bands(2),Xk%nibz)
+ real(SP) :: max_grad
  !
  ! Work space
  !
@@ -49,7 +50,10 @@ subroutine el_density_of_states(Xk,Xen,dos_E,DOS_broadening,DOS_bands,dos_value,
  if (USE_the_DbGd)             USE_Eo_=.FALSE.
  !
  USE_grad_d=.FALSE.
- if (present(grad_denoms))     USE_grad_d=.TRUE.
+ if (present(grad_denoms))   then
+   USE_grad_d=.TRUE.
+   max_grad=maxval(grad_denoms)
+ endif
  !
  USE_W_=.FALSE.
  if (present(USE_W))           USE_W_ =USE_W.and.(allocated(Xen%W))
@@ -74,8 +78,7 @@ subroutine el_density_of_states(Xk,Xen,dos_E,DOS_broadening,DOS_bands,dos_value,
      do ib=DOS_bands(1),DOS_bands(2)
        !
        if(USE_grad_d) then
-         DOS_broadening_=DOS_broadening*HA2EV*grad_denoms(ib,ik)*RL_vol/real(Xk%nbz)
-         DOS_broadening_=DOS_broadening_+DOS_broadening/30.0
+         DOS_broadening_=DOS_broadening*(1._SP+grad_denoms(ib,ik)/max_grad)
        endif
        !
        el_dos_tmp=0._SP
