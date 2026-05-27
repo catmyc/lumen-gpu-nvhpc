@@ -14,8 +14,11 @@ subroutine Build_grad_denominator(k,k_map,bands,denoms,grad_denoms)
  ! Build gradients of the denominators to be used in adpative smearing
  ! see PRB 75, 195121 (2007)
  ! 
- use pars,           ONLY:SP
+ use pars,           ONLY:SP,rZERO
  use R_lattice,      ONLY:bz_samp,bz_map      
+ use electrons,      ONLY:levels
+ use D_lattice,      ONLY:a
+ use vec_operate,    ONLY:k_periodic_idx
  !      
  implicit none
  !
@@ -27,37 +30,47 @@ subroutine Build_grad_denominator(k,k_map,bands,denoms,grad_denoms)
  !
  ! Work space
  !
- real(SP) :: grad_tmp(bands(1):bands(2))
- integer  :: ik_minus,idx(3),ik_plus
+ real(SP) :: grad_tmp(bands(1):bands(2)),delta_q,grad_cart(bands(1):bands(2),3)
+ integer  :: ik_minus,idx(3),ik_plus,ikp_ibz,ikm_ibz,ik_bz,id_red,ik,id
  integer, parameter :: istep = 1
  !
+ grad_denoms=rZERO
+ !
  do ik=1,k%nibz
+   !
+   ik_bz=k%k_table(ik,1)
+   grad_cart=rZERO
+   !
    do id_red = 1, 3
      grad_tmp=rZERO
      if (k_map%max_kdir(id_red) == 1) cycle
        !
        ! k - Δq
-       idx = k_map%k_map_inv(iq_bz, :)
-       idx(id_red) = idx(id_red) - istep
-       idx = k_periodic_idx(idx, q_map)
+       idx = k_map%k_map_inv(ik_bz, :)
+       idx(id_red) = idx(id_red) - istep*k_map%step
+       idx = k_periodic_idx(idx, k_map)
        ik_minus = k_map%k_map_dir(idx(1), idx(2), idx(3))
-       ik_ibz   =  k%sstar(ik_minus,1)
-       grad_tmp = - denoms(:,ik_ibz)
+       ikm_ibz   =  k%sstar(ik_minus,1)
+       grad_tmp = - denoms(:,ikm_ibz)
        !
        ! q + Δq
-       idx = k_map%k_map_inv(iq_bz, :)
-       idx(id_red) = idx(id_red) + istep
+       idx = k_map%k_map_inv(ik_bz, :)
+       idx(id_red) = idx(id_red) + istep*k_map%step
        idx = k_periodic_idx(idx, k_map)
        ik_plus = k_map%k_map_dir(idx(1), idx(2), idx(3))
-       ik_ibz   =  k%sstar(ik_minus,1)
+       ikp_ibz   =  k%sstar(ik_plus,1)
        !
-       grad_tmp = grad_tmp + denoms(:,ik_ibz)
-       delta_q = 1.0_SP / k_map%max_kdir(id_red)
+       delta_q = real(k_map%step,SP)/real(k_map%max_kdir(id_red),SP)
+       grad_tmp = (grad_tmp + denoms(:,ikp_ibz))/delta_q
        !
-       grad_denoms(:,ik)=gran_denoms(:,ik)+(grad_tmp(:)/delta_q)**2
+       ! Transform in cartesian coordinates
+       !
+       do id=1,3
+         grad_cart(:,id)=grad_cart(:,id)+grad_tmp(:)*a(id_red,id)
+       enddo
        !
    end do
-   grad_denoms(:,ik)=sqrt(grad_demons(:,ik))
+   grad_denoms(:,ik)=sqrt(grad_cart(:,1)**2+grad_cart(:,2)**2+grad_cart(:,3)**2)
  end do
    
 end subroutine
