@@ -355,7 +355,7 @@ call it(defs,'ElPhRndNq',  '[ELPH] Read random Q-points',elph_nQ_used,verb_level
  !call it(defs,'EFieldDir',  '[BSS] [cc] Electric Field versor',BSS_E_dir)
  call it(defs,'QPropDir',   '[BSS] [cc] Propagation versor Field',BSS_Q_dir,verb_level=V_resp)
  call it(defs,'BEnRange',  '[BSS] Energy range',BSS_er,E_unit)
- call it(defs,'BDmType',  '[BSS] Damping type (Lorentizian | Gaussian)',BSS_damp_type,verb_level=V_resp)
+ call it(defs,'BDmType',  '[BSS] Damping type (Lorentzian | Gaussian)',BSS_damp_type)
  call it(defs,'BDmRange',  '[BSS] Damping range',BSS_dr,E_unit)
  call it(defs,'BSHayTrs',  '[BSS] Relative [o/o] Haydock threshold. Strict(>0)/Average(<0)',Haydock_threshold)
  call it(defs,'BSHayItrMAX','[BSS] MaX number of Haydock iterations.',Haydock_iterMAX,verb_level=V_resp)
