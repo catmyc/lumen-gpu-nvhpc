@@ -102,7 +102,8 @@ subroutine INIT_load(defs,en,q,k,X,Xw,Dip)
 &                               RES_tresh,FAN_deltaE_treshold,DW_deltaE_treshold,E_kpq_sh_fact,gkkp_db
  use EXCPH,         ONLY:EXCPH_states,EXCPH_sum,Lout_path,L_damping,EXC_q0,alphaQ,DmType, &
 &                        EXCPH_deltaE_treshold,EXCPH_kthresh
- use RAMAN,         ONLY:RAMAN_omega_range,RAMAN_broadening,RAMAN_ph_freq_threshold,RAMAN_npol,RAMAN_bands
+ use RAMAN,         ONLY:RAMAN_omega_range,RAMAN_broadening,RAMAN_ph_freq_threshold,RAMAN_npol,RAMAN_bands,&
+&                        RAMAN_spect_range,RAMAN_spect_broad,RAMAN_spect_shape
  use D_lattice,     ONLY:Boltz_Temp
 #endif
 #if defined _OPENMP
@@ -776,6 +777,10 @@ call it(defs,'ElPhRndNq',  '[ELPH] Read random Q-points',elph_nQ_used,verb_level
  call it('f',defs,'Raman1Ph',    '[RAMAN] Compute 1-phonon Raman tensor')
  call it('f',defs,'Raman2Ph',    '[RAMAN] Compute 2-phonon Raman tensor')
  call it('f',defs,'RamanExc',    '[RAMAN] Use excitonic (BSE) intermediate states')
+ call it('f',defs,'RamanSpect',  '[RAMAN] Compute broadened 1-phonon Raman spectrum (one file per omega_L)')
+ call it(defs,'RamanSpectRange', '[RAMAN] Stokes axis (min max npts) [cm-1] (all 0 = auto)',RAMAN_spect_range)
+ call it(defs,'RamanSpectBroad', '[RAMAN] Spectrum peak FWHM [cm-1]',RAMAN_spect_broad)
+ call it(defs,'RamanSpectShape', '[RAMAN] Peak shape: lorentzian | gaussian',RAMAN_spect_shape)
  !
  call it(defs,'ElPhHBRnge','[ELPH] Hamiltonian bands range',elph_Ham_bands)
  call it(defs,'ElPhHKpt',  '[ELPH] Hamiltonian k-point',elph_Ham_ik)

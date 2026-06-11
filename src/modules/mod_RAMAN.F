@@ -28,6 +28,12 @@ module RAMAN
  integer     :: RAMAN_npol               ! Number of polarization directions (1-3)
  integer     :: RAMAN_bands(2)           ! Band range for el-ph Raman loops
  !
+ ! Broadened 1-phonon spectrum (RamanSpect) control
+ !
+ real(SP)    :: RAMAN_spect_range(3)     ! Stokes axis: min, max [cm-1], npts (all 0 = auto)
+ real(SP)    :: RAMAN_spect_broad        ! FWHM of the peak broadening [cm-1]
+ character(schlen) :: RAMAN_spect_shape  ! Peak shape: 'lorentzian' or 'gaussian'
+ !
  ! Raman tensor arrays
  !====================
  !
