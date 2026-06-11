@@ -275,7 +275,8 @@ subroutine RT_TRabs_exc_residuals(N_dirs,DIP_dir,DIP_dir_table,Xen,Xk,iq_ibz,iq_
    do i_dir=1,N_dirs
      do j_dir=1,N_dirs
        if (.not.TRabs_lEPS(DIP_dir_table(i_dir),DIP_dir_table(j_dir))) cycle
-       filename(i_dir,j_dir)=trim(fileroot)//TRabs_EPS_label(DIP_dir_table(i_dir),DIP_dir_table(j_dir))//"_q"//trim(intc(iq_bz))//"_l"//trim(intc(i_l_ref))
+       filename(i_dir,j_dir)=trim(fileroot)//TRabs_EPS_label(DIP_dir_table(i_dir),DIP_dir_table(j_dir)) &
+       &                     //"_q"//trim(intc(iq_bz))//"_l"//trim(intc(i_l_ref))
      enddo
    enddo
    !

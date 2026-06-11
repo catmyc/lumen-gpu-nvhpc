@@ -45,11 +45,13 @@ subroutine RT_transient_absorption(Xen,Xk,Xq)
  ! Work space
  !
  type(w_samp)            :: W_bss
- integer                 :: N_cv_trans,N_cc_trans,N_vv_trans,N_cc_vv_trans,N_trans,N_trans_real,i_T,io_err,i_trans,i_shift,&
-&                           nb(2),N_DIP_dirs,i_dir,j_dir,N_res,N_files,DIP_dir_table(3),ic,jc
+ integer                 :: N_cv_trans,N_cc_trans,N_vv_trans,N_cc_vv_trans,&
+ &                          N_trans,N_trans_real,i_T,io_err,i_trans,i_shift,&
+ &                          nb(2),N_DIP_dirs,i_dir,j_dir,N_res,N_files,DIP_dir_table(3),ic,jc
  real(SP)                :: DIP_dir(3,3),Co,Time
  complex(SP)             :: diam(3,3)
- logical                 :: l_BS,l_OFF,l_cv,l_cc,l_vv,l_ABS,l_EQ,l_KERR,l_TRANS,l_REFL,l_neq_exc,l_full_expression
+ logical                 :: l_BS,l_OFF,l_cv,l_cc,l_vv,l_ABS,l_EQ,l_KERR,l_TRANS,&
+ &                          l_REFL,l_neq_exc,l_full_expression
  character(2)            :: label
  character(schlen)       :: ofile(20)
  type(PP_indexes)        :: PX_bs,PX_ip
@@ -63,7 +65,8 @@ subroutine RT_transient_absorption(Xen,Xk,Xq)
  !
 
  ! for fullq when fullq and abs and inter-exc and EXCITONS_n_user_states > 0
- if (STRING_match(TRabsWHAT,"fullq") .and. STRING_match(TRabsWHAT,"abs") .and. STRING_match(TRabsMODE,"inter-exc") .and. EXCITONS_n_user_states>0) then
+ if (STRING_match(TRabsWHAT,"fullq") .and. STRING_match(TRabsWHAT,"abs") .and. &
+ &   STRING_match(TRabsMODE,"inter-exc") .and. EXCITONS_n_user_states>0) then
    call RT_transient_absorption_fullq(Xen,Xk,Xq)
    return
  endif
