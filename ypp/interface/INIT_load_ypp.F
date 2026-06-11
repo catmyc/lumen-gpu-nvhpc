@@ -34,7 +34,7 @@ subroutine INIT_ypp_load(defs)
 &                        Eh_pumped_pair_width,Probe_Keyword,Pump_Keyword,X_order,X_kind,Eh_pumped_pair_energy,&
 &                        Eh_pumped_pair_BZ_width,Eh_mu,Eh_temp,h_mu_autotune_thr,TRabsWHAT,TRabsDIP_plane,&
 &                        TRabsMODE,TRabsDIP_dir,TRabs_Eeh_treshold,TRabs_Exc_Pol,TRabs_exc,Pump_path,RT_pol_mode,&
-&                        TRabs_Xct_cutoff,TRabs_ylimt
+&                        TRabs_Xct_cutoff,TRabs_ylimt,TRabs_zeroing_cutoff
  use real_time,     ONLY:RT_bands
  use fields,        ONLY:n_ext_fields
 #endif
@@ -215,6 +215,7 @@ subroutine INIT_ypp_load(defs)
  call it(defs,'TRabsDIPdir',   '[RT] Dipole reference direction. Defines the internal `x` axis',TRabsDIP_dir)
  call it(defs,'TRabsXctcutoff',   '[RT] cutoff for xcts compared with lowest one for bolzman',TRabs_Xct_cutoff,unit=E_unit)
  call it(defs,'TRabsylimt',   '[RT] TRabs spectrum ylimit you want to plot',TRabs_ylimt,unit=E_unit)
+ call it(defs,'TRabszeroingcutoff',   '[RT] TRabs spectrum ylimit you want to plot',TRabs_zeroing_cutoff,unit=E_unit)
  call it(defs,'TRabsMODE',     '[RT] TRabs mode. It can be a combination of cv,vv,cc,ip,eq',TRabsMODE)
  call it(defs,'TRabsEtresh',   '[RT] Treshold imposed on the e/h pairs energy',TRabs_Eeh_treshold,unit=E_unit)
  call it(defs,'TRabsExcPol',   '[RT] Polarization of the exciton in the initial state',TRabs_Exc_Pol,verb_level=V_real_time)

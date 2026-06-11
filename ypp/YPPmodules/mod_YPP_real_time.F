@@ -112,6 +112,7 @@ module YPP_real_time
  real(SP)          :: TRabs_Eeh_treshold=1.E-5_SP/HA2EV
  real(SP)          :: TRabs_Xct_cutoff=1.E-1_SP/HA2EV
  real(SP)          :: TRabs_ylimt=2.E-1_SP/HA2EV
+ real(SP)          :: TRabs_zeroing_cutoff=1.E-3_SP/HA2EV
  character(schlen) :: TRabsWHAT="abs"
  character(schlen) :: TRabsDIP_plane="none"
  character(schlen) :: TRabsMODE="cv"
@@ -121,7 +122,9 @@ module YPP_real_time
  complex(SP), allocatable :: TRabs_RES_right(:,:,:)
  complex(SP), allocatable :: Epsilon_ij(:,:,:)
  complex(SP), allocatable :: BS_mat_q(:,:)
+ complex(SP), allocatable :: H_grad_cart(:,:,:)
  complex(SP), allocatable :: B_Hall(:,:)
+ complex(SP), allocatable :: Q_r(:,:,:,:),Q_l(:,:,:,:)
  !
  ! (RT) carriers
  !

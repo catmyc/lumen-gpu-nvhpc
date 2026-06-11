@@ -719,7 +719,7 @@ subroutine INIT_ypp(E,instr,FINALIZE)
    !
    if (l_RT_abs) then
      call initactivate(1,"BSQindex TRabsVelFullExpr TRabsGoldModes")
-     call initactivate(1,"TRabsOBS TRabsDIPdir TRabsDIPplane TRabsMODE TRabsEtresh TRabsXctcutoff TRabsylimt")
+     call initactivate(1,"TRabsOBS TRabsDIPdir TRabsDIPplane TRabsMODE TRabsEtresh TRabsXctcutoff TRabsylimt TRabszeroingcutoff")
    endif
    if (l_RT_fields) then
      call initactivate(1,"EnRngeRt ETStpsRt ChirpFac")

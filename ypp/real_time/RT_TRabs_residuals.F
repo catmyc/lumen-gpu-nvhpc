@@ -22,7 +22,7 @@ subroutine RT_TRabs_residuals(what,N_trans,N_dirs,DIP_dir,Xen,Xk,nb,l_EQ)
  use X_m,             ONLY:global_gauge
  use LIVE_t,          ONLY:live_timing
  use YPP_real_time,   ONLY:TRabs_RES_left,TRabs_RES_right,TRabs_E,TRabs_Eeh_treshold,&
-&                          TRabs_Exc,TRabs_lEPS,TRabs_EPS_label,TRabs_ylimt
+&                          TRabs_Exc,TRabs_lEPS,TRabs_EPS_label
  use BS,              ONLY:BS_K_dim,BS_bands
  use BS_solvers,      ONLY:BSS_eh_table,BS_mat,BSS_n_eig
  use YPPm,            ONLY:BS_E,EXCITONS_n_user_states,EXCITONS_user_indexes
@@ -215,7 +215,7 @@ subroutine RT_TRabs_exc_residuals(N_dirs,DIP_dir,DIP_dir_table,Xen,Xk,iq_ibz,iq_
  use X_m,             ONLY:global_gauge
  use LIVE_t,          ONLY:live_timing
  use YPP_real_time,   ONLY:TRabs_RES_left,TRabs_RES_right,TRabs_E,TRabs_Eeh_treshold,&
-&                          TRabs_Exc,TRabs_lEPS,TRabs_EPS_label,BS_mat_q,TRabs_ylimt
+&                          TRabs_Exc,TRabs_lEPS,TRabs_EPS_label,BS_mat_q,TRabs_ylimt,Q_r,Q_l
  use BS,              ONLY:BS_K_dim,BS_bands
  use BS_solvers,      ONLY:BSS_eh_table,BS_mat,BSS_n_eig
  use YPPm,            ONLY:BS_E,EXCITONS_n_user_states,EXCITONS_user_indexes
@@ -235,12 +235,13 @@ subroutine RT_TRabs_exc_residuals(N_dirs,DIP_dir,DIP_dir_table,Xen,Xk,iq_ibz,iq_
  ! Work space
  !
  integer           :: i_cv,i_v,i_c,i_kbz,i_kibz,i_spin,i_l,bands(2,2),i_n,i_np,i_dir,j_dir, &
-&                     i_cv_p,i_v_p,i_c_p,i_kbz_p,i_spin_p,i_exc,i_exc_p,i_dip,DIP_dir_table(3)
+&                     i_cv_p,i_v_p,i_c_p,i_kbz_p,i_spin_p,i_exc,i_exc_p,i_dip,DIP_dir_table(3),i_kmq_bz
  character(6)      :: DIP_kind
  character(schlen) :: fileroot,filename(3,3),headers(9)
  logical           :: l_gold_modes,l_skip_intra
  real(SP)          :: E_eh,values(9),fac
- complex(SP)       :: DIP_f,DIP_rot(3),DIP_bare(3),f_eh(2),DIP_dot,DIP_NN(3),dip_tmp(5,3)
+ complex(SP)       :: DIP_f,DIP_rot(3),DIP_bare(3),f_eh(2),DIP_dot,DIP_NN(3),dip_tmp(5,3),dip_gra_right(3),&
+ &                    dip_gra_left(3),gra_il_refer(3),gra_il(3)
  !
  if(trim(global_gauge)=="length") then
    !
@@ -301,7 +302,7 @@ subroutine RT_TRabs_exc_residuals(N_dirs,DIP_dir,DIP_dir_table,Xen,Xk,iq_ibz,iq_
      enddo
    enddo
    ! n - n dipole
-   if (trim(global_gauge)=="velocity") then
+   !if (trim(global_gauge)=="velocity") then
      !
      if (PAR_IND_CON_BANDS_DIP%element_1D(BSS_eh_table(1,3))) then
        DIP_nn=cZERO
@@ -318,7 +319,7 @@ subroutine RT_TRabs_exc_residuals(N_dirs,DIP_dir,DIP_dir_table,Xen,Xk,iq_ibz,iq_
        enddo
      endif
      !
-   endif
+   !endif
    !
    do i_l=TRabs_Exc(1),TRabs_Exc(2)
      !
@@ -332,11 +333,10 @@ subroutine RT_TRabs_exc_residuals(N_dirs,DIP_dir,DIP_dir_table,Xen,Xk,iq_ibz,iq_
      endif
      !
      !
-     if ( abs(real(BS_E(i_l))-real(BS_E(i_l_ref))) > TRabs_ylimt  ) then
-       call live_timing(steps=1)
-       cycle
-     endif
+     !
      dip_tmp=cZERO
+     dip_gra_left=cZERO
+     dip_gra_right=cZERO
      !
      do i_cv = 1,BS_K_dim(1)
        !
@@ -344,9 +344,10 @@ subroutine RT_TRabs_exc_residuals(N_dirs,DIP_dir,DIP_dir_table,Xen,Xk,iq_ibz,iq_
        i_v     = BSS_eh_table(i_cv,2)
        i_c     = BSS_eh_table(i_cv,3)
        i_spin  = spin(BSS_eh_table(i_cv,:))
-       ! find index of k-q at bz
        !
        i_kibz  = Xk%sstar(i_kbz,1)
+       !
+       i_kmq_bz= get_index_of_kmRq(i_kbz,iq_ibz,iq_s)
        !
        if (.not. PAR_IND_CON_BANDS_DIP%element_1D(i_c)) cycle
        if (.not. PAR_IND_VAL_BANDS_DIP%element_1D(i_v)) cycle
@@ -371,7 +372,7 @@ subroutine RT_TRabs_exc_residuals(N_dirs,DIP_dir,DIP_dir_table,Xen,Xk,iq_ibz,iq_
          if (abs(E_eh) >= TRabs_Eeh_treshold ) i_dip=1
          !
          if (trim(global_gauge)=="velocity") then
-           call DIPOLE_rotate(i_c,i_c_p,get_index_of_kmRq(i_kbz,iq_ibz,iq_s),i_spin,DIP_kind,Xk,DIP_bare)
+           call DIPOLE_rotate(i_c,i_c_p,i_kmq_bz,i_spin,DIP_kind,Xk,DIP_bare)
          elseif (trim(global_gauge)=="length") then
            call DIPOLE_rotate(i_c,i_c_p,i_kbz,i_spin,DIP_kind,Xk,DIP_bare)
          else
@@ -405,7 +406,7 @@ subroutine RT_TRabs_exc_residuals(N_dirs,DIP_dir,DIP_dir_table,Xen,Xk,iq_ibz,iq_
          if (abs(E_eh) >= TRabs_Eeh_treshold ) i_dip=2
          !
          if (trim(global_gauge)=="length") then
-           call DIPOLE_rotate(i_v_p,i_v,get_index_of_kmRq(i_kbz,iq_ibz,iq_s),i_spin,DIP_kind,Xk,DIP_bare)
+           call DIPOLE_rotate(i_v_p,i_v,i_kmq_bz,i_spin,DIP_kind,Xk,DIP_bare)
          elseif (trim(global_gauge)=="velocity") then
            call DIPOLE_rotate(i_v_p,i_v,i_kbz,i_spin,DIP_kind,Xk,DIP_bare)
          else
@@ -422,16 +423,30 @@ subroutine RT_TRabs_exc_residuals(N_dirs,DIP_dir,DIP_dir_table,Xen,Xk,iq_ibz,iq_
        !
        ! Intraband term (n-n term)
        !
-       if (trim(global_gauge)=="velocity") then
+       !if (trim(global_gauge)=="velocity") then
+       !
+       do i_dir=1,N_dirs
+         DIP_dot=dot_product(DIP_dir(i_dir,:),DIP_nn)
+         dip_tmp(4,i_dir)=dip_tmp(4,i_dir)+conjg(BS_mat_q(i_cv,i_l_ref))*conjg(DIP_dot)*BS_mat_q(i_cv,i_l)
+       enddo
+       !
+       !endif
+       !
+       ! gradient_A
+       !
+       if (trim(global_gauge)=="length" .and. allocated(Q_r) ) then
          !
+         gra_il_refer=gradient_A(Xen,i_kbz,i_kmq_bz,i_c,i_v,i_l_ref,n_sp_pol)
+         gra_il=gradient_A(Xen,i_kbz,i_kmq_bz,i_c,i_v,i_l,n_sp_pol)
          do i_dir=1,N_dirs
-           DIP_dot=dot_product(DIP_dir(i_dir,:),DIP_nn)
-           dip_tmp(4,i_dir)=dip_tmp(4,i_dir)+conjg(BS_mat_q(i_cv,i_l_ref))*conjg(DIP_dot)*BS_mat_q(i_cv,i_l)
+           dip_gra_right(i_dir)=dip_gra_right(i_dir)+conjg(BS_mat_q(i_cv,i_l_ref))*gra_il(i_dir)*cI
+           dip_gra_left(i_dir)=dip_gra_left(i_dir)+conjg(BS_mat_q(i_cv,i_l))*gra_il_refer(i_dir)*cI
          enddo
          !
        endif
        !
      enddo
+     dip_gra_right(:) = dip_gra_right(:) + conjg(dip_gra_left(:))
      !
      call live_timing(steps=1)
      !
@@ -439,6 +454,10 @@ subroutine RT_TRabs_exc_residuals(N_dirs,DIP_dir,DIP_dir_table,Xen,Xk,iq_ibz,iq_
        dip_tmp(5,i_dir)=sum(dip_tmp(1:4,i_dir))
        TRabs_RES_right(N_trans,i_dir,1)= TRabs_RES_right(N_trans,i_dir,1)+      dip_tmp(5,i_dir)
        TRabs_RES_left(N_trans,i_dir,1) = TRabs_RES_left(N_trans,i_dir,1) +conjg(dip_tmp(5,i_dir))
+       if (trim(global_gauge)=="length" .and. allocated(Q_r) ) then 
+         TRabs_RES_right(N_trans,i_dir,1)=TRabs_RES_right(N_trans,i_dir,1)+     dip_gra_right(i_dir)
+         TRabs_RES_left(N_trans,i_dir,1) =TRabs_RES_left(N_trans,i_dir,1)+conjg(dip_gra_right(i_dir))
+       endif
      enddo
      !
      call PP_redux_wait(dip_tmp)
@@ -491,5 +510,59 @@ subroutine RT_TRabs_exc_residuals(N_dirs,DIP_dir,DIP_dir_table,Xen,Xk,iq_ibz,iq_
        ifinal_sym = sop_tab(iq_sym,ipmq_sym)
        get_index_of_kmRq = Xk%k_table(ipmq_in_ibz,ifinal_sym)
      end function
+     !
+     function gradient_A(Xen,ik,ikmq,ind_c,ind_v,ind_l,n_sp_pol) result(grad)
+       use pars,           ONLY:SP,cI,cZERO,pi
+       use D_lattice,      ONLY:a
+       use electrons,      ONLY:levels
+       use R_lattice,      ONLY:k_map
+       use vec_operate,    ONLY:k_periodic_idx
+       use BS_solvers,     ONLY:BSS_eh_table_m1
+       use BS,             ONLY:BS_bands
+       use YPP_real_time,  ONLY:BS_mat_q,Q_r,Q_l
+       !
+       implicit none
+       !
+       type(levels),  intent(in)     :: Xen
+       integer, intent(in) :: ik,ikmq,ind_c,ind_v,ind_l,n_sp_pol
+       integer             :: ind_cp,ind_vp,ikmqp1,ikmqm1,id_red,iHpp,iHmp,idire,ikp1,ikm1,idx(3)
+       complex(SP)         :: H_grad_red,H_p,H_m,grad(3)
+       !
+       grad=cZERO
+       do id_red=1,3
+         if(k_map%max_kdir(id_red)==1) cycle ! Non-periodic direction, skip calculation
+         H_p=cZERO
+         H_m=cZERO
+         H_grad_red=cZERO
+         !
+         idx=k_map%k_map_inv(ik,:)
+         idx(id_red)=idx(id_red)+1
+         idx=k_periodic_idx(idx,k_map)
+         ikp1=k_map%k_map_dir(idx(1),idx(2),idx(3))
+         !
+         idx=k_map%k_map_inv(ik,:)
+         idx(id_red)=idx(id_red)-1
+         idx=k_periodic_idx(idx,k_map)
+         ikm1=k_map%k_map_dir(idx(1),idx(2),idx(3))
+         !
+         do ind_vp = BS_bands(1),Xen%nbm(n_sp_pol)
+           do ind_cp = Xen%nbm(n_sp_pol)+1,BS_bands(2)
+             iHpp=BSS_eh_table_m1(ikp1,ind_vp,ind_cp,1,1)
+             iHmp=BSS_eh_table_m1(ikm1,ind_vp,ind_cp,1,1)
+             H_p=H_p+Q_r(ind_c-BS_bands(1)+1,ind_cp-BS_bands(1)+1,ik,id_red)&
+&                *BS_mat_q(iHpp,ind_l)&
+&                *conjg(Q_r(ind_v-BS_bands(1)+1,ind_vp-BS_bands(1)+1,ikmq,id_red))
+             H_m=H_m+Q_l(ind_c-BS_bands(1)+1,ind_cp-BS_bands(1)+1,ik,id_red)&
+&                *BS_mat_q(iHmp,ind_l)&
+&                *conjg(Q_l(ind_v-BS_bands(1)+1,ind_vp-BS_bands(1)+1,ikmq,id_red))
+           enddo
+         enddo
+         H_grad_red=(H_p-H_m)*k_map%max_kdir(id_red)/(4._SP*pi)/2._SP
+         do idire=1,3
+           grad(idire)=grad(idire)+H_grad_red*a(id_red,idire)
+         enddo
+       enddo
+     end function
+     !
 end subroutine RT_TRabs_exc_residuals
 

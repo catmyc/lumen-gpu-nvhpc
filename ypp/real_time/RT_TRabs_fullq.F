@@ -17,13 +17,15 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
  use stderr,          ONLY:intc
  use parser_m,        ONLY:parser
  use R_lattice,       ONLY:bz_samp,q0_def_norm,d3k_factor
- use electrons,       ONLY:levels,spin,spin_occ,n_sp_pol
+ use electrons,       ONLY:levels,spin,spin_occ,n_sp_pol,n_bands
  use LIVE_t,          ONLY:live_timing
  use vec_operate,     ONLY:v_norm,v_rotate
+ use ALLOC,           ONLY:DIPOLE_ALLOC_elemental
  use RT_control,      ONLY:RT_apply,CARR_RT_IO_t
  use YPP_real_time,   ONLY:RT_conf,RT_time,TRabsDIP_dir,TRabsWHAT,TRabsDIP_plane,&
 &                          TRabs_RES_left,TRabs_RES_right,TRabsMODE,TRabs_E,Epsilon_ij,&
-&                          TRabs_lEPS,TRabs_EPS_label,TRabs_Exc_Pol,TRabs_Exc,BS_mat_q,TRabs_Xct_cutoff
+&                          TRabs_lEPS,TRabs_EPS_label,TRabs_Exc_Pol,TRabs_Exc,BS_mat_q,&
+&                          TRabs_Xct_cutoff,TRabs_ylimt,TRabs_zeroing_cutoff
  use YPPm,            ONLY:DIPs,BS_E,BS_R_left,BS_R_right,EXCITONS_user_indexes,EXCITONS_n_user_states
  use X_m,             ONLY:global_gauge
  use IO_m,            ONLY:LOG,OP_RD,DUMP,REP
@@ -33,13 +35,19 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
  use frequency,       ONLY:w_samp
  use parallel_int,    ONLY:PARALLEL_global_indexes,PP_redux_wait,PARALLEL_index
  use parallel_m,      ONLY:PAR_COM_DIPk_ibz_INDEX,PAR_COM_DIPk_ibz_A2A,PP_indexes,PP_indexes_reset
- use wave_func,       ONLY:io_WF_phases,WF_phases_b_map
+ use wave_func,       ONLY:io_WF_phases,WF_phases_b_map,states_to_load
  use real_time,       ONLY:RT_bands
  use stderr,          ONLY:STRING_match,STRING_same
  use com,             ONLY:msg,of_open_close
  use functions,       ONLY:boltzman_f
  use units,           ONLY:HA2EV
+ use DIPOLES,         ONLY:eval_OVERLAPS,DIP_S
  use interfaces,      ONLY:EXC_WF_symm_qpoint
+ use IO_int,          ONLY:IO_and_Messaging_switch
+ use parallel_m,      ONLY:PAR_IND_DIPk_ibz,PAR_DIPk_nibz,PAR_COM_DIPk_ibz_A2A,&
+&                         PAR_IND_CON_BANDS_DIP,PAR_IND_VAL_BANDS_DIP,par_dipk_bz_index
+ use parallel_int,    ONLY:PP_redux_wait,PARALLEL_global_indexes,PARALLEL_WF_distribute,PARALLEL_WF_index
+
  use y_memory_alloc
  !
  implicit none
@@ -55,10 +63,10 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
  type(w_samp)            :: W_bss
  integer                 :: N_trans,i_T,io_err,i_trans,&
 &                           N_DIP_dirs,i_dir,j_dir,N_res,N_files,DIP_dir_table(3),ic,jc,iq_ibz,i_l_refer,q_start,q_finish,&
-&                           sstep,i_star,iq_s,iq_bz,il,ID_phases,Nq,l_range(2)
+&                           sstep,i_star,iq_s,iq_bz,il,ID_phases,l_range(2),io_err_Overlaps
  real(SP)                :: DIP_dir(3,3),Co,min_exc_E,values(3),N_lq,N_sum
  complex(SP)             :: diam(3,3),DIP_f
- logical                 :: warn,l_exciton_distribution,l_single_exciton,xctcutoff_mode,l_ylimit_mode
+ logical                 :: warn,l_exciton_distribution,l_single_exciton,xctcutoff_mode,l_Gradient_A
  character(2)            :: label
  character(6)            :: DIP_kind
  character(schlen)       :: ofile(20),filename(3,3),headers(3)
@@ -78,15 +86,21 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
  ! ...logicals
  warn=.true.
  call parser("TRabsXctcutoff", xctcutoff_mode)
- call parser("TRabsylimt", l_ylimit_mode)
  call parser("TRabsExcPol", l_single_exciton)
+ call parser("GradientA", l_Gradient_A)
+ eval_OVERLAPS = .true.
  ! ...transitions
  !
  !
  N_sum = 0
  q_start = 1
  q_finish = Xq%nibz
+ i_l_refer=EXCITONS_user_indexes(1)
  !
+ ! map k and q
+ call k_build_up_BZ_tables(Xq)
+ call k_build_up_BZ_tables(Xk)
+ call build_inverse_BS_eh_table_from_BSS_table(Xk%nbz)
  !
  if(trim(global_gauge)=="length") then
   !
@@ -109,10 +123,37 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
  ! Setup of Report
  !
  !
- if(l_ylimit_mode) then
-   TRabs_Exc(1)=1
-   TRabs_Exc(2)=BSS_n_eig
+ !
+ !
+ if (.not. l_single_exciton) then
+ ! get D matrix of each k in ibz, also for each c-cp and v-vp in bse
+ call WF_phase_matrices(Xen,Xk,BS_bands,(/1,Xk%nibz/))
+ !
+ !
+ ! Here is preparations for EXC_WF_symm_qpoint
+ ! following quik read to get ID_phases and some maps
+ !
+ ! 1. WF_phases_b_map
+ YAMBO_ALLOC(WF_phases_b_map,(BS_bands(1):BS_bands(2),Xk%nibz,n_sp_pol,2))
+ call io_control(ACTION=OP_RD,COM=REP,SEC=(/1,2/),MODE=DUMP,ID=ID_phases)
+ io_err=io_WF_phases(BS_bands,0,0,0,ID_phases,(/0,0,0,0,0/))
+ if (io_err/=0) return
+ !
+ ! find lowest exciton energy for bolzman
+ min_exc_E=minval(real(BS_E)) ! I suppose the BSE eigenvalues are real
+ call excitons_read(Xk,Xk,Xen,Xen,1,"clean",warn,io_err)
+ do iq_ibz=2,Xq%nibz 
+   call excitons_read(Xk,Xk,Xen,Xen,iq_ibz,"check",warn,io_err)
+   if (io_err/=0) then
+     call excitons_read(Xk,Xk,Xen,Xen,iq_ibz,"clean",warn,io_err)
+     cycle
+   endif
+   call excitons_read(Xk,Xk,Xen,Xen,iq_ibz,"eigenvalues",warn,io_err) 
+   min_exc_E=min(min_exc_E,minval(real(BS_E))) ! I suppose the BSE eigenvalues are real
+   call excitons_read(Xk,Xk,Xen,Xen,iq_ibz,"clean",warn,io_err)
+ enddo
  endif
+ !
  !
  if(TRabs_Exc(1)<=0) TRabs_Exc(1)=1
  if(TRabs_Exc(2)==0) TRabs_Exc(2)=BSS_n_eig
@@ -123,20 +164,18 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
  !
  !
  DIPs%ib =BS_bands
- N_trans=TRabs_Exc(2)-TRabs_Exc(1)+1
  label="BS"
  !
  !
- call PP_indexes_reset(PX_bs)
- call PARALLEL_index(PX_bs,(/N_trans/))
  !
- call msg('s','[TR-OBS] EXC-EXC  transitions :',N_trans)
  Co=real(spin_occ)/(2._SP*pi)**3*d3k_factor*4._SP*pi
  !
  ! Par Setup
  !
- call PARALLEL_global_indexes(Xen,Xk,Xq," ",RESET=.TRUE.)
- call PARALLEL_global_indexes(Xen,Xk,Xq,"DIPOLES",Dip=DIPs)
+ if (.not. allocated(par_dipk_bz_index)) then
+   call PARALLEL_global_indexes(Xen,Xk,Xq," ",RESET=.TRUE.)
+   call PARALLEL_global_indexes(Xen,Xk,Xq,"DIPOLES",Dip=DIPs)
+ endif
  !
  ! Dipoles...
  !------------
@@ -149,7 +188,6 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
    enddo
  enddo
  if (STRING_same(TRabsDIP_plane,"none"))  TRabs_lEPS(1,1)=.TRUE.
-
  !
  ! ... # of DIPOLE directions to compute
  ! N_DIP_dirs number 1-3
@@ -169,6 +207,7 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
  if (l_single_exciton) call msg('s','Exciton polarization ',TRabs_Exc_Pol)
  !
  TRabsDIP_dir=TRabsDIP_dir/v_norm( TRabsDIP_dir )
+ if (trim(global_gauge)=='length'  ) TRabsDIP_dir=TRabsDIP_dir !*q0_def_norm
  !
  !
  do i_dir=1,N_DIP_dirs
@@ -187,72 +226,47 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
  &  call error(" Dipoles database must be generated with bands_ordered=.false. for inter-exciton transitions")
  !
  !
+ if (l_single_exciton) call RT_TRabs_rotate_exciton(DIP_kind,DIP_dir,DIP_f,Xen,Xk)
+ !
+ !-----get phase fixing
+ if (l_Gradient_A) then
+   ! temperaly use DIPs%ib
+   DIPs%ib(1)=1
+   DIPs%ib(2)=n_bands
+   ! only read
+   io_err_Overlaps=-1
+   if (eval_OVERLAPS) then
+     call OVERLAPS_IO(Xk,Xen,Dips,'check',io_err_Overlaps,'DIP')
+     if (io_err_Overlaps==0)  call OVERLAPS_IO(Xk,Xen,Dips,'read',io_err_Overlaps,'DIP')
+   endif
+   !
+   call phase_fixing(Xen,Xk,Dips%ib(2),max(TRabs_zeroing_cutoff,0.001/HA2EV))
+   !
+   !
+   call DIPOLE_ALLOC_elemental('DIP_S')
+   !
+   DIPs%ib =BS_bands
+ endif ! phase fixing
  !
  !
- ! map k and q
- call k_build_up_BZ_tables(Xq)
- call k_build_up_BZ_tables(Xk)
- !
- !
- !
- !
- ! get D matrix of each k in ibz, also for each c-cp and v-vp in bse
- call WF_phase_matrices(Xen,Xk,BS_bands,(/1,Xk%nibz/))
- !
- !
- !
- !
- ! Here is preparations for EXC_WF_symm_qpoint
- ! following quik read to get ID_phases and some maps
- !
- ! 1. WF_phases_b_map
- YAMBO_ALLOC(WF_phases_b_map,(BS_bands(1):BS_bands(2),Xk%nibz,n_sp_pol,2))
- call io_control(ACTION=OP_RD,COM=REP,SEC=(/1,2/),MODE=DUMP,ID=ID_phases)
- io_err=io_WF_phases(BS_bands,0,0,0,ID_phases,(/0,0,0,0,0/))
- if (io_err/=0) return
- !
- ! 2. BSS_eh_table_m1
- call build_inverse_BS_eh_table_from_BSS_table(Xk%nbz)
- !
- !
- i_l_refer=EXCITONS_user_indexes(1)
    !
  if (l_single_exciton) then
    l_range= (/i_l_refer,i_l_refer/)
- else if (xctcutoff_mode) then
-   l_range= (/1,BSS_n_eig/)
  else
-   l_range= (/i_l_refer,EXCITONS_user_indexes(2)/)
+   l_range= (/i_l_refer,BSS_n_eig/)
  endif
- !
- !
- ! find lowest exciton energy for bolzman
- min_exc_E=minval(real(BS_E)) ! I suppose the BSE eigenvalues are real
- call excitons_read(Xk,Xk,Xen,Xen,1,"clean",warn,io_err)
- do iq_ibz=2,Xq%nibz 
-     call excitons_read(Xk,Xk,Xen,Xen,iq_ibz,"check",warn,io_err)
-     if (io_err/=0) then
-       call excitons_read(Xk,Xk,Xen,Xen,iq_ibz,"clean",warn,io_err)
-       cycle
-     endif
-     call excitons_read(Xk,Xk,Xen,Xen,iq_ibz,"eigenvalues",warn,io_err) 
-     min_exc_E=min(min_exc_E,minval(real(BS_E))) ! I suppose the BSE eigenvalues are real
-     call excitons_read(Xk,Xk,Xen,Xen,iq_ibz,"clean",warn,io_err)
- enddo
- !
- !
  !
  !
  ! Allocations
  !
  ! ... Residuals 
  N_res=1
- YAMBO_ALLOC(TRabs_RES_left,(N_trans*N_res,N_DIP_dirs,2)) ! (BSE/IP or BSE/EXC, i_dir , Res/delta_Res)
- YAMBO_ALLOC(TRabs_RES_right,(N_trans*N_res,N_DIP_dirs,2)) ! (BSE/IP or BSE/EXC, i_dir , Res/delta_Res)
+ YAMBO_ALLOC(TRabs_RES_left,(BSS_n_eig*N_res,N_DIP_dirs,2)) ! (BSE/IP or BSE/EXC, i_dir , Res/delta_Res)
+ YAMBO_ALLOC(TRabs_RES_right,(BSS_n_eig*N_res,N_DIP_dirs,2)) ! (BSE/IP or BSE/EXC, i_dir , Res/delta_Res)
  !
  ! ... Energies
  N_res=1
- YAMBO_ALLOC(TRabs_E,(N_trans*N_res))
+ YAMBO_ALLOC(TRabs_E,(BSS_n_eig*N_res))
  !
  ! ... Observables
  YAMBO_ALLOC(Epsilon_ij,(RT_conf%W_n_steps,3,3))
@@ -260,7 +274,7 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
  Epsilon_ij_sum=cZERO
  !
  ! ... BS_mat_q to store rotated wave functions of exciton
- YAMBO_ALLOC(BS_mat_q,(BS_H_dim,TRabs_Exc(1):TRabs_Exc(2)))
+ YAMBO_ALLOC(BS_mat_q,(BS_H_dim,BSS_n_eig))
  !
  ! ... S_index for EXC_WF_symm_qpoint, exactly it does not need to work here
  YAMBO_ALLOC(S_index,(BSS_n_eig))
@@ -287,110 +301,108 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
  do iq_ibz=q_start,q_finish 
    call section('=','Transient Optical Properties @q'//trim(intc(iq_ibz)))
    !
-   call excitons_read(Xk,Xk,Xen,Xen,iq_ibz,"check",warn,io_err)
-   call excitons_read(Xk,Xk,Xen,Xen,iq_ibz,"eigenvalues",warn,io_err)
-   call excitons_read(Xk,Xk,Xen,Xen,iq_ibz,"eigenvectors",warn,io_err)
-   !
-   ! get number of degenerations
-   if (l_single_exciton)  then
-     allocate(Ress(BSS_n_eig))
-     allocate(BS_E_degs(BSS_n_eig))
-     Ress(:)=real(BS_R_left(:)*BS_R_right(:),SP)
-     call excitons_find_degeneracies(BS_E,BS_E_degs,BSS_n_eig)
-     call excitons_get_user_states(BS_E_degs,Ress,BSS_n_eig,.false.)
-     deallocate(Ress)
-     deallocate(BS_E_degs)
+   if (.not. l_single_exciton) then
+     call excitons_read(Xk,Xk,Xen,Xen,iq_ibz,"check",warn,io_err)
+     call excitons_read(Xk,Xk,Xen,Xen,iq_ibz,"eigenvalues",warn,io_err)
+     call excitons_read(Xk,Xk,Xen,Xen,iq_ibz,"eigenvectors",warn,io_err)
    endif
    !
-   if (l_single_exciton) then
-     Nq=1
-   else
-     Nq=Xq%nstar(iq_ibz)
-   endif
-   !
-   ! get bolzman distribution
-   do i_star=1,Nq  !Xq%nstar(iq_ibz) !i_l_refer=l_range(1),l_range(2)
    !
    !
-    iq_s=Xq%star(iq_ibz,i_star)
-    iq_bz = Xq%k_table(iq_ibz,iq_s)
-    call msg("s","istar is",i_star)
-    call msg("s","index in full bz is",iq_bz)
-    BS_mat_q=cZERO
-    !Rotate Avck
-    if (iq_s /= 1) then 
-      call EXC_WF_symm_qpoint(Xk,Xq,TRabs_Exc(1),TRabs_Exc(2)-TRabs_Exc(1)+1,iq_ibz,iq_s,1,ID_phases,S_index,BS_mat_q,.true.)
-    else 
-      BS_mat_q(:,TRabs_Exc(1):TRabs_Exc(2)) = BS_mat(:,TRabs_Exc(1):TRabs_Exc(2))
-    endif
-    !
-    !
-    YAMBO_FREE(Xen%df)
-    !
-    !
-   !
-   !
-   ! building for stars of iq
-   do i_l_refer=l_range(1),l_range(2) !i_star=1,Nq  !Xq%nstar(iq_ibz)
-    TRabs_E        =rZERO
-    TRabs_RES_left =cZERO
-    TRabs_RES_right=cZERO
-    Epsilon_ij=cZERO
-    diam           =cZERO
-    if (xctcutoff_mode) then
-      if ((real(BS_E(i_l_refer))-min_exc_E) > TRabs_Xct_cutoff) exit
-    endif
-    if (l_single_exciton) then
-     N_lq=1
-    else
-     N_lq=boltzman_f(real(BS_E(i_l_refer))-min_exc_E)
-    endif
-    !
-    if (N_lq<1.E-3) exit
-    !
-    call msg("s","starting exciton state is",i_l_refer)
-    ! 
-    N_sum = N_sum + N_lq
-    call msg("s","N is",N_lq)
-    !
-    !
-    if (l_single_exciton) call RT_TRabs_rotate_exciton(DIP_kind,DIP_dir,DIP_f,Xen,Xk)
-    ! Inter and intra excitons transitions
-    !
-    call RT_TRabs_exc_residuals(N_DIP_dirs,DIP_dir,DIP_dir_table,Xen,Xk,iq_ibz,iq_s,iq_bz,i_l_refer)
-    !
-    ! 
-    call PP_redux_wait(TRabs_RES_right,COMM=PAR_COM_DIPk_ibz_INDEX%COMM)
-    call PP_redux_wait(TRabs_RES_left,COMM=PAR_COM_DIPk_ibz_A2A%COMM)
-    call PP_redux_wait(TRabs_RES_left,COMM=PAR_COM_DIPk_ibz_INDEX%COMM)
-    call PP_redux_wait(TRabs_RES_right,COMM=PAR_COM_DIPk_ibz_A2A%COMM)
-    !
-    do ic=1,N_DIP_dirs
-      do jc=1,N_DIP_dirs
-        call build_up_eps_ij("EPS-EXC",ic,jc)
-      enddo
-    enddo
-    !
-    call PP_redux_wait(Epsilon_ij)
-    ! check
-    if (trim(global_gauge)=='length'  ) Epsilon_ij = Epsilon_ij !/ q0_def_norm**2
-    !
-    ! sum up
-    Epsilon_ij_sum(:,:,:)=Epsilon_ij_sum(:,:,:) + N_lq*Epsilon_ij(:,:,:)
-    !
-    ! write down of each q
-    Epsilon_ij(:,:,:)= N_lq*Epsilon_ij(:,:,:)
-    ofile=" "
-    N_files=0
-    call RT_Trabs_output("init",label,ofile,N_files,W_bss,0._SP,iq_bz,i_l_refer)
-    call RT_Trabs_output("open","all",ofile,N_files,W_bss,0._SP,iq_bz,i_l_refer)
-    call RT_Trabs_output("write",label,ofile,N_files,W_bss,0._SP,iq_bz,i_l_refer)
-    call RT_Trabs_output("close",label,ofile,N_files,W_bss,0._SP,iq_bz,i_l_refer)
+   ! loop for is symmetry
+   do i_star=1,Xq%nstar(iq_ibz)  !Xq%nstar(iq_ibz) !i_l_refer=l_range(1),l_range(2)
+     !
+     !
+     iq_s=Xq%star(iq_ibz,i_star)
+     iq_bz = Xq%k_table(iq_ibz,iq_s)
+     call msg("s","istar is",i_star)
+     call msg("s","index in full bz is",iq_bz)
+     BS_mat_q=cZERO
+     ! Rotate Avck for q symmetry
+     if (iq_s /= 1) then 
+       call EXC_WF_symm_qpoint(Xk,Xq,1,BSS_n_eig,iq_ibz,iq_s,1,ID_phases,S_index,BS_mat_q,.true.)
+     else 
+       BS_mat_q(:,1:BSS_n_eig) = BS_mat(:,1:BSS_n_eig)
+     endif
+     !
+     !
+     YAMBO_FREE(Xen%df)
+     !
+     !
+     !
+     !
+     ! loop for il exciton
+     do i_l_refer=l_range(1),l_range(2) !i_star=1,Nq  !Xq%nstar(iq_ibz)
+       TRabs_E        =rZERO
+       TRabs_RES_left =cZERO
+       TRabs_RES_right=cZERO
+       Epsilon_ij=cZERO
+       diam           =cZERO
+       if (xctcutoff_mode) then
+         if ((real(BS_E(i_l_refer))-min_exc_E) > TRabs_Xct_cutoff) exit
+       endif
+       if (l_single_exciton) then
+         N_lq=1
+       else
+         N_lq=boltzman_f(real(BS_E(i_l_refer))-min_exc_E)
+       endif
+       !
+       if (N_lq<1.E-3) exit
+       !
+       call msg("s","starting exciton state is",i_l_refer)
+       ! 
+       N_sum = N_sum + N_lq
+       call msg("s","N is",N_lq)
+       !
+       TRabs_Exc(1)=i_l_refer
+       do il = i_l_refer + 1, BSS_n_eig
+         if (real(BS_E(il)) - real(BS_E(i_l_refer)) > TRabs_ylimt) then
+          TRabs_Exc(2) = il
+          exit
+         endif
+         if (il == BSS_n_eig) TRabs_Exc(2) = il
+       enddo
+       if (.not. l_single_exciton) TRabs_Exc(1)=1
+       !
+       N_trans=TRabs_Exc(2)-TRabs_Exc(1)+1
+       call msg('s','[TR-OBS] EXC-EXC  transitions :',N_trans)
+       call PP_indexes_reset(PX_bs)
+       call PARALLEL_index(PX_bs,(/N_trans/))
+       ! Inter and intra excitons transitions
+       !
+       call RT_TRabs_exc_residuals(N_DIP_dirs,DIP_dir,DIP_dir_table,Xen,Xk,iq_ibz,iq_s,iq_bz,i_l_refer)
+       !
+       ! 
+       call PP_redux_wait(TRabs_RES_right,COMM=PAR_COM_DIPk_ibz_INDEX%COMM)
+       call PP_redux_wait(TRabs_RES_left,COMM=PAR_COM_DIPk_ibz_A2A%COMM)
+       call PP_redux_wait(TRabs_RES_left,COMM=PAR_COM_DIPk_ibz_INDEX%COMM)
+       call PP_redux_wait(TRabs_RES_right,COMM=PAR_COM_DIPk_ibz_A2A%COMM)
+       !
+       do ic=1,N_DIP_dirs
+         do jc=1,N_DIP_dirs
+           call build_up_eps_ij("EPS-EXC",ic,jc)
+         enddo
+       enddo
+       !
+       call PP_redux_wait(Epsilon_ij)
+       ! check
+       if (trim(global_gauge)=='length'  ) Epsilon_ij = Epsilon_ij !/ q0_def_norm**2
+       !
+       ! sum up
+       Epsilon_ij_sum(:,:,:)=Epsilon_ij_sum(:,:,:) + N_lq*Epsilon_ij(:,:,:)
+       !
+       ! write down of each q
+       Epsilon_ij(:,:,:)= N_lq*Epsilon_ij(:,:,:)
+       ofile=" "
+       N_files=0
+       call RT_Trabs_output("init",label,ofile,N_files,W_bss,0._SP,iq_bz,i_l_refer)
+       call RT_Trabs_output("open","all",ofile,N_files,W_bss,0._SP,iq_bz,i_l_refer)
+       call RT_Trabs_output("write",label,ofile,N_files,W_bss,0._SP,iq_bz,i_l_refer)
+       call RT_Trabs_output("close",label,ofile,N_files,W_bss,0._SP,iq_bz,i_l_refer)
+     enddo !i_l_refer
    enddo !istar
-  enddo !i_l_refer
-  call excitons_read(Xk,Xk,Xen,Xen,iq_ibz,"clean",warn,io_err)
+ call excitons_read(Xk,Xk,Xen,Xen,iq_ibz,"clean",warn,io_err)
  enddo !iq
- !
  !
  !
  headers(1)="E [eV]"
@@ -446,11 +458,10 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
  YAMBO_FREE(TRabs_E)
  YAMBO_FREE(TRabs_RES_left)
  YAMBO_FREE(TRabs_RES_right)
-
  !
  call live_timing()
  !
- contains
+contains
    !
    subroutine build_up_eps_ij(what,I,J)
      character(*) :: what
