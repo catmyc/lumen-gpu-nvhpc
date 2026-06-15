@@ -78,7 +78,11 @@ subroutine ELPH_databases_grids_map(k,q)
  enddo
  call k_ibz2bz(q,'d',.false.)
  !
- if (any(Q_io_map==0)) call error('Q-points do not match')
+ if (l_Gamma_only) then
+   if (Q_io_map(1)==0) call error('Gamma point not found in el-ph database')
+ else
+   if (any(Q_io_map==0)) call error('Q-points do not match')
+ endif
  !
  ! K-points map
  !
