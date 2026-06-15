@@ -29,7 +29,8 @@ subroutine RAMAN_spectrum_1ph()
  !!
  !! Each file contains:
  !!   - the unbroadened per-mode peaks as comment lines (mode, shift, intensity)
- !!   - the broadened spectrum: shift[cm-1] | shift[eV] | intensity
+ !!   - the broadened spectrum: shift[cm-1] | intensity | shift[eV]
+ !!     (intensity is column 2 so a plain "u 1:2" plot gives the spectrum)
  !!
  !! The unpolarised D1 sum is used: I_nu = sum_ab |R_ab(nu)|^2.
  !! A polarised |e_out . R . e_in|^2 branch can be added in mode_intensity().
@@ -166,13 +167,13 @@ subroutine RAMAN_spectrum_1ph()
      call msg('o '//trim(fname),trim(ch))
    enddo
    call msg('o '//trim(fname),'#')
-   call msg('o '//trim(fname),'#  shift[cm-1]      shift[eV]       intensity')
+   call msg('o '//trim(fname),'#  shift[cm-1]      intensity       shift[eV]')
    call msg('o '//trim(fname),'#')
    !
    do ie=1,ne_spec
      output_data(1)=shift_cm1(ie)
-     output_data(2)=shift_cm1(ie)/HA2CMm1*HA2EV
-     output_data(3)=spectrum(ie)
+     output_data(2)=spectrum(ie)
+     output_data(3)=shift_cm1(ie)/HA2CMm1*HA2EV
      call msg('o '//trim(fname),'',output_data,INDENT=-2,USE_TABS=.true.)
    enddo
    !
