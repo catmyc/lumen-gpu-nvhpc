@@ -232,16 +232,15 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
  if (l_Gradient_A) then
    ! temperaly use DIPs%ib
    DIPs%ib(1)=1
-   DIPs%ib(2)=n_bands
+   !DIPs%ib(2)=n_bands
    ! only read
    io_err_Overlaps=-1
    if (eval_OVERLAPS) then
      call OVERLAPS_IO(Xk,Xen,Dips,'check',io_err_Overlaps,'DIP')
-     if (io_err_Overlaps==0)  call OVERLAPS_IO(Xk,Xen,Dips,'read',io_err_Overlaps,'DIP')
+     if (io_err_Overlaps==0)  call OVERLAPS_IO(Xk,Xen,DIPs,'read',io_err_Overlaps,'DIP')
    endif
    !
-   call phase_fixing(Xen,Xk,Dips%ib(2),max(TRabs_zeroing_cutoff,0.001/HA2EV))
-   !
+   call load_qr_allk(Xen,Xk,Dips%ib(2),max(TRabs_zeroing_cutoff,0.001/HA2EV))
    !
    call DIPOLE_ALLOC_elemental('DIP_S')
    !
@@ -249,7 +248,7 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
  endif ! phase fixing
  !
  !
-   !
+ ! Range for the initial state
  if (l_single_exciton) then
    l_range= (/i_l_refer,i_l_refer/)
  else
@@ -310,7 +309,7 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
    !
    !
    ! loop for is symmetry
-   do i_star=1,Xq%nstar(iq_ibz)  !Xq%nstar(iq_ibz) !i_l_refer=l_range(1),l_range(2)
+   do i_star=1,Xq%nstar(iq_ibz)  !Xq%nstar(iq_ibz)
      !
      !
      iq_s=Xq%star(iq_ibz,i_star)
@@ -329,10 +328,8 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
      YAMBO_FREE(Xen%df)
      !
      !
-     !
-     !
-     ! loop for il exciton
-     do i_l_refer=l_range(1),l_range(2) !i_star=1,Nq  !Xq%nstar(iq_ibz)
+     ! loop for il exciton, i.e.  range for the initial state
+     do i_l_refer=l_range(1),l_range(2)
        TRabs_E        =rZERO
        TRabs_RES_left =cZERO
        TRabs_RES_right=cZERO
@@ -354,6 +351,7 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
        N_sum = N_sum + N_lq
        call msg("s","N is",N_lq)
        !
+       ! Range for the final state 
        TRabs_Exc(1)=i_l_refer
        do il = i_l_refer + 1, BSS_n_eig
          if (real(BS_E(il)) - real(BS_E(i_l_refer)) > TRabs_ylimt) then
@@ -362,7 +360,7 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
          endif
          if (il == BSS_n_eig) TRabs_Exc(2) = il
        enddo
-       if (.not. l_single_exciton) TRabs_Exc(1)=1
+       !if (.not. l_single_exciton) TRabs_Exc(1)=1
        !
        N_trans=TRabs_Exc(2)-TRabs_Exc(1)+1
        call msg('s','[TR-OBS] EXC-EXC  transitions :',N_trans)
@@ -380,7 +378,7 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
        !
        do ic=1,N_DIP_dirs
          do jc=1,N_DIP_dirs
-           call build_up_eps_ij("EPS-EXC",ic,jc)
+           call build_up_eps_ij(ic,jc)
          enddo
        enddo
        !
@@ -463,27 +461,22 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
  !
 contains
    !
-   subroutine build_up_eps_ij(what,I,J)
-     character(*) :: what
+   subroutine build_up_eps_ij(I,J)
      integer      :: I,J
      !
      logical      :: l_velocity_procedure
-     complex(SP)  :: RES,GF(W_bss%n_freqs)
-     complex(DP)  :: ACC(W_bss%n_freqs)
-     ACC=0._DP
+     complex(SP)  :: RES
      i_dir=DIP_dir_table(I)
      j_dir=DIP_dir_table(J)
      if (.not.TRabs_lEPS(i_dir,j_dir)) return
      !
      l_velocity_procedure = trim(global_gauge)=="velocity" 
      !
-     if ( index(what,"EXC")>0 ) then
        do i_trans=1,TRabs_Exc(2)-TRabs_Exc(1)+1
          if (.not.PX_bs%element_1D(i_trans)) cycle
          RES=Co*( TRabs_RES_right(i_trans,I,1)*TRabs_RES_left(i_trans,J,1) )
          if(RES==cZERO) cycle
          ! ANTI-RES part to be coded for EPS-BS.
-         if ( index(what,"EPS")>0 ) then
            if (l_velocity_procedure) then
              ! This is a direct expression for the epsilon after removing the two terms 1/w2 and 1/w
              Epsilon_ij(:,i_dir,j_dir)=Epsilon_ij(:,i_dir,j_dir) &
@@ -492,9 +485,7 @@ contains
              Epsilon_ij(:,i_dir,j_dir)=Epsilon_ij(:,i_dir,j_dir)-RES/(W_bss%p(:)-TRabs_E(i_trans))
            endif
            if (ic==jc .and. global_gauge=="velocity") diam(ic,jc)=diam(ic,jc)+RES/TRabs_E(i_trans)
-         endif
        enddo
-     endif
    end subroutine
    !
 end subroutine RT_transient_absorption_fullq
