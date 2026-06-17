@@ -52,7 +52,7 @@ subroutine RT_transient_absorption(Xen,Xk,Xq)
  real(SP)                :: DIP_dir(3,3),Co,Time
  complex(SP)             :: diam(3,3)
  logical                 :: l_BS,l_OFF,l_cv,l_cc,l_vv,l_ABS,l_EQ,l_KERR,l_TRANS,&
- &                          l_REFL,l_full_expression,warn
+ &                          l_REFL,l_full_expression,warn,l_neq_exc
  character(2)            :: label
  character(schlen)       :: ofile(20)
  type(PP_indexes)        :: PX_bs,PX_ip
@@ -69,28 +69,13 @@ subroutine RT_transient_absorption(Xen,Xk,Xq)
  ! ...logicals
  l_BS      = BS_K_dim(1)> 0
  !
- ! for fullq when fullq and abs and inter-exc and EXCITONS_n_user_states > 0
- if (STRING_match(TRabsMODE,"inter-exc") .and. &
- &   STRING_match(TRabsWHAT,"abs") .and. &
- &   EXCITONS_n_user_states>0.and.l_BS) then
-   call RT_transient_absorption_fullq(Xen,Xk,Xq)
-   !
-   call excitons_read(Xk,Xk,Xen,Xen,1,"check",warn,io_err)
-   call excitons_read(Xk,Xk,Xen,Xen,1,"eigenvalues",warn,io_err)
-   call excitons_read(Xk,Xk,Xen,Xen,1,"eigenvectors",warn,io_err)
-   !
- endif
- l_TRabs_YPP=.TRUE.
- !
- ! Instead of imposing the conductivity sum rule by hand, it sums explicitly the 1/w2 term
- call parser("TRabsVelFullExpr",l_full_expression)
- !
  l_ABS     = STRING_match(TRabsWHAT,"abs")
  l_KERR    = STRING_match(TRabsWHAT,"kerr")
  l_TRANS   = STRING_match(TRabsWHAT,"trans")
  l_REFL    = STRING_match(TRabsWHAT,"refl")
+ !
  if (any((/l_REFL,l_TRANS/))) then
-   call warning("Reflectivity and Trasnmission still not implemented")
+   call warning("Reflectivity and Transmission still not implemented")
    l_TRANS=.FALSE.
    l_REFL =.FALSE.
    TRabsWHAT=STRING_remove(TRabsWHAT,"trans")
@@ -103,10 +88,29 @@ subroutine RT_transient_absorption(Xen,Xk,Xq)
  l_cc      = STRING_match(TRabsMODE,"cc")
  l_vv      = STRING_match(TRabsMODE,"vv")
  l_EQ      = STRING_match(TRabsMODE,"eq")
+ l_neq_exc = STRING_match(TRabsMODE,"inter-exc")
+ !
+ ! for fullq when fullq and abs and inter-exc and EXCITONS_n_user_states > 0
+ if (l_neq_exc .and. l_ABS .and. l_BS .and. EXCITONS_n_user_states>0) then
+   call RT_transient_absorption_fullq(Xen,Xk,Xq)
+   !
+   call excitons_read(Xk,Xk,Xen,Xen,1,"check",warn,io_err)
+   call excitons_read(Xk,Xk,Xen,Xen,1,"eigenvalues",warn,io_err)
+   call excitons_read(Xk,Xk,Xen,Xen,1,"eigenvectors",warn,io_err)
+   !
+ endif
+ l_TRabs_YPP=.TRUE.
+ !
+ ! Instead of imposing the conductivity sum rule by hand, it sums explicitly the 1/w2 term
+ call parser("TRabsVelFullExpr",l_full_expression)
  !
  ! Pre-setup of carrier components and Time evolution parameters
  !
- call RT_apply(DIPs%ib,Xen,Xk,IO_COM=LOG,TIMES_ONLY=.TRUE.)
+ if (l_neq_exc) then
+   l_rt_carriers_in_use=.false.
+ else
+   call RT_apply(DIPs%ib,Xen,Xk,IO_COM=LOG,TIMES_ONLY=.TRUE.)
+ endif
  !
  if(.not.(l_rt_carriers_in_use.or.l_EQ)) return
  !
