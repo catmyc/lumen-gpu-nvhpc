@@ -17,6 +17,7 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
  use stderr,          ONLY:intc
  use parser_m,        ONLY:parser
  use R_lattice,       ONLY:bz_samp,q0_def_norm,d3k_factor
+ use D_lattice,       ONLY:nsym
  use electrons,       ONLY:levels,spin,spin_occ,n_sp_pol,n_bands
  use LIVE_t,          ONLY:live_timing
  use vec_operate,     ONLY:v_norm,v_rotate
@@ -124,21 +125,26 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
  !
  if (.not. l_single_exciton) then
    !
-   ! get D matrix of each k in ibz, also for each c-cp and v-vp in bse
-   call WF_phase_matrices(Xen,Xk,BS_bands,(/1,Xk%nibz/))
-   !
-   ! Here is preparations for EXC_WF_symm_qpoint
-   ! following quik read to get ID_phases and some maps
-   !
-   ! 1. WF_phases_b_map
-   YAMBO_ALLOC(WF_phases_b_map,(BS_bands(1):BS_bands(2),Xk%nibz,n_sp_pol,2))
-   call io_control(ACTION=OP_RD,COM=REP,SEC=(/1,2/),MODE=DUMP,ID=ID_phases)
-   io_err=io_WF_phases(BS_bands,0,0,0,ID_phases,(/0,0,0,0,0/))
-   if (io_err/=0) return
-   !
    ! find lowest exciton energy for bolzman
    min_exc_E=minval(real(BS_E)) ! I suppose the BSE eigenvalues are real
    call excitons_read(Xk,Xk,Xen,Xen,1,"clean",warn,io_err)
+   !
+   if (nsym>1) then
+     !
+     ! get D matrix of each k in ibz, also for each c-cp and v-vp in bse
+     call WF_phase_matrices(Xen,Xk,BS_bands,(/1,Xk%nibz/))
+     !
+     ! Here is preparations for EXC_WF_symm_qpoint
+     ! following quik read to get ID_phases and some maps
+     !
+     ! 1. WF_phases_b_map
+     YAMBO_ALLOC(WF_phases_b_map,(BS_bands(1):BS_bands(2),Xk%nibz,n_sp_pol,2))
+     call io_control(ACTION=OP_RD,COM=REP,SEC=(/1,2/),MODE=DUMP,ID=ID_phases)
+     io_err=io_WF_phases(BS_bands,0,0,0,ID_phases,(/0,0,0,0,0/))
+     if (io_err/=0) call error("phase matrices not found. Please generate them")
+     !
+   endif
+   !
    do iq_ibz=2,Xq%nibz 
      call excitons_read(Xk,Xk,Xen,Xen,iq_ibz,"check",warn,io_err)
      if (io_err/=0) then
@@ -377,59 +383,67 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
        !
        ! write down of each q
        Epsilon_ij(:,:,:)= N_lq*Epsilon_ij(:,:,:)
+       !
        ofile=" "
        N_files=0
        call RT_Trabs_output("init",label,ofile,N_files,W_bss,0._SP,iq_bz,i_l_refer)
        call RT_Trabs_output("open","all",ofile,N_files,W_bss,0._SP,iq_bz,i_l_refer)
        call RT_Trabs_output("write",label,ofile,N_files,W_bss,0._SP,iq_bz,i_l_refer)
        call RT_Trabs_output("close",label,ofile,N_files,W_bss,0._SP,iq_bz,i_l_refer)
+       !
      enddo !i_l_refer
    enddo !istar
- call excitons_read(Xk,Xk,Xen,Xen,iq_ibz,"clean",warn,io_err)
+   !
+   call excitons_read(Xk,Xk,Xen,Xen,iq_ibz,"clean",warn,io_err)
+   !
  enddo !iq
  !
+ ! OUTPUT the sum for the case with all q-points
  !
- headers(1)="E [eV]"
- headers(2)="Im eps"
- headers(3)="Re eps"
-
- do i_dir=1,3
-   do j_dir=1,3
-     if (.not.TRabs_lEPS(i_dir,j_dir)) cycle
-     filename(i_dir,j_dir)="YPP-TR_eps_sumq_"//TRabs_EPS_label(i_dir,j_dir)
-   enddo
- enddo
-
-
- do i_dir=1,3
-   do j_dir=1,3
-     if (.not.TRabs_lEPS(i_dir,j_dir)) cycle
-     call of_open_close(filename(i_dir,j_dir),'ot')
-     call msg("o "//trim(filename(i_dir,j_dir)),'#')
-     call msg("o "//trim(filename(i_dir,j_dir)),'#')
-     call msg("o "//trim(filename(i_dir,j_dir)),'#',headers,INDENT=0,USE_TABS=.TRUE.)
-     call msg("o "//trim(filename(i_dir,j_dir)),'#')
-   enddo
- enddo
-
- do sstep=1,size(W_bss%p)
-   values(1) = W_bss%p(sstep)*HA2EV
+ if (.not.l_single_exciton) then
+   !
+   headers(1)="E [eV]"
+   headers(2)="Im eps"
+   headers(3)="Re eps"
+  
    do i_dir=1,3
      do j_dir=1,3
        if (.not.TRabs_lEPS(i_dir,j_dir)) cycle
-       values(2) = aimag(Epsilon_ij_sum(sstep,i_dir,j_dir))
-       values(3) = real(Epsilon_ij_sum(sstep,i_dir,j_dir))
-       call msg("o "//trim(filename(i_dir,j_dir)),'',values,INDENT=-2,USE_TABS=.TRUE.)
+       filename(i_dir,j_dir)="YPP-TR_eps_sumq_"//TRabs_EPS_label(i_dir,j_dir)
      enddo
    enddo
- enddo
-
- do i_dir=1,3
-   do j_dir=1,3
-     if (.not.TRabs_lEPS(i_dir,j_dir)) cycle
-     call of_open_close(filename(i_dir,j_dir))
+  
+   do i_dir=1,3
+     do j_dir=1,3
+       if (.not.TRabs_lEPS(i_dir,j_dir)) cycle
+       call of_open_close(filename(i_dir,j_dir),'ot')
+       call msg("o "//trim(filename(i_dir,j_dir)),'#')
+       call msg("o "//trim(filename(i_dir,j_dir)),'#')
+       call msg("o "//trim(filename(i_dir,j_dir)),'#',headers,INDENT=0,USE_TABS=.TRUE.)
+       call msg("o "//trim(filename(i_dir,j_dir)),'#')
+     enddo
    enddo
- enddo
+  
+   do sstep=1,size(W_bss%p)
+     values(1) = W_bss%p(sstep)*HA2EV
+     do i_dir=1,3
+       do j_dir=1,3
+         if (.not.TRabs_lEPS(i_dir,j_dir)) cycle
+         values(2) = aimag(Epsilon_ij_sum(sstep,i_dir,j_dir))
+         values(3) = real(Epsilon_ij_sum(sstep,i_dir,j_dir))
+         call msg("o "//trim(filename(i_dir,j_dir)),'',values,INDENT=-2,USE_TABS=.TRUE.)
+       enddo
+     enddo
+   enddo
+  
+   do i_dir=1,3
+     do j_dir=1,3
+       if (.not.TRabs_lEPS(i_dir,j_dir)) cycle
+       call of_open_close(filename(i_dir,j_dir))
+     enddo
+   enddo
+   !
+ endif
  !
  call msg("s","N_sum is",N_sum)
  !

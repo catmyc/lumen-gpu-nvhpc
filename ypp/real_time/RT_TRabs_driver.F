@@ -52,7 +52,7 @@ subroutine RT_transient_absorption(Xen,Xk,Xq)
  real(SP)                :: DIP_dir(3,3),Co,Time
  complex(SP)             :: diam(3,3)
  logical                 :: l_BS,l_OFF,l_cv,l_cc,l_vv,l_ABS,l_EQ,l_KERR,l_TRANS,&
- &                          l_REFL,l_full_expression
+ &                          l_REFL,l_full_expression,warn
  character(2)            :: label
  character(schlen)       :: ofile(20)
  type(PP_indexes)        :: PX_bs,PX_ip
@@ -64,24 +64,26 @@ subroutine RT_transient_absorption(Xen,Xk,Xq)
    return
  endif
  !
-
+ ! Dimensions, Constant, Logicals and allocs
+ !
+ ! ...logicals
+ l_BS      = BS_K_dim(1)> 0
+ !
  ! for fullq when fullq and abs and inter-exc and EXCITONS_n_user_states > 0
  if (STRING_match(TRabsMODE,"inter-exc") .and. &
  &   STRING_match(TRabsWHAT,"abs") .and. &
- &   EXCITONS_n_user_states>0) then
+ &   EXCITONS_n_user_states>0.and.l_BS) then
    call RT_transient_absorption_fullq(Xen,Xk,Xq)
-   return
-   ! TODO: recover equilibrium case
+   !
+   call excitons_read(Xk,Xk,Xen,Xen,1,"check",warn,io_err)
+   call excitons_read(Xk,Xk,Xen,Xen,1,"eigenvalues",warn,io_err)
+   call excitons_read(Xk,Xk,Xen,Xen,1,"eigenvectors",warn,io_err)
+   !
  endif
  l_TRabs_YPP=.TRUE.
  !
  ! Instead of imposing the conductivity sum rule by hand, it sums explicitly the 1/w2 term
  call parser("TRabsVelFullExpr",l_full_expression)
- !
- ! Dimensions, Constant, Logicals and allocs
- !
- ! ...logicals
- l_BS      = BS_K_dim(1)> 0
  !
  l_ABS     = STRING_match(TRabsWHAT,"abs")
  l_KERR    = STRING_match(TRabsWHAT,"kerr")
@@ -136,6 +138,8 @@ subroutine RT_transient_absorption(Xen,Xk,Xq)
  endif
  label="IP"
  if (l_BS) label="BS"
+ if (l_EQ.and..not.l_rt_carriers_in_use) RT_conf%T_n_steps=1
+ !
  N_vv_trans=(Xen%nbf(1)-RT_bands(1)+1)*(Xen%nbf(1)-RT_bands(1)+1)*Xk%nbz
  N_cc_trans=(RT_bands(2)-Xen%nbm(1))*(RT_bands(2)-Xen%nbm(1))*Xk%nbz
  nb=(/Xen%nbf(1),Xen%nbm(1)/)
@@ -248,10 +252,10 @@ subroutine RT_transient_absorption(Xen,Xk,Xq)
  ! Output (init)
  ofile=" "
  n_files=0
- call RT_Trabs_output("init",label,ofile,N_files,W_bss,0._SP)
+ call RT_Trabs_output("init",label,ofile,N_files,W_bss,0._SP,0,0)
  !
  ! Output (open)
- call RT_Trabs_output("open","all",ofile,N_files,W_bss,0._SP)
+ call RT_Trabs_output("open","all",ofile,N_files,W_bss,0._SP,0,0)
  !
  Time=0._SP
  !
@@ -316,7 +320,7 @@ subroutine RT_transient_absorption(Xen,Xk,Xq)
    ! Output (write)
    !
    call live_timing(steps=1)
-   call RT_Trabs_output("write",label,ofile,N_files,W_bss,Time)
+   call RT_Trabs_output("write",label,ofile,N_files,W_bss,Time,0,0)
    !
  enddo
  !
@@ -324,7 +328,7 @@ subroutine RT_transient_absorption(Xen,Xk,Xq)
  INTERPOLATE_is_quiet=.FALSE.
  !
  ! Output (close)
- call RT_Trabs_output("close",label,ofile,N_files,W_bss,0._SP)
+ call RT_Trabs_output("close",label,ofile,N_files,W_bss,0._SP,0,0)
  !
  ! Free...
  YAMBO_FREE(Epsilon_ij)
