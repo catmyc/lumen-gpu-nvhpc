@@ -333,8 +333,6 @@ subroutine RT_TRabs_exc_residuals(N_dirs,DIP_dir,DIP_dir_table,Xen,Xk,iq_ibz,iq_
        cycle
      endif
      !
-     !
-     !
      dip_tmp=cZERO
      dip_gra_left=cZERO
      dip_gra_right=cZERO
@@ -377,7 +375,7 @@ subroutine RT_TRabs_exc_residuals(N_dirs,DIP_dir,DIP_dir_table,Xen,Xk,iq_ibz,iq_
          elseif (trim(global_gauge)=="length") then
            call DIPOLE_rotate(i_c,i_c_p,i_kbz,i_spin,DIP_kind,Xk,DIP_bare)
          else
-           return
+           call error("unknown gauge")
          endif
          DIP_rot=conjg(DIP_f*DIP_bare)
          !
@@ -440,14 +438,20 @@ subroutine RT_TRabs_exc_residuals(N_dirs,DIP_dir,DIP_dir_table,Xen,Xk,iq_ibz,iq_
          gra_il_refer=gradient_A(Xen,i_kbz,i_kmq_bz,i_c,i_v,i_l_ref,n_sp_pol)
          gra_il=gradient_A(Xen,i_kbz,i_kmq_bz,i_c,i_v,i_l,n_sp_pol)
          do i_dir=1,N_dirs
-           dip_gra_right(i_dir)=dip_gra_right(i_dir)+conjg(BS_mat_q(i_cv,i_l_ref))*gra_il(i_dir)*cI
-           dip_gra_left(i_dir)=dip_gra_left(i_dir)+conjg(BS_mat_q(i_cv,i_l))*gra_il_refer(i_dir)*cI
+           DIP_dot=dot_product(DIP_dir(i_dir,:),gra_il)
+           dip_gra_right(i_dir)=dip_gra_right(i_dir)+conjg(BS_mat_q(i_cv,i_l_ref))*DIP_dot*cI
+           DIP_dot=dot_product(DIP_dir(i_dir,:),gra_il_refer)
+           dip_gra_left(i_dir)=dip_gra_left(i_dir)+conjg(BS_mat_q(i_cv,i_l))*DIP_dot*cI
          enddo
          !
        endif
        !
      enddo
-     dip_gra_right(:) = dip_gra_right(:) + conjg(dip_gra_left(:))
+     !
+     if (trim(global_gauge)=="length" .and. allocated(Q_r) ) then 
+       dip_gra_right(:) = dip_gra_right(:) + conjg(dip_gra_left(:))
+       dip_tmp(3,:)=dip_tmp(3,:)+dip_gra_right(:)
+     endif
      !
      call live_timing(steps=1)
      !
@@ -455,10 +459,6 @@ subroutine RT_TRabs_exc_residuals(N_dirs,DIP_dir,DIP_dir_table,Xen,Xk,iq_ibz,iq_
        dip_tmp(5,i_dir)=sum(dip_tmp(1:4,i_dir))
        TRabs_RES_right(N_trans,i_dir,1)= TRabs_RES_right(N_trans,i_dir,1)+      dip_tmp(5,i_dir)
        TRabs_RES_left(N_trans,i_dir,1) = TRabs_RES_left(N_trans,i_dir,1) +conjg(dip_tmp(5,i_dir))
-       if (trim(global_gauge)=="length" .and. allocated(Q_r) ) then 
-         TRabs_RES_right(N_trans,i_dir,1)=TRabs_RES_right(N_trans,i_dir,1)+     dip_gra_right(i_dir)
-         TRabs_RES_left(N_trans,i_dir,1) =TRabs_RES_left(N_trans,i_dir,1)+conjg(dip_gra_right(i_dir))
-       endif
      enddo
      !
      call PP_redux_wait(dip_tmp)

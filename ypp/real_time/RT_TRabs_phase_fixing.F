@@ -71,8 +71,6 @@ subroutine load_qr_allk(Xen,Xk,Dipband,deg_thresh)
  YAMBO_ALLOC(U_l,(Dipband,Dipband,3,1,3))
  YAMBO_ALLOC(U_r,(Dipband,Dipband,3,1,3))
  !
- write(*,*) "nk= ",Xk%nbz
- !
  YAMBO_ALLOC(Q_r,(BS_bands(2)-BS_bands(1)+1,BS_bands(2)-BS_bands(1)+1,Xk%nbz,3))
  YAMBO_ALLOC(Q_l,(BS_bands(2)-BS_bands(1)+1,BS_bands(2)-BS_bands(1)+1,Xk%nbz,3))
  !

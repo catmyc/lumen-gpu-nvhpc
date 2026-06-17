@@ -30,7 +30,8 @@ subroutine RT_transient_absorption(Xen,Xk,Xq)
  use BS_solvers,      ONLY:BSS_n_eig
  use frequency,       ONLY:w_samp
  use parallel_int,    ONLY:PARALLEL_global_indexes,PP_redux_wait,PARALLEL_index
- use parallel_m,      ONLY:PAR_COM_DIPk_ibz_INDEX,PAR_COM_DIPk_ibz_A2A,PP_indexes,PP_indexes_reset
+ use parallel_m,      ONLY:PAR_COM_DIPk_ibz_INDEX,PAR_COM_DIPk_ibz_A2A,&
+ &                         par_dipk_bz_index,PP_indexes,PP_indexes_reset
  use real_time,       ONLY:RT_bands,l_TRabs_YPP
  use stderr,          ONLY:STRING_match,STRING_same,STRING_remove
  use com,             ONLY:msg
@@ -70,6 +71,7 @@ subroutine RT_transient_absorption(Xen,Xk,Xq)
  &   EXCITONS_n_user_states>0) then
    call RT_transient_absorption_fullq(Xen,Xk,Xq)
    return
+   ! TODO: recover equilibrium case
  endif
  l_TRabs_YPP=.TRUE.
  !
@@ -104,7 +106,7 @@ subroutine RT_transient_absorption(Xen,Xk,Xq)
  !
  call RT_apply(DIPs%ib,Xen,Xk,IO_COM=LOG,TIMES_ONLY=.TRUE.)
  !
- if(.not.l_rt_carriers_in_use) return
+ if(.not.(l_rt_carriers_in_use.or.l_EQ)) return
  !
  ! Setup of Time-range & Report
  !
@@ -162,8 +164,10 @@ subroutine RT_transient_absorption(Xen,Xk,Xq)
  !
  ! Par Setup
  !
- call PARALLEL_global_indexes(Xen,Xk,Xq," ",RESET=.TRUE.)
- call PARALLEL_global_indexes(Xen,Xk,Xq,"DIPOLES",Dip=DIPs)
+ if (.not. allocated(par_dipk_bz_index)) then
+   call PARALLEL_global_indexes(Xen,Xk,Xq," ",RESET=.TRUE.)
+   call PARALLEL_global_indexes(Xen,Xk,Xq,"DIPOLES",Dip=DIPs)
+ endif
  !
  ! Dipoles...
  !------------

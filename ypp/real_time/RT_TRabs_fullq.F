@@ -47,7 +47,6 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
  use parallel_m,      ONLY:PAR_IND_DIPk_ibz,PAR_DIPk_nibz,PAR_COM_DIPk_ibz_A2A,&
 &                         PAR_IND_CON_BANDS_DIP,PAR_IND_VAL_BANDS_DIP,par_dipk_bz_index
  use parallel_int,    ONLY:PP_redux_wait,PARALLEL_global_indexes,PARALLEL_WF_distribute,PARALLEL_WF_index
-
  use y_memory_alloc
  !
  implicit none
@@ -100,6 +99,7 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
  ! map k and q
  call k_build_up_BZ_tables(Xq)
  call k_build_up_BZ_tables(Xk)
+ !
  call build_inverse_BS_eh_table_from_BSS_table(Xk%nbz)
  !
  if(trim(global_gauge)=="length") then
@@ -122,36 +122,35 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
  !
  ! Setup of Report
  !
- !
- !
- !
  if (.not. l_single_exciton) then
- ! get D matrix of each k in ibz, also for each c-cp and v-vp in bse
- call WF_phase_matrices(Xen,Xk,BS_bands,(/1,Xk%nibz/))
- !
- !
- ! Here is preparations for EXC_WF_symm_qpoint
- ! following quik read to get ID_phases and some maps
- !
- ! 1. WF_phases_b_map
- YAMBO_ALLOC(WF_phases_b_map,(BS_bands(1):BS_bands(2),Xk%nibz,n_sp_pol,2))
- call io_control(ACTION=OP_RD,COM=REP,SEC=(/1,2/),MODE=DUMP,ID=ID_phases)
- io_err=io_WF_phases(BS_bands,0,0,0,ID_phases,(/0,0,0,0,0/))
- if (io_err/=0) return
- !
- ! find lowest exciton energy for bolzman
- min_exc_E=minval(real(BS_E)) ! I suppose the BSE eigenvalues are real
- call excitons_read(Xk,Xk,Xen,Xen,1,"clean",warn,io_err)
- do iq_ibz=2,Xq%nibz 
-   call excitons_read(Xk,Xk,Xen,Xen,iq_ibz,"check",warn,io_err)
-   if (io_err/=0) then
+   !
+   ! get D matrix of each k in ibz, also for each c-cp and v-vp in bse
+   call WF_phase_matrices(Xen,Xk,BS_bands,(/1,Xk%nibz/))
+   !
+   ! Here is preparations for EXC_WF_symm_qpoint
+   ! following quik read to get ID_phases and some maps
+   !
+   ! 1. WF_phases_b_map
+   YAMBO_ALLOC(WF_phases_b_map,(BS_bands(1):BS_bands(2),Xk%nibz,n_sp_pol,2))
+   call io_control(ACTION=OP_RD,COM=REP,SEC=(/1,2/),MODE=DUMP,ID=ID_phases)
+   io_err=io_WF_phases(BS_bands,0,0,0,ID_phases,(/0,0,0,0,0/))
+   if (io_err/=0) return
+   !
+   ! find lowest exciton energy for bolzman
+   min_exc_E=minval(real(BS_E)) ! I suppose the BSE eigenvalues are real
+   call excitons_read(Xk,Xk,Xen,Xen,1,"clean",warn,io_err)
+   do iq_ibz=2,Xq%nibz 
+     call excitons_read(Xk,Xk,Xen,Xen,iq_ibz,"check",warn,io_err)
+     if (io_err/=0) then
+       call excitons_read(Xk,Xk,Xen,Xen,iq_ibz,"clean",warn,io_err)
+       cycle
+     endif
+     call excitons_read(Xk,Xk,Xen,Xen,iq_ibz,"eigenvalues",warn,io_err) 
+     min_exc_E=min(min_exc_E,minval(real(BS_E))) ! I suppose the BSE eigenvalues are real
      call excitons_read(Xk,Xk,Xen,Xen,iq_ibz,"clean",warn,io_err)
-     cycle
-   endif
-   call excitons_read(Xk,Xk,Xen,Xen,iq_ibz,"eigenvalues",warn,io_err) 
-   min_exc_E=min(min_exc_E,minval(real(BS_E))) ! I suppose the BSE eigenvalues are real
-   call excitons_read(Xk,Xk,Xen,Xen,iq_ibz,"clean",warn,io_err)
- enddo
+   enddo
+ else
+   min_exc_E=minval(real(BS_E)) ! I suppose the BSE eigenvalues are real
  endif
  !
  !
@@ -162,11 +161,8 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
    call warning(" Number of excitons in the sum reduced to"//trim(intc(BSS_n_eig)))
  endif
  !
- !
  DIPs%ib =BS_bands
  label="BS"
- !
- !
  !
  Co=real(spin_occ)/(2._SP*pi)**3*d3k_factor*4._SP*pi
  !
@@ -216,15 +212,12 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
    if (DIP_dir_table(i_dir)==3) call v_rotate("xz",-pi/2._SP,TRabsDIP_dir,v_out=DIP_dir(i_dir,:))
  enddo
  !
- !
- !
  ! ... I/O
  call DIPOLE_IO(Xk,Xen,DIPs,'read',io_err,'DIP')
- if (io_err/=0) return
+ if (io_err/=0)  call error(" Dipoles not found")
  !
  if (DIPs%bands_ordered) &
- &  call error(" Dipoles database must be generated with bands_ordered=.false. for inter-exciton transitions")
- !
+ &  call error(" Dipoles need with bands_ordered=.false. for inter-exciton transitions")
  !
  if (l_single_exciton) call RT_TRabs_rotate_exciton(DIP_kind,DIP_dir,DIP_f,Xen,Xk)
  !
@@ -232,12 +225,15 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
  if (l_Gradient_A) then
    ! temperaly use DIPs%ib
    DIPs%ib(1)=1
-   !DIPs%ib(2)=n_bands
    ! only read
    io_err_Overlaps=-1
    if (eval_OVERLAPS) then
      call OVERLAPS_IO(Xk,Xen,Dips,'check',io_err_Overlaps,'DIP')
-     if (io_err_Overlaps==0)  call OVERLAPS_IO(Xk,Xen,DIPs,'read',io_err_Overlaps,'DIP')
+     if (io_err_Overlaps/=0)  then
+       call error(" Overlaps not found")
+     else
+       call OVERLAPS_IO(Xk,Xen,DIPs,'read',io_err_Overlaps,'DIP')
+     endif
    endif
    !
    call load_qr_allk(Xen,Xk,Dips%ib(2),max(TRabs_zeroing_cutoff,0.001/HA2EV))
@@ -252,9 +248,8 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
  if (l_single_exciton) then
    l_range= (/i_l_refer,i_l_refer/)
  else
-   l_range= (/i_l_refer,BSS_n_eig/)
+   l_range= (/1,BSS_n_eig/)
  endif
- !
  !
  ! Allocations
  !
@@ -282,8 +277,6 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
  enddo
  !
  !
- !
- !
  ! Frequency setup
  !
  W_bss%er=RT_conf%X_W_range
@@ -306,11 +299,8 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
      call excitons_read(Xk,Xk,Xen,Xen,iq_ibz,"eigenvectors",warn,io_err)
    endif
    !
-   !
-   !
    ! loop for is symmetry
    do i_star=1,Xq%nstar(iq_ibz)  !Xq%nstar(iq_ibz)
-     !
      !
      iq_s=Xq%star(iq_ibz,i_star)
      iq_bz = Xq%k_table(iq_ibz,iq_s)
@@ -323,10 +313,6 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
      else 
        BS_mat_q(:,1:BSS_n_eig) = BS_mat(:,1:BSS_n_eig)
      endif
-     !
-     !
-     YAMBO_FREE(Xen%df)
-     !
      !
      ! loop for il exciton, i.e.  range for the initial state
      do i_l_refer=l_range(1),l_range(2)
@@ -352,15 +338,15 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
        call msg("s","N is",N_lq)
        !
        ! Range for the final state 
-       TRabs_Exc(1)=i_l_refer
-       do il = i_l_refer + 1, BSS_n_eig
-         if (real(BS_E(il)) - real(BS_E(i_l_refer)) > TRabs_ylimt) then
-          TRabs_Exc(2) = il
-          exit
+       do il = TRabs_Exc(1), TRabs_Exc(2)
+         if ( real(BS_E(il)) - real(BS_E(i_l_refer)) < -TRabs_ylimt) then
+           TRabs_Exc(1) = il+1
+         else if ( real(BS_E(il)) - real(BS_E(i_l_refer)) > TRabs_ylimt) then
+           TRabs_Exc(2) = il
+           exit
          endif
          if (il == BSS_n_eig) TRabs_Exc(2) = il
        enddo
-       !if (.not. l_single_exciton) TRabs_Exc(1)=1
        !
        N_trans=TRabs_Exc(2)-TRabs_Exc(1)+1
        call msg('s','[TR-OBS] EXC-EXC  transitions :',N_trans)
