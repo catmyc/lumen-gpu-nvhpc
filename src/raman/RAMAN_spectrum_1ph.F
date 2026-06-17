@@ -15,7 +15,6 @@
 subroutine RAMAN_spectrum_1ph()
  !! **RAMAN_spectrum_1ph - Broadened 1-phonon Raman spectrum (Stokes)**
  !!
- !! Fortran analogue of yambopy's ip_raman_spectrum_oneph().
  !! Implements Eq. (D1) of Phys. Rev. B 113, 085201 (2026):
  !!
  !!   I(E) ~ sum_nu [ sum_ab |R_ab(nu, omega_L)|^2 ] * delta(E - omega_nu)
