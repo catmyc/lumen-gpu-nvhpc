@@ -12,7 +12,7 @@
 !
 #include<y_memory.h>
 !
-subroutine RAMAN_spectrum_1ph()
+subroutine RAMAN_spectrum_1ph(kind_label)
  !! **RAMAN_spectrum_1ph - Broadened 1-phonon Raman spectrum (Stokes)**
  !!
  !! Implements Eq. (D1) of Phys. Rev. B 113, 085201 (2026):
@@ -24,7 +24,7 @@ subroutine RAMAN_spectrum_1ph()
  !!
  !! One output file is written for each laser energy of the RamanOmRange grid:
  !!
- !!   o-raman_1ph_spectrum_<omega_L>eV
+ !!   o-raman_1ph_<kind>_spectrum_<omega_L>eV
  !!
  !! Each file contains:
  !!   - the unbroadened per-mode peaks as comment lines (mode, shift, intensity)
@@ -34,7 +34,7 @@ subroutine RAMAN_spectrum_1ph()
  !! The unpolarised D1 sum is used: I_nu = sum_ab |R_ab(nu)|^2.
  !! A polarised |e_out . R . e_in|^2 branch can be added in mode_intensity().
  !!
- !! As in yambopy, acoustic modes below RamanPhTresh are NOT removed from the
+ !! Acoustic modes below RamanPhTresh are NOT removed from the
  !! spectrum: they appear with whatever (typically zero) intensity comes out
  !! of the tensor calculation.
  !
@@ -48,6 +48,8 @@ subroutine RAMAN_spectrum_1ph()
  use y_memory_alloc
  !
  implicit none
+ !
+ character(*), intent(in) :: kind_label   ! 'ip' or 'exc' (output tag only)
  !
  ! Work Space
  !
@@ -147,11 +149,11 @@ subroutine RAMAN_spectrum_1ph()
    !
    ! Output
    !
-   write(fname,'(a,f0.4,a)') 'raman_1ph_spectrum_',RAMAN_omega_grid(iw)*HA2EV,'eV'
+   write(fname,'(3a,f0.4,a)') 'raman_1ph_',trim(kind_label),'_spectrum_',RAMAN_omega_grid(iw)*HA2EV,'eV'
    call of_open_close(fname,'ot')
    !
    call msg('o '//trim(fname),'#')
-   call msg('o '//trim(fname),'# 1-phonon Raman spectrum (Stokes), unpolarised: I_nu = sum_ab |R_ab(nu)|^2')
+   call msg('o '//trim(fname),'# 1-phonon '//trim(kind_label)//' Raman spectrum (Stokes), unpolarised: I_nu = sum_ab |R_ab(nu)|^2')
    write(ch,'(a,f12.6,a)') '# omega_L     = ',RAMAN_omega_grid(iw)*HA2EV,' eV'
    call msg('o '//trim(fname),trim(ch))
    write(ch,'(a,f12.6,a)') '# FWHM        = ',fwhm,' cm-1'

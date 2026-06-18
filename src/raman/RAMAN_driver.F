@@ -186,7 +186,11 @@ subroutine RAMAN_driver(E,k,q,X, Dip)
  !
  if (l_raman_spect) then
    if (allocated(RAMAN_tensor_1ph_vs_omega)) then
-     call RAMAN_spectrum_1ph()
+     if (l_raman_exc) then
+       call RAMAN_spectrum_1ph('exc')
+     else
+       call RAMAN_spectrum_1ph('ip')
+     endif
    else
      call warning('[RAMAN] RamanSpect requested but no 1-phonon Raman tensor was computed')
    endif
