@@ -79,16 +79,6 @@ subroutine K_IP(iq,Ken,Xk,Dip,W_bss)
  !...Drude
  if(l_BS_abs) call X_Drude(1,Ken,Xk,W_bss,BSS_Wd,X_drude_term)
  !
- ! Damping type
- ! ==================
- if(STRING_match(W_bss%damp_type,"Lorentzian")) then
-    delta_rep=>Lorentzian_FT
- elseif(STRING_match(W_bss%damp_type,"Gaussian")) then
-    delta_rep=>Gaussian_FT
- else
-   call error("Unknown damping model")
- endif
- !
  ! Prefactors
  !------------
  if((.not.BS_perturbative_SOC).or.n_sp_pol==2) then
@@ -309,11 +299,12 @@ subroutine K_IP(iq,Ken,Xk,Dip,W_bss)
        !
        if (l_BS_jdos) then
 	 do iw=1,W_bss%n_freqs
-           Joint_DOS(iw,3) =Joint_DOS(iw,3)+(-1._SP)**(i_res_ares)*delta_rep(W_bss%p(iw),E_plus_W(i_pert_SOC),'r',W_bss%damp_type)
+           Joint_DOS(iw,3) =Joint_DOS(iw,3)+(-1._SP)**(i_res_ares)*delta_rep(W_bss%p(iw),E_plus_W(i_pert_SOC),'r'& 
+&  ,W_bss%damp_type)
 	 enddo
          if (BS_K_anti_resonant.and.l_BS_ares_from_res) then
 	   do iw=1,W_bss%n_freqs
-            Joint_DOS(iw,3) =Joint_DOS(iw,3) - delta_rep(W_bss%p(iw),E_plus_W(i_pert_SOC),'Ra')
+            Joint_DOS(iw,3) =Joint_DOS(iw,3) - delta_rep(W_bss%p(iw),E_plus_W(i_pert_SOC),'Ra',W_bss%damp_type)
 	   enddo
          endif
        endif
@@ -325,7 +316,8 @@ subroutine K_IP(iq,Ken,Xk,Dip,W_bss)
 	   enddo
            if (BS_K_anti_resonant.and.l_BS_ares_from_res) then
 	     do iw=1,W_bss%n_freqs
-               Resp_ii(iw,3)=Resp_ii(iw,3)-conjg(res_abs)*delta_rep(W_bss%p(iw),E_plus_W(i_pert_SOC)+E_DbGd(i_ColFG),'Ra',W_bss%damp_type)
+               Resp_ii(iw,3)=Resp_ii(iw,3)-conjg(res_abs)*delta_rep(W_bss%p(iw),E_plus_W(i_pert_SOC)+E_DbGd(i_ColFG),'Ra' &
+&	,W_bss%damp_type)
              enddo
            endif
          enddo

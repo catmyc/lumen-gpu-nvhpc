@@ -19,6 +19,8 @@ module smearing
  !
  procedure(real_smearing), pointer :: smear_r => null()
  !
+ contains
+ !
  function delta_rep(W, pole, ordering, damp_type)
      use pars,       ONLY:SP,schlen
      use stderr,     ONLY:STRING_match     
@@ -29,11 +31,12 @@ module smearing
      complex(SP), intent(in)  :: pole, W
      character(*), intent(in) :: ordering
      character(schlen)        :: damp_type
+     complex(SP)              :: delta_rep
      ! 
-     if(damp_type,"Lorentzian") then
-        return Lorentzian_FT(W, pole, ordering)
-     elseif(damp_type,"Gaussian") then
-        return Gaussian_FT(W, pole, ordering)
+     if (STRING_match(damp_type,"Lorentzian")) then
+        delta_rep=Lorentzian_FT(W, pole, ordering)
+     elseif (STRING_match(damp_type,"Gaussian")) then
+        delta_rep=Gaussian_FT(W, pole, ordering)
      else
        call error("Unknown damping model")
     endif
