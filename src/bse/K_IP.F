@@ -50,12 +50,12 @@ subroutine K_IP(iq,Ken,Xk,Dip,W_bss)
  !
  ! Work space
  !
- integer           ::i_T_g,i_T,n_SOC,i_pert_SOC,i_res_ares,i_sort,nVAR,Indexes(5)
+ integer           ::i_T_g,i_T,n_SOC,i_pert_SOC,i_res_ares,i_sort,nVAR,Indexes(5),iw
  real(SP)          ::f_eh,f_eh_PL(2),res_PL(2)
  logical           ::dip_r_gspace
  complex(SP)       ::res_abs,E_plus_W0,E_plus_W(2/n_sp_pol),Z_eh,E_eh,g_fac
  !
- integer       :: i_ColFG,iw
+ integer       :: i_ColFG
  complex(SP), allocatable :: E_DbGd(:)
  !
  complex(SP)       ::P_weighted(3),res_kerr,res_magn(2),res_dich,res_mespin,res_meorb
@@ -291,7 +291,6 @@ subroutine K_IP(iq,Ken,Xk,Dip,W_bss)
      !
      ! Response functions and pert SOC loop     
      !=======================================
- if(STRING_match(W_bss%damp_type,"Lorentzian")) then
      !
      do i_pert_SOC=1,n_SOC
        !

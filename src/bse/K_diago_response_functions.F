@@ -24,6 +24,7 @@ subroutine K_diago_response_functions(iq,i_BS_mat,W,BS_E,BS_R_left_abs,BS_R_righ
 &                         BS_K_anti_resonant,l_BS_ares_from_res,BS_K_coupling
  use BS_solvers,     ONLY:BSS_n_eig,Co_factor,deg_exc_thrshld
  use R_lattice,      ONLY:bare_qpg,q0_def_norm
+ use smearing,       ONLY:delta_rep
  use units,          ONLY:HA2EV
  use vec_operate,    ONLY:degeneration_finder,sort
  use BS_solvers,     ONLY:B_Hall,para_term_w0
