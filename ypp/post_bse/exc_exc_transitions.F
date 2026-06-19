@@ -11,7 +11,7 @@
 #include<y_memory.h>
 !
 !
-subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
+subroutine exc_exc_transtions(Xen,Xk,Xq)
  !
  use pars,            ONLY:SP,pi,cZERO,rZERO,schlen,DP,cI,cONE
  use stderr,          ONLY:intc
@@ -22,8 +22,7 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
  use LIVE_t,          ONLY:live_timing
  use vec_operate,     ONLY:v_norm,v_rotate
  use ALLOC,           ONLY:DIPOLE_ALLOC_elemental
- use RT_control,      ONLY:RT_apply,CARR_RT_IO_t
- use YPP_real_time,   ONLY:RT_conf,RT_time,TRabsDIP_dir,TRabsWHAT,TRabsDIP_plane,&
+ use YPP_post_bse,    ONLY:TRabsDIP_dir,TRabsWHAT,TRabsDIP_plane,&
 &                          TRabs_RES_left,TRabs_RES_right,TRabsMODE,TRabs_E,Epsilon_ij,&
 &                          TRabs_lEPS,TRabs_EPS_label,TRabs_Exc_Pol,TRabs_Exc,BS_mat_q,&
 &                          TRabs_Xct_cutoff,TRabs_ylimt,TRabs_zeroing_cutoff
@@ -37,7 +36,6 @@ subroutine RT_transient_absorption_fullq(Xen,Xk,Xq)
  use parallel_int,    ONLY:PARALLEL_global_indexes,PP_redux_wait,PARALLEL_index
  use parallel_m,      ONLY:PAR_COM_DIPk_ibz_INDEX,PAR_COM_DIPk_ibz_A2A,PP_indexes,PP_indexes_reset
  use wave_func,       ONLY:io_WF_phases,WF_phases_b_map,states_to_load
- use real_time,       ONLY:RT_bands
  use stderr,          ONLY:STRING_match,STRING_same
  use com,             ONLY:msg,of_open_close
  use functions,       ONLY:boltzman_f
@@ -488,4 +486,4 @@ contains
        enddo
    end subroutine
    !
-end subroutine RT_transient_absorption_fullq
+end subroutine exc_exc_transitions

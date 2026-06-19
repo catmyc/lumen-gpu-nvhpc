@@ -1,0 +1,8 @@
+objs = \
+post_bse_driver.o \
+mod_YPP_post_bse.o \
+exc_exc_transitions.o \
+exc_exc_residuals.o \
+exc_neq_ARPES.o \
+load_qr_allk.o \
+excitons_lifetimes.o

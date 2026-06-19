@@ -285,10 +285,8 @@ integer function ypp(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_dir
 #endif
  if (l_flag)    call excitons_driver(k,Xk,en,Xen,q)
  !
-#if defined _YPP_RT
- l_flag=l_RT_ARPES
- if (l_flag)    call RT_transient_ARPES(Xen,Xk,q)
-#endif
+ !
+ if (l_post_bse)  call post_bse_driver(Xen,Xk,q)
  !
  l_flag=l_electrons
 #if defined _YPP_ELPH && !defined _YPP_RT

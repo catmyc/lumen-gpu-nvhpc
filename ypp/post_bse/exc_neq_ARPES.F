@@ -9,7 +9,7 @@
 !
 #include<y_memory.h>
 !
-subroutine RT_transient_ARPES(Xen,Xk,Xq)
+subroutine exc_neq_ARPES(Xen,Xk,Xq)
  !
  use parser_m,        ONLY:parser
  use stderr,          ONLY:intc
@@ -127,7 +127,7 @@ subroutine RT_transient_ARPES(Xen,Xk,Xq)
    i_l_ref=EXCITONS_user_indexes(1)
    !
    if (l_single_exciton) then
-     call RT_TRabs_rotate_exciton("DIP_iR",DIP_dir,cONE,Xen,Xk)
+     call fix_exciton_dipole("DIP_iR",DIP_dir,cONE,Xen,Xk)
      l_range= (/i_l_ref,i_l_ref/)
    else if (l_few_excitons) then
      l_range= (/i_l_ref,i_l_ref+EXCITONS_n_user_states/)
@@ -423,4 +423,4 @@ subroutine RT_transient_ARPES(Xen,Xk,Xq)
  !
  call INTERPOLATION_driver_end(0)
  !
-end subroutine RT_transient_ARPES
+end subroutine exc_neq_ARPES
