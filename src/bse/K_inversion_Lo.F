@@ -30,8 +30,6 @@ subroutine K_inversion_Lo(iq,W,E,k,Lo_dim,Lo)
  use BS_solvers,     ONLY:BSS_uses_GreenF
  use BS,             ONLY:BS_bands
 #endif
- use smearing,      ONLY:delta_rep
- use functions,     ONLY:Gaussian_FT,Lorentzian_FT
  use stderr,        ONLY:STRING_match
  use BS,            ONLY:l_BS_photolum
  use PHOTOLUM,       ONLY:BSS_PL_f,BSS_dipoles_PL,PL,PL_prefactor
@@ -59,16 +57,6 @@ subroutine K_inversion_Lo(iq,W,E,k,Lo_dim,Lo)
  SF=cZERO
  if (X_do_obs("pl"))  PL(:,3) = rZERO
  if (X_do_obs("eps")) Resp_ii(:,3:4) = cZERO
- !
- ! Damping type
- ! ==================
- if(STRING_match(W%damp_type,"Lorentzian")) then
-    delta_rep=>Lorentzian_FT
- elseif(STRING_match(W%damp_type,"Guassian")) then
-    delta_rep=>Gaussian_FT
- else
-   call error("Unknown damping model")
- endif
  !
  ! DbGd setup
  !
@@ -165,16 +153,16 @@ subroutine K_inversion_Lo(iq,W,E,k,Lo_dim,Lo)
          !
          ! Analytical GFs
          !================
-         if(i_res_ares==1) call X_GreenF_analytical(iq,transition,W_mins,E,k,Lo(i_res,:,1),"r" ,"eh",.FALSE.,.FALSE.,delta_rep)
-         if(i_res_ares==2) call X_GreenF_analytical(iq,transition,W_mins,E,k,Lo(i_res,:,i_Lo),"Ra","eh",.FALSE.,.FALSE.,delta_rep)
+         if(i_res_ares==1) call X_GreenF_analytical(iq,transition,W_mins,E,k,Lo(i_res,:,1),"r" ,"eh",.FALSE.,.FALSE.,W%damp_type)
+         if(i_res_ares==2) call X_GreenF_analytical(iq,transition,W_mins,E,k,Lo(i_res,:,i_Lo),"Ra","eh",.FALSE.,.FALSE.,W%damp_type)
          if (BS_K_anti_resonant) then
-           call X_GreenF_analytical(iq,transition,W_plus,E,k,Lo(i_Lo_trans,:,i_Lo),"Ra","eh",.FALSE.,.FALSE.,delta_rep)
+           call X_GreenF_analytical(iq,transition,W_plus,E,k,Lo(i_Lo_trans,:,i_Lo),"Ra","eh",.FALSE.,.FALSE.,W%damp_type)
          endif
          if (l_BS_photolum) then
-           if(i_res_ares==1) call X_GreenF_analytical(iq,transition,W,E,k,SF(:,1),"r" ,"eh",.TRUE.,.FALSE.,delta_rep)
-           if(i_res_ares==2) call X_GreenF_analytical(iq,transition,W,E,k,SF(:,2),"Ra","eh",.TRUE.,.FALSE.,delta_rep)
+           if(i_res_ares==1) call X_GreenF_analytical(iq,transition,W,E,k,SF(:,1),"r" ,"eh",.TRUE.,.FALSE.,W%damp_type)
+           if(i_res_ares==2) call X_GreenF_analytical(iq,transition,W,E,k,SF(:,2),"Ra","eh",.TRUE.,.FALSE.,W%damp_type)
            if (BS_K_anti_resonant) then
-             call X_GreenF_analytical(iq,transition,W,E,k,SF(:,2),"Ra","eh",.TRUE.,.FALSE.,delta_rep)
+             call X_GreenF_analytical(iq,transition,W,E,k,SF(:,2),"Ra","eh",.TRUE.,.FALSE.,W%damp_type)
            endif
            Lo(i_Lo_trans,:,i_Lo)=BSS_PL_f(i_res,i_Lo)/BSS_eh_f(i_res)**2*aimag(W%p(1))/pi
          endif
