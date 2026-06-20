@@ -7,19 +7,27 @@
 !
 module smearing
  !
- implicit none
- !
- abstract interface
-   function real_smearing(x, damp) result(res)
-     use pars,  ONLY:SP
-     real(SP), intent(in) :: x, damp
-     real(SP)             :: res
-   end function real_smearing
- end interface
- !
- procedure(real_smearing), pointer :: smear_r => null()
- !
  contains
+ !
+ function smear_r(x ,damp, damp_type)
+   use pars,       ONLY:SP,schlen
+   use stderr,     ONLY:STRING_match     
+   use functions,  ONLY:Fermi_fnc_derivative,Lorentzian_func,Gaussian_func
+   real(SP), intent(in)          :: x, damp
+   character(schlen), intent(in) :: damp_type
+   !
+   real(SP) :: smear_r
+   !
+   if(STRING_match(damp_type,"Lorentzian")) then
+     smear_r=Lorentzian_func(x ,damp)
+   elseif(STRING_match(damp_type,"Gaussian")) then
+     smear_r=Gaussian_func(x, damp)  
+   elseif(STRING_match(damp_type,"FermiDer")) then
+     smear_r=Fermi_fnc_derivative(x, damp)
+   else
+     call error("Unknown smearing model")
+   endif
+ end function smear_r
  !
  function delta_rep(W, pole, ordering, damp_type)
      use pars,       ONLY:SP,schlen
@@ -28,9 +36,10 @@ module smearing
      !
      implicit none
      ! 
-     complex(SP), intent(in)  :: pole, W
-     character(*), intent(in) :: ordering
-     character(schlen)        :: damp_type
+     complex(SP), intent(in)       :: pole, W
+     character(*), intent(in)      :: ordering
+     character(schlen), intent(in) :: damp_type
+     !
      complex(SP)              :: delta_rep
      ! 
      if (STRING_match(damp_type,"Lorentzian")) then

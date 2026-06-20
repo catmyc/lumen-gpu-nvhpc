@@ -74,7 +74,6 @@ subroutine EXCPH_lifetime(k,q,X)
  use com,            ONLY:msg,of_open_close
  use X_m,            ONLY:X_t
  use smearing,       ONLY:smear_r
- use functions,      ONLY:Fermi_fnc_derivative,Lorentzian_func,Gaussian_func
  use IO_int,         ONLY:io_control
  use IO_m,           ONLY:manage_action,OP_RD,REP,RD_CL_IF_END,DUMP, VERIFY
  use EXCPH,          ONLY:EXCPH_sum,EXCPH_states,BS_E,BS_all_E,BS_E_in,L_damping,n_exc_in, &
@@ -116,19 +115,6 @@ subroutine EXCPH_lifetime(k,q,X)
  call parser('KeepDeg',  l_keep_deg)
  call parser('ExtendOutput', l_extend_output)
  call parser('ExcPhOffDiago', l_EXCPH_offdiago)
- !
- if(STRING_match(DmType,"Lorentzian")) then
-   call msg('rs','Smearing type: Lorentzian')
-   smear_r=>Lorentzian_func
- elseif(STRING_match(DmType,"Gaussian")) then
-   call msg('rs','Smearing type: Gaussian')
-   smear_r=>Gaussian_func
- elseif(STRING_match(DmType,"FermiDer")) then
-   call msg('rs','Smearing type: Fermi Derivative')
-   smear_r=>Fermi_fnc_derivative
- else
-   call error("Unknown smearing model")
- endif 
  !
  call section('*','EXCPH-LifeTime')
  !
@@ -401,8 +387,8 @@ subroutine EXCPH_lifetime(k,q,X)
     !
     F_boltz=boltzman_f(E_beta-min_EXC_E)  ! Bose function? Boltzman function?
     !
-    Simple_pole=(1._SP+N_bose+F_boltz)*smear_r(E_alpha-E_beta-ph_E,L_damping) &
-&                    +(N_bose-F_boltz)*smear_r(E_alpha-E_beta+ph_E,L_damping)
+    Simple_pole=(1._SP+N_bose+F_boltz)*smear_r(E_alpha-E_beta-ph_E,L_damping,DmType) &
+&                    +(N_bose-F_boltz)*smear_r(E_alpha-E_beta+ph_E,L_damping,DmType)
      
     !
     ! DEBUG <
@@ -470,8 +456,8 @@ subroutine EXCPH_lifetime(k,q,X)
       N_bose  =bose_f(ph_E)
       F_boltz=boltzman_f(E_beta-min_EXC_E_DbGd)  ! Bose function? Boltzman function?
       !
-      DbGrid_pole=DbGrid_pole+(1._SP+N_bose+F_boltz)*smear_r(E_alpha-E_beta-ph_E,L_damping) &
-&                                  +(N_bose-F_boltz)*smear_r(E_alpha-E_beta+ph_E,L_damping)
+      DbGrid_pole=DbGrid_pole+(1._SP+N_bose+F_boltz)*smear_r(E_alpha-E_beta-ph_E,L_damping,DmType) &
+&                                  +(N_bose-F_boltz)*smear_r(E_alpha-E_beta+ph_E,L_damping,DmType)
       !
     enddo
     !
