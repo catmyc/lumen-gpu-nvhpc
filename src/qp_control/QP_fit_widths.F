@@ -11,7 +11,7 @@ subroutine QP_fit_widths(i_ACTION,bands,en,k,qp)
  ! that will be passed to the QP_apply_stretch routine driven by
  ! the mod_QP_CTL module
  !
- use pars,          ONLY:SP,DP
+ use pars,          ONLY:SP,DP,schlen
  use units,         ONLY:HA2EV
  use functions,     ONLY:Fermi_fnc_derivative
  use R_lattice,     ONLY:bz_samp
@@ -35,6 +35,7 @@ subroutine QP_fit_widths(i_ACTION,bands,en,k,qp)
  real(SP) :: dos_broad,E_ref(2),DOS(n_sp_pol,qp%n_states)
  logical  :: l_EP,l_EE
  character(1) :: where
+ character(schlen) :: damp_type
  !
  ! Defaults
  !
@@ -45,11 +46,13 @@ subroutine QP_fit_widths(i_ACTION,bands,en,k,qp)
  !
  ! DOS
  !
+ damp_type="FermiDer"
+ !
  if (l_EP) then
    do i_spin =1 , n_sp_pol
      do i_s=1,qp%n_states
        if (spin(qp%table(i_s,:))/=i_spin) cycle
-       call el_density_of_states(k,en,qp%E_bare(i_s),dos_broad,bands,DOS(i_spin,i_s),Fermi_fnc_derivative, &
+       call el_density_of_states(k,en,qp%E_bare(i_s),dos_broad,bands,DOS(i_spin,i_s),damp_type, &
 &                               USE_the_DbGd=.FALSE.,USE_Eo=.TRUE.)
      enddo
    enddo
