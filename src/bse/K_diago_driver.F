@@ -510,7 +510,9 @@ subroutine K_diago_driver(iq,W,X_static)
  !
  ! Initialize & write the output file 
  !====================================
- call K_OUTPUT(iq,W,"open dump close "//trim(Solver),"ALL")
+ call K_output_init(iq,"open",trim(Solver),"ALL")
+ call K_output_dump(iq,W,trim(Solver),"ALL")
+ call K_output_fins("close","ALL")
  !
  call timing(trim(Solver)//' Solver',OPR='stop')
  !

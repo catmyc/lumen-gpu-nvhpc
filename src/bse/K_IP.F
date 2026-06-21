@@ -11,7 +11,7 @@
 !
 subroutine K_IP(iq,Ken,Xk,Dip,W_bss)
  !
- use pars,          ONLY:SP,IP,pi,cZERO,cONE,cI
+ use pars,          ONLY:SP,IP,pi,cZERO,cONE,cI,schlen
  use frequency,     ONLY:w_samp
  use LIVE_t,        ONLY:live_timing
  use drivers,       ONLY:l_rpa_IP,l_bs_fxc
@@ -52,6 +52,7 @@ subroutine K_IP(iq,Ken,Xk,Dip,W_bss)
  integer           ::i_T_g,i_T,n_SOC,i_pert_SOC,i_res_ares,i_sort,nVAR,Indexes(5)
  real(SP)          ::f_eh,f_eh_PL(2),res_PL(2)
  logical           ::dip_r_gspace
+ character(schlen) ::OBS
  complex(SP)       ::res_abs,E_plus_W0,E_plus_W(2/n_sp_pol),Z_eh,E_eh,g_fac
  !
  integer       :: i_ColFG
@@ -467,9 +468,19 @@ subroutine K_IP(iq,Ken,Xk,Dip,W_bss)
  !
  if (l_BS_meorb) X_meorb(:,3)=X_meorb(:,3)*(-1._SP*Co_factor/(8._SP*pi))
  !
- if (     l_rpa_IP) call K_OUTPUT(iq,W_bss,"open dump IP close reset","optics kerr magnons PL dichroism &
-&                                                                      mespin meorb")
- call K_OUTPUT(iq,W_bss,"open dump close reset bare","E_IP E_INDX_IP")
+ if (     l_rpa_IP) then
+   OBS="optics kerr magnons PL dichroism mespin meorb"
+   call K_output_init(iq,"open","IP",OBS)
+   call K_output_dump(iq,W_bss,"IP",OBS)
+   call K_output_fins("close",OBS)
+   call K_output_fins("reset",OBS)
+ endif
+ !
+ OBS="E_IP E_INDX_IP"
+ call K_output_init(iq,"open","bare",OBS)
+ call K_output_dump(iq,W_bss,"bare",OBS)
+ call K_output_fins("close",OBS)
+ call K_output_fins("reset",OBS)
  !
  ! Clean
  ! 
