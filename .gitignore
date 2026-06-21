@@ -147,6 +147,7 @@ compile_yambo_gcc
 gfortran*.sh*
 nvfortran*.sh*
 ifx*.sh*
+llvm*.sh*
 git_nmd.sh
 compile.sh
 gfortran_*.sh
