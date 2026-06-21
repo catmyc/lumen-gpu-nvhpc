@@ -105,7 +105,7 @@ subroutine K_output_dump(iq,W,WHAT,OBS)
  ! Work Space
  !
  character(2)      :: ordering
- integer           :: id,it,i_rsp,n_resp,iw_ref,index_sort(5)
+ integer           :: id,it,i_rsp,n_resp,ndata,iw_ref,index_sort(5)
  complex(SP)       :: hall(3,2),tmp_var(BSS_n_freqs,3),&
  &                    fac,diam_term_used(3),spectra_ij(BSS_n_freqs,3)
  complex(DP)       :: tmp_var_DP(BSS_n_freqs,3),spectra(BSS_n_freqs,3)
@@ -270,10 +270,11 @@ subroutine K_output_dump(iq,W,WHAT,OBS)
  ! E_IP
  !------
  if (X_do_obs("E_IP")) then
+   call OUTPUT_write_titles("E_IP",N_BS_E_sorted)
    do id=1,min(BS_H_dim,1000)
      data_sort(:N_BS_E_sorted)=real(BS_E_sorted(id,:N_BS_E_sorted,1),SP)
      if (data_sort(1)==0._SP) cycle
-     call OUTPUT_write_data("E_IP",data=data_sort(:N_BS_E_sorted))
+     call OUTPUT_write_data_simple("E_IP",data_sort(:N_BS_E_sorted),N_BS_E_sorted)
    enddo
    if (l_BS_esort_indx) then
    do id=1,min(BS_H_dim,1000)
@@ -283,6 +284,7 @@ subroutine K_output_dump(iq,W,WHAT,OBS)
        if (BS_E_sorted_indx(id,it,1)==0) exit
        data_sort(1)=real(BS_E_sorted(id,1,1),SP)
        index_sort(1:5)=real(BS_E_sorted_indx(id,it,1:5),SP)
+       ! This is the only bse case using the full interface
        call OUTPUT_write_data("E_INDX_IP",data=data_sort(1:1),indexes=index_sort)
      enddo
    enddo
@@ -300,8 +302,10 @@ subroutine K_output_dump(iq,W,WHAT,OBS)
        data_sort(3:)=real(BS_E_sorted(id,2:N_BS_E_sorted,2),SP)
      endif
      if (data_sort(1)==0._SP) cycle
-     if (     BS_K_coupling) call OUTPUT_write_data("Esort",data=data_sort(:N_BS_E_sorted+1))
-     if (.not.BS_K_coupling) call OUTPUT_write_data("Esort",data=data_sort(:N_BS_E_sorted))
+     if (     BS_K_coupling) ndata=N_BS_E_sorted+1
+     if (.not.BS_K_coupling) ndata=N_BS_E_sorted
+     call OUTPUT_write_titles("Esort",ndata)
+     call OUTPUT_write_data_simple("Esort",data_sort(:ndata),ndata)
    enddo
  endif
  !
@@ -346,9 +350,13 @@ subroutine K_output_dump(iq,W,WHAT,OBS)
    !
    subroutine ELEMENTAL_dump(OBS_local,F)
      character(*) :: OBS_local
-     integer      :: iw,I
+     integer      :: iw,I,n
      complex(SP)  :: F(BSS_n_freqs,3)
      real(SP)     :: data(7)
+     if (.not.l_last_col) n=5
+     if (     l_last_col) n=7
+     if (STRING_match(WHAT,"IP")) n=3
+     call OUTPUT_write_titles(OBS_local,n)
      do iw=1,BSS_n_freqs
        data(1 )=real(W%p(iw))
        do I=1,3
@@ -356,13 +364,32 @@ subroutine K_output_dump(iq,W,WHAT,OBS)
          data(2*(I-1)+3)=real(F(iw,I))
        enddo
        if (STRING_match(WHAT,"IP")) then
-         call OUTPUT_write_data(OBS_local,data=(/data(1),data(4),data(5)/))
-       else
-         if (.not.l_last_col) call OUTPUT_write_data(OBS_local,data=data(:5))
-         if (     l_last_col) call OUTPUT_write_data(OBS_local,data=data(:7))
+         data(2)=data(4)
+         data(3)=data(5)
        endif
+       call OUTPUT_write_data_simple(OBS_local,data(:n),n)
      enddo
    end subroutine ELEMENTAL_dump
+   !
+   !
+   subroutine ELEMENTAL_dump_real(OBS_local,F)
+     character(*) :: OBS_local
+     integer      :: iw,I,n
+     real(SP)     :: F(BSS_n_freqs,3)
+     real(SP)     :: data(4)
+     if (.not.l_last_col) n=5
+     if (     l_last_col) n=7
+     if (STRING_match(WHAT,"IP")) n=3
+     call OUTPUT_write_titles(OBS_local,n)
+     do iw=1,BSS_n_freqs
+       data(1 )=real(W%p(iw))
+       do I=1,3
+         data(I+1)=F(iw,I)
+       enddo
+       if (STRING_match(WHAT,"IP")) data(2)=data(3)
+       call OUTPUT_write_data_simple(OBS_local,data(:n),n)
+     enddo
+   end subroutine
    !
    !
    subroutine get_from_Lbar_or_Lfull_inverted(spec_o,spec_i)
@@ -477,24 +504,5 @@ subroutine K_output_dump(iq,W,WHAT,OBS)
      endif
      !
    end subroutine add_drude_term
-   !
-   subroutine ELEMENTAL_dump_real(OBS_local,F)
-     character(*) :: OBS_local
-     integer      :: iw,I
-     real(SP)     :: F(BSS_n_freqs,3)
-     real(SP)     :: data(4)
-     do iw=1,BSS_n_freqs
-       data(1 )=real(W%p(iw))
-       do I=1,3
-         data(I+1)=F(iw,I)
-       enddo
-       if (STRING_match(WHAT,"IP")) then
-         call OUTPUT_write_data(OBS_local,data=(/data(1),data(3)/))
-       else
-         if (.not.l_last_col) call OUTPUT_write_data(OBS_local,data=data(:3))
-         if (     l_last_col) call OUTPUT_write_data(OBS_local,data=data(:4))
-       endif
-     enddo
-   end subroutine
    !
 end subroutine K_output_dump

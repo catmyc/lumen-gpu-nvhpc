@@ -181,9 +181,9 @@ module X_m
    !
    subroutine OUTPUT_write_data(WHAT,data,indexes)
      use pars,           ONLY:SP
-     character(*)          :: WHAT
-     real(SP),     optional:: data(:)
-     integer,      optional:: indexes(:)
+     character(*),      intent(in)  :: WHAT
+     real(SP),          intent(in)  :: data(:)
+     integer, optional, intent(in)  :: indexes(:)
    end subroutine OUTPUT_write_data
    !
    subroutine X_Double_Grid_setup(iq,k,k_FGbz,nTrans_percent,Radius)

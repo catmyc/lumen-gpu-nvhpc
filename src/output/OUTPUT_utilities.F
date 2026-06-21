@@ -272,6 +272,9 @@ end subroutine OUTPUT_write_desc
 subroutine OUTPUT_write_data(WHAT,data,indexes)
  !
  ! This subroutine write the output to file via OUTPUT_driver
+ ! It can mix real numbers and integers.
+ ! Moreover, it also writes the headers.
+ ! However it is quite slow.
  !
  use pars,          ONLY:SP
  use X_m,           ONLY:X_obs,N_X_obs,IS_X_obs_ok
@@ -279,21 +282,21 @@ subroutine OUTPUT_write_data(WHAT,data,indexes)
  !
  implicit none
  !
- character(*)         :: WHAT
- real(SP), optional   :: data(:)
- integer, optional    :: indexes(:)
+ character(*),      intent(in)  :: WHAT
+ real(SP),          intent(in)  :: data(:)
+ integer, optional, intent(in)  :: indexes(:)
  !
  ! Workspace
  !
- integer            ::it,ic
- ! 
+ integer            :: it,ic
+ !
  do it=1,N_X_obs
    if (.not.IS_X_obs_ok(it,WHAT)) cycle
    call OUTPUT_driver(trim(X_obs(it)%prefix),R_VALUES=data(1:1),TITLES=X_obs(it)%COL_header(1:1),UNIT="eV")
    do ic=2,size(data)
      call OUTPUT_driver(trim(X_obs(it)%prefix),R_VALUES=data(ic:ic),TITLES=X_obs(it)%COL_header(ic:ic))
    enddo
-   if (present(indexes)) then
+   if (present(indexes)) then 
      do ic=1,size(indexes)
        call OUTPUT_driver(trim(X_obs(it)%prefix),I_VALUES=indexes(ic:ic),TITLES=X_obs(it)%COL_header(ic+1:ic+1))
      enddo
@@ -302,3 +305,61 @@ subroutine OUTPUT_write_data(WHAT,data,indexes)
  enddo
  !
 end subroutine OUTPUT_write_data
+!
+!
+subroutine OUTPUT_write_data_simple(WHAT,data,n)
+ !
+ ! This subroutine write the output to file via msg interface
+ ! It cannot mix real numbers and integers.
+ ! It does not write headers.
+ ! However it is quite fast.
+ !
+ use pars,          ONLY:SP
+ use units,         ONLY:HA2EV
+ use com,           ONLY:msg
+ use X_m,           ONLY:X_obs,N_X_obs,IS_X_obs_ok
+ !
+ implicit none
+ !
+ character(*),  intent(in)  :: WHAT
+ real(SP),      intent(in)  :: data(n)
+ integer,       intent(in)  :: n
+ !
+ ! Workspace
+ !
+ integer            :: it
+ !
+ do it=1,N_X_obs
+   if (.not.IS_X_obs_ok(it,WHAT)) cycle
+   call msg("o "//trim(X_obs(it)%prefix),' ',(/data(1)*HA2EV,data(2:n)/),INDENT=-2,USE_TABS=.TRUE.)
+ enddo
+ !
+end subroutine OUTPUT_write_data_simple
+!
+!
+subroutine OUTPUT_write_titles(WHAT,n)
+ !
+ ! It does write headers.
+ ! To be used before OUTPUT_write_data_simple
+ !
+ use com,           ONLY:msg
+ use X_m,           ONLY:X_obs,N_X_obs,IS_X_obs_ok
+ !
+ implicit none
+ !
+ character(*),  intent(in)  :: WHAT
+ integer,       intent(in)  :: n
+ !
+ ! Workspace
+ !
+ integer            :: it
+ !
+ do it=1,N_X_obs
+   if (.not.IS_X_obs_ok(it,WHAT)) cycle
+   if (X_obs(it)%title=="E_INDX_IP")  cycle ! BSE exception ...
+   call msg("o "//trim(X_obs(it)%prefix),'#')
+   call msg("o "//trim(X_obs(it)%prefix),'#',X_obs(it)%COL_header(:n),INDENT=0,USE_TABS=.TRUE.)
+   call msg("o "//trim(X_obs(it)%prefix),'#')
+ enddo
+ !
+end subroutine OUTPUT_write_titles
