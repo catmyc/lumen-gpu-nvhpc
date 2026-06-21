@@ -40,7 +40,7 @@ subroutine K_output_init(iq,mode,WHAT,OBS)
    !
    out_string=trim(solver)
    !
-   if (.not.STRING_match(WHAT,"IP")) then
+   if (.not.STRING_match(WHAT,"IP").and..not.STRING_match(WHAT,"bare")) then
      if (BS_K_is_ALDA) out_string=trim(out_string)//' alda'
      out_string=trim(out_string)//' bse'
    endif
