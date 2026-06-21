@@ -16,7 +16,7 @@ subroutine K_OUTPUT(iq,W,WHAT,OBS)
  use BS,             ONLY:BSE_mode,BS_K_is_ALDA,BS_H_dim,BS_K_coupling,&
 &                         l_BS_anomalous_Hall,l_BS_Esort_indx
  use stderr,         ONLY:STRING_match
- use X_m,            ONLY:Epsilon_ii,eps_2_alpha,X_OUTPUT_driver,Epsilon_ij,&
+ use X_m,            ONLY:Epsilon_ii,eps_2_alpha,OUTPUT_write_data,Epsilon_ij,&
 &                         X_do_obs,X_OUTPUT_messages,X_dichroism,Joint_DOS,BS_E_sorted,N_BS_E_sorted,&
 &                         BS_E_sorted_indx,X_magnons,i_G_shift,Q_plus_G_pt,Q_plus_G_sq_modulus,&
 &                         Resp_ii,Resp_ij,l_drude,skip_cond_sum_rule,X_drude_term,global_gauge,&
@@ -62,9 +62,9 @@ subroutine K_OUTPUT(iq,W,WHAT,OBS)
      if (.not.STRING_match(WHAT,"IP").and..not.BS_K_is_ALDA) out_string=trim(solver)//' bse'
      if (                                      BS_K_is_ALDA) out_string=trim(solver)//' alda bse'
    endif
-   call X_OUTPUT_driver(WHAT="keys "//OBS,IQ=iq,IG=i_G_shift,keys=trim(out_string))
+   call OUTPUT_refine_filename(OBS,trim(out_string),iq,i_G_shift)
    !
-   call X_OUTPUT_driver("open "//OBS)
+   call OUTPUT_open_or_close("open",OBS)
    !
  endif
  !
@@ -79,21 +79,21 @@ subroutine K_OUTPUT(iq,W,WHAT,OBS)
  if (     trim(BSE_mode)=='resonant' ) ordering='r'
  if (.not.trim(BSE_mode)=='resonant' ) ordering='R'
  !
- if (STRING_match(WHAT,"append"))    call X_OUTPUT_driver("append "//OBS)
- if (STRING_match(WHAT,"override"))  call X_OUTPUT_driver("override "//OBS)
+ if (STRING_match(WHAT,"append"))    call OUTPUT_open_or_close("append",OBS)
+ if (STRING_match(WHAT,"override"))  call OUTPUT_open_or_close("override",OBS)
  !
  if (STRING_match(WHAT,"open").or.STRING_match(WHAT,"override")) then
    call X_OUTPUT_messages(iq,Q_plus_G=Q_plus_G_pt,ig=i_G_shift)
    !
    call X_OUTPUT_messages(iq,GF=BSS_uses_GreenF,Vnl=BSS_Vnl_included,ordering=ordering)
    !
-   call X_OUTPUT_driver("DESC "//OBS,DESC=DIP_desc)
-   call X_OUTPUT_driver("DESC "//OBS,DESC=FineGd_desc)
-   call X_OUTPUT_driver("DESC "//OBS,DESC=BSS_desc)
+   call OUTPUT_write_desc(OBS,DIP_desc)
+   call OUTPUT_write_desc(OBS,FineGd_desc)
+   call OUTPUT_write_desc(OBS,BSS_desc)
  endif
  !
  if (STRING_match(WHAT,"close").and..not.STRING_match(WHAT,"dump")) then
-   call X_OUTPUT_driver("close "//OBS)
+   call OUTPUT_open_or_close("close",OBS)
    return
  endif
  !
@@ -249,7 +249,7 @@ subroutine K_OUTPUT(iq,W,WHAT,OBS)
    do id=1,min(BS_H_dim,1000)
      data_sort(:N_BS_E_sorted)=real(BS_E_sorted(id,:N_BS_E_sorted,1),SP)
      if (data_sort(1)==0._SP) cycle
-     call X_OUTPUT_driver("WRITE E_IP",data=data_sort(:N_BS_E_sorted))
+     call OUTPUT_write_data("E_IP",data=data_sort(:N_BS_E_sorted))
    enddo
    if (l_BS_esort_indx) then
    do id=1,min(BS_H_dim,1000)
@@ -259,7 +259,7 @@ subroutine K_OUTPUT(iq,W,WHAT,OBS)
        if (BS_E_sorted_indx(id,it,1)==0) exit
        data_sort(1)=real(BS_E_sorted(id,1,1),SP)
        index_sort(1:5)=real(BS_E_sorted_indx(id,it,1:5),SP)
-       call X_OUTPUT_driver("WRITE E_INDX_IP",data=data_sort(1:1),indexes=index_sort)
+       call OUTPUT_write_data("E_INDX_IP",data=data_sort(1:1),indexes=index_sort)
      enddo
    enddo
    endif
@@ -276,8 +276,8 @@ subroutine K_OUTPUT(iq,W,WHAT,OBS)
        data_sort(3:)=real(BS_E_sorted(id,2:N_BS_E_sorted,2),SP)
      endif
      if (data_sort(1)==0._SP) cycle
-     if (     BS_K_coupling) call X_OUTPUT_driver("WRITE Esort",data=data_sort(:N_BS_E_sorted+1))
-     if (.not.BS_K_coupling) call X_OUTPUT_driver("WRITE Esort",data=data_sort(:N_BS_E_sorted))
+     if (     BS_K_coupling) call OUTPUT_write_data("Esort",data=data_sort(:N_BS_E_sorted+1))
+     if (.not.BS_K_coupling) call OUTPUT_write_data("Esort",data=data_sort(:N_BS_E_sorted))
    enddo
  endif
  !
@@ -318,8 +318,8 @@ if (X_do_obs("MEspin")) call ELEMENTAL_dump("MEspin", X_mespin(:,2:))
 if (X_do_obs("MEorb"))  call ELEMENTAL_dump("MEorb",  X_meorb(:,2:))
 
 
- if (STRING_match(WHAT,"close")) call X_OUTPUT_driver("close "//OBS)
- if (STRING_match(WHAT,"reset")) call X_OUTPUT_driver("reset "//OBS)
+ if (STRING_match(WHAT,"close")) call OUTPUT_open_or_close("close",OBS)
+ if (STRING_match(WHAT,"reset")) call OUTPUT_open_or_close("reset",OBS)
  !
  contains 
    !
@@ -335,10 +335,10 @@ if (X_do_obs("MEorb"))  call ELEMENTAL_dump("MEorb",  X_meorb(:,2:))
          data(2*(I-1)+3)=real(F(iw,I))
        enddo
        if (STRING_match(WHAT,"IP")) then
-         call X_OUTPUT_driver("WRITE "//OBS_local,data=(/data(1),data(4),data(5)/))
+         call OUTPUT_write_data(OBS_local,data=(/data(1),data(4),data(5)/))
        else
-         if (.not.l_last_col) call X_OUTPUT_driver("WRITE "//OBS_local,data=data(:5))
-         if (     l_last_col) call X_OUTPUT_driver("WRITE "//OBS_local,data=data(:7))
+         if (.not.l_last_col) call OUTPUT_write_data(OBS_local,data=data(:5))
+         if (     l_last_col) call OUTPUT_write_data(OBS_local,data=data(:7))
        endif
      enddo
    end subroutine ELEMENTAL_dump
@@ -468,10 +468,10 @@ if (X_do_obs("MEorb"))  call ELEMENTAL_dump("MEorb",  X_meorb(:,2:))
          data(I+1)=F(iw,I)
        enddo
        if (STRING_match(WHAT,"IP")) then
-         call X_OUTPUT_driver("WRITE "//OBS_local,data=(/data(1),data(3)/))
+         call OUTPUT_write_data(OBS_local,data=(/data(1),data(3)/))
        else
-         if (.not.l_last_col) call X_OUTPUT_driver("WRITE "//OBS_local,data=data(:3))
-         if (     l_last_col) call X_OUTPUT_driver("WRITE "//OBS_local,data=data(:4))
+         if (.not.l_last_col) call OUTPUT_write_data(OBS_local,data=data(:3))
+         if (     l_last_col) call OUTPUT_write_data(OBS_local,data=data(:4))
        endif
      enddo
    end subroutine
