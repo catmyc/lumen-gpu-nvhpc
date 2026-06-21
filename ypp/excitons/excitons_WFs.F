@@ -468,7 +468,7 @@ subroutine exciton_WFs(Xk,BS_E_degs,iq)
                 alpha(ir)=k_dot_r_e(1)-kp_dot_r_h(ir)
                 phase(ir)=cmplx(cos(alpha(ir)),sin(alpha(ir)),kind=SP)
                 wf_tmp(ir,i_spinor,j_spinor) = wf_tmp(ir,i_spinor,j_spinor)+&
-                &  wf_vc(rindex(ir),i_spinor,j_spinor)*phase(ir)
+                &  wf_tmp_uc(rindex(ir),i_spinor,j_spinor)*phase(ir)
              enddo
            enddo
          enddo
