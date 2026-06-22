@@ -130,7 +130,10 @@ subroutine EXCPH_lifetime(k,q,X)
  ! Allocations 
  !
  call RESIDUALS_and_EIGENVALUES_alloc(q)
-
+ !
+ !Check daming
+ if(trim(DmType)/="Lorentzian".and.trim(DmType)/="Gaussian".and.trim(DmType)/="FermiDer")  &
+&  call error("Unknown damping model")
  !
  ! Load excitonic energies 
  !
