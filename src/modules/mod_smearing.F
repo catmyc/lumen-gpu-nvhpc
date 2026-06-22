@@ -9,7 +9,7 @@ module smearing
  !
  contains
  !
- function smear_r(x ,damp, damp_type)
+ elemental function smear_r(x ,damp, damp_type)
    use pars,       ONLY:SP,schlen
    use stderr,     ONLY:STRING_match     
    use functions,  ONLY:Fermi_fnc_derivative,Lorentzian_func,Gaussian_func
@@ -18,18 +18,16 @@ module smearing
    !
    real(SP) :: smear_r
    !
-   if(STRING_match(damp_type,"Lorentzian")) then
+   if(trim(damp_type)=="Lorentzian") then
      smear_r=Lorentzian_func(x ,damp)
-   elseif(STRING_match(damp_type,"Gaussian")) then
+   elseif(trim(damp_type)=="Gaussian") then
      smear_r=Gaussian_func(x, damp)  
-   elseif(STRING_match(damp_type,"FermiDer")) then
+   elseif(trim(damp_type)=="FermiDer") then
      smear_r=Fermi_fnc_derivative(x, damp)
-   else
-     call error("Unknown smearing model")
    endif
  end function smear_r
  !
- function delta_rep(W, pole, ordering, damp_type)
+ elemental function delta_rep(W, pole, ordering, damp_type)
      use pars,       ONLY:SP,schlen
      use stderr,     ONLY:STRING_match     
      use functions,  ONLY:Lorentzian_FT,Gaussian_FT
@@ -42,14 +40,12 @@ module smearing
      !
      complex(SP)              :: delta_rep
      ! 
-     if (STRING_match(damp_type,"Lorentzian")) then
+     if (trim(damp_type)=="Lorentzian") then
         delta_rep=Lorentzian_FT(W, pole, ordering)
-     elseif (STRING_match(damp_type,"Gaussian")) then
+     elseif (trim(damp_type)=="Gaussian") then
         delta_rep=Gaussian_FT(W, pole, ordering)
-     else
-       call error("Unknown damping model")
-    endif
-    !   
+     endif
+     !   
  end function delta_rep
  !
 end module smearing

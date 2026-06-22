@@ -116,6 +116,11 @@ subroutine X_irredux(iq,what,X_par,Xen,Xk,Xw,X,Dip)
  !============
  !if (iq==1) call X_Drude(iq,Xen,Xk,Xw,X%Wd,drude_GreenF)
  !
+ ! Check Dampingn Model
+ ! ===================
+ if(trim(Xw%damp_type)/="Lorentzian".and.trim(Xw%damp_type)/="Gaussian")  &
+&  call error("Unknown damping model")
+ !
  ! Dipoles
  !=========
  if (iq==1) then

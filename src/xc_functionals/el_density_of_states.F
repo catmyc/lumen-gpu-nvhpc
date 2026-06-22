@@ -58,6 +58,9 @@ subroutine el_density_of_states(Xk,Xen,dos_E,DOS_broadening,DOS_bands,dos_value,
  USE_PDOS =.FALSE.
  if(present(PDOS_fac)) USE_PDOS = associated(PDOS_fac)
  !
+ if(trim(damp_type)/="Lorentzian".and.trim(damp_type)/="Gaussian".and.trim(damp_type)/="FermiDer")  &
+&  call error("Unknown damping model")
+ !
  DOS_broadening_=DOS_broadening
  !
  do i_sp_pol=1,n_sp_pol

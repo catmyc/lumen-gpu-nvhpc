@@ -13,7 +13,6 @@ subroutine electrons_dos_elemental(k,E,bands,el_dos,dos_E,spin_fac,pdos_fac, &
  use com,            ONLY:msg
  use pars,           ONLY:SP,rZERO
  use electrons,      ONLY:levels,n_spin
- use smearing,       ONLY:smear_r
  use R_lattice,      ONLY:bz_samp,k_map 
  use YPPm,           ONLY:DOS_broadening,DOS_E_steps,BrdType
  use interfaces,     ONLY:el_density_of_states

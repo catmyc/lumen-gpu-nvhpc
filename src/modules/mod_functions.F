@@ -274,7 +274,7 @@ module functions
      if (ik>1 ) BZ_index=1+sum(k%nstar(:ik-1))
    end function
    !
-   function Lorentzian_FT(W,pole,ordering)
+   pure function Lorentzian_FT(W,pole,ordering)
     !
     ! This subrutine returns the frequency dependent Green function
     ! which is the imaginary part of the
@@ -371,7 +371,7 @@ module functions
     end if
   end function dawson
    ! 
-  function Gaussian_FT(W,pole,ordering)
+  pure function Gaussian_FT(W,pole,ordering)
     !
     ! Gaussian equivalent of the Lorentzian function
     ! 
