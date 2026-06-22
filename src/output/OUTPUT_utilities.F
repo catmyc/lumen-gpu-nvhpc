@@ -240,7 +240,7 @@ subroutine OUTPUT_open_or_close(mode,WHAT)
  !
  do it=1,N_X_obs
    if (.not.IS_X_obs_ok(it,WHAT)) cycle
-   call OUTPUT_driver(trim(X_obs(it)%prefix),action=mode)  
+   call OUTPUT_driver(trim(X_obs(it)%prefix),action=mode)
  enddo
  !
  !
@@ -296,7 +296,7 @@ subroutine OUTPUT_write_data(WHAT,data,indexes)
    do ic=2,size(data)
      call OUTPUT_driver(trim(X_obs(it)%prefix),R_VALUES=data(ic:ic),TITLES=X_obs(it)%COL_header(ic:ic))
    enddo
-   if (present(indexes)) then 
+   if (present(indexes)) then
      do ic=1,size(indexes)
        call OUTPUT_driver(trim(X_obs(it)%prefix),I_VALUES=indexes(ic:ic),TITLES=X_obs(it)%COL_header(ic+1:ic+1))
      enddo

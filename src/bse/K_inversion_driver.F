@@ -181,7 +181,7 @@ subroutine K_inversion_driver(iq,W,E,k,q)
  !
  ! Initialize & write the output file 
  !====================================
- call OUTPUT_init("Inversion") 
+ call OUTPUT_init("Inversion")
  call K_output_init(iq,"open","Inversion","ALL")
  call K_output_fins("close","ALL")
  !

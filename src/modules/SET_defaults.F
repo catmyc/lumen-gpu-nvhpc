@@ -482,7 +482,7 @@ subroutine SET_defaults(INSTR,IND,OD,COM_DIR)
  BS_perturbative_SOC=.FALSE.
  Haydock_threshold=-0.02_SP
  Haydock_iterMAX=1000
- Haydock_iterIO=20
+ Haydock_iterIO=100
  BSS_Vnl_included=.FALSE.
  BSS_uses_GreenF=.FALSE.
  BSS_perturbative_width=.FALSE.

@@ -149,7 +149,7 @@ subroutine K_driver(Xen,Ken,Xk,q,X_static_pp,Xw,Dip)
    !
    ! Output files & observables initialization
    !===========================================
-   call OUTPUT_init("") 
+   call OUTPUT_init("")
    !
    if (iq==1) BSqpts(:,iq) = BSS_q0
    if (iq/=1) BSqpts(:,iq) = q%pt(iq,:)

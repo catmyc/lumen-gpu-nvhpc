@@ -69,7 +69,7 @@ subroutine K_Haydock(iq,W,OBS,Xk)
  !
  ! Initialize & write the output file 
  !====================================
- call OUTPUT_init("Haydock") 
+ call OUTPUT_init("Haydock")
  call K_output_init(iq,"open","Haydock",trim(OBS))
  call K_output_fins("close",trim(OBS))
  !

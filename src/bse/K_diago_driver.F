@@ -179,7 +179,7 @@ subroutine K_diago_driver(iq,W,X_static)
  !
  ! Output files initialization
  !=============================
- call OUTPUT_init(trim(Solver)) 
+ call OUTPUT_init(trim(Solver))
  !
  ! Sectioning
  !============
