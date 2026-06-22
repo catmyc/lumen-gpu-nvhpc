@@ -316,6 +316,34 @@ ACX_DEVXLIB
 # ============================================================================
 # MAGMA
 AC_MAGMA_SETUP
+#
+# ============================================================================
+# Check for any internal library to be compiled
+# ldiago is presently ignored ( @compile_ldiago)
+#
+compile_any_intlib="no";
+if test x"$compile_libxc" = xyes ||
+   test x"$compile_slk" = xyes   ||
+   test x"$compile_elpa" = xyes ||
+   test x"$compile_lapack" = xyes ||
+   test x"$compile_fftw" = xyes ||
+   test x"$compile_fftqe" = xyes ||
+   test x"$compile_iotk" = xyes ||
+   test x"$compile_etsf" = xyes ||
+   test x"$compile_futile" = xyes ||
+   test x"$compile_yaml" = xyes ||
+   test x"$compile_hdf5" = xyes ||
+   test x"$compile_netcdf" = xyes ||
+   test x"$compile_libxc" = xyes ||
+   test x"$compile_devxlib" = xyes ||
+   test x"$compile_petsc" = xyes ||
+   test x"$compile_slepc" = xyes ||
+   test x"$compile_chase" = xyes ||
+   test x"$compile_magma" = xyes ; then
+  compile_any_intlib="yes";
+fi
+AC_SUBST(compile_any_intlib)
+#
 # ============================================================================
 # Prepare the REPORT file variables
 ACX_REPORT()
