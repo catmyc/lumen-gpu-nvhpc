@@ -13,7 +13,7 @@ subroutine K_inversion_restart(iq,W)
  !
  use pars,           ONLY:SP,cZERO
  use X_m,            ONLY:Resp_ii
- use BS_solvers,     ONLY:BSS_dr,BSS_er,BSS_n_freqs,K_Inversion_data,K_INV_EPS
+ use BS_solvers,     ONLY:BSS_dr,BSS_er,BSS_damp_type,BSS_n_freqs,K_Inversion_data,K_INV_EPS
  use IO_int,         ONLY:io_control
  use IO_m,           ONLY:NONE,OP_RD_CL,REP,VERIFY
  use parallel_m,     ONLY:PAR_COM_SLK_INDEX_local
@@ -64,6 +64,7 @@ subroutine K_inversion_restart(iq,W)
    BSS_n_freqs=W%n_freqs
    BSS_er=W%er
    BSS_dr=W%dr
+   BSS_damp_type=W%damp_type
    !
    call elemental_restart(K_INV_EPS)
    if(l_BS_photolum) call elemental_restart(K_INV_PL)

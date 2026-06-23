@@ -196,8 +196,8 @@ subroutine INIT_activate()
    if (.not.l_rpa_IP) call X_activate(X_kind,(/'NGsBlk'/))
    !
    call X_activate(X_kind,(/'QpntsR','BndsRn',&
-&                  'GrFnTp','EnRnge','DmRnge','DmERef','CGrdSp','ETStps','EMStps',&
-&                  'DrudeW','EhEngy','LongDr'/))
+&                  'GrFnTp','EnRnge','DmRnge','DmType','DmERef','DmType','CGrdSp','ETStps', &
+&                  'EMStps','DrudeW','EhEngy','LongDr'/))
    call initactivate(1,'DrClassic')
    if (.not.l_rpa_IP) call initactivate(1,'WriteXo')
    !
@@ -240,7 +240,7 @@ subroutine INIT_activate()
    ! Special case: The BSE equation is used to build up the BSE_Fxc kernel.
    if (l_bs_fxc) then
      call initactivate(1,'FxcGRLc FxcSVdig FxcRetarded FxcMEStps')
-     call initactivate(1,'BLongDir QPropDir BEnRange BDmRange BEnSteps')
+     call initactivate(1,'BLongDir QPropDir BEnRange BDmType BDmRange BEnSteps')
      !call initactivate(1,'EFieldDir QPropDir BEnRange BDmRange BEnSteps')
    endif
    !
@@ -279,7 +279,7 @@ subroutine INIT_activate()
  !
  if (l_optics.and.l_bse.and.l_bss.or.(l_bse.and.l_rpa_IP)) then
    !
-   call initactivate(1,'BEnRange BDmRange BDmERef BEnSteps BLongDir QPropDir')
+   call initactivate(1,'BEnRange BDmType BDmRange BDmERef BEnSteps BLongDir QPropDir')
    !call initactivate(1,'BEnRange BDmRange BDmERef BEnSteps EFieldDir QPropDir')
    call initactivate(1,'BSEprop BSEdips')
    !
@@ -318,7 +318,8 @@ subroutine INIT_activate()
 #endif
    !
    call initactivate(1,'ShiftedPaths')
-   call X_activate('Xs',(/'QpntsR','BndsRn','NGsBlk','GrFnTp','DmRnge','CGrdSp','EhEngy','LongDr','DrudeW'/))
+   call X_activate('Xs',(/'QpntsR','BndsRn','NGsBlk','GrFnTp','DmRnge','DmType','CGrdSp', &
+&                         'EhEngy','LongDr','DrudeW'/))
    call initactivate(1,'XTermKind')
    call initactivate(1,'XTermEn')
    call initactivate(1,'OptDipAverage')
@@ -341,7 +342,7 @@ subroutine INIT_activate()
    endif
    if (l_mpa) then
      call X_activate('Xm',(/'QpntsR','BndsRn','NGsBlk','CGrdSp',&
-&                           'EhEngy','LongDr','EnSamp','EnGrid','EnRnge','ImRnge','DmRnge','ETStps','IntSol'/))
+&                           'EhEngy','LongDr','EnSamp','EnGrid','EnRnge','ImRnge','DmRnge','DmType','ETStps','IntSol'/))
      call initactivate(1,'mpERdb')
    endif
    if (l_cohsex) then
@@ -411,7 +412,7 @@ subroutine INIT_activate()
        if (.not.l_elphoton_corr) then
          if (.not.l_ppa.and..not.l_mpa.and..not.l_cohsex) &
 &          call X_activate('Xd',(/'BndsRn','NGsBlk',&
-&                          'DmRnge','DmERef','CGrdSp','ETStps','EMStps',&
+&                          'DmRnge','DmERef','DmType','CGrdSp','ETStps','EMStps',&
 &                          'DrudeW','EhEngy','LongDr'/)) 
          if (.not.l_cohsex) call initactivate(1,'GTermKind GTermEn DysSolver')
          if (     l_cohsex) call initactivate(1,'UseEbands')
@@ -429,7 +430,7 @@ subroutine INIT_activate()
      !
      if (l_life.and..not.l_phel_corr) then
        call initactivate(1,'LifeTrCG')
-       if (l_elel_corr) call X_activate('Xd',(/'BndsRn','NGsBlk','DmRnge','CGrdSp','DrudeW','EhEngy','LongDr'/)) 
+       if (l_elel_corr) call X_activate('Xd',(/'BndsRn','NGsBlk','DmRnge','DmType','CGrdSp','DrudeW','EhEngy','LongDr'/)) 
      endif
    endif
    !
@@ -473,12 +474,12 @@ subroutine INIT_activate()
  !
  ! Exciton-phonon Self-energy
  !
- if (l_EXCPH_gkkp)     call initactivate(1,'ELPhExcStates ELPhExcSum LoutPath FANdEtresh EkpqShFact LDamping')
+ if (l_EXCPH_gkkp)     call initactivate(1,'ELPhExcStates ELPhExcSum LoutPath FANdEtresh EkpqShFact DmType LDamping')
  if (l_EXCPH_gkkp)     call initactivate(1,'ConstElph AbsElph AbsExc HoleContributionOnly ElectronContributionOnly MaxKShells')
  if (l_EXCPH_lifetime) call initactivate(1,'BoseTemp ElPhModes EXCTemp AlphaQ ExcPhOffDiago')
  if (l_EXCPH_lifetime) call initactivate(1,'InterpG2 NoMatrxEl KeepDeg ')
  if (l_EXCPH_optics)  then
-   call initactivate(1,'EXCTemp AlphaQ ElPhModes PLqres DbGdOnlyPh DbGdWEIGHTs NoMatrxEl EnRngeXd DmRngeXd ETStpsXd')
+   call initactivate(1,'EXCTemp AlphaQ ElPhModes PLqres DbGdOnlyPh DbGdWEIGHTs NoMatrxEl')
    call initactivate(1,'EXCPHdEtresh DbGdOnlyPh DbGdWEIGHTs NoMatrxEl EnRngeXd DmType DmRngeXd ETStpsXd')
  endif
  !
