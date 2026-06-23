@@ -24,6 +24,7 @@ subroutine K_diago_response_functions(iq,i_BS_mat,W,BS_E,BS_R_left_abs,BS_R_righ
 &                         BS_K_anti_resonant,l_BS_ares_from_res,BS_K_coupling
  use BS_solvers,     ONLY:BSS_n_eig,Co_factor,deg_exc_thrshld
  use R_lattice,      ONLY:bare_qpg,q0_def_norm
+ use smearing,       ONLY:delta_rep
  use units,          ONLY:HA2EV
  use vec_operate,    ONLY:degeneration_finder,sort
  use BS_solvers,     ONLY:B_Hall,para_term_w0
@@ -48,7 +49,7 @@ subroutine K_diago_response_functions(iq,i_BS_mat,W,BS_E,BS_R_left_abs,BS_R_righ
  ! Work space
  !
  type(PP_indexes)          :: px
- integer                   :: i1,i_pert_SOC,n_SOC,ares_fac,i_VAR,i_grp,i_lambda,nVAR,EDIM,n_deg_grp 
+ integer                   :: i1,i_pert_SOC,n_SOC,ares_fac,i_VAR,i_grp,i_lambda,nVAR,EDIM,n_deg_grp
  complex(SP)               :: EXC_E(2/n_sp_pol),res_abs
  real(SP), allocatable     :: vtmpR(:)
  complex(SP), allocatable  :: BS_E_sorted_tmp(:,:)
@@ -131,9 +132,9 @@ subroutine K_diago_response_functions(iq,i_BS_mat,W,BS_E,BS_R_left_abs,BS_R_righ
      if(l_BS_jdos) then
        ! DS. Note. Jdos with coupling seems to have the wrong ordering, i.e.
        !           Re[Jdos(w)]=-Re[Jdos(-w)] while it should be Re[Jdos(w)]=Re[Jdos(-w)]
-       Joint_DOS(:,2)=Joint_DOS(:,2)-ares_fac/(W%p(:)-EXC_E(i_pert_SOC))
+       Joint_DOS(:,2)=Joint_DOS(:,2)-ares_fac*delta_rep(W%p(:),EXC_E(i_pert_SOC),'r',W%damp_type)
        if (l_ADD_the_ARES_using_the_RES) then
-         Joint_DOS(:,2)=Joint_DOS(:,2)+1._SP/(W%p(:)+conjg(EXC_E(i_pert_SOC)))
+         Joint_DOS(:,2)=Joint_DOS(:,2)-1._SP*delta_rep(W%p(:),EXC_E(i_pert_SOC),'Ra',W%damp_type)
        endif
      endif
      if(l_BS_abs) then
@@ -141,9 +142,9 @@ subroutine K_diago_response_functions(iq,i_BS_mat,W,BS_E,BS_R_left_abs,BS_R_righ
          BS_E_sorted_tmp(i1,nVAR+1:nVAR+1)=res_abs
          nVAR=nVAR+1
        endif
-       Resp_ii(:,2)=Resp_ii(:,2)-res_abs/(W%p(:)-EXC_E(i_pert_SOC))
+       Resp_ii(:,2)=Resp_ii(:,2)-res_abs*delta_rep(W%p(:),EXC_E(i_pert_SOC),'r',W%damp_type)
        if (l_ADD_the_ARES_using_the_RES) then
-         Resp_ii(:,2)=Resp_ii(:,2)+conjg(res_abs)/(W%p(:)+conjg(EXC_E(i_pert_SOC)))
+         Resp_ii(:,2)=Resp_ii(:,2)-conjg(res_abs)*delta_rep(W%p(:),EXC_E(i_pert_SOC),'Ra',W%damp_type)
        endif
        para_term_w0(2)=para_term_w0(2)+res_abs*g_fac*EXC_E(i_pert_SOC)
      endif
@@ -152,9 +153,9 @@ subroutine K_diago_response_functions(iq,i_BS_mat,W,BS_E,BS_R_left_abs,BS_R_righ
          BS_E_sorted_tmp(i1,nVAR+1:nVAR+1)=res_kerr
          nVAR=nVAR+1
        endif
-       Resp_ij(:,2)=Resp_ij(:,2)-res_kerr/(W%p(:)-EXC_E(i_pert_SOC))
+       Resp_ij(:,2)=Resp_ij(:,2)-res_kerr*delta_rep(W%p(:),EXC_E(i_pert_SOC),'r',W%damp_type)
        if (l_ADD_the_ARES_using_the_RES) then
-         Resp_ij(:,2)=Resp_ij(:,2)+conjg(res_kerr)/(W%p(:)+conjg(EXC_E(i_pert_SOC)))
+         Resp_ij(:,2)=Resp_ij(:,2)-conjg(res_kerr)*delta_rep(W%p(:),EXC_E(i_pert_SOC),'Ra',W%damp_type)
        endif
        B_Hall(2)=B_Hall(2)+res_kerr*g_fac
      endif
@@ -164,9 +165,9 @@ subroutine K_diago_response_functions(iq,i_BS_mat,W,BS_E,BS_R_left_abs,BS_R_righ
          BS_E_sorted_tmp(i1,nVAR+1:nVAR+1)=res_dich
          nVAR=nVAR+1
        endif
-       X_dichroism(:,2)=X_dichroism(:,2)-res_dich/(W%p(:)-EXC_E(i_pert_SOC))
+       X_dichroism(:,2)=X_dichroism(:,2)-res_dich*delta_rep(W%p(:),EXC_E(i_pert_SOC),'r',W%damp_type)
        if (l_ADD_the_ARES_using_the_RES) then
-         X_dichroism(:,2)=X_dichroism(:,2)+conjg(res_dich)/(W%p(:)+conjg(EXC_E(i_pert_SOC)))
+         X_dichroism(:,2)=X_dichroism(:,2)-conjg(res_dich)*delta_rep(W%p(:),EXC_E(i_pert_SOC),'Ra',W%damp_type)
        endif
      endif
      !
@@ -175,9 +176,9 @@ subroutine K_diago_response_functions(iq,i_BS_mat,W,BS_E,BS_R_left_abs,BS_R_righ
          BS_E_sorted_tmp(i1,nVAR+2:nVAR+2)=res_mespin
          nVAR=nVAR+1
        endif
-       X_mespin(:,2)=X_mespin(:,2)-res_mespin/(W%p(:)-EXC_E(i_pert_SOC))
+       X_mespin(:,2)=X_mespin(:,2)-res_mespin*delta_rep(W%p(:),EXC_E(i_pert_SOC),'r',W%damp_type)
        if (l_ADD_the_ARES_using_the_RES) then
-         X_mespin(:,2)=X_mespin(:,2)+conjg(res_mespin)/(W%p(:)+conjg(EXC_E(i_pert_SOC)))
+         X_mespin(:,2)=X_mespin(:,2)-conjg(res_mespin)*delta_rep(W%p(:),EXC_E(i_pert_SOC),'Ra',W%damp_type)
        endif
      endif
      !
@@ -186,9 +187,9 @@ subroutine K_diago_response_functions(iq,i_BS_mat,W,BS_E,BS_R_left_abs,BS_R_righ
          BS_E_sorted_tmp(i1,nVAR+2:nVAR+2)=res_mespin
          nVAR=nVAR+1
        endif
-       X_meorb(:,2)=X_meorb(:,2)-res_meorb/(W%p(:)-EXC_E(i_pert_SOC))
+       X_meorb(:,2)=X_meorb(:,2)-res_meorb*delta_rep(W%p(:),EXC_E(i_pert_SOC),'r',W%damp_type)
        if (l_ADD_the_ARES_using_the_RES) then
-         X_meorb(:,2)=X_meorb(:,2)+conjg(res_meorb)/(W%p(:)+conjg(EXC_E(i_pert_SOC)))
+         X_meorb(:,2)=X_meorb(:,2)-conjg(res_meorb)*delta_rep(W%p(:),EXC_E(i_pert_SOC),'Ra',W%damp_type)
        endif
      endif
      !
@@ -197,11 +198,11 @@ subroutine K_diago_response_functions(iq,i_BS_mat,W,BS_E,BS_R_left_abs,BS_R_righ
          BS_E_sorted_tmp(i1,nVAR+1:nVAR+n_spinor)=res_magn(:n_spinor)
          nVAR=nVAR+n_spinor
        endif
-       X_magnons(:,1,2)=X_magnons(:,1,2)-res_magn(1)/(W%p(:)-EXC_E(i_pert_SOC))
-       X_magnons(:,2,2)=X_magnons(:,2,2)-res_magn(2)/(W%p(:)-EXC_E(i_pert_SOC))
+       X_magnons(:,1,2)=X_magnons(:,1,2)-res_magn(1)*delta_rep(W%p(:),EXC_E(i_pert_SOC),'r',W%damp_type)
+       X_magnons(:,2,2)=X_magnons(:,2,2)-res_magn(2)*delta_rep(W%p(:),EXC_E(i_pert_SOC),'r',W%damp_type)
        if (l_ADD_the_ARES_using_the_RES) then
-         X_magnons(:,1,2)=X_magnons(:,1,2)+conjg(res_magn(2))/(W%p(:)+conjg(EXC_E(i_pert_SOC)))
-         X_magnons(:,2,2)=X_magnons(:,2,2)+conjg(res_magn(1))/(W%p(:)+conjg(EXC_E(i_pert_SOC)))
+         X_magnons(:,1,2)=X_magnons(:,1,2)-conjg(res_magn(2))*delta_rep(W%p(:),EXC_E(i_pert_SOC),'Ra',W%damp_type)
+         X_magnons(:,2,2)=X_magnons(:,2,2)-conjg(res_magn(1))*delta_rep(W%p(:),EXC_E(i_pert_SOC),'Ra',W%damp_type)
        endif
      endif
      !
