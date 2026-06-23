@@ -9,10 +9,11 @@
 !
 #include<y_memory.h>
 !
-subroutine X_GreenF_analytical(iq,transitions,Xw,Xen,Xk,GreenF,ordering,space,no_occupations,X_terminator)
+subroutine X_GreenF_analytical(iq,transitions,Xw,Xen,Xk,GreenF,ordering,space, &
+&                              no_occupations,X_terminator,damp_type)
  !
  ! Compute the GreenF in frequency space starting from it analytical
- ! expression as the Fourier Transform of a Lorentzian
+ ! expression as the Fourier Transform of a Lorentzian or a Gaussian
  !
  ! In the K case, the anti-res part of Lo uses a w+\Omega (and not -\Omega) simply
  ! because this routine is always called using the i_res \Omega. Indeed 
@@ -20,36 +21,36 @@ subroutine X_GreenF_analytical(iq,transitions,Xw,Xen,Xk,GreenF,ordering,space,no
  !  \Omega_{anti-res} = -\Omega_{res}
  !
  use units
- use pars,       ONLY:SP,cZERO,cONE
+ use pars,       ONLY:SP,cZERO,cONE,schlen
  use X_m,        ONLY:use_X_DbGd,X_t,X_term_E,X_DbGd_nkpt_at_q,X_DbGd_nkpt_at_q_table
  use BS_solvers, ONLY:BSS_uses_DbGd
  use electrons,  ONLY:levels,spin_occ
  use R_lattice,  ONLY:qindx_X,bz_samp
  use frequency,  ONLY:w_samp
+ use smearing,   ONLY:delta_rep
  use parallel_m, ONLY:PAR_Xk_bz_index
  use y_memory_alloc
  !
  implicit none
  !
- integer      :: iq,transitions(4)
- type(w_samp) :: Xw
- type(levels) :: Xen
- type(bz_samp):: Xk
- complex(SP)  :: GreenF(Xw%n_freqs)
- character(*) :: ordering,space
- logical      :: no_occupations
- logical      :: X_terminator
- logical      :: intra_band
+ integer, intent(in)   :: iq,transitions(4)
+ type(w_samp), intent(in)    :: Xw
+ type(levels), intent(in)    :: Xen
+ type(bz_samp), intent(in)   :: Xk
+ complex(SP),   intent(out)  :: GreenF(Xw%n_freqs)
+ character(*), intent(in) :: ordering,space
+ logical, intent(in) :: no_occupations
+ logical, intent(in) :: X_terminator
+ character(schlen), intent(in) :: damp_type
  !
  ! Work Space
  !
+ logical      :: intra_band
  logical      :: X_os_run,K_inv_run,use_DbGd
  integer      :: ikbz_ikpbz_FineGd_used,ikbz_FineGd,ikpbz_FineGd,iw,ikbz,ikpbz,iv,ic,i_spin,&
 &                ik_FineGd,ikp_FineGd,ik,ikp,ikbz_mem
  real(SP)     :: ffac,cg_ffac,f_e,f_h,weight,W_,En1,En2
  complex(SP)  :: Z_,pole,pole_X_term
- !
- complex(SP),external      ::Lorentzian_FT
  !
  GreenF  = cZERO
  !
@@ -94,14 +95,14 @@ subroutine X_GreenF_analytical(iq,transitions,Xw,Xen,Xk,GreenF,ordering,space,no
    !
    do iw=1,Xw%n_freqs
      !
-     GreenF(iw)= Lorentzian_FT(Xw%p(iw),pole,ordering)*ffac
+     GreenF(iw)= delta_rep(Xw%p(iw),pole,ordering,damp_type)*ffac
      !
      if (X_terminator.and.ic>Xen%nbm(i_spin)) then
-       GreenF(iw)= GreenF(iw) -Lorentzian_FT(Xw%p(iw),pole_X_term,ordering)*ffac  
+       GreenF(iw)= GreenF(iw) -delta_rep(Xw%p(iw),pole_X_term,ordering,damp_type)*ffac  
      endif
      !
      if (X_terminator.and.ic<=Xen%nbm(i_spin)) then
-       GreenF(iw)= -Lorentzian_FT(Xw%p(iw),pole_X_term,ordering)*ffac 
+       GreenF(iw)= -delta_rep(Xw%p(iw),pole_X_term,ordering,damp_type)*ffac 
      endif
      !
    enddo
@@ -172,14 +173,14 @@ subroutine X_GreenF_analytical(iq,transitions,Xw,Xen,Xk,GreenF,ordering,space,no
    !
    do iw=1,Xw%n_freqs
      !
-     GreenF(iw)=GreenF(iw)+Lorentzian_FT(Xw%p(iw),pole,ordering)*ffac
+     GreenF(iw)=GreenF(iw)+delta_rep(Xw%p(iw),pole,ordering,damp_type)*ffac
      !
      if (X_terminator.and.ic>Xen%nbm(i_spin)) then 
-       GreenF(iw)= GreenF(iw) -Lorentzian_FT(Xw%p(iw),pole_X_term,ordering)*ffac
+       GreenF(iw)= GreenF(iw) -delta_rep(Xw%p(iw),pole_X_term,ordering,damp_type)*ffac
      endif
      !
      if (X_terminator.and.ic<=Xen%nbm(i_spin)) then
-       GreenF(iw)= -Lorentzian_FT(Xw%p(iw),pole_X_term,ordering)*ffac
+       GreenF(iw)= -delta_rep(Xw%p(iw),pole_X_term,ordering,damp_type)*ffac
      endif      
      !
    enddo  
