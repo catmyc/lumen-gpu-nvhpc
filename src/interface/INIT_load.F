@@ -38,7 +38,7 @@ subroutine INIT_load(defs,en,q,k,X,Xw,Dip)
 &                        BS_n_g_W,BS_n_g_exch,BS_n_g_fxc,BSE_L_kind,BS_K_cutoff,BSK_IO_mode,BSE_dipole_geometry,&
 &                        BSE_disk_IO,BSK_IO_shape
  use BS_solvers,    ONLY:BSS_mode,Haydock_threshold,Haydock_iterIO,BSS_n_freqs,BSS_target_E,BSS_trange_E,&
-&                        BSS_dr,BSS_er,BSS_E_dir,BSS_Q_dir,BSS_damp_reference,BSS_inversion_mode,&
+&                        BSS_dr,BSS_er,BSS_E_dir,BSS_Q_dir,BSS_damp_reference,BSS_inversion_mode,BSS_damp_type,&
 &                        BSS_Wd,K_INV_EPS,K_INV_PL,BSS_n_eig_Input,BSS_first_eig,Haydock_iterMAX,BSS_ldiago_solver
 #if defined _SLEPC && !defined _NL
  use BS_solvers,    ONLY:BSS_slepc_extraction,BSS_slepc_ncv,BSS_slepc_tol,BSS_slepc_maxit,&
@@ -356,6 +356,7 @@ call it(defs,'ElPhRndNq',  '[ELPH] Read random Q-points',elph_nQ_used,verb_level
  !call it(defs,'EFieldDir',  '[BSS] [cc] Electric Field versor',BSS_E_dir)
  call it(defs,'QPropDir',   '[BSS] [cc] Propagation versor Field',BSS_Q_dir,verb_level=V_resp)
  call it(defs,'BEnRange',  '[BSS] Energy range',BSS_er,E_unit)
+ call it(defs,'BDmType',  '[BSS] Damping type (Lorentzian | Gaussian)',BSS_damp_type)
  call it(defs,'BDmRange',  '[BSS] Damping range',BSS_dr,E_unit)
  call it(defs,'BSHayTrs',  '[BSS] Relative [o/o] Haydock threshold. Strict(>0)/Average(<0)',Haydock_threshold)
  call it(defs,'BSHayItrMAX','[BSS] MaX number of Haydock iterations.',Haydock_iterMAX,verb_level=V_resp)
@@ -751,7 +752,7 @@ call it(defs,'ElPhRndNq',  '[ELPH] Read random Q-points',elph_nQ_used,verb_level
  call it('f',defs,'ExtendOutput', '[EXCPH] Print additional output with q-resolved lifetimes and resonances')
  call it('f',defs,'DbGdWEIGHTs', '[EXCPH] Use Double-grid also for satellite &
 &  weights and renormalization',verb_level=V_resp)
- call it(defs,'DmType',     '[EXCPH] Smearing type (Lorentizan | Gaussian)',DmType)
+ call it(defs,'DmType',     '[EXCPH] Smearing type(Lorentzian | Gaussian | FermiDer)',DmType)
  call it('f',defs,'PLqres', '[EXCPH] Write contribution from each q-point')
  !
  ! Testing only zone <
@@ -846,14 +847,14 @@ call it(defs,'ElPhRndNq',  '[ELPH] Read random Q-points',elph_nQ_used,verb_level
      ! Work Space
      ! 
      integer           ::i1,V_iq,V_DmRnge
-     integer,parameter ::n_des=18
+     integer,parameter ::n_des=19
      character(8)      ::nms(n_des),sfx
      character(100)    ::des(n_des)
      character(schlen) ::lch1,lch2
      !
      nms=(/'GrFnTp','EnSamp','EnGrid','EnRnge','ImRnge','DmRnge','CGrdSp','ETStps','IntSol','EMStps',&
 &          'DrudeW','LongDr','EhEngy','PPAPnt',&
-&          'NGsBlk','QpntsR','BndsRn','DmERef'/)
+&          'NGsBlk','QpntsR','BndsRn','DmERef','DmType'/)
      des(1) ='Green`s function (T)ordered,(R)etarded,(r)senant,(a)ntiresonant [T, R, r, Ta, Ra]'
      des(2) ='Frequency sampling in the complex plane ("1l" one line, "2l" two lines)'
      des(3) ='Partition along the real axis ("ho" homogeneous, "lP" linear, "qP" quadratic, "cP" cubic)'
@@ -875,6 +876,7 @@ call it(defs,'ElPhRndNq',  '[ELPH] Read random Q-points',elph_nQ_used,verb_level
      des(16)='Transferred momenta'
      des(17)='Polarization function bands'
      des(18)='Damping reference energy'
+     des(19)='Damping type (Lorentzian | Gaussian )'
      !
      do i1=1,n_des
        lch1=des(i1)
@@ -914,6 +916,7 @@ call it(defs,'ElPhRndNq',  '[ELPH] Read random Q-points',elph_nQ_used,verb_level
      call it(defs,nms(16),des(16),X%iq,verb_level=V_iq)
      call it(defs,nms(17),des(17),X%ib,verb_level=0)
      call it(defs,nms(18),des(18),wv%damp_reference,E_unit,verb_level=V_resp)
+     call it(defs,nms(19),des(19),wv%damp_type,verb_level=V_resp)
      !
    end subroutine
    !

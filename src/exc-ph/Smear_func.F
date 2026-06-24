@@ -38,6 +38,8 @@ function Smear_func(W,pole)
    Smear_func=2._SP*A/sqrt(pi)*real(daw(dble(-real_Wp/(sqrt(2._DP)*imag_Wp))))
    Smear_func=Smear_func+A*cI*(exp(-real_Wp**2/(2._SP*imag_Wp**2)))
    !     
+ else
+   call error("Not implemented yet!!!!")
  endif
  !  
 end function Smear_func

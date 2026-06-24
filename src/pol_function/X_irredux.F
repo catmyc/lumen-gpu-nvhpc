@@ -57,6 +57,7 @@ subroutine X_irredux(iq,what,X_par,Xen,Xk,Xw,X,Dip)
  use drivers,       ONLY:l_sc_run,l_eval_collisions
  use SC,            ONLY:it_now
 #endif
+ use stderr,        ONLY:STRING_match
  use gpu_m,         ONLY:have_gpu
  use devxlib,       ONLY:devxlib_memcpy_d2d,devxlib_memcpy_d2h,devxlib_memcpy_h2d
  use timing_m,      ONLY:timing
@@ -92,7 +93,7 @@ subroutine X_irredux(iq,what,X_par,Xen,Xk,Xw,X,Dip)
  !
  integer, external    :: X_eh_setup
  type(elemental_collision), target :: Xo_scatt
-
+ !
  !
  ! Defaults & Setups
  !===================
@@ -115,6 +116,11 @@ subroutine X_irredux(iq,what,X_par,Xen,Xk,Xw,X,Dip)
  ! Drude term  !DALV: this should be move to point ### for avoiding a shift of the frequency grid in FF real-axis GW calculations 
  !============
  !if (iq==1) call X_Drude(iq,Xen,Xk,Xw,X%Wd,drude_GreenF)
+ !
+ ! Check Dampingn Model
+ ! ===================
+ if(trim(Xw%damp_type)/="Lorentzian".and.trim(Xw%damp_type)/="Gaussian")  &
+&  call error("Unknown damping model")
  !
  ! Dipoles
  !=========
@@ -351,10 +357,10 @@ subroutine X_irredux(iq,what,X_par,Xen,Xk,Xw,X,Dip)
 #if defined _ELPH
    if(     allocated(Xen%GreenF)) call X_GreenF_convoluted(iq,X_poles_tab(i_bg,:),Xw,Xen,Xk,GreenF,X%ordering)
    if(.not.allocated(Xen%GreenF)) & 
-&       call X_GreenF_analytical(iq,X_poles_tab(i_bg,:),Xw,Xen,Xk,GreenF,X%ordering,'G',.FALSE.,l_X_terminator)
+&    call X_GreenF_analytical(iq,X_poles_tab(i_bg,:),Xw,Xen,Xk,GreenF,X%ordering,'G',.FALSE.,l_X_terminator,Xw%damp_type)
 #else
    !
-   call X_GreenF_analytical(iq,X_poles_tab(i_bg,:),Xw,Xen,Xk,GreenF,X%ordering,'G',.FALSE.,l_X_terminator)
+   call X_GreenF_analytical(iq,X_poles_tab(i_bg,:),Xw,Xen,Xk,GreenF,X%ordering,'G',.FALSE.,l_X_terminator,Xw%damp_type)
    !
 #endif
    !

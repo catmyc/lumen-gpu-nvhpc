@@ -7,7 +7,7 @@
 !
 #include<dev_defs.h>
 #include<y_memory.h>
-! 
+!
 !
 subroutine QP_ppa_cohsex(X,Xk,E,k,q,qp,Xw,GW_iter)
  !

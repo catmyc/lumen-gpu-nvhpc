@@ -5,18 +5,25 @@
 !
 ! Authors (see AUTHORS file for details): AM DS
 !
-subroutine electrons_dos_elemental(k,E,bands,el_dos,dos_E,spin_fac,pdos_fac,USE_the_DbGd,QUIET,FORCE_occ)
+#include<y_memory.h>
+!
+subroutine electrons_dos_elemental(k,E,bands,el_dos,dos_E,spin_fac,pdos_fac, & 
+& USE_the_DbGd,QUIET,FORCE_occ)
  !
+ use com,            ONLY:msg
  use pars,           ONLY:SP,rZERO
  use electrons,      ONLY:levels,n_spin
- use R_lattice,      ONLY:bz_samp 
- use YPPm,           ONLY:DOS_broadening,DOS_E_steps
+ use R_lattice,      ONLY:bz_samp,k_map 
+ use YPPm,           ONLY:DOS_broadening,DOS_E_steps,BrdType
  use interfaces,     ONLY:el_density_of_states
  use LIVE_t,         ONLY:live_timing
  use parallel_m,     ONLY:PP_indexes,myid,PP_indexes_reset
  use parallel_int,   ONLY:PP_redux_wait,PARALLEL_index 
  use IO_int,         ONLY:IO_and_Messaging_switch
  use parser_m,       ONLY:parser
+ use stderr,         ONLY:STRING_match
+ !
+ use y_memory_alloc     
  !
  implicit none
  !
@@ -65,7 +72,7 @@ subroutine electrons_dos_elemental(k,E,bands,el_dos,dos_E,spin_fac,pdos_fac,USE_
    !
    if (.not.px%element_1D(i_E)) cycle
    !
-   call el_density_of_states(k,E,dos_E(i_E),DOS_broadening,bands,el_dos(i_E,:),  &             
+   call el_density_of_states(k,E,dos_E(i_E),DOS_broadening,bands,el_dos(i_E,:),BrDType,  &             
 &                              USE_W=.true.,USE_the_DbGd=USE_the_DbGd,USE_occupations=USE_occ,&
 &                              WF_fac=spin_fac,PDOS_fac=pdos_fac) 
    !
