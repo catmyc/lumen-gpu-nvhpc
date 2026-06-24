@@ -35,6 +35,7 @@ subroutine INIT_ypp(E,instr,FINALIZE)
  use parser_m,       ONLY:PARSER_array
  use IO_int,         ONLY:io_control
  use IO_m,           ONLY:OP_RD_CL,DUMP,NONE
+ use YPP_post_bse,   ONLY:l_post_bse,l_exc_exc_trans
 #if defined _YPP_SC
  use YPPm,           ONLY:l_mean_potential
  use SC,             ONLY:SC_bands
@@ -453,6 +454,7 @@ subroutine INIT_ypp(E,instr,FINALIZE)
 #if defined _YPP_ELPH
  l_flag=.not.l_sort.and..not.l_atomic_amplitude
 #endif
+ !
  if (l_flag) call call_INIT_load('parser_input_file')
  !
  l_bz_grids  = runlevel_is_on('bzgrids')
@@ -465,6 +467,8 @@ subroutine INIT_ypp(E,instr,FINALIZE)
  l_dos       =runlevel_is_on('dos')
  l_bands     =runlevel_is_on('bnds')
  l_fix_syms  =runlevel_is_on('fixsyms')
+ l_post_bse  =runlevel_is_on('postbse')
+ l_exc_exc_trans  =runlevel_is_on('excexctrans')
 #if defined _YPP_SC
  l_mean_potential=runlevel_is_on('MeanPot')
  if (l_mean_potential) then
@@ -665,6 +669,16 @@ subroutine INIT_ypp(E,instr,FINALIZE)
      call initactivate(1,"PDOS_atoms PDOS_kinds PDOS_wfcs PDOS_l PDOS_j PDOS_m")
    endif
  endif
+ ! post_bse
+ if (l_post_bse) then
+   call CPU_activate("DIP")
+   call initactivate(1,"EnRngePB ETStpsPB DampFactorPB")
+   call initactivate(1,"Gauge States En_treshold BSQindex")
+   call initactivate(1,"EXCTemp")
+   if (l_exc_exc_trans) then
+     call initactivate(1,"DefDIPdir DIPplane SingleExcPol IniExccut FinExccut ZeroingDisconnectedcut")
+   endif
+ endif
 #if defined _YPP_RT
  if (l_RT_DBs)    then
    call initactivate(1,'RTpumpNel RTpumpSpin RTBands RTpumpBZWd cooIn BANDS_path')
@@ -714,12 +728,12 @@ subroutine INIT_ypp(E,instr,FINALIZE)
      call CPU_activate("DIP")
      call initactivate(1,"EnRngeRt ETStpsRt DampFactor")
      call initactivate(1,"Gauge States En_treshold BSQindex")
-     call initactivate(1,"TRabsExcPol TRabsExc EXCTemp")
+     call initactivate(1,"TRabsExc EXCTemp")
    endif
    !
    if (l_RT_abs) then
      call initactivate(1,"BSQindex TRabsVelFullExpr TRabsGoldModes")
-     call initactivate(1,"TRabsOBS TRabsDIPdir TRabsDIPplane TRabsMODE TRabsEtresh TRabsXctcutoff TRabsylimt TRabszeroingcutoff")
+     call initactivate(1,"TRabsOBS TRabsDIPdir TRabsDIPplane TRabsMODE TRabsEtresh")
    endif
    if (l_RT_fields) then
      call initactivate(1,"EnRngeRt ETStpsRt ChirpFac")

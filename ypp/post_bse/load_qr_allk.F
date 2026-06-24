@@ -29,7 +29,7 @@ subroutine load_qr_allk(Xen,Xk,Dipband,deg_thresh)
  use parallel_int,   ONLY:PP_redux_wait
  use BS,             ONLY:BS_bands,BS_K_dim
  use BS_solvers,     ONLY:BSS_eh_table_m1,BSS_n_eig
- use YPP_real_time,  ONLY:BS_mat_q,TRabs_Exc,Q_r,Q_l
+ use YPP_post_bse,   ONLY:Q_r,Q_l
  use com,            ONLY:msg
  use D_lattice,      ONLY:a
  use parser_m,       ONLY:parser

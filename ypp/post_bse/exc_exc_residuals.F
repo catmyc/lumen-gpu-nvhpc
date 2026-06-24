@@ -21,8 +21,8 @@ subroutine exc_exc_residuals(N_dirs,DIP_dir,DIP_dir_table,Xen,Xk,iq_ibz,iq_s,iq_
  use electrons,       ONLY:levels,n_sp_pol,spin,spin_occ
  use X_m,             ONLY:global_gauge
  use LIVE_t,          ONLY:live_timing
- use YPP_real_time,   ONLY:TRabs_RES_left,TRabs_RES_right,TRabs_E,TRabs_Eeh_treshold,&
-&                          TRabs_Exc,TRabs_lEPS,TRabs_EPS_label,BS_mat_q,TRabs_ylimt,Q_r,Q_l
+ use YPP_post_bse,    ONLY:RES_left,RES_right,exc_exc_E,Eeh_treshold,&
+&                          Exc_Range,logi_EPS,EPS_label,BS_mat_q,Q_r,Q_l
  use BS,              ONLY:BS_K_dim,BS_bands
  use BS_solvers,      ONLY:BSS_eh_table,BS_mat,BSS_n_eig
  use YPPm,            ONLY:BS_E,EXCITONS_n_user_states,EXCITONS_user_indexes
@@ -45,7 +45,6 @@ subroutine exc_exc_residuals(N_dirs,DIP_dir,DIP_dir_table,Xen,Xk,iq_ibz,iq_s,iq_
 &                     i_cv_p,i_v_p,i_c_p,i_kbz_p,i_spin_p,i_exc,i_exc_p,i_dip,DIP_dir_table(3),i_kmq_bz
  character(6)      :: DIP_kind
  character(schlen) :: fileroot,filename(3,3),headers(9)
- logical           :: l_gold_modes,l_skip_intra
  real(SP)          :: E_eh,values(9),fac
  complex(SP)       :: DIP_f,DIP_rot(3),DIP_bare(3),f_eh(2),DIP_dot,DIP_NN(3),dip_tmp(5,3),dip_gra_right(3),&
  &                    dip_gra_left(3),gra_il_refer(3),gra_il(3)
@@ -72,17 +71,15 @@ subroutine exc_exc_residuals(N_dirs,DIP_dir,DIP_dir_table,Xen,Xk,iq_ibz,iq_s,iq_
  ! EXC-EXC residuals
  ! -------------
    !
-   call parser("TRabsGoldModes",l_gold_modes)
-   call parser("TRabsNoIntra",  l_skip_intra)
    !
-   call live_timing("Computing inter/intra exciton dipoles",TRabs_Exc(2)-TRabs_Exc(1)+1)
+   call live_timing("Computing inter/intra exciton dipoles",Exc_Range(2)-Exc_Range(1)+1)
    !
    fileroot="YPP-TR_EE_res_"
    !
    do i_dir=1,N_dirs
      do j_dir=1,N_dirs
-       if (.not.TRabs_lEPS(DIP_dir_table(i_dir),DIP_dir_table(j_dir))) cycle
-       filename(i_dir,j_dir)=trim(fileroot)//TRabs_EPS_label(DIP_dir_table(i_dir),DIP_dir_table(j_dir)) &
+       if (.not.logi_EPS(DIP_dir_table(i_dir),DIP_dir_table(j_dir))) cycle
+       filename(i_dir,j_dir)=trim(fileroot)//EPS_label(DIP_dir_table(i_dir),DIP_dir_table(j_dir)) &
        &                     //"_q"//trim(intc(iq_bz))//"_l"//trim(intc(i_l_ref))
      enddo
    enddo
@@ -100,7 +97,7 @@ subroutine exc_exc_residuals(N_dirs,DIP_dir,DIP_dir_table,Xen,Xk,iq_ibz,iq_s,iq_
    !
    do i_dir=1,N_dirs
      do j_dir=1,N_dirs
-       if (.not.TRabs_lEPS(DIP_dir_table(i_dir),DIP_dir_table(j_dir))) cycle
+       if (.not.logi_EPS(DIP_dir_table(i_dir),DIP_dir_table(j_dir))) cycle
        call of_open_close(filename(i_dir,j_dir),'ot')
        call msg("o "//trim(filename(i_dir,j_dir)),'#')
        call msg("o "//trim(filename(i_dir,j_dir)),'# Warning. The components do not sum up to the last column')
@@ -129,13 +126,13 @@ subroutine exc_exc_residuals(N_dirs,DIP_dir,DIP_dir_table,Xen,Xk,iq_ibz,iq_s,iq_
      !
    !endif
    !
-   do i_l=TRabs_Exc(1),TRabs_Exc(2)
+   do i_l=Exc_Range(1),Exc_Range(2)
      !
      N_trans=N_trans+1
-     TRabs_E(N_trans) = real(BS_E(i_l)-BS_E(i_l_ref),SP)
+     exc_exc_E(N_trans) = real(BS_E(i_l)-BS_E(i_l_ref),SP)
      ! ( (i_l>=EXCITONS_user_indexes(1) .and. i_l<=EXCITONS_user_indexes(1)+EXCITONS_n_user_states) & 
-     ! &    .or. (abs(TRabs_E(N_trans))<0.001_SP .and. .not.l_gold_modes )  ) then
-     if ( i_l == i_l_ref .or. (abs(TRabs_E(N_trans))<0.0001_SP .and. .not.l_gold_modes )  ) then
+     ! &    .or. (abs(exc_exc_E(N_trans))<0.001_SP .and. .not.l_gold_modes )  ) then
+     if ( i_l == i_l_ref .or. abs(exc_exc_E(N_trans))<0.0001_SP ) then
        call live_timing(steps=1)
        cycle
      endif
@@ -173,9 +170,8 @@ subroutine exc_exc_residuals(N_dirs,DIP_dir,DIP_dir_table,Xen,Xk,iq_ibz,iq_s,iq_
          if (i_v    /=i_v_p   ) cycle
          !
          E_eh=Xen%E(i_c,i_kibz,i_spin)-Xen%E(i_c_p,i_kibz,i_spin)
-         if (abs(E_eh) < TRabs_Eeh_treshold .and. l_skip_intra) cycle
-         if (abs(E_eh) <  TRabs_Eeh_treshold ) i_dip=3
-         if (abs(E_eh) >= TRabs_Eeh_treshold ) i_dip=1
+         if (abs(E_eh) <  Eeh_treshold ) i_dip=3
+         if (abs(E_eh) >= Eeh_treshold ) i_dip=1
          !
          if (trim(global_gauge)=="velocity") then
            call DIPOLE_rotate(i_c,i_c_p,i_kmq_bz,i_spin,DIP_kind,Xk,DIP_bare)
@@ -207,9 +203,8 @@ subroutine exc_exc_residuals(N_dirs,DIP_dir,DIP_dir_table,Xen,Xk,iq_ibz,iq_s,iq_
          if (i_c    /=i_c_p   ) cycle
          !
          E_eh=Xen%E(i_v,i_kibz,i_spin)-Xen%E(i_v_p,i_kibz,i_spin)
-         if (abs(E_eh) < TRabs_Eeh_treshold .and. l_skip_intra) cycle
-         if (abs(E_eh) <  TRabs_Eeh_treshold ) i_dip=3
-         if (abs(E_eh) >= TRabs_Eeh_treshold ) i_dip=2
+         if (abs(E_eh) <  Eeh_treshold ) i_dip=3
+         if (abs(E_eh) >= Eeh_treshold ) i_dip=2
          !
          if (trim(global_gauge)=="length") then
            call DIPOLE_rotate(i_v_p,i_v,i_kmq_bz,i_spin,DIP_kind,Xk,DIP_bare)
@@ -264,20 +259,20 @@ subroutine exc_exc_residuals(N_dirs,DIP_dir,DIP_dir_table,Xen,Xk,iq_ibz,iq_s,iq_
      !
      do i_dir=1,N_dirs
        dip_tmp(5,i_dir)=sum(dip_tmp(1:4,i_dir))
-       TRabs_RES_right(N_trans,i_dir,1)= TRabs_RES_right(N_trans,i_dir,1)+      dip_tmp(5,i_dir)
-       TRabs_RES_left(N_trans,i_dir,1) = TRabs_RES_left(N_trans,i_dir,1) +conjg(dip_tmp(5,i_dir))
+       RES_right(N_trans,i_dir,1)= RES_right(N_trans,i_dir,1)+      dip_tmp(5,i_dir)
+       RES_left(N_trans,i_dir,1) = RES_left(N_trans,i_dir,1) +conjg(dip_tmp(5,i_dir))
      enddo
      !
      call PP_redux_wait(dip_tmp)
      !
-     if (trim(global_gauge)=="velocity" ) fac=1._SP / TRabs_E(N_trans)**2
+     if (trim(global_gauge)=="velocity" ) fac=1._SP / exc_exc_E(N_trans)**2
      if (trim(global_gauge)=="length"   ) fac=1._SP !/ q0_def_norm**2
-     values(1)=(TRabs_E(N_trans)+real(BS_E(i_l_ref),SP))*HA2EV
-     values(2)=TRabs_E(N_trans)*HA2EV
+     values(1)=(exc_exc_E(N_trans)+real(BS_E(i_l_ref),SP))*HA2EV
+     values(2)=exc_exc_E(N_trans)*HA2EV
      values(9)=real(i_l,SP)
      do i_dir=1,N_dirs
        do j_dir=1,N_dirs
-         if (.not.TRabs_lEPS(DIP_dir_table(i_dir),DIP_dir_table(j_dir))) cycle
+         if (.not.logi_EPS(DIP_dir_table(i_dir),DIP_dir_table(j_dir))) cycle
          values(3:7)=real(dip_tmp(:,i_dir)*conjg(dip_tmp(:,j_dir)),SP)*fac
          values(8)  =aimag(dip_tmp(5,i_dir)*conjg(dip_tmp(5,j_dir)))*fac
          call msg("o "//trim(filename(i_dir,j_dir)),'',values,INDENT=-2,USE_TABS=.TRUE.)
@@ -288,7 +283,7 @@ subroutine exc_exc_residuals(N_dirs,DIP_dir,DIP_dir_table,Xen,Xk,iq_ibz,iq_s,iq_
    !
    do i_dir=1,N_dirs
      do j_dir=1,N_dirs
-       if (.not.TRabs_lEPS(DIP_dir_table(i_dir),DIP_dir_table(j_dir))) cycle
+       if (.not.logi_EPS(DIP_dir_table(i_dir),DIP_dir_table(j_dir))) cycle
        call of_open_close(filename(i_dir,j_dir))
      enddo
    enddo
@@ -327,7 +322,7 @@ subroutine exc_exc_residuals(N_dirs,DIP_dir,DIP_dir_table,Xen,Xk,iq_ibz,iq_s,iq_
        use vec_operate,    ONLY:k_periodic_idx
        use BS_solvers,     ONLY:BSS_eh_table_m1
        use BS,             ONLY:BS_bands
-       use YPP_real_time,  ONLY:BS_mat_q,Q_r,Q_l
+       use YPP_post_bse,  ONLY:BS_mat_q,Q_r,Q_l
        !
        implicit none
        !
@@ -390,7 +385,7 @@ subroutine fix_exciton_dipole(DIP_kind,DIP_dir,DIP_f,Xen,Xk)
  use stderr,          ONLY:intc
  use electrons,       ONLY:levels,spin,spin_occ
  use X_m,             ONLY:global_gauge
- use YPP_real_time,   ONLY:TRabs_Eeh_treshold,TRabs_Exc_Pol
+ use YPP_post_bse,    ONLY:Eeh_treshold,Single_Exc_Pol
  use BS,              ONLY:BS_K_dim,BS_bands
  use BS_solvers,      ONLY:BSS_eh_table,BS_mat,BSS_n_eig
  use YPPm,            ONLY:BS_E,EXCITONS_n_user_states,EXCITONS_user_indexes
@@ -446,7 +441,7 @@ subroutine fix_exciton_dipole(DIP_kind,DIP_dir,DIP_f,Xen,Xk)
      if (.not. PAR_IND_DIPk_ibz%element_1D(i_kibz)) cycle
      !
      E_eh=Xen%E(i_c,i_kibz,i_spin)-Xen%E(i_v,i_kibz,i_spin)
-     if (abs(E_eh) < TRabs_Eeh_treshold.and. trim(global_gauge)=="length") cycle
+     if (abs(E_eh) < Eeh_treshold.and. trim(global_gauge)=="length") cycle
      !
      f_eh=(Xen%f(i_v,i_kibz,i_spin)-Xen%f(i_c,i_kibz,i_spin))/spin_occ
      !
@@ -494,9 +489,9 @@ subroutine fix_exciton_dipole(DIP_kind,DIP_dir,DIP_f,Xen,Xk)
  !
  ! Step 2: Define versors in the degenerate space
  !
- TRabs_Exc_Pol=TRabs_Exc_Pol/v_norm(TRabs_Exc_Pol)
+ Single_Exc_Pol=Single_Exc_Pol/v_norm(Single_Exc_Pol)
  !
- E_ver(:,1) = cONE*TRabs_Exc_Pol
+ E_ver(:,1) = cONE*Single_Exc_Pol
  E_ver(:,2)=(/cZERO,cONE,cZERO/)
  E_ver(:,3)=(/cZERO,cZERO,cONE/)
  !
@@ -637,7 +632,7 @@ subroutine fix_exciton_dipole(DIP_kind,DIP_dir,DIP_f,Xen,Xk)
      if (.not. PAR_IND_DIPk_ibz%element_1D(i_kibz)) cycle
      !
      E_eh=Xen%E(i_c,i_kibz,i_spin)-Xen%E(i_v,i_kibz,i_spin)
-     if (abs(E_eh) < TRabs_Eeh_treshold.and. trim(global_gauge)=="length") cycle
+     if (abs(E_eh) < Eeh_treshold.and. trim(global_gauge)=="length") cycle
      !
      f_eh=(Xen%f(i_v,i_kibz,i_spin)-Xen%f(i_c,i_kibz,i_spin))/spin_occ
      !

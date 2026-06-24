@@ -16,11 +16,11 @@ subroutine post_bse_driver(k,Xk,en,Xen,q)
  use R_lattice,     ONLY:bz_samp
  use stderr,        ONLY:intc
  use electrons,     ONLY:levels,spin
- use drivers,       ONLY:l_exc_rad_life
  use electrons,     ONLY:levels,spin
  use YPP_interfaces,ONLY:excitons_sort_and_report
+ use YPP_post_bse,  ONLY:l_exc_rad_life,l_exc_exc_trans,l_exc_neq_arps
  use YPPm,          ONLY:l_magnons,l_sort,l_exc_wf,l_exc_symm,l_spin,l_amplitude,exc_kind,&
- &                       EXCITONS_n_user_states,EXCITONS_user_indexes,BSiq,p_format
+ &                       BS_R_right,BS_E,EXCITONS_n_user_states,EXCITONS_user_indexes,BSiq,p_format
  use BS_solvers,    ONLY:BSS_n_eig
  use y_memory_alloc
  !
@@ -51,7 +51,19 @@ subroutine post_bse_driver(k,Xk,en,Xen,q)
  !
  call parser("States",l_flag)
  !
- if (l_flag) call excitons_get_user_states(BS_E_degs,Res,BSS_n_eig,.false.)
+ if (l_flag) then
+   !
+   ! Sort energies to find degenerate states
+   !========================================
+   YAMBO_ALLOC(BS_E_degs,(BSS_n_eig))
+   call excitons_find_degeneracies(BS_E,BS_E_degs,BSS_n_eig)
+   !
+   ! Define the USER set of excitonic states
+   !=========================================
+   if(.not.l_sort) call excitons_get_user_states(BS_E_degs,Res,BSS_n_eig,.false.)
+   !
+ endif
+ !
  !
  if(.not.l_sort)   call excitons_read(k,Xk,en,Xen,BSiq,"eigenvectors",.true.,io_err)
  ! 
@@ -63,7 +75,7 @@ subroutine post_bse_driver(k,Xk,en,Xen,q)
  !===============
  if (l_exc_exc_trans) call exc_exc_transitions(Xen,Xk,q)
  !
- if (l_exc_neq_arpes) call exc_neq_arpes(Xen,Xk,q)
+ if (l_exc_neq_arps) call exc_neq_arpes(Xen,Xk,q)
  !
  ! CLEAN
  !

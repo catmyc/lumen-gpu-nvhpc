@@ -36,6 +36,7 @@ integer function ypp(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_dir
 &                              l_QP_DBs_create_and_modify,l_QP_DBs_manipulate,l_excitons,l_wannier,&
 &                              alat_used_for_output,l_QP_DB_expand,coo_out,coo_in,l_dipoles,&
 &                              DIPs_kind,l_sp_wf,l_mean_potential,l_magnons
+ use YPP_post_bse,        ONLY:l_post_bse
 #if defined _YPP_RT
  use YPP_real_time,       ONLY:l_RealTime,l_RT_DBs,l_RT_abs,l_RT_ARPES
 #endif
@@ -286,7 +287,7 @@ integer function ypp(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_dir
  if (l_flag)    call excitons_driver(k,Xk,en,Xen,q)
  !
  !
- if (l_post_bse)  call post_bse_driver(Xen,Xk,q)
+ if (l_post_bse)  call post_bse_driver(k,Xk,en,Xen,q)
  !
  l_flag=l_electrons
 #if defined _YPP_ELPH && !defined _YPP_RT

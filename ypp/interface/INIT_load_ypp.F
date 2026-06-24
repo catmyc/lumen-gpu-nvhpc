@@ -28,13 +28,13 @@ subroutine INIT_ypp_load(defs)
 &                        DIPs_direction,DIPs_E_range,DIPs_C_bands,DIPs_V_bands,DIPs_kind,center_kind,MAGNON_Res_threshold,&
 &                        epsi0,symm_thresh,mix_thresh,EXC_mass,EXC_Phi_Grid,EXC_shift,EXC_temp
  use YPP_symm,      ONLY:wf_ng_cut
+ use YPP_post_bse,  ONLY:PB_conf,Def_DIP_dir,DIP_plane,Single_Exc_Pol,Ini_Exc_cut,Fin_Exc_cut,Zeroing_Disconnected_cut
 #if defined _YPP_RT
  use YPPm,          ONLY:Nel_fac
  use YPP_real_time, ONLY:RT_conf,Eh_pumped_Nel,Eh_pumped_pair_deltaE,Rho_deph,ypp_chirp,&
 &                        Eh_pumped_pair_width,Probe_Keyword,Pump_Keyword,X_order,X_kind,Eh_pumped_pair_energy,&
 &                        Eh_pumped_pair_BZ_width,Eh_mu,Eh_temp,h_mu_autotune_thr,TRabsWHAT,TRabsDIP_plane,&
-&                        TRabsMODE,TRabsDIP_dir,TRabs_Eeh_treshold,TRabs_Exc_Pol,TRabs_exc,Pump_path,RT_pol_mode,&
-&                        TRabs_Xct_cutoff,TRabs_ylimt,TRabs_zeroing_cutoff
+&                        TRabsMODE,TRabsDIP_dir,TRabs_Eeh_treshold,TRabs_Exc,Pump_path,RT_pol_mode 
  use real_time,     ONLY:RT_bands
  use fields,        ONLY:n_ext_fields
 #endif
@@ -64,7 +64,7 @@ subroutine INIT_ypp_load(defs)
  call INIT_C_driver_runlevels(defs)
  !
  !=======
- ! CPU's
+ ! CPU‘s
  !=======
  !
 #if defined _MPI 
@@ -90,10 +90,13 @@ subroutine INIT_ypp_load(defs)
  call it('r',defs,'wavefunction','[R] Wavefunction')
  call it('r',defs,'group_symm',  '[R] Symmetry analisis based on group theory')
  call it('r',defs,'interpolate', '[R] Interpolate')
+ ! post-bse
+ call it('r',defs,'postbse',        '[R] post bse')
+ call it('r',defs,'excexctrans',        '[R] exc-exc transitions')
 #if defined _YPP_ELPH
  call it('r',defs,'eliashberg', '[R] Eliashberg')
  call it('r',defs,'gkkp_db',    '[R] GKKP database')
- call it('r',defs,'gkkp_sngl',  '[R] GKKP single q-database')
+  it('r',defs,'gkkp_sngl',  '[R] GKKP single q-database')
  call it('r',defs,'gkkp_dg',    '[R] GKKP double grid')
  call it('r',defs,'gkkp_plot',  '[R] GKKP plot')
  call it('r',defs,'ph_ass_dos', '[R] Phonon-assisted DOS')
@@ -213,12 +216,8 @@ subroutine INIT_ypp_load(defs)
 &             '[RT] RT obs. Use a combination of (abs)bsorption, (trans)mission, (refl)ectivity, (kerr)err',TRabsWHAT)
  call it(defs,'TRabsDIPplane', '[RT] Dipole rotation plane',TRabsDIP_plane)
  call it(defs,'TRabsDIPdir',   '[RT] Dipole reference direction. Defines the internal `x` axis',TRabsDIP_dir)
- call it(defs,'TRabsXctcutoff',   '[RT] cutoff for xcts compared with lowest one for bolzman',TRabs_Xct_cutoff,unit=E_unit)
- call it(defs,'TRabsylimt',   '[RT] TRabs spectrum ylimit you want to plot',TRabs_ylimt,unit=E_unit)
- call it(defs,'TRabszeroingcutoff',   '[RT] TRabs spectrum ylimit you want to plot',TRabs_zeroing_cutoff,unit=E_unit)
  call it(defs,'TRabsMODE',     '[RT] TRabs mode. It can be a combination of cv,vv,cc,ip,eq',TRabsMODE)
  call it(defs,'TRabsEtresh',   '[RT] Treshold imposed on the e/h pairs energy',TRabs_Eeh_treshold,unit=E_unit)
- call it(defs,'TRabsExcPol',   '[RT] Polarization of the exciton in the initial state',TRabs_Exc_Pol,verb_level=V_real_time)
  call it(defs,'TRabsExc',      '[RT] Range of exciton considered as final state for inter/intra excitons transitions',TRabs_Exc)
  call it(defs,'EXCTemp'       ,'[EXCPH] Excitonic Temperature (for luminescence spectra)',Boltz_Temp,T_unit)
  call it(defs,'Gauge' ,        '[RT] Gauge (length|velocity)',global_gauge)
@@ -226,6 +225,20 @@ subroutine INIT_ypp_load(defs)
  call it('f',defs,'TRabsGoldModes',  '[RT] Include transitions at zero energy',verb_level=V_real_time)
  !
 #endif
+ !
+ ! exc-exc tran
+ call it(defs,'EnRngePB','Energy range',PB_conf%X_W_range,unit=E_unit)
+ call it(defs,'ETStpsPB','Total Energy steps',PB_conf%W_n_steps)
+ call it(defs,'DampModePB','Damping type ( NONE | LORENTZIAN | GAUSSIAN )',PB_conf%damping)
+ call it(defs,'DampFactorPB','Damping parameter',PB_conf%damp_factor,unit=E_unit) 
+ call it(defs,'DefDIPdir',   '[RT] Dipole reference direction. Defines the internal `x` axis',Def_DIP_dir)
+ call it(defs,'DIPplane', '[RT] Dipole rotation plane',DIP_plane)
+ call it(defs,'SingleExcPol',   '[RT] Polarization of the exciton in the initial state',Single_Exc_Pol,verb_level=V_real_time)
+ call it(defs,'IniExccut',&
+&             '[RT] cutoff for initial xcts only useful for finite temperature, especially high tem',Ini_Exc_cut,unit=E_unit)
+ call it(defs,'FinExccut',   '[RT] cutoff for final xcts same to ylimit you want to plot',Fin_Exc_cut,unit=E_unit)
+ call it(defs,'ZeroingDisconnectedcut',   '[RT] cutoff for SVD Q matrix',Zeroing_Disconnected_cut,unit=E_unit)
+ call it(defs,'Gauge' ,        '[RT] Gauge (length|velocity)',global_gauge)
  !
  ! BANDS
  !

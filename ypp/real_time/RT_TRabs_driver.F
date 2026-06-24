@@ -22,7 +22,7 @@ subroutine RT_transient_absorption(Xen,Xk,Xq)
  use RT_control,      ONLY:RT_apply,CARR_RT_IO_t
  use YPP_real_time,   ONLY:RT_conf,RT_time,TRabsDIP_dir,TRabsWHAT,TRabsDIP_plane,&
 &                          TRabs_RES_left,TRabs_RES_right,TRabsMODE,TRabs_E,Epsilon_ij,&
-&                          B_Hall,TRabs_lEPS,TRabs_EPS_label,TRabs_Exc_Pol,TRabs_Exc
+&                          B_Hall,TRabs_lEPS,TRabs_EPS_label,TRabs_Exc
  use YPPm,            ONLY:DIPs,EXCITONS_n_user_states
  use X_m,             ONLY:global_gauge
  use IO_m,            ONLY:LOG
@@ -91,84 +91,6 @@ subroutine RT_transient_absorption(Xen,Xk,Xq)
  l_neq_exc = STRING_match(TRabsMODE,"inter-exc")
  !
  ! for fullq when fullq and abs and inter-exc and EXCITONS_n_user_states > 0
- if (l_neq_exc .and. l_ABS .and. l_BS .and. EXCITONS_n_user_states>0) then
-   call RT_transient_absorption_fullq(Xen,Xk,Xq)
-   !
-   call excitons_read(Xk,Xk,Xen,Xen,1,"check",warn,io_err)
-   call excitons_read(Xk,Xk,Xen,Xen,1,"eigenvalues",warn,io_err)
-   call excitons_read(Xk,Xk,Xen,Xen,1,"eigenvectors",warn,io_err)
-   !
- endif
- l_TRabs_YPP=.TRUE.
- !
- ! Instead of imposing the conductivity sum rule by hand, it sums explicitly the 1/w2 term
- call parser("TRabsVelFullExpr",l_full_expression)
- !
- ! Pre-setup of carrier components and Time evolution parameters
- !
- if (l_neq_exc) then
-   l_rt_carriers_in_use=.false.
- else
-   call RT_apply(DIPs%ib,Xen,Xk,IO_COM=LOG,TIMES_ONLY=.TRUE.)
- endif
- !
- if(.not.(l_rt_carriers_in_use.or.l_EQ)) return
- !
- ! Setup of Time-range & Report
- !
- if (l_rt_carriers_in_use) call RT_time_configuration_setup("CARRIERS",CARR_RT_IO_t)
- !
- !  |   | <- RT_bands(2)
- !  |   |
- !  |   |
- !  |   |
- !  |x  | <- nbm
- !  |x  |
- !  |xxx| <- nbf
- !  |xxx|
- !  |xxx|
- !  |xxx| <- RT_bands(1)
- !
- ! cv ( RT_bands(1) - nbm ) -> ( nbf+1 - RT_bands(2) )
- ! vv ( RT_bands(1) - nbf ) -> ( same )
- ! cc ( nbm+1 - RT_bands(2) ) -> ( same )
- !
- if (l_BS) then
-   DIPs%ib   =BS_bands
-   N_cv_trans=BSS_n_eig
- else
-   DIPs%ib   =RT_bands
-   N_cv_trans=(RT_bands(2)-Xen%nbf(1))*(Xen%nbm(1)-RT_bands(1)+1)*Xk%nbz
- endif
- label="IP"
- if (l_BS) label="BS"
- if (l_EQ.and..not.l_rt_carriers_in_use) RT_conf%T_n_steps=1
- !
- N_vv_trans=(Xen%nbf(1)-RT_bands(1)+1)*(Xen%nbf(1)-RT_bands(1)+1)*Xk%nbz
- N_cc_trans=(RT_bands(2)-Xen%nbm(1))*(RT_bands(2)-Xen%nbm(1))*Xk%nbz
- nb=(/Xen%nbf(1),Xen%nbm(1)/)
- !
- N_trans=0
- N_cc_vv_trans=0
- if (l_cv) N_trans=N_cv_trans
- if (l_vv) N_cc_vv_trans=N_cc_vv_trans+N_vv_trans
- if (l_cc) N_cc_vv_trans=N_cc_vv_trans+N_cc_trans
- N_trans=N_trans+N_cc_vv_trans
- call PP_indexes_reset(PX_bs)
- call PP_indexes_reset(PX_ip)
- if (l_BS) then
-   call PARALLEL_index(PX_bs,(/N_cv_trans/))
-   call PARALLEL_index(PX_ip,(/N_cc_vv_trans/))
- else
-   call PARALLEL_index(PX_ip,(/N_trans/))
- endif
- !
- if (l_cv) call msg('s','[TR-OBS] cv  (EQ) transitions :',N_cv_trans)
- if (l_cc) call msg('s','[TR-OBS] cc (NEQ) transitions :',N_cc_trans)
- if (l_vv) call msg('s','[TR-OBS] vv (NEQ) transitions :',N_vv_trans)
- call msg('s','[TR-OBS] Total    transitions :',N_trans)
- !
- Co=real(spin_occ)/(2._SP*pi)**3*d3k_factor*4._SP*pi
  !
  ! Par Setup
  !
