@@ -490,6 +490,9 @@ subroutine INIT_activate()
    call initactivate(1,'RamanSpect RamanSpectRange RamanSpectBroad RamanSpectShape')
    call initactivate(1,'ELPhExcStates ELPhExcSum LoutPath')
    if (.not.l_raman_exc) call initactivate(1,'DipBands')
+   ! IP Raman: expose KfnQPdb (and manual scissor/stretch) so GW QP energies
+   ! can be applied to the single-particle gap, exactly as BSE does.
+   if (.not.l_raman_exc) call INIT_QP_ctl_switch('K')
  endif
  !
 #endif
