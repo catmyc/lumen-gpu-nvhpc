@@ -66,6 +66,7 @@ module BS_solvers
  real(SP) :: BSS_trange_E(2)      ! find eigenvalues in this energy range. Ldiago
  real(SP) :: BSS_er(2)
  real(SP) :: BSS_dr(2)
+ character(schlen) :: BSS_damp_type="Lorentzian"
  real(SP) :: BSS_damp_reference
  real(SP) :: BSS_q0(3)
  real(SP) :: BSS_E_dir(3)         ! Electric field

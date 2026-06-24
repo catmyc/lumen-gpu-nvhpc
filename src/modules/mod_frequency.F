@@ -11,7 +11,7 @@
 !
 module frequency
  !
- use pars,  ONLY:SP
+ use pars,  ONLY:SP,schlen
  use units, ONLY:HA2EV
  use y_memory_alloc
  !
@@ -48,6 +48,7 @@ module frequency
    character(2) :: samp_grid
    character(2) :: mpa_solver
    character(16):: grid_type
+   character(schlen) :: damp_type="Lorentzian"
  end type w_samp
  !
  contains
@@ -68,6 +69,7 @@ module frequency
      Wo%samp_grid=Wi%samp_grid
      Wo%mpa_solver=Wi%mpa_solver
      Wo%grid_type=Wi%grid_type
+     Wo%damp_type=Wi%damp_type
    end subroutine W_duplicate
    !
    subroutine W_reset(W,damping,type)
@@ -99,6 +101,7 @@ module frequency
      W%samp_grid="lP"
      W%mpa_solver="PT"
      W%grid_type="ra"
+     W%damp_type="Lorentzian"
    end subroutine W_reset
    !
 end module frequency
