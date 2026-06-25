@@ -38,7 +38,7 @@ subroutine QP_real_axis(X,Xen,Xk,en,k,q,qp,Xw,Dip,GW_iter)
  use wave_func,     ONLY:WF
  use DIPOLES,       ONLY:DIPOLE_t
  use IO_int,        ONLY:io_control
- use IO_m,          ONLY:manage_action,REP,VERIFY,DUMP,NONE,io_RESPONSE,io_SCREEN,&
+ use IO_m,          ONLY:manage_action,REP,VERIFY,DUMP,NONE,io_RESPONSE,&
 &                        OP_WR_CL,OP_APP_CL,RD_CL_IF_END,OP_RD,OP_RD_CL,RD,RD_CL
  use QP_m,          ONLY:QP_t,QP_n_G_bands,QP_dSc_steps,QP_Sc,QP_n_states,QP_G_damp,QP_table,QP_dSc_delta,&
 &                        QP_W,QP_solver,QP_W_er,QP_W_dr,QP_n_W_freqs,QP_Sc_steps,&
@@ -75,7 +75,7 @@ subroutine QP_real_axis(X,Xen,Xk,en,k,q,qp,Xw,Dip,GW_iter)
  complex(SP)      :: lrhotw(X%ng),W_dummy
  real(SP)            ::life_Fe,life_Fh
  integer, allocatable::life_W_table(:,:)
- integer, external   ::io_X,io_QP_and_GF,X_dielectric_matrix,QP_life_transitions
+ integer, external   ::io_X,X_dielectric_matrix,QP_life_transitions
  character(schlen)   ::ch,Sc_name
  logical             ::X_is_TR_rotated
  !
@@ -139,60 +139,6 @@ subroutine QP_real_axis(X,Xen,Xk,en,k,q,qp,Xw,Dip,GW_iter)
  call msg('r', '[GW] G damping       ',QP_G_damp*HA2EV,"[eV]")
  !
  call QP_state_print( )
- !
- if (.not.l_life) then
-   !
-   ! W DB (I/O)
-   !============
-   i_q_to_start= 1
-   io_err     =-1
-   if (io_SCREEN) then
-     call io_control(ACTION=OP_RD,COM=REP,SEC=(/1,2/),MODE=VERIFY,ID=WID)
-     io_err=io_QP_and_GF('W',qp,WID)
-     if (io_err>0) i_q_to_start=io_err
-   endif
-   !
-   ! W => Sc after succesfull I/O
-   !==============================
-   !
-   if (io_err==0) then
-     !
-     ! ALLOCATION (W)
-     !==================
-     QP_n_W_freqs=Xw%n_freqs
-     QP_n_W_freqs_redux=Xw%n_freqs
-     YAMBO_ALLOC(QP_W,(QP_n_states,1,QP_n_G_bands(2),QP_n_W_freqs))
-     !
-     if (QP_solver=="n".or.QP_solver=="g") then
-       QP_Sc=cZERO
-       call live_timing(trim(Sc_name)//'W0',q%nbz)
-       do iqbz=1,q%nbz
-         IO_ACT=manage_action(RD_CL_IF_END,iqbz,1,q%nbz)
-         call io_control(ACTION=IO_ACT,COM=NONE,SEC=(/2+iqbz/),ID=WID)
-         io_err=io_QP_and_GF('W',qp,WID)
-         !
-         ! Xw%p is stored in ioX, not in ioW !
-         !
-         Xw%er=QP_W_er(iqbz,:)
-         Xw%dr=QP_W_dr(iqbz,:)
-         Xw%n_freqs=QP_n_W_freqs
-         call FREQUENCIES_setup(Xw)
-         ! 
-         call QP_W2Sc(iqbz,k,en,Xw,Sc_W)
-         call live_timing(steps=1)
-       enddo
-       YAMBO_FREE(QP_W)
-       call live_timing()
-       !
-       return
-       !
-     endif
-     !
-     if (QP_solver=="s") return
-     !
-   endif
-   !
- endif
  !
  !=========================
  ! Actual Calculation Body
@@ -313,8 +259,6 @@ subroutine QP_real_axis(X,Xen,Xk,en,k,q,qp,Xw,Dip,GW_iter)
  !
  !
  do iqbz=i_q_to_start,q%nbz
-   !
-   if (.not.l_life.and.io_SCREEN) QP_W=cZERO
    !
    scattering_main%qs(2:)=(/q%sstar(iqbz,1),q%sstar(iqbz,2)/)
    iqibz=scattering_main%qs(2)
@@ -525,17 +469,6 @@ subroutine QP_real_axis(X,Xen,Xk,en,k,q,qp,Xw,Dip,GW_iter)
        !
      endif
      !
-     if (io_SCREEN) then
-       !
-       if (iqbz==1) then
-         call io_control(ACTION=OP_WR_CL,COM=REP,SEC=(/1,2,3/),ID=WID)
-       else
-         call io_control(ACTION=OP_APP_CL,COM=REP,SEC=(/2+iqbz/),ID=WID)
-       endif
-       io_err=io_QP_and_GF('W',qp,WID)
-       !
-     endif
-     !
    endif
    !
  enddo 
@@ -557,11 +490,6 @@ subroutine QP_real_axis(X,Xen,Xk,en,k,q,qp,Xw,Dip,GW_iter)
    call PP_redux_wait(QP_Sc)
  endif
  !
- if (io_SCREEN) then
-   if (trim(QP_solver)=='n'.or.trim(QP_solver)=='g') then
-     YAMBO_FREE(QP_W)
-   endif
- endif
  if (l_life) then
    do iqibz=1,q%nibz
      call W_reset(X_life_W(iqibz))

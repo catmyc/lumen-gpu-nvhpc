@@ -83,6 +83,7 @@ mod_IO_interfaces.o \
 mod_xc_functionals.o \
 mod_global_XC.o \
 mod_pseudo.o \
+mod_smearing.o \
 mod_MPA.o \
 mod_atom_proj.o \
 mod_POL_FIT.o \

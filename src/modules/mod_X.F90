@@ -102,6 +102,7 @@ module X_m
  logical :: l_X_terminator=.false.
  logical :: l_recalculate_X=.false.
  character(schlen) :: X_terminator_Kind="none"
+ character(schlen) :: BrdType
  !
  ! I/O DB
  ! 

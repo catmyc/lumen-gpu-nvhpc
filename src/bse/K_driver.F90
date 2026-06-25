@@ -21,7 +21,7 @@ subroutine K_driver(Xen,Ken,Xk,q,X_static_pp,Xw,Dip,VB,CB,BSE_occ_mode,l_neq_car
  use IO_int,         ONLY:io_control
  use IO_m,           ONLY:OP_RD_CL,REP
  use BS_solvers,     ONLY:BSS_n_freqs,BSS_er,BSS_dr,BSS_mode,BSS_damp_reference,BSS_q0,&
-&                         BSS_Q_dir,BSS_E_dir
+&                         BSS_Q_dir,BSS_E_dir,BSS_damp_type
  use BS,             ONLY:BS_bands,BS_q,BS_n_g_exch,BS_res_K_corr,BS_n_g_W,BS_cpl_K_corr,&
 &                         BS_Blocks_and_Transitions_free,BSqpts,O_ng,BSE_L_kind,BS_iq_now,&
 &                         BS_kpt_bz,BS_kpt_ibz,BSE_disk_IO
@@ -85,6 +85,7 @@ subroutine K_driver(Xen,Ken,Xk,q,X_static_pp,Xw,Dip,VB,CB,BSE_occ_mode,l_neq_car
  W_bss%n_freqs=BSS_n_freqs
  W_bss%er=BSS_er
  W_bss%dr=BSS_dr
+ W_bss%damp_type=BSS_damp_type
  W_bss%damp_reference=BSS_damp_reference
  W_bss%per_memstps=FXC_per_memstps
  call FREQUENCIES_setup(W_bss)

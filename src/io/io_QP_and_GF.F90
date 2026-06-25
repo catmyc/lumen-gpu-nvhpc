@@ -10,12 +10,13 @@
 #include<y_memory.h>
 !
 integer function io_QP_and_GF(what,qp,ID)
- use pars,           ONLY:SP,schlen
+ use pars,           ONLY:SP,SP_YIO,IP_YIO,schlen
  use D_lattice,      ONLY:alat
  use electrons,      ONLY:n_sp_pol
  use QP_m,           ONLY:QP_t,QP_G_dr,QP_G_er,GF_is_causal,QP_G_Zoom_treshold
- use IO_int,         ONLY:io_connect,io_disconnect,io_header,io_elemental,io_bulk,&
-&                         ver_is_gt_or_eq
+ use IO_int,         ONLY:io_connect,io_disconnect,io_header,io_elemental,&
+ &                        def_variable_bulk,io_variable_bulk,&
+ &                        ver_is_gt_or_eq
  use IO_m,           ONLY:io_sec,io_status,read_is_on,&
 &                         write_is_on,io_mode,DUMP,VERIFY,DB_is_OK,&
 &                         db_alat,variable_exist,IO_INCOMPATIBLE_VAR
@@ -199,8 +200,8 @@ integer function io_QP_and_GF(what,qp,ID)
    !
    if (write_is_on(ID)) qp_table_disk=qp%table
    !
-   call io_bulk(ID,VAR="QP_table",VAR_SZ=(/qp_n_states_disk,3+n_sp_pol-1/))
-   call io_bulk(ID,I2=qp_table_disk)
+   call def_variable_bulk(ID,"QP_table",1,(/qp_n_states_disk,3+n_sp_pol-1/),IP_YIO)
+   call  io_variable_bulk(ID,1,I2=qp_table_disk)
    !
    if (io_mode(ID)==VERIFY.and.allocated(qp%table)) then
      do i1=1,qp%n_states
@@ -236,8 +237,6 @@ integer function io_QP_and_GF(what,qp,ID)
    ! 1 and 2 to VERIFY. IN case everything is fine I do not load the 
    ! corrections.
    !
-   call io_bulk(ID,VAR="QP_kpts",VAR_SZ=(/qp%nk,3/))
-   !
    if (.not.allocated(qp%k)) then
      YAMBO_ALLOC(qp%k,(qp%nk,3))
    endif
@@ -245,7 +244,8 @@ integer function io_QP_and_GF(what,qp,ID)
      YAMBO_ALLOC(qp%wk,(qp%nk))
    endif
    !
-   call io_bulk(ID,R2=qp%k)
+   call def_variable_bulk(ID,"QP_kpts",2,(/qp%nk,3/),SP_YIO)
+   call  io_variable_bulk(ID,2,R2=qp%k)
    !
    ! Davide: tmp code, to be fixed
    !
@@ -267,35 +267,15 @@ integer function io_QP_and_GF(what,qp,ID)
        YAMBO_ALLOC(qp%E_bare,(qp%n_states))
      endif
      !
-     ! ...back Compatibility!
+     call def_variable_bulk(ID,"QP_E",3,(/2,qp%n_states/),SP_YIO)
+     call  io_variable_bulk(ID,3,C1=qp%E)
      !
-     if (variable_exist(ID,"QP_E_Eo_Z")) then
-        !
-       allocate(qp_DATA_disk(3,qp%n_states,2))
-       !
-       call io_bulk(ID,VAR="QP_E_Eo_Z",VAR_SZ=(/3,qp%n_states,2/))
-       call io_bulk(ID,R3=qp_DATA_disk)
-       !
-       if (read_is_on(ID)) then
-         do i1=1,qp%n_states
-           qp%E(i1) =cmplx(qp_DATA_disk(1,i1,1),qp_DATA_disk(1,i1,2),SP)
-           qp%E_bare(i1)=qp_DATA_disk(2,i1,1)
-           qp%Z(i1) =cmplx(qp_DATA_disk(3,i1,1),qp_DATA_disk(3,i1,2),SP)
-         enddo
-       endif
-       !
-     else
-       !
-       call io_bulk(ID,VAR="QP_E",VAR_SZ=(/2,qp%n_states/))
-       call io_bulk(ID,C1=qp%E)
-       !
-       call io_bulk(ID,VAR="QP_Eo",VAR_SZ=(/qp%n_states/))
-       call io_bulk(ID,R1=qp%E_bare)
-       !
-       call io_bulk(ID,VAR="QP_Z",VAR_SZ=(/2,qp%n_states/))
-       call io_bulk(ID,C1=qp%Z)
-       !
-     endif
+     call def_variable_bulk(ID,"QP_Eo",4,(/qp%n_states/),SP_YIO)
+     call  io_variable_bulk(ID,4,R1=qp%E_bare)
+     !
+     call def_variable_bulk(ID,"QP_Z",5,(/2,qp%n_states/),SP_YIO)
+     call  io_variable_bulk(ID,5,C1=qp%Z)
+     !
      !
    endif
    !
@@ -309,14 +289,14 @@ integer function io_QP_and_GF(what,qp,ID)
        YAMBO_ALLOC(qp%GreenF_W,(qp%n_states,qp%GreenF_n_steps))
      endif
      !
-     call io_bulk(ID,VAR="SE_Operator",VAR_SZ=(/2,qp%n_states,qp%GreenF_n_steps/))
-     call io_bulk(ID,C2=qp%S_total)
+     call def_variable_bulk(ID,"SE_Operator",6,(/2,qp%n_states,qp%GreenF_n_steps/),SP_YIO)
+     call  io_variable_bulk(ID,6,C2=qp%S_total)
      !
-     call io_bulk(ID,VAR="Green_Functions",VAR_SZ=(/2,qp%n_states,qp%GreenF_n_steps/))
-     call io_bulk(ID,C2=qp%GreenF)
+     call def_variable_bulk(ID,"Green_Functions",7,(/2,qp%n_states,qp%GreenF_n_steps/),SP_YIO)
+     call  io_variable_bulk(ID,7,C2=qp%GreenF)
      !
-     call io_bulk(ID,VAR="Green_Functions_Energies",VAR_SZ=(/2,qp%n_states,qp%GreenF_n_steps/))
-     call io_bulk(ID,C2=qp%GreenF_W)
+     call def_variable_bulk(ID,"Green_Functions_Energies",8,(/2,qp%n_states,qp%GreenF_n_steps/),SP_YIO)
+     call  io_variable_bulk(ID,8,C2=qp%GreenF_W)
      !
    endif
    !

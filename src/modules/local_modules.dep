@@ -68,6 +68,7 @@ mod_interfaces.o : mod_parallel.o
 mod_interfaces.o : mod_pars.o
 mod_interfaces.o : mod_QP.o
 mod_interfaces.o : mod_R_lattice.o
+mod_interfaces.o : mod_smearing.o
 mod_interfaces.o : mod_TDDFT.o
 mod_interfaces.o : mod_wave_func.o
 mod_IO_interfaces.o : mod_descriptors.o
@@ -149,6 +150,9 @@ mod_R_lattice.o : mod_pars.o
 mod_SLK.o : mod_memory.o
 mod_SLK.o : mod_parallel.o
 mod_SLK.o : mod_pars.o
+mod_smearing.o : mod_functions.o
+mod_smearing.o : mod_pars.o
+mod_smearing.o : mod_stderr.o
 mod_stderr.o : mod_pars.o
 mod_TDDFT.o : mod_descriptors.o
 mod_TDDFT.o : mod_frequency.o

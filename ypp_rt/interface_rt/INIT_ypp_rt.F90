@@ -454,7 +454,7 @@ subroutine INIT_ypp_rt(E,instr,FINALIZE)
      call initactivate(1,"Symm_thresh FFTGvecs")
    endif
    if (l_dos) then
-     call initactivate(1,"DOSERange DOSESteps DOS_broad DOS_bands DOSUsesOcc")
+     call initactivate(1,"DOSERange DOSESteps DOS_broad BrdType DOS_bands DOSUsesOcc")
      call initactivate(1,"PDOS_atoms PDOS_kinds PDOS_wfcs PDOS_l PDOS_j PDOS_m")
    endif
  endif

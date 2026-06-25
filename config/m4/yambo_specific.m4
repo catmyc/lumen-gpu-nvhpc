@@ -10,10 +10,15 @@
 # PATH FOR EXT LIBS
 AC_ARG_WITH(extlibs_path,
             AS_HELP_STRING([--with-extlibs-path=<path>],[Path to the external libs],[]),
-            [extlibs_path="$with_extlibs_path"],[extlibs_path="${PWD}/lib/external"])
-if test x"$extlibs_path" = "xyes"; then extlibs_path="${PWD}/lib/external"; fi
-if test x"$extlibs_path" = "x"; then extlibs_path="${PWD}/lib/external"; fi
+            [extlibs_path="$with_extlibs_path"],[extlibs_path="none"])
+if test x"$extlibs_path" = "xyes" || test x"$extlibs_path" = "xnone"; then
+  extlibs_path="${PWD}/lib/external";
+  extlibs_path_from_input="no";
+else
+  extlibs_path_from_input="yes";
+fi
 AC_SUBST(extlibs_path)
+AC_SUBST(extlibs_path_from_input)
 #
 # ============================================================================
 # KEEP EXT LIBS

@@ -5,13 +5,15 @@
 !
 ! Authors (see AUTHORS file for details): DS AM
 !
-subroutine el_density_of_states(Xk,Xen,dos_E,DOS_broadening,DOS_bands,dos_value,&
-&                               USE_the_DbGd,USE_Eo,USE_W,USE_occupations,WF_fac,PDOS_fac)
+subroutine el_density_of_states(Xk,Xen,dos_E,DOS_broadening,DOS_bands,dos_value,damp_type,&
+&                   USE_the_DbGd,USE_Eo,USE_W,USE_occupations,WF_fac,PDOS_fac)
  !
- use pars,           ONLY:SP
+ use pars,           ONLY:SP,schlen
+ use units,          ONLY:HA2EV
  use electrons,      ONLY:levels
- use R_lattice,      ONLY:bz_samp
+ use R_lattice,      ONLY:bz_samp,RL_vol
  use D_lattice,      ONLY:DL_vol
+ use smearing,       ONLY:smear_r
  use functions,      ONLY:Fermi_fnc_derivative
  use electrons,      ONLY:spin,n_sp_pol,n_spinor,n_spin,spin_occ
  !
@@ -24,6 +26,7 @@ subroutine el_density_of_states(Xk,Xen,dos_E,DOS_broadening,DOS_bands,dos_value,
  integer,            intent(in) :: DOS_bands(2)
  real(SP),          intent(out) :: dos_value(n_spin)
  logical,  optional, intent(in) :: USE_Eo,USE_W,USE_the_DbGd,USE_occupations
+ character(schlen),  intent(in) :: damp_type
  real(SP), pointer, optional, intent(in) :: WF_fac(:,:,:)
  real(SP), pointer, optional, intent(in) :: PDOS_fac(:,:,:)
  !
@@ -55,6 +58,9 @@ subroutine el_density_of_states(Xk,Xen,dos_E,DOS_broadening,DOS_bands,dos_value,
  USE_PDOS =.FALSE.
  if(present(PDOS_fac)) USE_PDOS = associated(PDOS_fac)
  !
+ if(trim(damp_type)/="Lorentzian".and.trim(damp_type)/="Gaussian".and.trim(damp_type)/="FermiDer")  &
+&  call error("Unknown damping model")
+ !
  DOS_broadening_=DOS_broadening
  !
  do i_sp_pol=1,n_sp_pol
@@ -74,7 +80,7 @@ subroutine el_density_of_states(Xk,Xen,dos_E,DOS_broadening,DOS_bands,dos_value,
        if ( abs(E-dos_E)>20._SP*DOS_broadening ) cycle
        if (USE_occ) f_occ=Xen%f(ib,ik,i_sp_pol)
        if (USE_W_)  DOS_broadening_=DOS_broadening+abs(Xen%W(ib,ik,i_sp_pol))
-       el_dos_tmp(i_sp_pol)=f_occ*Xk%weights(ik)*Fermi_fnc_derivative(E-dos_E,DOS_broadening_)
+       el_dos_tmp(i_sp_pol)=f_occ*Xk%weights(ik)*smear_r(E-dos_E,DOS_broadening_,damp_type)
        !
        if (USE_the_DbGd_) then
          !
@@ -83,7 +89,7 @@ subroutine el_density_of_states(Xk,Xen,dos_E,DOS_broadening,DOS_bands,dos_value,
            if (USE_occ) f_occ=Xen%FG%f(ib,iE_fg,i_sp_pol)
            if (USE_W_.and.allocated(Xen%FG%W)) DOS_broadening_=DOS_broadening+abs(Xen%FG%W(ib,ik_fg,i_sp_pol))
            el_dos_tmp(i_sp_pol)=el_dos_tmp(i_sp_pol)+f_occ*Xk%FGibz%weights(ik_fg)*&
-&                               Fermi_fnc_derivative(Xen%FG%E(ib,iE_fg,i_sp_pol)-dos_E,DOS_broadening_)
+&             smear_r(Xen%FG%E(ib,iE_fg,i_sp_pol)-dos_E,DOS_broadening_,damp_type)
          enddo
          ! 
        endif

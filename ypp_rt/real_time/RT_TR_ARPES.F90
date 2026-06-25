@@ -28,7 +28,7 @@ subroutine RT_transient_ARPES(Xen,Xk,Xq)
  use parallel_int,    ONLY:PP_redux_wait,PARALLEL_global_indexes
  use electrons,       ONLY:levels,spin,n_sp_pol
  use com,             ONLY:msg,of_open_close
- use functions,       ONLY:bose_f,boltzman_f !,Lorentzian_func
+ use functions,       ONLY:bose_f,boltzman_f,Lorentzian_FT
  use interpolate,     ONLY:INTERPOLATE_use_symm,INTERP_obj, &
  &                         INTERPOLATION_driver_seed,INTERPOLATION_driver_do
  use LIVE_t,          ONLY:live_timing
@@ -54,7 +54,6 @@ subroutine RT_transient_ARPES(Xen,Xk,Xq)
  character(schlen)     :: dist_head(4),headings(3),file_name,title
  real(SP)              :: dist_data(4),odata(3),DIP_dir(3,3)
  !
- complex(SP),external      ::Lorentzian_FT
  !
  warn=.false.
  exc_kind="exciton"

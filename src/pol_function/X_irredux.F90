@@ -53,6 +53,7 @@ subroutine X_irredux(iq,what,X_par,Xen,Xk,Xw,X,Dip,it_now)
  use X_m,           ONLY:X_t,X_poles,X_Ein_poles,current_iq,X_poles_tab,&
 &                        self_detect_E_range,X_FILL_UP_matrix_only,use_X_DbGd,&
 &                        l_X_terminator,X_terminator_E,X_term_E,drude_n_states
+ use stderr,        ONLY:STRING_match
  use gpu_m,         ONLY:have_gpu
  use devxlib,       ONLY:devxlib_memcpy_d2d,devxlib_memcpy_d2h,devxlib_memcpy_h2d
  use timing_m,      ONLY:timing
@@ -88,7 +89,7 @@ subroutine X_irredux(iq,what,X_par,Xen,Xk,Xw,X,Dip,it_now)
  !
  integer, external    :: X_eh_setup
  type(elemental_collision), target :: Xo_scatt
-
+ !
  !
  ! Defaults & Setups
  !===================
@@ -111,6 +112,11 @@ subroutine X_irredux(iq,what,X_par,Xen,Xk,Xw,X,Dip,it_now)
  ! Drude term  !DALV: this should be move to point ### for avoiding a shift of the frequency grid in FF real-axis GW calculations 
  !============
  !if (iq==1) call X_Drude(iq,Xen,Xk,Xw,X%Wd,drude_GreenF)
+ !
+ ! Check Dampingn Model
+ ! ===================
+ if(trim(Xw%damp_type)/="Lorentzian".and.trim(Xw%damp_type)/="Gaussian")  &
+&  call error("Unknown damping model")
  !
  ! Dipoles
  !=========
@@ -305,7 +311,7 @@ subroutine X_irredux(iq,what,X_par,Xen,Xk,Xw,X,Dip,it_now)
    !
    if(     allocated(Xen%GreenF)) call X_GreenF_convoluted(iq,X_poles_tab(i_bg,:),Xw,Xen,Xk,GreenF,X%ordering)
    if(.not.allocated(Xen%GreenF)) & 
-&       call X_GreenF_analytical(iq,X_poles_tab(i_bg,:),Xw,Xen,Xk,GreenF,X%ordering,'G',.FALSE.,l_X_terminator)
+   & call X_GreenF_analytical(iq,X_poles_tab(i_bg,:),Xw,Xen,Xk,GreenF,X%ordering,'G',.FALSE.,l_X_terminator,Xw%damp_type)
    !
    ! 3) Finally multiply residual and frequency dependent term
    !===========================================================

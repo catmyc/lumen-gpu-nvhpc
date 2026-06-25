@@ -727,6 +727,7 @@ MEM_profile_check
 TIME_profile_check
 GAMMA_ONLY_check
 DP_check
+compile_any_intlib
 internal_magma
 compile_magma_fmodules
 compile_magma
@@ -968,6 +969,7 @@ build_precision
 def_dp
 enable_dp
 enable_keep_extlibs
+extlibs_path_from_input
 extlibs_path
 SHASH
 SREVISION
@@ -3841,8 +3843,8 @@ ac_compiler_gnu=$ac_cv_c_compiler_gnu
 SVERSION="5"
 SSUBVERSION="4"
 SPATCHLEVEL="0"
-SREVISION="27400"
-SHASH="42769cc5d4"
+SREVISION="27456"
+SHASH="0fb752c576"
 
 
 
@@ -3933,12 +3935,17 @@ if test ${with_extlibs_path+y}
 then :
   withval=$with_extlibs_path; extlibs_path="$with_extlibs_path"
 else case e in #(
-  e) extlibs_path="${PWD}/lib/external" ;;
+  e) extlibs_path="none" ;;
 esac
 fi
 
-if test x"$extlibs_path" = "xyes"; then extlibs_path="${PWD}/lib/external"; fi
-if test x"$extlibs_path" = "x"; then extlibs_path="${PWD}/lib/external"; fi
+if test x"$extlibs_path" = "xyes" || test x"$extlibs_path" = "xnone"; then
+  extlibs_path="${PWD}/lib/external";
+  extlibs_path_from_input="no";
+else
+  extlibs_path_from_input="yes";
+fi
+
 
 #
 # ============================================================================
@@ -15084,6 +15091,7 @@ printf "%s\n" "$enable_elpa" >&6; }
       enable_elpa_omp="yes"
     else
       compile_elpa="yes"
+      ELPA_LIBS="WARNING: internal compilation of ELPA not coded"
     fi
   fi
   #
@@ -18730,6 +18738,40 @@ fi
 
 #
 
+#
+# ============================================================================
+# Check for any internal library to be compiled
+# ldiago is presently ignored ( @compile_ldiago)
+#
+compile_any_intlib="no";
+if test x"$compile_libxc" = xyes ||
+   test x"$compile_slk" = xyes   ||
+   test x"$compile_elpa" = xyes ||
+   test x"$compile_lapack" = xyes ||
+   test x"$compile_fftw" = xyes ||
+   test x"$compile_fftqe" = xyes ||
+   test x"$compile_iotk" = xyes ||
+   test x"$compile_etsf" = xyes ||
+   test x"$compile_futile" = xyes ||
+   test x"$compile_yaml" = xyes ||
+   test x"$compile_hdf5" = xyes ||
+   test x"$compile_netcdf" = xyes ||
+   test x"$compile_libxc" = xyes ||
+   test x"$compile_devxlib" = xyes ||
+   test x"$compile_petsc" = xyes ||
+   test x"$compile_slepc" = xyes ||
+   test x"$compile_chase" = xyes ||
+   test x"$compile_magma" = xyes ; then
+   #
+   if test x"$extlibs_path_from_input" = "xyes" ; then
+     compile_any_intlib="yes";
+   else
+     compile_any_intlib="extpath_missing";
+   fi
+   #
+fi
+
+#
 # ============================================================================
 # Prepare the REPORT file variables
 

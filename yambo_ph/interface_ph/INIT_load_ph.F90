@@ -18,7 +18,7 @@ subroutine INIT_load_ph(defs,en,q,k,X,Xw,Dip)
  use R_lattice,     ONLY:bz_samp
  use ELPH,          ONLY:QP_PH_n_G_bands,elph_nQ_used,elph_Ham_ik,elph_Ham_bands,elph_branches,&
 &                               RES_tresh,FAN_deltaE_treshold,DW_deltaE_treshold,E_kpq_sh_fact,gkkp_db
- use EXCPH,         ONLY:EXCPH_states,EXCPH_sum,Lout_path,L_damping,EXC_q0, &
+ use EXCPH,         ONLY:EXCPH_states,EXCPH_sum,Lout_path,L_damping,EXC_q0,DmType, &
 &                        EXCPH_deltaE_treshold,EXCPH_kthresh
  !
  implicit none
@@ -75,6 +75,7 @@ subroutine INIT_load_ph(defs,en,q,k,X,Xw,Dip)
  call it('f',defs,'ExtendOutput', '[EXCPH] Print additional output with q-resolved lifetimes and resonances')
  call it('f',defs,'DbGdWEIGHTs', '[EXCPH] Use Double-grid also for satellite &
  &  weights and renormalization',verb_level=V_resp)
+ call it(defs,'DmType',     '[EXCPH] Smearing type(Lorentzian | Gaussian | FermiDer)',DmType)
  call it('f',defs,'PLqres', '[EXCPH] Write contribution from each q-point')
  call it('f',defs,'BSEscatt', '[KPT] Compute extended k/q scatering',verb_level=V_kpt)
  !

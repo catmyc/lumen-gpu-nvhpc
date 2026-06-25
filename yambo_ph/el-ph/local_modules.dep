@@ -17,12 +17,10 @@ Eval_Efermi_DbGd.o : mod_ELPH.o
 External_corrections_ph.o : mod_ELPH.o
 FREQUENCIES_Green_Function_spectral.o : mod_ELPH.o
 get_ph_E_DbGd.o : mod_ELPH.o
-INIT_activate_ph.o : mod_ELPH.o
 INIT_q_points_ph.o : mod_ELPH.o
 io_ELPH.o : mod_ELPH_intfcs.o
 io_ELPH.o : mod_ELPH.o
 io_gFsq.o : mod_ELPH.o
-io_PH.o : mod_ELPH.o
 io_QP_and_GF_ph.o : mod_ELPH.o
 mod_ELPH_intfcs.o : mod_ELPH.o
 PARALLEL_global_dimensions_elph.o : mod_ELPH.o
