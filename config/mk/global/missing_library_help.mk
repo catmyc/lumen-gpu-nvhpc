@@ -76,3 +76,12 @@ ifeq ($(do_any_intlib),extpath_missing)
  $(info )
  $(error Extlibs path not specified.)
 endif
+
+
+ifeq ($(MAKECMDGOALS),elpa)
+ $(info )
+ $(info Elpa internal compilation not coded.)
+ $(info Either disable elpa or link external library.)
+ $(info )
+ $(error Missing elpa library)
+endif

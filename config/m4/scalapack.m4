@@ -182,6 +182,7 @@ if test "$mpibuild"  = "yes"; then
       enable_elpa_omp="yes"
     else
       compile_elpa="yes"
+      ELPA_LIBS="WARNING: internal compilation of ELPA not coded"
     fi
   fi
   #
