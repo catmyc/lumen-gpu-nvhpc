@@ -76,6 +76,7 @@ module drivers
  logical :: l_dipoles            =.FALSE.
  logical :: l_bse                =.FALSE.
  logical :: l_bss                =.FALSE.
+ logical :: l_nlresp             =.FALSE.
  !
  ! The screening runlevels ...
  !
