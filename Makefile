@@ -8,6 +8,9 @@
 ifeq ($(wildcard config/mk/global/defs.mk),config/mk/global/defs.mk)
  include config/mk/global/defs.mk
  include config/mk/defs.mk
+ ifeq ($(findstring no,$(do_any_intlib)),)
+   include config/mk/global/missing_library_help.mk
+ endif
 else ifeq ($(MAKECMDGOALS), download)
 else ifeq ($(MAKECMDGOALS), veryclean)
 else ifeq ($(MAKECMDGOALS), check-files)
