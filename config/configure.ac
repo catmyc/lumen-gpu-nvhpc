@@ -340,7 +340,13 @@ if test x"$compile_libxc" = xyes ||
    test x"$compile_slepc" = xyes ||
    test x"$compile_chase" = xyes ||
    test x"$compile_magma" = xyes ; then
-  compile_any_intlib="yes";
+   #
+   if test x"$extlibs_path_from_input" = "xyes" ; then
+     compile_any_intlib="yes";
+   else
+     compile_any_intlib="extpath_missing";
+   fi
+   #
 fi
 AC_SUBST(compile_any_intlib)
 #
