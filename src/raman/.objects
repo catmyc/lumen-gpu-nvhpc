@@ -1,4 +1,4 @@
 #if defined _ELPH && !defined _YPP_ELPH
-EQ_objs = RAMAN_driver.o RAMAN_oneph_ip.o RAMAN_oneph_exc.o RAMAN_output.o RAMAN_spectrum_1ph.o RAMAN_twoph_ip.o RAMAN_twoph_exc.o
+EQ_objs = RAMAN_driver.o RAMAN_oneph_ip.o RAMAN_oneph_exc.o RAMAN_oneph_ipexc.o RAMAN_output.o RAMAN_spectrum_1ph.o RAMAN_twoph_ip.o RAMAN_twoph_exc.o
 #endif
 objs = ${EQ_objs}

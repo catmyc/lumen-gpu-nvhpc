@@ -66,6 +66,7 @@ module drivers
  logical :: l_raman_1ph          =.FALSE.
  logical :: l_raman_2ph          =.FALSE.
  logical :: l_raman_exc          =.FALSE.
+ logical :: l_raman_ipexc        =.FALSE.
  !
  ! Real Axis non SC Self-energies
  !

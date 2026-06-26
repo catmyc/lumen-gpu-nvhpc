@@ -777,6 +777,7 @@ call it(defs,'ElPhRndNq',  '[ELPH] Read random Q-points',elph_nQ_used,verb_level
  call it('f',defs,'Raman1Ph',    '[RAMAN] Compute 1-phonon Raman tensor')
  call it('f',defs,'Raman2Ph',    '[RAMAN] Compute 2-phonon Raman tensor')
  call it('f',defs,'RamanExc',    '[RAMAN] Use excitonic (BSE) intermediate states')
+ call it('f',defs,'RamanIPExc',  '[RAMAN] Combine IP (full band range) with excitonic (BSE) correction')
  call it('f',defs,'RamanSpect',  '[RAMAN] Compute broadened 1-phonon Raman spectrum (one file per omega_L)')
  call it(defs,'RamanSpectRange', '[RAMAN] Stokes axis (min max npts) [cm-1] (all 0 = auto)',RAMAN_spect_range)
  call it(defs,'RamanSpectBroad', '[RAMAN] Spectrum peak FWHM [cm-1]',RAMAN_spect_broad)

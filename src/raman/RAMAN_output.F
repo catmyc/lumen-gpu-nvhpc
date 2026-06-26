@@ -12,8 +12,13 @@
 !
 #include<y_memory.h>
 !
-subroutine RAMAN_output(q)
+subroutine RAMAN_output(q,label)
  !! **RAMAN_output - Write Raman tensor results to files**
+ !!
+ !! Optional LABEL appends "_<label>" to the 1-phonon file names so that
+ !! several tensors (e.g. the IP/exc components of a combined RamanIPExc run)
+ !! can be written without overwriting one another. With no label the standard
+ !! file names (raman_1ph_modes / _tot / _tensor) are used.
  !!
  !! 1-PHONON FILES (written when RAMAN_tensor_1ph_vs_omega is allocated):
  !!
@@ -51,6 +56,7 @@ subroutine RAMAN_output(q)
  implicit none
  !
  type(bz_samp) :: q
+ character(*), intent(in), optional :: label
  !
  ! Work Space
  !
@@ -63,10 +69,21 @@ subroutine RAMAN_output(q)
  real(SP), allocatable :: output_data(:)
  character(schlen), allocatable :: headers(:)
  character(schlen)   :: raman_file_name
+ character(schlen)   :: lab,nm_modes,nm_tot,nm_tensor
  !
  nmodes = elph_branches(2) - elph_branches(1) + 1
  nq     = q%nbz
  npol   = min(RAMAN_npol,3)
+ !
+ ! Optional file-name suffix (for component dumps of a combined run)
+ !
+ lab=''
+ if (present(label)) then
+   if (len_trim(label)>0) lab='_'//trim(label)
+ endif
+ nm_modes ='raman_1ph_modes'//trim(lab)
+ nm_tot   ='raman_1ph_tot'//trim(lab)
+ nm_tensor='raman_1ph_tensor'//trim(lab)
  !
  ! ======================================================================
  ! 1-PHONON OUTPUT
@@ -81,21 +98,21 @@ subroutine RAMAN_output(q)
    YAMBO_ALLOC(output_data,(nmodes+1))
    allocate(headers(nmodes+1))
    !
-   raman_file_name='raman_1ph_modes'
+   raman_file_name=nm_modes
    call of_open_close(raman_file_name,'ot')
    !
-   call msg('o raman_1ph_modes','#')
-   call msg('o raman_1ph_modes','# 1-phonon Raman intensity per mode')
-   call msg('o raman_1ph_modes','# Columns: omega_L[eV] | sum_ab|R_ab(nu)|^2 for each mode nu')
-   call msg('o raman_1ph_modes','#')
+   call msg('o '//trim(nm_modes),'#')
+   call msg('o '//trim(nm_modes),'# 1-phonon Raman intensity per mode')
+   call msg('o '//trim(nm_modes),'# Columns: omega_L[eV] | sum_ab|R_ab(nu)|^2 for each mode nu')
+   call msg('o '//trim(nm_modes),'#')
    !
    headers(1)='omega_L[eV]'
    do il=1,nmodes
      ph_E=sqrt(abs(ph_freqs_sq(1,il+elph_branches(1)-1)))
      write(headers(il+1),'(A,I0,A,F8.1,A)') 'mode',il+elph_branches(1)-1,'(',ph_E*HA2CMm1,'cm-1)'
    enddo
-   call msg('o raman_1ph_modes','#',headers,INDENT=0,USE_TABS=.TRUE.)
-   call msg('o raman_1ph_modes','#')
+   call msg('o '//trim(nm_modes),'#',headers,INDENT=0,USE_TABS=.TRUE.)
+   call msg('o '//trim(nm_modes),'#')
    !
    do iw=1,RAMAN_n_omega
      output_data(1)=RAMAN_omega_grid(iw)*HA2EV
@@ -109,7 +126,7 @@ subroutine RAMAN_output(q)
        enddo
        output_data(il+1)=raman_intensity_sum
      enddo
-     call msg('o raman_1ph_modes','',output_data,INDENT=-2,USE_TABS=.true.)
+     call msg('o '//trim(nm_modes),'',output_data,INDENT=-2,USE_TABS=.true.)
    enddo
    !
    call of_open_close(raman_file_name)
@@ -123,18 +140,18 @@ subroutine RAMAN_output(q)
    YAMBO_ALLOC(output_data,(2))
    allocate(headers(2))
    !
-   raman_file_name='raman_1ph_tot'
+   raman_file_name=nm_tot
    call of_open_close(raman_file_name,'ot')
    !
-   call msg('o raman_1ph_tot','#')
-   call msg('o raman_1ph_tot','# 1-phonon total Raman intensity (all modes + polarizations)')
-   call msg('o raman_1ph_tot','# sum_{nu,a,b} |R_{ab}(nu)|^2 vs omega_L')
-   call msg('o raman_1ph_tot','#')
+   call msg('o '//trim(nm_tot),'#')
+   call msg('o '//trim(nm_tot),'# 1-phonon total Raman intensity (all modes + polarizations)')
+   call msg('o '//trim(nm_tot),'# sum_{nu,a,b} |R_{ab}(nu)|^2 vs omega_L')
+   call msg('o '//trim(nm_tot),'#')
    !
    headers(1)='omega_L[eV]'
    headers(2)='sum_nu_ab|R_ab(nu)|^2'
-   call msg('o raman_1ph_tot','#',headers,INDENT=0,USE_TABS=.TRUE.)
-   call msg('o raman_1ph_tot','#')
+   call msg('o '//trim(nm_tot),'#',headers,INDENT=0,USE_TABS=.TRUE.)
+   call msg('o '//trim(nm_tot),'#')
    !
    do iw=1,RAMAN_n_omega
      total_intensity=0.0_SP
@@ -148,7 +165,7 @@ subroutine RAMAN_output(q)
      enddo
      output_data(1)=RAMAN_omega_grid(iw)*HA2EV
      output_data(2)=total_intensity
-     call msg('o raman_1ph_tot','',output_data,INDENT=-2,USE_TABS=.true.)
+     call msg('o '//trim(nm_tot),'',output_data,INDENT=-2,USE_TABS=.true.)
    enddo
    !
    call of_open_close(raman_file_name)
@@ -162,13 +179,13 @@ subroutine RAMAN_output(q)
    YAMBO_ALLOC(output_data,(6))
    allocate(headers(6))
    !
-   raman_file_name='raman_1ph_tensor'
+   raman_file_name=nm_tensor
    call of_open_close(raman_file_name,'ot')
    !
-   call msg('o raman_1ph_tensor','#')
-   call msg('o raman_1ph_tensor','# 1-phonon Raman Tensor Components')
-   call msg('o raman_1ph_tensor','# omega_L[eV] mode pol_in pol_out Re(R_ab) Im(R_ab)')
-   call msg('o raman_1ph_tensor','#')
+   call msg('o '//trim(nm_tensor),'#')
+   call msg('o '//trim(nm_tensor),'# 1-phonon Raman Tensor Components')
+   call msg('o '//trim(nm_tensor),'# omega_L[eV] mode pol_in pol_out Re(R_ab) Im(R_ab)')
+   call msg('o '//trim(nm_tensor),'#')
    !
    headers(1)='omega_L[eV]'
    headers(2)='mode'
@@ -176,8 +193,8 @@ subroutine RAMAN_output(q)
    headers(4)='pol_out'
    headers(5)='Re(R_ab)'
    headers(6)='Im(R_ab)'
-   call msg('o raman_1ph_tensor','#',headers,INDENT=0,USE_TABS=.TRUE.)
-   call msg('o raman_1ph_tensor','#')
+   call msg('o '//trim(nm_tensor),'#',headers,INDENT=0,USE_TABS=.TRUE.)
+   call msg('o '//trim(nm_tensor),'#')
    !
    do iw=1,RAMAN_n_omega
      do il=1,nmodes
@@ -189,7 +206,7 @@ subroutine RAMAN_output(q)
            output_data(4)=real(i_pol_out,SP)
            output_data(5)=real(RAMAN_tensor_1ph_vs_omega(iw,il,i_pol_in,i_pol_out))
            output_data(6)=aimag(RAMAN_tensor_1ph_vs_omega(iw,il,i_pol_in,i_pol_out))
-           call msg('o raman_1ph_tensor','',output_data,INDENT=-2,USE_TABS=.true.)
+           call msg('o '//trim(nm_tensor),'',output_data,INDENT=-2,USE_TABS=.true.)
          enddo
        enddo
      enddo

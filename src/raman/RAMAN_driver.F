@@ -34,7 +34,7 @@ subroutine RAMAN_driver(E,k,q,X, Dip)
  use X_m,            ONLY:X_t
  use DIPOLES,         ONLY:DIPOLE_t,DIP_v
  use ALLOC,           ONLY:DIPOLE_ALLOC_elemental
- use drivers,        ONLY:l_raman_1ph,l_raman_2ph,l_raman_exc
+ use drivers,        ONLY:l_raman_1ph,l_raman_2ph,l_raman_exc,l_raman_ipexc
  use ELPH,           ONLY:elph_branches,l_GKKP_expanded_DB_exists
  use IO_m,           ONLY:NONE,OP_RD_CL,DUMP,OP_RD,REP,VERIFY
  use IO_int,         ONLY:io_control
@@ -77,14 +77,23 @@ subroutine RAMAN_driver(E,k,q,X, Dip)
  call parser('Raman1Ph', l_raman_1ph)
  call parser('Raman2Ph', l_raman_2ph)
  call parser('RamanExc', l_raman_exc)
+ call parser('RamanIPExc', l_raman_ipexc)
  call parser('RamanSpect', l_raman_spect)
  !
  ! Default: if no sub-flag, compute 1-phonon
  if (.not.l_raman_1ph .and. .not.l_raman_2ph) l_raman_1ph=.true.
  !
+ ! Combined IP+excitonic is a 1-phonon-only scheme.
+ if (l_raman_ipexc) then
+   l_raman_1ph=.true.
+   if (l_raman_2ph) call warning('[RAMAN] 2-phonon is not available with RamanIPExc; ignoring Raman2Ph')
+   l_raman_2ph=.false.
+ endif
+ !
  call msg('sr','Raman 1-phonon    :',l_raman_1ph)
  call msg('sr','Raman 2-phonon    :',l_raman_2ph)
  call msg('sr','Raman excitonic   :',l_raman_exc)
+ call msg('sr','Raman IP+exc      :',l_raman_ipexc)
  call msg('sr','Raman spectrum    :',l_raman_spect)
  call msg('sr','Broadening    [eV]:',RAMAN_broadening*HA2EV)
  call msg('sr','Omega range   [eV]:',RAMAN_omega_range(1:2))
@@ -146,7 +155,14 @@ subroutine RAMAN_driver(E,k,q,X, Dip)
  !
  ! Route to appropriate calculation
  !
- if (l_raman_exc) then
+ if (l_raman_ipexc) then
+   !
+   ! === Combined IP + excitonic Raman (1-phonon, subtractive embedding) ===
+   !
+   call msg('sr','Computing combined IP+excitonic 1-phonon Raman tensor...')
+   call RAMAN_oneph_ipexc(E,k,q,X)
+   !
+ else if (l_raman_exc) then
    !
    ! === Excitonic Raman ===
    !
@@ -186,7 +202,9 @@ subroutine RAMAN_driver(E,k,q,X, Dip)
  !
  if (l_raman_spect) then
    if (allocated(RAMAN_tensor_1ph_vs_omega)) then
-     if (l_raman_exc) then
+     if (l_raman_ipexc) then
+       call RAMAN_spectrum_1ph('ipexc')
+     else if (l_raman_exc) then
        call RAMAN_spectrum_1ph('exc')
      else
        call RAMAN_spectrum_1ph('ip')
