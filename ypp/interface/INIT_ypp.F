@@ -673,7 +673,7 @@ subroutine INIT_ypp(E,instr,FINALIZE)
  if (l_post_bse) then
    call CPU_activate("DIP")
    call initactivate(1,"EnRngePB ETStpsPB DampFactorPB")
-   call initactivate(1,"Gauge States En_treshold BSQindex")
+   call initactivate(1,"Gauge States En_treshold BSQindex ExcRange")
    call initactivate(1,"EXCTemp")
    if (l_exc_exc_trans) then
      call initactivate(1,"DefDIPdir DIPplane SingleExcPol IniExccut FinExccut ZeroingDisconnectedcut")
