@@ -59,6 +59,7 @@ subroutine exc_neq_ARPES(Xen,Xk,Xq)
  warn=.false.
  exc_kind="exciton"
  !
+ call excitons_read(Xk,Xk,Xen,Xen,1,"clean",warn,io_err)
  call excitons_read(Xk,Xk,Xen,Xen,1,"check",warn,io_err)
  if (io_err==0) then
    call excitons_read(Xk,Xk,Xen,Xen,1,"eigenvalues",warn,io_err)

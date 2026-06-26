@@ -21,7 +21,7 @@ subroutine exc_exc_residuals(N_dirs,DIP_dir,DIP_dir_table,Xen,Xk,iq_ibz,iq_s,iq_
  use electrons,       ONLY:levels,n_sp_pol,spin,spin_occ
  use X_m,             ONLY:global_gauge
  use LIVE_t,          ONLY:live_timing
- use YPP_post_bse,    ONLY:RES_left,RES_right,exc_exc_E,Eeh_treshold,&
+ use YPP_post_bse,    ONLY:RES_left,RES_right,exc_exc_E,Eeh_threshold,&
 &                          Exc_Range,logi_EPS,EPS_label,BS_mat_q,Q_r,Q_l
  use BS,              ONLY:BS_K_dim,BS_bands
  use BS_solvers,      ONLY:BSS_eh_table,BS_mat,BSS_n_eig
@@ -170,8 +170,8 @@ subroutine exc_exc_residuals(N_dirs,DIP_dir,DIP_dir_table,Xen,Xk,iq_ibz,iq_s,iq_
          if (i_v    /=i_v_p   ) cycle
          !
          E_eh=Xen%E(i_c,i_kibz,i_spin)-Xen%E(i_c_p,i_kibz,i_spin)
-         if (abs(E_eh) <  Eeh_treshold ) i_dip=3
-         if (abs(E_eh) >= Eeh_treshold ) i_dip=1
+         if (abs(E_eh) <  Eeh_threshold ) i_dip=3
+         if (abs(E_eh) >= Eeh_threshold ) i_dip=1
          !
          if (trim(global_gauge)=="velocity") then
            call DIPOLE_rotate(i_c,i_c_p,i_kmq_bz,i_spin,DIP_kind,Xk,DIP_bare)
@@ -203,8 +203,8 @@ subroutine exc_exc_residuals(N_dirs,DIP_dir,DIP_dir_table,Xen,Xk,iq_ibz,iq_s,iq_
          if (i_c    /=i_c_p   ) cycle
          !
          E_eh=Xen%E(i_v,i_kibz,i_spin)-Xen%E(i_v_p,i_kibz,i_spin)
-         if (abs(E_eh) <  Eeh_treshold ) i_dip=3
-         if (abs(E_eh) >= Eeh_treshold ) i_dip=2
+         if (abs(E_eh) <  Eeh_threshold ) i_dip=3
+         if (abs(E_eh) >= Eeh_threshold ) i_dip=2
          !
          if (trim(global_gauge)=="length") then
            call DIPOLE_rotate(i_v_p,i_v,i_kmq_bz,i_spin,DIP_kind,Xk,DIP_bare)
@@ -385,7 +385,7 @@ subroutine fix_exciton_dipole(DIP_kind,DIP_dir,DIP_f,Xen,Xk)
  use stderr,          ONLY:intc
  use electrons,       ONLY:levels,spin,spin_occ
  use X_m,             ONLY:global_gauge
- use YPP_post_bse,    ONLY:Eeh_treshold,Single_Exc_Pol
+ use YPP_post_bse,    ONLY:Eeh_threshold,Single_Exc_Pol
  use BS,              ONLY:BS_K_dim,BS_bands
  use BS_solvers,      ONLY:BSS_eh_table,BS_mat,BSS_n_eig
  use YPPm,            ONLY:BS_E,EXCITONS_n_user_states,EXCITONS_user_indexes
@@ -441,7 +441,7 @@ subroutine fix_exciton_dipole(DIP_kind,DIP_dir,DIP_f,Xen,Xk)
      if (.not. PAR_IND_DIPk_ibz%element_1D(i_kibz)) cycle
      !
      E_eh=Xen%E(i_c,i_kibz,i_spin)-Xen%E(i_v,i_kibz,i_spin)
-     if (abs(E_eh) < Eeh_treshold.and. trim(global_gauge)=="length") cycle
+     if (abs(E_eh) < Eeh_threshold.and. trim(global_gauge)=="length") cycle
      !
      f_eh=(Xen%f(i_v,i_kibz,i_spin)-Xen%f(i_c,i_kibz,i_spin))/spin_occ
      !
@@ -632,7 +632,7 @@ subroutine fix_exciton_dipole(DIP_kind,DIP_dir,DIP_f,Xen,Xk)
      if (.not. PAR_IND_DIPk_ibz%element_1D(i_kibz)) cycle
      !
      E_eh=Xen%E(i_c,i_kibz,i_spin)-Xen%E(i_v,i_kibz,i_spin)
-     if (abs(E_eh) < Eeh_treshold.and. trim(global_gauge)=="length") cycle
+     if (abs(E_eh) < Eeh_threshold.and. trim(global_gauge)=="length") cycle
      !
      f_eh=(Xen%f(i_v,i_kibz,i_spin)-Xen%f(i_c,i_kibz,i_spin))/spin_occ
      !

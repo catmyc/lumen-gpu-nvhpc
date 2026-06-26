@@ -36,7 +36,6 @@ module YPP_real_time
  logical  :: l_RT_X
  logical  :: l_RT_abs
  logical  :: l_RT_pol
- logical  :: l_RT_ARPES
  logical  :: l_RT_fields
  !
  ! NL post-processing

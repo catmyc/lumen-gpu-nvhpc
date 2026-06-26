@@ -29,7 +29,7 @@ subroutine INIT_ypp_load(defs)
 &                        epsi0,symm_thresh,mix_thresh,EXC_mass,EXC_Phi_Grid,EXC_shift,EXC_temp
  use YPP_symm,      ONLY:wf_ng_cut
  use YPP_post_bse,  ONLY:PB_conf,Def_DIP_dir,DIP_plane,Single_Exc_Pol,Exc_Range,&
- &                       Ini_Exc_cut,Fin_Exc_cut,Zeroing_Disconnected_cut
+ &                       Ini_Exc_cut,Fin_Exc_cut,Zeroing_Disconnected_cut,Eeh_threshold
 #if defined _YPP_RT
  use YPPm,          ONLY:Nel_fac
  use YPP_real_time, ONLY:RT_conf,Eh_pumped_Nel,Eh_pumped_pair_deltaE,Rho_deph,ypp_chirp,&
@@ -92,8 +92,9 @@ subroutine INIT_ypp_load(defs)
  call it('r',defs,'group_symm',  '[R] Symmetry analisis based on group theory')
  call it('r',defs,'interpolate', '[R] Interpolate')
  ! post-bse
- call it('r',defs,'postbse',        '[R] post bse')
- call it('r',defs,'excexctrans',        '[R] exc-exc transitions')
+ call it('r',defs,'postbse',     '[R] post bse')
+ call it('r',defs,'excexctrans', '[R] exc-exc transitions')
+ call it('r',defs,'exc_arpes',   '[R] exc-exc transitions')
 #if defined _YPP_ELPH
  call it('r',defs,'eliashberg', '[R] Eliashberg')
  call it('r',defs,'gkkp_db',    '[R] GKKP database')
@@ -230,15 +231,16 @@ subroutine INIT_ypp_load(defs)
  call it(defs,'ETStpsPB','Total Energy steps',PB_conf%W_n_steps)
  call it(defs,'DampModePB','Damping type ( NONE | LORENTZIAN | GAUSSIAN )',PB_conf%damping)
  call it(defs,'DampFactorPB','Damping parameter',PB_conf%damp_factor,unit=E_unit) 
- call it(defs,'DefDIPdir',   '[RT] Dipole reference direction. Defines the internal `x` axis',Def_DIP_dir)
- call it(defs,'DIPplane', '[RT] Dipole rotation plane',DIP_plane)
- call it(defs,'ExcRange', '[RT] Range of exciton considered as final state for inter/intra excitons transitions',Exc_Range)
- call it(defs,'SingleExcPol',   '[RT] Polarization of the exciton in the initial state',Single_Exc_Pol,verb_level=V_real_time)
+ call it(defs,'DefDIPdir',   '[PB] Dipole reference direction. Defines the internal `x` axis',Def_DIP_dir)
+ call it(defs,'DIPplane', '[PB] Dipole rotation plane',DIP_plane)
+ call it(defs,'EtreshPB',   '[PB] Treshold imposed on the e/h pairs energy',Eeh_threshold,unit=E_unit)
+ call it(defs,'ExcRange', '[PB] Range of exciton considered as final state for inter/intra excitons transitions',Exc_Range)
+ call it(defs,'SingleExcPol',   '[PB] Polarization of the exciton in the initial state',Single_Exc_Pol,verb_level=V_real_time)
  call it(defs,'IniExccut',&
-&             '[RT] cutoff for initial xcts only useful for finite temperature, especially high tem',Ini_Exc_cut,unit=E_unit)
- call it(defs,'FinExccut',   '[RT] cutoff for final xcts same to ylimit you want to plot',Fin_Exc_cut,unit=E_unit)
- call it(defs,'ZeroingDisconnectedcut',   '[RT] cutoff for SVD Q matrix',Zeroing_Disconnected_cut,unit=E_unit)
- call it(defs,'Gauge' ,        '[RT] Gauge (length|velocity)',global_gauge)
+&             '[PB] cutoff for initial xcts only useful for finite temperature, especially high tem',Ini_Exc_cut,unit=E_unit)
+ call it(defs,'FinExccut',   '[PB] cutoff for final xcts same to ylimit you want to plot',Fin_Exc_cut,unit=E_unit)
+ call it(defs,'ZeroingDisconnectedcut',   '[PB] cutoff for SVD Q matrix',Zeroing_Disconnected_cut,unit=E_unit)
+ call it(defs,'Gauge' ,        '[PB] Gauge (length|velocity)',global_gauge)
  !
  ! BANDS
  !

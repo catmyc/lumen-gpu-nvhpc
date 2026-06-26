@@ -22,12 +22,12 @@ module YPP_post_bse
  real(SP)          :: Ini_Exc_cut=1.E-1_SP/HA2EV
  real(SP)          :: Fin_Exc_cut=3.E-1_SP/HA2EV
  real(SP)          :: Zeroing_Disconnected_cut=1.E-3_SP/HA2EV
- real(SP)          :: Eeh_treshold=1.E-2_SP/HA2EV
+ real(SP)          :: Eeh_threshold=1.E-2_SP/HA2EV
  character(schlen) :: DIP_plane="none" 
- logical           :: l_exc_rad_life=.FALSE.
- logical           :: l_exc_exc_trans=.FALSE.
- logical           :: l_post_bse=.FALSE.
- logical           :: l_exc_neq_arps=.FALSE.
+ logical           :: l_post_bse
+ logical           :: l_exc_rad_life
+ logical           :: l_exc_exc_trans
+ logical           :: l_exc_neq_arpes
  logical           :: logi_EPS(3,3)=.FALSE.
  real(SP),    allocatable :: exc_exc_E(:)
  complex(SP), allocatable :: RES_left(:,:,:)  ! I_trans, DIP_dir, 1 ( RES_0 ) - 2 ( dRES)
