@@ -17,5 +17,10 @@ module nl_resp
  !
  integer  :: NR_bands(2)
  integer  :: NR_nbands
+ integer  :: NR_n_freqs
+ real(SP) :: NR_er(2)
+ real(SP) :: NR_dr(2)
+ character(schlen) :: NR_damp_type
+ character(schlen) :: NR_resp_func
  !
 end module nl_resp

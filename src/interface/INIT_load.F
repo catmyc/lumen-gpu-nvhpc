@@ -91,7 +91,7 @@ subroutine INIT_load(defs,en,q,k,X,Xw,Dip)
 &                        FL_solver_mode,FL_S_inv_mode,FL_max_iterations,FL_beta,FL_add_mode,&
 &                        FL_ild,FL_Pade_damping
 #endif 
- use nl_resp,       ONLY:NR_bands
+ use nl_resp,       ONLY:NR_n_freqs,NR_er,NR_dr,NR_resp_func,NR_bands,NR_damp_type
 #if defined _NL | defined _SC
  use fields,        ONLY:Efield
 #endif 
@@ -327,11 +327,13 @@ call it(defs,'ElPhRndNq',  '[ELPH] Read random Q-points',elph_nQ_used,verb_level
  !
  ! Non-linear response functions
  !
- call it(defs,'NRfunc', '[NLRESP] Response function (sc=shift current | shg=second harmonic )',NR_func)
+ call it(defs,'NRfunc', '[NLRESP] Response function(sc=shift current|shg=second harmonic)',NR_resp_func)
  call it(defs,'NRbands', '[NLRESP] Bands range',NR_bands)
  call it(defs,'NREnRange',  '[NLRESP] Energy range',NR_er,E_unit)
  call it(defs,'NRDmType',  '[NLRESP] Damping type (Lorentzian | Gaussian)',NR_damp_type)
  call it(defs,'NRDmRange',  '[NLRESP] Damping range',NR_dr,E_unit)
+ call it(defs,'NRDmRange',  '[NLRESP] Damping range',NR_dr,E_unit)
+ call it(defs,'NREnSteps',  '[NLRESP] Energy steps',NR_n_freqs)
  !
  ! BSE/BSK
  !

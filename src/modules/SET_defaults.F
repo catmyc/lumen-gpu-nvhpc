@@ -122,6 +122,7 @@ subroutine SET_defaults(INSTR,IND,OD,COM_DIR)
 &                      MAG_gauge,MAG_psi,MAG_theta,phase_trick
  use electric,    ONLY:l_force_SndOrd
 #endif
+ use nl_resp,     ONLY:NR_bands,NR_er,NR_dr,NR_damp_type,NR_n_freqs,NR_resp_func
 #if defined _YAML_OUTPUT
  use com,         ONLY:depth_yaml
 #endif
@@ -389,6 +390,14 @@ subroutine SET_defaults(INSTR,IND,OD,COM_DIR)
  Q_Shift_Order=1
  l_X_terminator=.FALSE.
  X_terminator_E=40._SP/HA2EV
+ !
+ ! Non-linear response functions
+ !
+ NR_resp_func='sc'
+ NR_dr=0.1_SP/HA2EV
+ NR_damp_type="Lorentzian"
+ NR_er=(/0._SP/HA2EV,8._SP/HA2EV/)
+ NR_n_freqs=100
  !
  !QPm
  !
