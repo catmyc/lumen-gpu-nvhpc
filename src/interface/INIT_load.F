@@ -29,8 +29,7 @@ subroutine INIT_load(defs,en,q,k,X,Xw,Dip)
 &                        QP_dSc_delta,QP_G_Zoom_treshold,GF_energy_range_mode
  use LIVE_t,        ONLY:nhash
  use wave_func,     ONLY:wf_ng,wf_ng_1st_BZ,rho_map_thresh,WF_load_mode
- use D_lattice,     ONLY:Tel,non_periodic_directions,molecule_position,Bose_Temp
- use D_lattice,     ONLY:Boltz_Temp
+use D_lattice,     ONLY:Tel,non_periodic_directions,molecule_position,Bose_Temp,Boltz_Temp
  use R_lattice,     ONLY:ng_closed,QP_states_k,nXkibz,k_GRIDS_string,RIM_W_ng,rimw_type,&
 &                        bz_samp,RIM_ng,RIM_epsm1,eps_env,RIM_id_epsm1_reference,&
 &                        RIM_n_rand_pts,RIM_sphe_n_rand_pts,cyl_ph_radius,box_length,cut_geometry,ws_cutoff
@@ -331,8 +330,7 @@ call it(defs,'ElPhRndNq',  '[ELPH] Read random Q-points',elph_nQ_used,verb_level
  call it(defs,'NRbands', '[NLRESP] Bands range',NR_bands)
  call it(defs,'NREnRange',  '[NLRESP] Energy range',NR_er,E_unit)
  call it(defs,'NRDmType',  '[NLRESP] Damping type (Lorentzian | Gaussian)',NR_damp_type)
- call it(defs,'NRDmRange',  '[NLRESP] Damping range',NR_dr,E_unit)
- call it(defs,'NRDmRange',  '[NLRESP] Damping range',NR_dr,E_unit)
+call it(defs,'NRDmRange',  '[NLRESP] Damping range',NR_dr,E_unit)
  call it(defs,'NREnSteps',  '[NLRESP] Energy steps',NR_n_freqs)
  !
  ! BSE/BSK

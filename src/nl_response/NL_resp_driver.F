@@ -22,8 +22,6 @@ subroutine NL_resp_driver(E,X,Xw,k,q,Dip)
  !
  implicit none
  !
- ! Notice that E is never changed!
- !
  type(levels)      :: E
  type(bz_samp)     :: k,q
  type(X_t)         :: X(2)
