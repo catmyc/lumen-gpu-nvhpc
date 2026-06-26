@@ -272,7 +272,6 @@ subroutine SET_defaults(INSTR,IND,OD,COM_DIR)
  l_2D=.FALSE.
  l_1D=.FALSE.
  l_0D=.FALSE.
- Boltz_Temp=0._SP
  old_nsym=0
  !
  ! R_lattice
