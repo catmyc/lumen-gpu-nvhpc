@@ -52,16 +52,6 @@ module YPP_post_bse
  !
  type(PB_ctl), save :: PB_conf,PB_conf_save
  !
-  type OBS_el
-   character(schlen)        :: title
-   integer                  :: N
-   complex(DP), allocatable :: F_t(:,:)
-   complex(DP), allocatable :: F_w(:,:)
-   complex(SP), allocatable :: W(:)
- end type OBS_el
- !
- type(OBS_el) :: GreenF_T_and_W
- !
  contains
  !
    function EPS_label(i,j)

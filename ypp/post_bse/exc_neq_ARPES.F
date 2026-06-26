@@ -23,7 +23,7 @@ subroutine exc_neq_ARPES(Xen,Xk,Xq)
  use YPPm,            ONLY:BS_E,DIPs,exc_kind,EXCITONS_user_indexes,EXCITONS_n_user_states
  use YPPm,            ONLY:BANDS_path,BANDS_steps,CIRCUIT_k,BSiq  !,USER_k
  use YPP_interfaces,  ONLY:k_special
- use YPP_post_bse,    ONLY:PB_conf,GreenF_T_and_W,Exc_Range
+ use YPP_post_bse,    ONLY:PB_conf,Exc_Range
  use parallel_m,      ONLY:PAR_IND_DIPk_ibz,PAR_IND_VAL_BANDS_DIP,PAR_IND_CON_BANDS_DIP,myid
  use parallel_int,    ONLY:PP_redux_wait,PARALLEL_global_indexes
  use electrons,       ONLY:levels,spin,n_sp_pol
@@ -46,7 +46,7 @@ subroutine exc_neq_ARPES(Xen,Xk,Xq)
  &                        io_err,ID_ARPES,ID_ARPES_int,ID_bands,NV,NK,q_range(2),l_range(2),                               &
  &                        EXC_table(1000,2),N_exc,j_exc,EXC_indx(1000)
  real(SP)              :: dw,Ev,Z,min_exc_E,N_lq,EXC_N_lq(1000),EXC_E_lq(1000)
- complex(SP)           :: F_tmp(PB_conf%W_n_steps),PES(PB_conf%W_n_steps)
+ complex(SP)           :: F_tmp(PB_conf%W_n_steps),PES(PB_conf%W_n_steps),freq(PB_conf%W_n_steps)
  real(SP),allocatable  :: ARPES_int(:,:,:)
  integer, allocatable  :: BS_E_degs(:)
  real(SP),allocatable  :: Res(:)
@@ -103,16 +103,12 @@ subroutine exc_neq_ARPES(Xen,Xk,Xq)
  !
  ! Frequency setup
  !============
- !call RT_1D_Fourier_setup(GreenF_T_and_W,PB_conf,1)
- !AMBO_FREE(GreenF_T_and_W%F_w)
- !AMBO_FREE(GreenF_T_and_W%F_t)
  !
- YAMBO_ALLOC(GreenF_T_and_W%W,(PB_conf%W_n_steps))
- GreenF_T_and_W%W=cZERO
+ freq=cZERO
  !
  dw=(PB_conf%X_W_range(2) - PB_conf%X_W_range(1))/(PB_conf%W_n_steps-1)
  do i_w = 1, PB_conf%W_n_steps
-   GreenF_T_and_W%W(i_w)=cmplx((i_w-1)*dw+PB_conf%X_W_range(1),PB_conf%damp_factor)
+   freq(i_w)=cmplx((i_w-1)*dw+PB_conf%X_W_range(1),PB_conf%damp_factor)
  enddo
  !
  if (l_single_exciton.or.l_few_excitons) then
@@ -204,7 +200,7 @@ subroutine exc_neq_ARPES(Xen,Xk,Xq)
    !
    if (iq==q_range(1)) then
      call plot_interpolated_values &
-     &   (Xk,Xen,0._SP,CIRCUIT_k,(/ID_bands/),BS_bands,1,(/n_sp_pol/),"interpolated","bands",0)
+     &   (Xk,Xen,0._SP,CIRCUIT_k,(/ID_bands/),BS_bands,1,(/n_sp_pol/),"interpolated",0)
    endif
    !
    ! ARPES interpolation
@@ -278,7 +274,7 @@ subroutine exc_neq_ARPES(Xen,Xk,Xq)
        ! Constract the PES integrating over k
        !
        do i_w=1,PB_conf%W_n_steps
-         F_tmp(i_w)=Lorentzian_FT(GreenF_T_and_W%W(i_w),(Xen%E(i_v,i_kmq_ibz,i_sp_pol)+BS_E(i_l)),"r")
+         F_tmp(i_w)=Lorentzian_FT(freq(i_w),(Xen%E(i_v,i_kmq_ibz,i_sp_pol)+BS_E(i_l)),"r")
        enddo
        !
        F_tmp=F_tmp*abs(BS_mat(i_cvk,i_l))**2*N_lq
@@ -318,15 +314,15 @@ subroutine exc_neq_ARPES(Xen,Xk,Xq)
          Ev=INTERP_obj(ID_bands)%INTERP(i_v,i_kibz,1)
          !
          do i_w=1,PB_conf%W_n_steps
-           F_tmp(i_w)=Lorentzian_FT(GreenF_T_and_W%W(i_w),(Ev+BS_E(i_l)),"r")
+           F_tmp(i_w)=Lorentzian_FT(freq(i_w),(Ev+BS_E(i_l)),"r")
          enddo
          !
-	 ! Here I have the k-interpolated pole, times the k-interpolated intensity,
+         ! Here I have the k-interpolated pole, times the k-interpolated intensity,
          ! times the exciton occupation. This is at fixed exciton and q-index
          F_tmp=F_tmp*INTERP_obj(ID_ARPES_int)%INTERP(i_v,i_kibz,1)*N_lq
          !
-	 ! F_tmp is frequency dependent. The valence and exciton index are not
-	 ! needed anymore. I can accumulate
+         ! F_tmp is frequency dependent. The valence and exciton index are not
+         ! needed anymore. I can accumulate
          INTERP_obj(ID_ARPES)%INTERP(:,i_kibz,1)=INTERP_obj(ID_ARPES)%INTERP(:,i_kibz,1)+ real(F_tmp,SP)
          INTERP_obj(ID_ARPES)%INTERP(:,i_kibz,2)=INTERP_obj(ID_ARPES)%INTERP(:,i_kibz,2)-aimag(F_tmp)
          !
@@ -386,7 +382,7 @@ subroutine exc_neq_ARPES(Xen,Xk,Xq)
  call msg('o '//trim(file_name),"#",headings,INDENT=0,USE_TABS=.true.)
  !
  do i_w=1,PB_conf%W_n_steps
-   odata=(/real(GreenF_T_and_W%W(i_w),SP)*HA2EV,real(cI*PES(i_w),SP),real(PES(i_w),SP)/)
+   odata=(/real(freq(i_w),SP)*HA2EV,real(cI*PES(i_w),SP),real(PES(i_w),SP)/)
    call msg('o '//trim(file_name),'',odata,INDENT=-2,USE_TABS=.true.)
  enddo
  !
@@ -403,7 +399,7 @@ subroutine exc_neq_ARPES(Xen,Xk,Xq)
  !call msg('o '//trim(file_name),"#")
  !!
  !do i_w=1,PB_conf%W_n_steps
- !  odata=(/real(GreenF_T_and_W%W(i_w),SP)*HA2EV,      &
+ !  odata=(/real(freq(i_w),SP)*HA2EV,      &
  !  &      INTERP_obj(ID_ARPES)%INTERP(i_w,i_karpes,2), &
  !  &      INTERP_obj(ID_ARPES)%INTERP(i_w,i_karpes,1) /)
  !  call msg('o '//trim(file_name),'',odata,INDENT=-2,USE_TABS=.true.)
@@ -416,10 +412,10 @@ subroutine exc_neq_ARPES(Xen,Xk,Xq)
  call section('=','Plotting')
  !============================================================================= 
  !
- if(CIRCUIT_k%nbz>0) call plot_interpolated_values(Xk,Xen,0._SP,CIRCUIT_k,&
- &                                                  (/ID_ARPES/),(/1,PB_conf%W_n_steps/),1,(/2/),"interpolated","G_k_w",0)
- !if(   USER_k%nbz>0) call plot_interpolated_values(Xk,Xen,0._SP,USER_k,   &
- !&                                                  (/ID_ARPES/),(/1,NBW/),1,(/2/),"built_in",    "G_k_w",0)
+ if(CIRCUIT_k%nbz>0) call plot_interpolated_arpes(Xk,Xen,0._SP,CIRCUIT_k,&
+ &     (/ID_ARPES/),PB_conf%W_n_steps,1,(/2/),"interpolated",freq)
+ !if(   USER_k%nbz>0) call plot_interpolated_arpes(Xk,Xen,0._SP,USER_k,   &
+ !&    (/ID_ARPES/),NBW,1,(/2/),"built_in",freq)
  !
  !
  call INTERPOLATION_driver_end(0)
