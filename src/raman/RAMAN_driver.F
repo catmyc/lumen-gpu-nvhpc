@@ -196,7 +196,7 @@ subroutine RAMAN_driver(E,k,q,X, Dip)
  !
  ! Output
  !
- call RAMAN_output(q)
+ call RAMAN_output(q,'')
  !
  ! Broadened 1-phonon spectrum (one file per laser energy)
  !

@@ -15,10 +15,10 @@
 subroutine RAMAN_output(q,label)
  !! **RAMAN_output - Write Raman tensor results to files**
  !!
- !! Optional LABEL appends "_<label>" to the 1-phonon file names so that
- !! several tensors (e.g. the IP/exc components of a combined RamanIPExc run)
- !! can be written without overwriting one another. With no label the standard
- !! file names (raman_1ph_modes / _tot / _tensor) are used.
+ !! LABEL appends "_<label>" to the 1-phonon file names so that several
+ !! tensors (e.g. the IP/exc components of a combined RamanIPExc run) can be
+ !! written without overwriting one another. Pass an empty string '' for the
+ !! standard file names (raman_1ph_modes / _tot / _tensor).
  !!
  !! 1-PHONON FILES (written when RAMAN_tensor_1ph_vs_omega is allocated):
  !!
@@ -56,7 +56,7 @@ subroutine RAMAN_output(q,label)
  implicit none
  !
  type(bz_samp) :: q
- character(*), intent(in), optional :: label
+ character(*), intent(in) :: label
  !
  ! Work Space
  !
@@ -78,9 +78,7 @@ subroutine RAMAN_output(q,label)
  ! Optional file-name suffix (for component dumps of a combined run)
  !
  lab=''
- if (present(label)) then
-   if (len_trim(label)>0) lab='_'//trim(label)
- endif
+ if (len_trim(label)>0) lab='_'//trim(label)
  nm_modes ='raman_1ph_modes'//trim(lab)
  nm_tot   ='raman_1ph_tot'//trim(lab)
  nm_tensor='raman_1ph_tensor'//trim(lab)
