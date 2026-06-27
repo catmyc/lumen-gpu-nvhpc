@@ -29,10 +29,10 @@ subroutine NL_resp_driver(E,k,q,Dip)
  !
  ! Work Space
  !
- complex(SP), allocatable :: xhi_out(:,:)
+ complex(SP), allocatable :: xhi_out(:,:,:)
  type(w_samp) :: Xw
  !
- YAMBO_ALLOC(xhi_out(NR_n_freqs,3))
+ YAMBO_ALLOC(xhi_out(NR_n_freqs,3,3))
  !
  ! Energy points
  !===============
