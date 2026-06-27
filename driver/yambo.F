@@ -29,7 +29,7 @@ integer function yambo(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_d
  use drivers,       ONLY:l_HF_and_locXC,l_sc_run,l_eval_collisions,l_real_time,&
 &                        l_optics,l_chi,l_em1s,l_ppa,l_mpa,l_bss,l_bse,l_em1d,l_X,&
 &                        l_gw0,l_life,l_acfdt,l_dipoles,l_nl_optics,l_elel_corr,l_gpu_test,&
-&                        l_fl_optics
+&                        l_fl_optics,l_nlresp
 #if defined _ELPH
  use drivers,       ONLY:l_elph_Hamiltonian
 #endif
@@ -199,7 +199,7 @@ integer function yambo(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_d
  !=========
  !
  launch_me= any((/l_em1d,l_em1s,l_ppa,l_mpa,l_optics,l_life.and.l_elel_corr,l_dipoles,l_real_time,&
-&                    l_sc_run,l_nl_optics,l_fl_optics/)).and.Dip%iq(1)==1
+&                    l_sc_run,l_nl_optics,l_fl_optics,l_nlresp/)).and.Dip%iq(1)==1
  !
  if (launch_me) call DIPOLE_driver(DIPen, Xk, q, Dip)
  if (launch_me) call mem_manager_report
@@ -212,6 +212,13 @@ integer function yambo(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_d
  if (launch_me) call OPTICS_driver(Xen,Xk,q,Xw(3),X(3),Dip)
  if (launch_me) call mem_manager_report
  !
+ ! NON-LINEAR OPTICS
+ ! =============================
+ launch_me=l_nlresp
+ !
+ if (launch_me) call NL_resp_driver(Xen,Xk,q,Dip)
+ if (launch_me) call mem_manager_report
+ ! 
  ! INVERSE DIELECTRIC FUNCTIONS
  !===============================
  !
