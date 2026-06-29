@@ -5,7 +5,7 @@
 !
 ! Authors (see AUTHORS file for details): CA
 !
-subroutine NL_output(title,header,n_col,xhi2_out)
+subroutine NL_output(title,header,n_col,xhi1_out,xhi2_out)
  !
  use pars,         ONLY:SP,schlen,pi
  use nl_resp,      ONLY:NR_n_freqs

@@ -45,12 +45,13 @@ subroutine NL_resp_driver(E,k,q,Dip)
  Xw%damp_type=NR_damp_type
  call FREQUENCIES_setup(Xw)
  !
+ ! Linear response is just as example
+ ! ==================================
+ call Xhi1(E,k,Xw,xhi1_out)
+ !
  ! Nonlinear response function
  ! ===========================
- if(trim(NR_resp_func)=='lr') then
-   ! Linear response is just as example
-   call Xhi1(E,k,Xw,xhi1_out)
- elseif(trim(NR_resp_func)=='sc') then
+ if(trim(NR_resp_func)=='sc') then
    call Shift_Current(E,k,Dip,Xw,xhi2_out)
  elseif(trim(NR_resp_func)=='shg') then
    call error("SHG not implemented yet")
