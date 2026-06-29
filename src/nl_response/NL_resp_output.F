@@ -5,14 +5,15 @@
 !
 ! Authors (see AUTHORS file for details): CA
 !
-subroutine NL_output(title,header,n_col,n_freqs,xhi_out)
+subroutine NL_output(title,header,n_col,xhi2_out)
  !
  use pars,         ONLY:SP,schlen,pi
+ use nl_resp,      ONLY:NR_n_freqs
+ !
+ implicit none
  !
  character(schlen), intent(in) :: title,header
  integer,           intent(in) :: n_col
- complex(SP),       intent(in) :: xhi_out(n_freqs,3,3)
- !
- implicit none
+ complex(SP),       intent(in) :: xhi2_out(NR_n_freqs,3,3)
  !
 end subroutine NL_output

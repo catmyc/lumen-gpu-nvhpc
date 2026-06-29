@@ -18,7 +18,7 @@ subroutine NL_resp_driver(E,k,q,Dip)
  use frequency,      ONLY:w_samp,W_reset
  use DIPOLES,        ONLY:DIPOLE_t
  use R_lattice,      ONLY:bz_samp,qindx_free
- use nl_res,         ONLY:NR_resp_func,NR_n_freqs
+ use nl_resp,        ONLY:NR_resp_func,NR_n_freqs,NR_dr,NR_er,NR_damp_type
  use y_memory_alloc
  !
  implicit none
@@ -29,15 +29,17 @@ subroutine NL_resp_driver(E,k,q,Dip)
  !
  ! Work Space
  !
- complex(SP), allocatable :: xhi_out(:,:,:)
+ complex(SP), allocatable :: xhi2_out(:,:,:)
+ complex(SP), allocatable :: xhi1_out(:,:)
  type(w_samp) :: Xw
  !
- YAMBO_ALLOC(xhi_out(NR_n_freqs,3,3))
+ YAMBO_ALLOC(xhi2_out,(NR_n_freqs,3,3))
+ YAMBO_ALLOC(xhi1_out,(NR_n_freqs,3))
  !
  ! Energy points
  !===============
  call W_reset(Xw)
- Xw%n_freqs=BSS_n_freqs
+ Xw%n_freqs=NR_n_freqs
  Xw%er=NR_er
  Xw%dr=NR_dr
  Xw%damp_type=NR_damp_type
@@ -45,13 +47,16 @@ subroutine NL_resp_driver(E,k,q,Dip)
  !
  ! Nonlinear response function
  ! ===========================
- if(trim(NR_resp_func)=='sc') then
-   call Shift_Current(E,k,q,Dip,Xw,xhi_out)
+ if(trim(NR_resp_func)=='lr') then
+   ! Linear response is just as example
+   call Xhi1(E,k,Xw,xhi1_out)
+ elseif(trim(NR_resp_func)=='sc') then
+   call Shift_Current(E,k,Dip,Xw,xhi2_out)
  elseif(trim(NR_resp_func)=='shg') then
    call error("SHG not implemented yet")
  else
    call error("Unknown response function")
- endoif
+ endif
  !
  ! Print output
  ! ============
