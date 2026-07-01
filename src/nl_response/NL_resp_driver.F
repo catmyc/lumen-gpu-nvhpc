@@ -61,6 +61,6 @@ subroutine NL_resp_driver(E,k,q,Dip)
  !
  ! Print output
  ! ============
- call NL_resp_output(xhi1_out, xhi2_out)
+ call NL_resp_output(Xw, xhi1_out, xhi2_out)
  !
 end subroutine NL_resp_driver
