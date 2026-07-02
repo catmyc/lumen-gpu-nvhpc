@@ -43,7 +43,6 @@ module EXCPH
  !
  logical  :: l_const_elph,l_abs_elph,l_abs_exc,l_elec_only,l_hole_only 
  complex(SP), allocatable :: EXCPH_Gkkp(:,:,:)
- real(SP),    allocatable :: EXCPH_Gkkp_sq(:,:,:)
  integer                  :: n_exc_in
  integer                  :: n_exc_out
  integer                  :: EXCPH_states(2)    ! External states
@@ -218,14 +217,11 @@ module EXCPH
    !
    subroutine EXCPH_gkkp_alloc()
      YAMBO_ALLOC(EXCPH_Gkkp,(ph_modes,EXCPH_sum(1):EXCPH_sum(2),EXCPH_states(1):EXCPH_states(2)))
-     YAMBO_ALLOC(EXCPH_Gkkp_sq,(ph_modes,EXCPH_sum(1):EXCPH_sum(2),EXCPH_states(1):EXCPH_states(2)))
      EXCPH_gkkp          =cZERO
-     EXCPH_gkkp_sq       =rZERO
    end subroutine EXCPH_gkkp_alloc
    !
    subroutine EXCPH_gkkp_free
      YAMBO_FREE(EXCPH_Gkkp)
-     YAMBO_FREE(EXCPH_Gkkp_sq)
    end subroutine EXCPH_gkkp_free
    !
    subroutine RESIDUALS_and_EIGENVALUES_free

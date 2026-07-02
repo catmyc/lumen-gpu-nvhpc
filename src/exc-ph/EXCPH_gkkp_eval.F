@@ -44,12 +44,11 @@ subroutine EXCPH_gkkp_eval(iq_s,iq_bz,il,k,q,beta_range)
  !!   - q: q-point grid
  !!   - beta_range: first/last scattered exciton state (beta) handled by this MPI
  !!                 task; the union over tasks must cover EXCPH_sum, and
- !!                 EXCPH_Gkkp/EXCPH_Gkkp_sq must be reduced (PP_redux) afterwards.
+ !!                 EXCPH_Gkkp must be reduced (PP_redux) afterwards.
  !!                 An empty range (beta_range(2)<beta_range(1)) returns at once.
  !!
  !! **Output**:
  !!   - Updates module array EXCPH_gkkp with computed matrix elements
- !!   - Updates EXCPH_gkkp_sq with squared magnitudes for lifetime calculations
  !!
  !! **Key Implementation Details**:
  !!   - The gkkp fragment for iq_bz (GKKP%dVc) and the phonon frequencies must be
@@ -63,12 +62,12 @@ subroutine EXCPH_gkkp_eval(iq_s,iq_bz,il,k,q,beta_range)
  !! **References**:
  !!   - Paleari PhD thesis
  !
- use pars,           ONLY:SP,cZERO,rZERO,cONE
+ use pars,           ONLY:SP,cZERO,cONE
  use R_lattice,      ONLY:bz_samp
  use BS_solvers,     ONLY:BSS_eh_table_m1,BSS_eh_table
  use BS,             ONLY:BS_H_dim,BS_bands
  use ELPH,           ONLY:ph_freqs_sq,FAN_deltaE_treshold,GKKP,Q_io_map,K_io_map
- use EXCPH,          ONLY:BS_mat_in,BS_mat_out,EXCPH_gkkp,EXCPH_gkkp_sq,BSS_eh_table_in,&
+ use EXCPH,          ONLY:BS_mat_in,BS_mat_out,EXCPH_gkkp,BSS_eh_table_in,&
 &                         EXCPH_states,k_plus_q_table,EXCPH_kthresh,&
 &                         l_const_elph,l_abs_elph,l_abs_exc,l_elec_only,l_hole_only
  use wrapper,        ONLY:M_by_M
@@ -240,10 +239,5 @@ subroutine EXCPH_gkkp_eval(iq_s,iq_bz,il,k,q,beta_range)
  endif
  !
  YAMBO_FREE(Xi)
- !
- ! Compute the squared couplings (to be removed)
- !
- forall (i_alpha=EXCPH_states(1):EXCPH_states(2),i_beta=beta_range(1):beta_range(2)) &
- &  EXCPH_Gkkp_sq(il,i_beta,i_alpha)=REAL(EXCPH_Gkkp(il,i_beta,i_alpha),SP)**2 + AIMAG(EXCPH_Gkkp(il,i_beta,i_alpha))**2
  !
 end subroutine

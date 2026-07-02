@@ -16,7 +16,7 @@ subroutine EXCPH_eval_sat(iq_bz,q)
  use D_lattice,      ONLY:nsym
  use ELPH,           ONLY:elph_branches,PH_freqs_sq,FAN_deltaE_treshold,Q_io_map
  use EXCPH,          ONLY:BS_Sat_E,BS_Sat_E_PH_abs,BS_Sat_WEIGHT,BS_Sat_WEIGHT_PH_abs, &
-&                         BS_all_E,BS_E_in,EXCPH_Gkkp_sq,EXCPH_sum,EXCPH_states,DB_Q_map, &
+&                         BS_all_E,BS_E_in,EXCPH_Gkkp,EXCPH_sum,EXCPH_states,DB_Q_map, &
 &                         l_no_matrix_elements,EXCPH_deltaE_treshold,L_damping
  !
  use y_memory_alloc
@@ -53,7 +53,7 @@ subroutine EXCPH_eval_sat(iq_bz,q)
        BS_Sat_E       (il,i_beta,i_alpha)=E_beta-E_alpha+ph_E+cI*L_damping
        BS_Sat_E_PH_abs(il,i_beta,i_alpha)=E_beta-E_alpha-ph_E+cI*L_damping
        !
-       EXCPH_gaux=EXCPH_Gkkp_sq(il,i_beta,i_alpha)
+       EXCPH_gaux=REAL(EXCPH_Gkkp(il,i_beta,i_alpha),SP)**2+AIMAG(EXCPH_Gkkp(il,i_beta,i_alpha))**2
        if(l_no_matrix_elements) EXCPH_gaux=1._SP
        !
        if(abs(BS_Sat_E(il,i_beta,i_alpha))>EXCPH_deltaE_treshold) &

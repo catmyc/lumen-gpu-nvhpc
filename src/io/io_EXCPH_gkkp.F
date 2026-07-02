@@ -33,7 +33,6 @@ integer function io_EXCPH_gkkp(ID)
  !! in the basis of BSE exciton states:
  !!
  !!   EXCPH_gkkp(nu, S', S)    = <S'| dV_nu(q) |S>    complex(SP)
- !!   EXCPH_gkkp_sq(nu, S', S) = |<S'| dV_nu(q) |S>|^2  real(SP)
  !!
  !! where nu is the phonon mode, S is the initial exciton state (1..EXCPH_states(2)),
  !! and S' is the scattered exciton state (1..EXCPH_sum(2)).
@@ -43,7 +42,6 @@ integer function io_EXCPH_gkkp(ID)
  !!   Section iq+1 (fragment iq):
  !!     EXCPH_Q{iq}                   - q-point coordinates (3)          [write only]
  !!     EXCITON_PH_GKKP_Q{iq}         - EXCPH_gkkp  (2, ph_modes, S', S) complex
- !!     EXCITON_PH_GKKP_SQUARED_Q{iq} - EXCPH_gkkp_sq (ph_modes, S', S)  real
  !!
  !! The header also checks consistency of L_kind_in/L_kind_out to ensure the
  !! BSE L matrices used during writing match those used when reading.
@@ -52,7 +50,7 @@ integer function io_EXCPH_gkkp(ID)
  use IO_m,           ONLY:io_sec,read_is_on,frag_ELPH,io_status
  use IO_int,         ONLY:io_connect,io_disconnect,io_elemental,io_bulk,io_header,&
 &                         def_variable_bulk,io_variable_bulk,io_fragment
- use EXCPH,          ONLY:EXCPH_Gkkp,EXCPH_Gkkp_sq,EXCPH_sum,EXCPH_states,&
+ use EXCPH,          ONLY:EXCPH_Gkkp,EXCPH_sum,EXCPH_states,&
 &                         BS_EXCPH_E,ph_EXCPH_E,EXCPH_q,L_kind_in,L_kind_out,Sat_alloc, &
 &                         EXCPH_gkkp_alloc
  use IO_int,         ONLY:io_variable_elemental,def_variable_elemental
@@ -69,8 +67,8 @@ integer function io_EXCPH_gkkp(ID)
  !
  !Work Space
  !
- integer                :: iq,ierr,VAR_size(4),VAR_size_sq(3),ID_frag
- character(schlen)      :: db_name,VAR_name,dim_names(4),dim_names_sq(3)
+ integer                :: iq,ierr,VAR_size(4),ID_frag
+ character(schlen)      :: db_name,VAR_name,dim_names(4)
  !
  call timing('io_EXCPH_gkkp',OPR='start')
  !
@@ -159,12 +157,6 @@ integer function io_EXCPH_gkkp(ID)
  dim_names = [character(schlen) :: 'complex','PH_modes','N_exc_sum','N_exc_states']
  call def_variable_bulk(ID_frag,trim(VAR_name),1,VAR_size,SP,dim_names)
  call io_variable_bulk(ID_frag,1,C3=EXCPH_gkkp)
- !
- VAR_name="EXCITON_PH_GKKP_SQUARED_Q"//trim(intc(iq))
- VAR_size_sq=(/ph_modes,EXCPH_sum(2),EXCPH_states(2)/)
- dim_names_sq = [character(schlen) :: 'PH_modes','N_exc_sum','N_exc_states']
- call def_variable_bulk(ID_frag,trim(VAR_name),1,VAR_size_sq,SP,dim_names_sq)
- call io_variable_bulk(ID_frag,1,R3=EXCPH_gkkp_sq)
  !
  io_EXCPH_gkkp=io_status(ID)
  !

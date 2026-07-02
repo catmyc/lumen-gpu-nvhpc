@@ -50,7 +50,7 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
  use BS,             ONLY:BS_H_dim
  use ELPH,           ONLY:ph_freqs_sq,elph_branches,ph_modes,Q_io_map
  use EXCPH,          ONLY:EXCPH_states,EXCPH_sum,BS_E, &
-&                          BSE_alloc,BSE_free,EXCPH_Gkkp,EXCPH_Gkkp_sq,EXCPH_gkkp_free, &
+&                          BSE_alloc,BSE_free,EXCPH_Gkkp,EXCPH_gkkp_free, &
 &                          EXCPH_gkkp_alloc,BS_mat_in,BS_mat_out,BSS_eh_table_in, &
 &                          BSS_eh_table_m1_in,n_exc_in,n_exc_out, &
 &                          BSE_in_alloc,BSE_out_alloc,BSE_in_free, &
@@ -176,7 +176,7 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
    l_elec_only  = .false. ; l_hole_only = .false.
    EXCPH_kthresh = -1.0_SP
    !
-   ! Allocate EXCPH_Gkkp, EXCPH_Gkkp_sq, Xi
+   ! Allocate EXCPH_Gkkp
    call EXCPH_gkkp_alloc()
    !
    ! Open gkkp_expanded and read the Gamma fragment once: it holds ALL the
@@ -217,7 +217,6 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
    call PP_indexes_reset(px)
    !
    call PP_redux_wait(EXCPH_Gkkp)
-   call PP_redux_wait(EXCPH_Gkkp_sq)
    !
    !call msg('sr','[RAMAN] max|EXCPH_Gkkp| (inline) :',maxval(abs(EXCPH_Gkkp)))
    !

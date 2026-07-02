@@ -50,7 +50,7 @@ subroutine EXCPH_gkkp_driver(E,k,q,X)
  !!
  !! **References**:
  !!   - Paleari et al., PhysRevLett.122.187401
- use pars,           ONLY:SP,cZERO,rZERO,schlen
+ use pars,           ONLY:SP,cZERO,schlen
  use electrons,      ONLY:levels
  use R_lattice,      ONLY:bz_samp,qindx_B
  use D_lattice,      ONLY:nsym
@@ -63,7 +63,7 @@ subroutine EXCPH_gkkp_driver(E,k,q,X)
 &                         REP,VERIFY,WR_CL,OP_WR,WR_CL_IF_END,manage_action
  use IO_int,         ONLY:io_control
  use interfaces,     ONLY:EXC_WF_symm_qpoint
- use EXCPH,          ONLY:BS_mat_in,BS_mat_out,BSS_eh_table_in,EXCPH_gkkp,EXCPH_gkkp_sq,BS_E_in,BS_E,BSS_eh_table_m1_in,&
+ use EXCPH,          ONLY:BS_mat_in,BS_mat_out,BSS_eh_table_in,EXCPH_gkkp,BS_E_in,BS_E,BSS_eh_table_m1_in,&
 &                         EXCPH_states,EXCPH_sum,k_plus_q_table,build_Q_map,EXCPH_q, &
 &                         EXCPH_gkkp_alloc,EXCPH_gkkp_free,l_const_elph,l_abs_elph,l_abs_exc,l_elec_only,l_hole_only, &
 &                         n_exc_in,n_exc_out,BSE_alloc,BSE_free,BSE_in_alloc,BSE_out_alloc,BSE_in_free
@@ -275,7 +275,6 @@ subroutine EXCPH_gkkp_driver(E,k,q,X)
 &      call EXC_WF_symm_qpoint(k,q,first_rot,n_beta_local,iq,iq_s,1,ID_phases,S_index,BS_mat_out,l_min_mem_in=l_min_mem)
      !
      EXCPH_gkkp          =cZERO
-     EXCPH_gkkp_sq       =rZERO
      !
      ! Read the gkkp fragment for this q-point once
      ! (it holds all the branches; it was previously re-read per branch)
@@ -297,7 +296,6 @@ subroutine EXCPH_gkkp_driver(E,k,q,X)
      enddo
      !
      call PP_redux_wait(EXCPH_Gkkp)
-     call PP_redux_wait(EXCPH_Gkkp_sq)
      !iq_db=Q_io_map(iq_bz)
      !if (iq_db/=iq_bz) write(*,*) "WARNING: iq_db/=iq_bz",iq_db,iq_bz
      !
@@ -317,7 +315,6 @@ subroutine EXCPH_gkkp_driver(E,k,q,X)
  !
  !write(*,*) "Before PP_redux_wait"
  !call PP_redux_wait(EXCPH_Gkkp)
- !call PP_redux_wait(EXCPH_Gkkp_sq)
  !write(*,*) "After PP_redux_wait"
  !
  call PP_indexes_reset(px)
