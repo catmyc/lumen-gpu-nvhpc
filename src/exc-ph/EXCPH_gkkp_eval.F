@@ -84,16 +84,26 @@ subroutine EXCPH_gkkp_eval(iq_s,iq_bz,il,k,q,beta_range)
  !
  integer                 :: i_H,i_Hp,i_alpha,iq_db,ik_db,&
 &                           iv,ic,ik_bz,ivp,icp,i_beta,ik_plus_iq_bz,&
-&                           i_sp_c,i_sp_v,n_beta,n_alpha
+&                           i_sp_c,i_sp_v,n_beta,n_alpha,ib1,ib2,nb_here,nb_alloc
  real(SP)                :: ph_E,sq2E_m1
  complex(SP)             :: elph_gkkp,EXC_out
  complex(SP),allocatable :: Xi(:,:),Gkkp_blk(:,:)
  logical, save           :: l_tables_checked=.FALSE.
  !
+ ! Beta block width: the local beta states are processed in blocks of (at
+ ! most) n_beta_blk, so that the Xi work array stays bounded to
+ ! BS_H_dim*n_beta_blk complex numbers whatever the number of MPI tasks.
+ ! The el-ph elements are still fetched once per scattering channel and
+ ! reused for all the states of a block, and the final contraction stays
+ ! BLAS-3 (one GEMM per block).
+ !
+ integer, parameter      :: n_beta_blk=32
+ !
  ! Loop scheme, for each (iq_bz,il) coming from the caller:
- !  -> i_H (OpenMP)  ->ivp [hole contribution,     Xi(i_H,beta)+=g*A*(beta)]
- !                   ->icp [electron contribution, Xi(i_H,beta)-=g*A*(beta)]
- !  -> GEMM: Gkkp(il,beta,alpha) = sum_H A_in(H,alpha)*Xi(H,beta)
+ !  -> beta blocks of (at most) n_beta_blk states:
+ !     -> i_H (OpenMP)  ->ivp [hole contribution,     Xi(i_H,b)+=g*A*(beta)]
+ !                      ->icp [electron contribution, Xi(i_H,b)-=g*A*(beta)]
+ !     -> GEMM: Gkkp(il,beta,alpha) = sum_H A_in(H,alpha)*Xi(H,b)
  !
  n_beta =beta_range(2)-beta_range(1)+1
  n_alpha=EXCPH_states(2)-EXCPH_states(1)+1
@@ -124,8 +134,19 @@ subroutine EXCPH_gkkp_eval(iq_s,iq_bz,il,k,q,beta_range)
    l_tables_checked=.TRUE.
  endif
  !
- YAMBO_ALLOC(Xi,(BS_H_dim,beta_range(1):beta_range(2)))
- Xi=cZERO
+ nb_alloc=min(n_beta,n_beta_blk)
+ YAMBO_ALLOC(Xi,(BS_H_dim,nb_alloc))
+ YAMBO_ALLOC(Gkkp_blk,(nb_alloc,n_alpha))
+ !
+ ! Loop over the beta blocks: [ib1:ib2] global state indices,
+ ! stored in the local columns 1:nb_here of Xi
+ !
+ do ib1=beta_range(1),beta_range(2),n_beta_blk
+ !
+ ib2=min(ib1+n_beta_blk-1,beta_range(2))
+ nb_here=ib2-ib1+1
+ !
+ Xi(:,1:nb_here)=cZERO
  !
  !$omp parallel do default(shared), schedule(dynamic), &
  !$omp &   private(i_H,ik_bz,iv,ic,i_sp_c,i_sp_v,ik_plus_iq_bz, &
@@ -163,10 +184,10 @@ subroutine EXCPH_gkkp_eval(iq_s,iq_bz,il,k,q,beta_range)
          if(     l_abs_elph) elph_gkkp=abs(GKKP%dVc(il,iv,ivp,ik_db,1))*sq2E_m1
        endif
        !
-       do i_beta=beta_range(1),beta_range(2)
+       do i_beta=ib1,ib2
          if (     l_abs_exc) EXC_out=  abs(BS_mat_out(i_Hp,i_beta))
          if (.not.l_abs_exc) EXC_out=conjg(BS_mat_out(i_Hp,i_beta))
-         Xi(i_H,i_beta)=Xi(i_H,i_beta)+elph_gkkp*EXC_out
+         Xi(i_H,i_beta-ib1+1)=Xi(i_H,i_beta-ib1+1)+elph_gkkp*EXC_out
        enddo
        !
      enddo
@@ -188,10 +209,10 @@ subroutine EXCPH_gkkp_eval(iq_s,iq_bz,il,k,q,beta_range)
          if(     l_abs_elph) elph_gkkp=abs(GKKP%dVc(il,icp,ic,ik_db,1))*sq2E_m1
        endif
        !
-       do i_beta=beta_range(1),beta_range(2)
+       do i_beta=ib1,ib2
          if (     l_abs_exc) EXC_out=  abs(BS_mat_out(i_Hp,i_beta))
          if (.not.l_abs_exc) EXC_out=conjg(BS_mat_out(i_Hp,i_beta))
-         Xi(i_H,i_beta)=Xi(i_H,i_beta)-elph_gkkp*EXC_out
+         Xi(i_H,i_beta-ib1+1)=Xi(i_H,i_beta-ib1+1)-elph_gkkp*EXC_out
        enddo
        !
      enddo
@@ -211,33 +232,33 @@ subroutine EXCPH_gkkp_eval(iq_s,iq_bz,il,k,q,beta_range)
    !
    ! Gkkp_blk(beta,alpha) = sum_H Xi(H,beta)*BS_mat_in(H,alpha)
    !
-   YAMBO_ALLOC(Gkkp_blk,(n_beta,n_alpha))
-   call M_by_M('T','N',n_beta,n_alpha,BS_H_dim,cONE,Xi,BS_H_dim,&
-&              BS_mat_in,BS_H_dim,cZERO,Gkkp_blk,n_beta)
+   call M_by_M('T','N',nb_here,n_alpha,BS_H_dim,cONE,Xi,BS_H_dim,&
+&              BS_mat_in,BS_H_dim,cZERO,Gkkp_blk,nb_alloc)
    !
    do i_alpha=EXCPH_states(1),EXCPH_states(2)
-     do i_beta=beta_range(1),beta_range(2)
-       EXCPH_Gkkp(il,i_beta,i_alpha)=Gkkp_blk(i_beta-beta_range(1)+1,i_alpha-EXCPH_states(1)+1)
+     do i_beta=ib1,ib2
+       EXCPH_Gkkp(il,i_beta,i_alpha)=Gkkp_blk(i_beta-ib1+1,i_alpha-EXCPH_states(1)+1)
      enddo
    enddo
-   !
-   YAMBO_FREE(Gkkp_blk)
    !
  else
    !
    ! Debug fallback (AbsExc): |A_in| replaces A_in, no BLAS
    !
    do i_alpha=EXCPH_states(1),EXCPH_states(2)
-     do i_beta=beta_range(1),beta_range(2)
+     do i_beta=ib1,ib2
        do i_H=1,BS_H_dim
          EXCPH_Gkkp(il,i_beta,i_alpha)=EXCPH_Gkkp(il,i_beta,i_alpha)+&
-&                                      abs(BS_mat_in(i_H,i_alpha))*Xi(i_H,i_beta)
+&                                      abs(BS_mat_in(i_H,i_alpha))*Xi(i_H,i_beta-ib1+1)
        enddo
      enddo
    enddo
    !
  endif
  !
+ enddo ! ib1 (beta blocks)
+ !
+ YAMBO_FREE(Gkkp_blk)
  YAMBO_FREE(Xi)
  !
 end subroutine
