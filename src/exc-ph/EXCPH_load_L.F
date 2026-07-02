@@ -135,3 +135,59 @@ subroutine EXCPH_load_L(iq_bse,X,what,Ltype)
  endif
  !
 end subroutine EXCPH_load_L
+!
+subroutine EXCPH_load_L_slice(iq_bse,X,Ltype,states,BS_mat_slice)
+ !! **EXCPH_load_L_slice - Load a column slice of the BSE L matrix**
+ !!
+ !! Reads eigenvalues BS_E, the transition table BSS_eh_table and ONLY the
+ !! eigenvector columns states(1):states(2) directly into BS_mat_slice,
+ !! via a netcdf hyperslab read. The full BS_mat is never touched, so the
+ !! caller does not need to allocate BS_H_dim x BSS_n_eig storage.
+ !!
+ !! Arguments:
+ !!   iq_bse       - BSE q-point index
+ !!   X            - response function descriptor (passed through to io_BSS_diago)
+ !!   Ltype        - 'Lin' or 'Lout' (job-directory redirection as in EXCPH_load_L)
+ !!   states       - first/last eigenvector column to read
+ !!   BS_mat_slice - target array (BS_H_dim,states(1):states(2))
+ !!
+ !! Explicit-shape dummies are used on purpose: the routine is callable
+ !! with an implicit interface (no optional/assumed-shape arguments).
+ !
+ use pars,           ONLY:SP,lchlen
+ use BS_solvers,     ONLY:io_BSS_diago
+ use BS,             ONLY:BS_H_dim
+ use IO_m,           ONLY:NONE,OP_RD_CL
+ use IO_int,         ONLY:io_control
+ use stderr,         ONLY:intc
+ use X_m,            ONLY:X_t
+ use EXCPH,          ONLY:BS_E,Lout_path
+ use com,            ONLY:jobstr
+ !
+ implicit none
+ !
+ type(X_t)           :: X
+ integer, intent(in) :: iq_bse
+ character(*)        :: Ltype
+ integer, intent(in) :: states(2)
+ complex(SP)         :: BS_mat_slice(BS_H_dim,states(1):states(2))
+ !
+ ! Work space
+ !
+ integer :: ID_BS,io_err
+ character(lchlen) :: jobstr_save
+ !
+ if(index(Ltype,'Lout')>0.and.Lout_path/='none') then
+   jobstr_save=jobstr
+   jobstr     =trim(Lout_path)
+ endif
+ !
+ call io_control(ACTION=OP_RD_CL,COM=NONE,SEC=(/2,3/),ID=ID_BS)
+ io_err=io_BSS_diago(iq_bse,1,ID_BS,X,bsE=BS_E,BS_mat=BS_mat_slice,eig_range=states)
+ if(io_err/=0) call error(" Error loading "//trim(Ltype)//" slice for q = "//trim(intc(iq_bse)))
+ !
+ if(index(Ltype,'Lout')>0.and.Lout_path/='none') then
+   jobstr     =jobstr_save
+ endif
+ !
+end subroutine EXCPH_load_L_slice

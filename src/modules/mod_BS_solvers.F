@@ -176,7 +176,7 @@ module BS_solvers
    !
    integer function io_BSS_diago(iq,i_BS_mat,ID,X_static,bsE,bsRl,BsRr,BsE_corr,&
    &                        bsL_magn,bsR_magn,bsL_kerr,bsR_kerr,bsR_dich,&
-   &                        bsR_mespin,bsR_meorb,bsR_pl,BS_mat,write_ev)
+   &                        bsR_mespin,bsR_meorb,bsR_pl,BS_mat,write_ev,eig_range)
      use pars,          ONLY:SP
      use X_m,           ONLY:X_t
      implicit none
@@ -189,6 +189,7 @@ module BS_solvers
 &                                    bsR_magn(:,:),bsRl(:),bsRr(:)
      complex(SP)        ,optional :: BS_mat(:,:)
      logical, optional            :: write_ev
+     integer, optional            :: eig_range(2)
    end function
 
    subroutine write_bs_ev_par(iq, i_BS_mat, neigs_this_cpu, neig_shift, BS_VR, BS_VL)

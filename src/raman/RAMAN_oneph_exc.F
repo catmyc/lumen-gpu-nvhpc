@@ -179,7 +179,8 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
    ! Allocate EXCPH_Gkkp, EXCPH_Gkkp_sq, Xi
    call EXCPH_gkkp_alloc()
    !
-   ! Open gkkp_expanded for EXCPH_gkkp_eval reads (keeps file open via OP_RD)
+   ! Open gkkp_expanded and read the Gamma fragment once: it holds ALL the
+   ! modes, and EXCPH_gkkp_eval no longer performs I/O internally
    elph_branches_save = elph_branches
    call io_control(ACTION=OP_RD,COM=REP,MODE=DUMP,SEC=(/1/),ID=ID_gkkp_inline)
    io_err=io_ELPH(ID_gkkp_inline,'gkkp_expanded')
@@ -191,22 +192,29 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
      return
    endif
    !
+   call io_control(ACTION=RD_CL,SEC=(/Q_io_map(1)+1/),ID=ID_gkkp_inline)
+   io_err=io_ELPH(ID_gkkp_inline,'gkkp_expanded')
+   if (io_err/=0) then
+     call warning('[RAMAN] Cannot compute inline EXCPH_Gkkp: error reading the Gamma gkkp fragment.')
+     call BSE_in_free() ; YAMBO_FREE(BS_mat_out)
+     call EXCPH_gkkp_free() ; call BSS_free() ; call BSE_free()
+     return
+   endif
+   !
    ! Mode loop: parallel over modes, each calls EXCPH_gkkp_eval at Gamma
+   ! (the full EXCPH_sum range is passed as the beta slice: modes, not
+   ! exciton states, are distributed here)
    call PP_indexes_reset(px)
    call PARALLEL_index(px,uplim=elph_branches(2:2),low_range=elph_branches(1:1))
    !
    call live_timing('EXCPH Gkkp at Gamma',px%n_of_elements(myid+1))
    do il=elph_branches(1),elph_branches(2)
      if (.not.px%element_1D(il)) cycle
-     call EXCPH_gkkp_eval(1,1,il,k,q,ID_gkkp_inline)
+     call EXCPH_gkkp_eval(1,1,il,k,q,EXCPH_sum)
      call live_timing(steps=1)
    enddo
    call live_timing()
    call PP_indexes_reset(px)
-   !
-   ! Close the gkkp_expanded file opened above with OP_RD
-   call io_control(ACTION=RD_CL,SEC=(/1/),ID=ID_gkkp_inline)
-   io_err=io_ELPH(ID_gkkp_inline,'gkkp_expanded')
    !
    call PP_redux_wait(EXCPH_Gkkp)
    call PP_redux_wait(EXCPH_Gkkp_sq)

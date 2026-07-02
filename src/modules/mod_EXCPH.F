@@ -70,7 +70,7 @@ module EXCPH
  !
  ! ExcPH gkkp
  !
- complex(SP), allocatable :: A_rot(:,:),Xi(:,:)
+ complex(SP), allocatable :: A_rot(:,:)
  integer,     allocatable :: BSS_eh_table_m1_in(:,:,:,:,:)
  integer,     allocatable :: k_plus_q_table(:,:)
  complex(SP), allocatable :: BS_E_in(:),BS_E(:)
@@ -140,15 +140,15 @@ module EXCPH
  contains
    !
    subroutine BSE_in_alloc(k)
-     !      
+     !
      ! pre-allocs...
      !
      use R_lattice,      ONLY:bz_samp
-     use electrons,      ONLY:n_sp_pol 
+     use electrons,      ONLY:n_sp_pol
      use BS,             ONLY:BS_bands
      !
      type(bz_samp) ::k
-     ! 
+     !
      YAMBO_ALLOC(BS_E_in,(BSS_n_eig))
      YAMBO_ALLOC(BS_mat_in,(BS_H_dim,EXCPH_states(1):EXCPH_states(2)))
      YAMBO_ALLOC(BSS_eh_table_in,(BS_H_dim,5))
@@ -161,8 +161,17 @@ module EXCPH
      !
    end subroutine BSE_in_alloc
    !
-   subroutine BSE_out_alloc()
-     YAMBO_ALLOC(BS_mat_out,(BS_H_dim,EXCPH_sum(1):EXCPH_sum(2)))
+   subroutine BSE_out_alloc(states_range)
+     !
+     ! Optional states_range: allocate only the given beta slice
+     ! (used by the MPI distribution over exciton states in the
+     ! exc-ph driver). Default: the full EXCPH_sum range.
+     !
+     integer, optional :: states_range(2)
+     integer           :: r(2)
+     r=(/EXCPH_sum(1),EXCPH_sum(2)/)
+     if (present(states_range)) r=states_range
+     YAMBO_ALLOC(BS_mat_out,(BS_H_dim,r(1):r(2)))
      BS_mat_out=cZERO
    end subroutine BSE_out_alloc
    ! 
@@ -210,15 +219,13 @@ module EXCPH
    subroutine EXCPH_gkkp_alloc()
      YAMBO_ALLOC(EXCPH_Gkkp,(ph_modes,EXCPH_sum(1):EXCPH_sum(2),EXCPH_states(1):EXCPH_states(2)))
      YAMBO_ALLOC(EXCPH_Gkkp_sq,(ph_modes,EXCPH_sum(1):EXCPH_sum(2),EXCPH_states(1):EXCPH_states(2)))
-     YAMBO_ALLOC(Xi,(BS_H_dim,2))    
      EXCPH_gkkp          =cZERO
      EXCPH_gkkp_sq       =rZERO
-   end subroutine EXCPH_gkkp_alloc   
+   end subroutine EXCPH_gkkp_alloc
    !
    subroutine EXCPH_gkkp_free
      YAMBO_FREE(EXCPH_Gkkp)
      YAMBO_FREE(EXCPH_Gkkp_sq)
-     YAMBO_FREE(Xi)    
    end subroutine EXCPH_gkkp_free
    !
    subroutine RESIDUALS_and_EIGENVALUES_free
@@ -246,18 +253,30 @@ module EXCPH
      YAMBO_ALLOC(BS_all_E,(BSS_n_eig,q%nibz))
    end subroutine RESIDUALS_and_EIGENVALUES_alloc
    !
-   subroutine BSE_alloc(k,q)
-     !      
-     use electrons,      ONLY:n_sp_pol      
+   subroutine BSE_alloc(k,q,l_skip_mat)
+     !
+     ! l_skip_mat=.TRUE. skips the full BS_mat(BS_H_dim,BSS_n_eig):
+     ! the exc-ph driver reads sliced eigenvectors (EXCPH_load_L_slice)
+     ! and allocates its own BS_mat slice
+     !
+     use electrons,      ONLY:n_sp_pol
      use BS_solvers,     ONLY:BS_mat,BSS_eh_table,BSS_eh_table_m1,BS_H_dim,BSS_n_eig
      use BS,             ONLY:BS_H_dim,BS_bands,BSqpts
      use R_lattice,      ONLY:bz_samp
      !
      type(bz_samp) ::k,q
-     !      
+     logical, optional :: l_skip_mat
+     logical           :: l_alloc_mat
+     !
      ! pre-allocs...
      !
-     YAMBO_ALLOC(BS_mat,(BS_H_dim,BSS_n_eig))
+     l_alloc_mat=.TRUE.
+     if (present(l_skip_mat)) l_alloc_mat=.not.l_skip_mat
+     !
+     if (l_alloc_mat) then
+       YAMBO_ALLOC(BS_mat,(BS_H_dim,BSS_n_eig))
+       BS_mat=cZERO
+     endif
      YAMBO_ALLOC(BSS_eh_table_m1,(k%nbz,BS_bands(1):BS_bands(2),BS_bands(1):BS_bands(2),n_sp_pol,n_sp_pol))
      !
      if(.not.allocated(BS_E)) then
@@ -266,7 +285,6 @@ module EXCPH
      YAMBO_ALLOC(k_plus_q_table,(k%nbz,q%nbz))
      YAMBO_ALLOC(BSqpts,(3,q%nibz))
      !
-     BS_mat=cZERO
      BS_E=cZERO
      !
      k_plus_q_table  = 0

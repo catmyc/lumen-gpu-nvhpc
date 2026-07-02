@@ -56,9 +56,9 @@ subroutine EXCPH_gkkp_driver(E,k,q,X)
  use D_lattice,      ONLY:nsym
  use parser_m,       ONLY:parser
  use X_m,            ONLY:X_t
- use BS_solvers,     ONLY:BS_mat,BSS_eh_table,BSS_eh_table_m1,BSS_alloc,BSS_free,BSS_n_eig!,BS_H_dim,BSS_n_eig
- !use BS,             ONLY:BSqpts,BS_H_dim,BS_bands
- use ELPH,           ONLY:elph_branches,l_GKKP_expanded_DB_exists!,Q_io_map
+ use BS_solvers,     ONLY:BS_mat,BSS_eh_table,BSS_eh_table_m1,BSS_alloc,BSS_free,BSS_n_eig
+ use BS,             ONLY:BS_H_dim
+ use ELPH,           ONLY:elph_branches,l_GKKP_expanded_DB_exists,Q_io_map
  use IO_m,           ONLY:NONE,OP_APP_CL,OP_RD_CL,DUMP,OP_RD,RD_CL_IF_END,OP_WR_CL,deliver_IO_error_message, &
 &                         REP,VERIFY,WR_CL,OP_WR,WR_CL_IF_END,manage_action
  use IO_int,         ONLY:io_control
@@ -88,7 +88,8 @@ subroutine EXCPH_gkkp_driver(E,k,q,X)
  integer, allocatable  :: S_index(:)
  integer  :: ID_phases
  integer  :: ID_gkkp,ID_exc_gkkp,io_err,io_ID,IO_ACT
- integer  :: il,iq_bz,iq,i_star,iq_s,elph_branches_save(2)!,iq_db
+ integer  :: il,iq_bz,iq,i_star,iq_s,elph_branches_save(2),iq_db
+ integer  :: beta_local(2),n_beta_local,first_rot
  logical  :: l_min_mem
  ! Debug
  !integer :: ik
@@ -165,14 +166,41 @@ subroutine EXCPH_gkkp_driver(E,k,q,X)
  !
  call BSS_alloc()
  !
- call BSE_alloc(k,q)
+ call BSE_alloc(k,q,l_skip_mat=.true.)
  !
- call EXCPH_load_L(1,X,'load','Lin')
+ ! MPI distribution over the scattered exciton states (beta): each task
+ ! rotates and computes only a contiguous beta slice of BS_mat_out;
+ ! EXCPH_Gkkp is reduced (PP_redux) after each q-star, so the union of
+ ! the slices rebuilds the full matrix.
+ !
+ call PP_indexes_reset(px)
+ call PARALLEL_index(px,uplim=EXCPH_sum(2:2),low_range=EXCPH_sum(1:1),CONSECUTIVE=.TRUE.)
+ beta_local(1)=px%first_of_1D(myid+1)
+ beta_local(2)=px%last_of_1D(myid+1)
+ if (px%n_of_elements(myid+1)==0) beta_local=(/1,0/) ! idle task (more tasks than beta states)
+ n_beta_local=beta_local(2)-beta_local(1)+1
+ !
+ ! first_rot keeps the original correspondence between the DB state index
+ ! (EXCPH_states(1) based) and the BS_mat_out column (EXCPH_sum(1) based),
+ ! restricted to this task's beta slice
+ first_rot=EXCPH_states(1)+(beta_local(1)-EXCPH_sum(1))
  !
  ! Alloc BS_in variables
- ! 
- call BSE_in_alloc(k)  ! computed at the BSE step
- call BSE_out_alloc()  ! rotated via unitary transformations
+ !
+ call BSE_in_alloc(k)          ! computed at the BSE step
+ call BSE_out_alloc(beta_local) ! rotated via unitary transformations (local beta slice only)
+ !
+ ! Sliced eigenvector reads: the full BS_mat(BS_H_dim,BSS_n_eig) is never
+ ! allocated in this driver. The alpha columns of the Lin are read directly
+ ! into BS_mat_in; the local beta columns of the Lout (read at each q in the
+ ! main loop below) go into the module BS_mat, allocated here as a slice
+ ! whose column bounds are the GLOBAL state indices. EXC_WF_symm_qpoint
+ ! addresses BS_mat by global state index (S_index is trivial in this
+ ! driver), so it operates on the slice unchanged and in-bounds.
+ !
+ YAMBO_ALLOC(BS_mat,(BS_H_dim,first_rot:first_rot+n_beta_local-1))
+ BS_mat=cZERO
+ call EXCPH_load_L_slice(1,X,'Lin',EXCPH_states,BS_mat_in)
  !
  ! Sorting index is trivial, no sorting done in exc-ph.
  allocate(S_index(BSS_n_eig))
@@ -192,9 +220,7 @@ subroutine EXCPH_gkkp_driver(E,k,q,X)
  !
  call build_inverse_BS_eh_table_from_BSS_table(k%nbz)
  !
- ! Save the Lin in information
- ! 
- BS_mat_in         =BS_mat(:,EXCPH_states(1):EXCPH_states(2))
+ ! Save the Lin in information (BS_mat_in already filled by EXCPH_load_L_slice)
  !
  BSS_eh_table_in   =BSS_eh_table
  BSS_eh_table_m1_in=BSS_eh_table_m1
@@ -225,17 +251,16 @@ subroutine EXCPH_gkkp_driver(E,k,q,X)
  call live_timing('Excitonic Gkkp',q%nbz*(elph_branches(2)-elph_branches(1)+1))
  !
  !open(47, file = 'BS_mat_q.dat')
- !write (47,*) "# BS_mat_q rotated: each q, each exciton state alpha, all transitions" 
- !
- call PP_indexes_reset(px)
- call PARALLEL_index(px,uplim=elph_branches(2:2),low_range=elph_branches(1:1))
+ !write (47,*) "# BS_mat_q rotated: each q, each exciton state alpha, all transitions"
  !
  do iq=1,q%nibz
    !
    !if (.not.px%element_1D(iq)) cycle
    !
    if(iq>1) call EXCPH_load_L(iq,X,'check','Lout')
-   call EXCPH_load_L(iq,X,'load','Lout')
+   ! Read only the local beta slice of the Lout eigenvectors (plus BS_E and
+   ! the transition table) into the sliced module BS_mat
+   if (n_beta_local>0) call EXCPH_load_L_slice(iq,X,'Lout',(/first_rot,first_rot+n_beta_local-1/),BS_mat)
    !
    do i_star=1,q%nstar(iq)
      !
@@ -243,16 +268,29 @@ subroutine EXCPH_gkkp_driver(E,k,q,X)
      iq_bz = q%k_table(iq,iq_s)
      !
      BS_mat_out=cZERO
-     ! Here we obtain the rotated BS_mat_out at iq_bz
-     call EXC_WF_symm_qpoint(k,q,EXCPH_states(1),n_exc_out,iq,iq_s,1,ID_phases,S_index,BS_mat_out,l_min_mem_in=l_min_mem)
+     ! Here we obtain the rotated BS_mat_out at iq_bz, for the local beta
+     ! slice only (states first_rot:first_rot+n_beta_local-1, read from the
+     ! Lout DB into the sliced BS_mat above)
+     if (n_beta_local>0) &
+&      call EXC_WF_symm_qpoint(k,q,first_rot,n_beta_local,iq,iq_s,1,ID_phases,S_index,BS_mat_out,l_min_mem_in=l_min_mem)
      !
      EXCPH_gkkp          =cZERO
      EXCPH_gkkp_sq       =rZERO
      !
+     ! Read the gkkp fragment for this q-point once
+     ! (it holds all the branches; it was previously re-read per branch)
+     !
+     iq_db=Q_io_map(iq_bz)
+     IO_ACT=manage_action(RD_CL_IF_END,iq_bz,1,q%nbz)
+     call io_control(ACTION=IO_ACT,SEC=(/iq_db+1/),ID=ID_gkkp)
+     io_err=io_ELPH(ID_gkkp,'gkkp_expanded')
+     if (io_err/=0) call error(" Error reading gkkp_expanded")
+     !
+     ! All the branches on every task; the work is distributed over the
+     ! beta slice inside EXCPH_gkkp_eval
      do il=elph_branches(1),elph_branches(2)
        !
-       if (.not.px%element_1D(il)) cycle
-       call EXCPH_gkkp_eval(iq_s,iq_bz,il,k,q,ID_gkkp) ! Calculation of the exc-ph matrix element at iq_bz
+       call EXCPH_gkkp_eval(iq_s,iq_bz,il,k,q,beta_local) ! Calculation of the exc-ph matrix element at iq_bz
        !
        call live_timing(steps=1)
        !
