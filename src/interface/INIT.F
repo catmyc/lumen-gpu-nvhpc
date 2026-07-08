@@ -22,7 +22,7 @@ integer function INIT(en,q,k,X,Xw,Dip,instr,lnstr,CLOSE_Gs,FINALIZE)
 &                         l_real_time,l_ppa,l_lrc_fxc,l_gw0,l_elel_corr,l_elel_scatt,l_elph_corr,l_td_sex,l_EXCPH_gkkp,&
 &                         l_elph_Hamiltonian,l_elph_scatt,l_elphoton_corr,l_elphoton_scatt,l_em1d,l_eval_collisions,&
 &                         l_sc_magnetic,l_sc_electric,l_dipoles,l_pf_fxc,l_nl_optics,l_mpa,l_phel_corr,l_X,l_screen,&
-&                         l_EXCPH_optics,l_EXCPH_lifetime,l_fl_optics
+&                         l_EXCPH_optics,l_EXCPH_lifetime,l_fl_optics,l_nl_resp
  use drivers,        ONLY:l_gpu_test
  use pars,           ONLY:SP
  use parser_m,       ONLY:parser
@@ -348,6 +348,7 @@ integer function INIT(en,q,k,X,Xw,Dip,instr,lnstr,CLOSE_Gs,FINALIZE)
 #if defined _NL
        l_nl_optics=runlevel_is_on('nloptics')
 #endif
+       l_nl_resp=runlevel_is_on('nlresp')
 #if defined _FL
        l_fl_optics=runlevel_is_on('floptics')
 #endif
@@ -393,7 +394,7 @@ integer function INIT(en,q,k,X,Xw,Dip,instr,lnstr,CLOSE_Gs,FINALIZE)
      call parser('DipBandsALL',all_bands)
      !
      Dip%bands_ordered=.not.all_bands
-     l_local=l_sc_run.or.l_real_time.or.l_nl_optics.or.l_fl_optics
+     l_local=l_sc_run.or.l_real_time.or.l_nl_optics.or.l_fl_optics.or.l_nl_resp
      if (l_local)         Dip%bands_ordered=.false.
 #if defined _QED
      if (l_elphoton_corr) Dip%bands_ordered=.false.
