@@ -133,7 +133,7 @@ use D_lattice,     ONLY:Tel,non_periodic_directions,molecule_position,Bose_Temp,
  integer  :: i_field
 #endif
  real(SP) :: IO_times(3)
- logical  :: l_USER_fields(16)
+ logical  :: l_USER_fields(17)
  !
  ! RunLevels...
  !==============
@@ -327,7 +327,7 @@ call it(defs,'ElPhRndNq',  '[ELPH] Read random Q-points',elph_nQ_used,verb_level
  ! Non-linear response functions
  !
  call it(defs,'NRfunc', '[NLRESP] Response function(sc=shift current|shg=second harmonic)',NR_resp_func)
- call it(defs,'NRbands', '[NLRESP] Bands range',NR_bands)
+ call it(defs,'NRBands', '[NLRESP] Bands range',NR_bands)
  call it(defs,'NREnRange',  '[NLRESP] Energy range',NR_er,E_unit)
  call it(defs,'NRDmType',  '[NLRESP] Damping type (Lorentzian | Gaussian)',NR_damp_type)
  call it(defs,'NRDmRange',  '[NLRESP] Damping range',NR_dr,E_unit)

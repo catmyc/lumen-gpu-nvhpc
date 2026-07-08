@@ -241,7 +241,7 @@ subroutine INIT_activate()
  !
  ! Non-linear response functions
  !
- if (l_nl_resp) call initactivate(1,'NRfunc NRbands NREnRange NRDmType NRDmRange NREnSteps')
+ if (l_nl_resp) call initactivate(1,'NRfunc NRBands NREnRange NRDmType NRDmRange NREnSteps')
  !
  ! BSK
  !

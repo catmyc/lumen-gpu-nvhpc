@@ -36,7 +36,7 @@ subroutine LEVELS_mirror(what,E,X,Dip,l_USER_field)
  type(levels)   ::E
  type(DIPOLE_t) ::Dip
  type(X_t)      ::X(5) 
- logical        ::l_USER_field(16),dip_bands_defined
+ logical        ::l_USER_field(17),dip_bands_defined
  !
  integer :: i1,SCATT_bands(2),SCATT_hole_bands(2),DIP_bands(2)
  logical :: SCATT_bands_frozen(E%nb)
@@ -62,6 +62,7 @@ subroutine LEVELS_mirror(what,E,X,Dip,l_USER_field)
    call parser('QpntsRXs',l_USER_field(14))
    call parser('QpntsRXx',l_USER_field(15))
    call parser('BSEQptR', l_USER_field(16))
+   call parser('NRBands', l_USER_field(17))
  endif
  !
  if (STRING_same(what,"MIRROR_q")) then
@@ -144,6 +145,7 @@ subroutine LEVELS_mirror(what,E,X,Dip,l_USER_field)
 #if defined _NL
    if( l_USER_field(10)) call def_dip_bands(NL_bands)
 #endif
+   if( l_USER_field(17)) call def_dip_bands(NR_bands)
    !
    ! Any negative bands?
    !---------------------
