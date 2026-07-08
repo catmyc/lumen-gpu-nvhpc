@@ -75,7 +75,9 @@ subroutine LEVELS_mirror(what,E,X,Dip,l_USER_field)
    if (l_USER_field(13).and.runlevel_is_on('mpa')   ) Dip%iq=X(5)%iq
    if (l_USER_field(14)                             ) Dip%iq=X(2)%iq
    if (l_USER_field(15)                             ) Dip%iq=X(1)%iq
-   if (l_USER_field(16).and..not.(runlevel_is_on('ppa').or.runlevel_is_on('em1s').or.runlevel_is_on('mpa') )) Dip%iq=BS_q
+   if (l_USER_field(16)) then
+     if(.not.(runlevel_is_on('ppa').or.runlevel_is_on('em1s').or.runlevel_is_on('mpa'))) Dip%iq=BS_q
+   endif
   !
  endif
  !
@@ -87,39 +89,7 @@ subroutine LEVELS_mirror(what,E,X,Dip,l_USER_field)
    SCATT_bands_frozen=.false.
    do i1=8,12
      if(.not.(l_USER_field(i1))) cycle
-     !
-#if defined _RT || defined _QED || defined _NL
-     if(i1==8) then
-       SCATT_bands=RT_bands
-       SCATT_bands_frozen=RT_bands_frozen
-     endif
-#endif
-#if defined _SC
-     if(i1==9) SCATT_bands=SC_bands
-#endif
-#if defined _NL
-     if(i1==10) then
-       SCATT_bands=NL_bands
-       SCATT_bands_frozen=NL_bands_frozen
-     endif
-#endif
-#if defined _SC 
-     if(i1==11) then
-       SC_bands   =COLL_bands
-       SCATT_bands=COLL_bands
-     endif
-#endif
-#if defined _RT || defined _QED || defined _NL
-     if(i1==11) then
-       RT_bands   =COLL_bands
-       RT_bands_frozen=COLL_bands_frozen
-       SCATT_bands=COLL_bands
-       SCATT_bands_frozen=COLL_bands_frozen
-     endif
-#endif
-#if defined _QED
-     if(i1==12) SCATT_bands=QP_n_G_bands
-#endif
+     call set_scatt_bands(i1)
    enddo
    !
    ! Bands (Dipoles)
@@ -165,6 +135,42 @@ subroutine LEVELS_mirror(what,E,X,Dip,l_USER_field)
  endif
  !
  contains
+   !
+   subroutine set_scatt_bands(i1)
+     integer, intent(in) :: i1
+#if defined _RT || defined _QED || defined _NL
+     if(i1==8) then
+       SCATT_bands=RT_bands
+       SCATT_bands_frozen=RT_bands_frozen
+     endif
+#endif
+#if defined _SC
+     if(i1==9) SCATT_bands=SC_bands
+#endif
+#if defined _NL
+     if(i1==10) then
+       SCATT_bands=NL_bands
+       SCATT_bands_frozen=NL_bands_frozen
+     endif
+#endif
+#if defined _SC 
+     if(i1==11) then
+       SC_bands   =COLL_bands
+       SCATT_bands=COLL_bands
+     endif
+#endif
+#if defined _RT || defined _QED || defined _NL
+     if(i1==11) then
+       RT_bands   =COLL_bands
+       RT_bands_frozen=COLL_bands_frozen
+       SCATT_bands=COLL_bands
+       SCATT_bands_frozen=COLL_bands_frozen
+     endif
+#endif
+#if defined _QED
+     if(i1==12) SCATT_bands=QP_n_G_bands
+#endif
+   end subroutine set_scatt_bands
    !
    subroutine fix_me(bands)
      integer :: bands(2)

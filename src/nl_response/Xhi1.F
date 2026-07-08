@@ -18,7 +18,7 @@ subroutine Xhi1(E,k,Xw,xhi1_out)
  use R_lattice,      ONLY:bz_samp
  use nl_resp,        ONLY:NR_bands,NR_n_freqs
  use smearing,       ONLY:delta_rep
- use LIVE_t,        ONLY:live_timing
+ use LIVE_t,         ONLY:live_timing
  !     
  use y_memory_alloc
  !
