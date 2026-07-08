@@ -38,7 +38,7 @@ subroutine Xhi1(E,k,Xw,xhi1_out)
  character(2) :: ordering
  !
  xhi1_out=cZERO
- ordering='r'
+ ordering='R'
  i_spin=1
  !
  call live_timing("XHI1:",k%nbz)
