@@ -142,7 +142,7 @@ subroutine DIPOLE_ypp_driver(k,E,q)
  endif
  !
  !... Normalization
- DIP_accumulated=DIP_accumulated/maxval( DIP_accumulated )
+ ! DIP_accumulated=DIP_accumulated/maxval( DIP_accumulated )
  !
  ! ... INTERPOLATION
  if (all(INTERP_grid>0)) call INTERPOLATION_create_the_grid(INTERP_grid)
