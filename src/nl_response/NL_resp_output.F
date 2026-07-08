@@ -25,7 +25,7 @@ subroutine NL_resp_output(Xw, xhi1_out, xhi2_out)
  character(schlen)  :: headings(3,7),headings_dir(7)
  character(1)       :: dir(3)
  real(SP)           :: output_data(7)
- integer	    :: iw
+ integer            :: iw,id,ifile
  !
  ! File names and headings
  ! =========================
@@ -69,7 +69,7 @@ subroutine NL_resp_output(Xw, xhi1_out, xhi2_out)
  do id=1,3
    headings_dir=headings(ifile,1:7)//dir(id)
    call of_open_close(trim(nl_file(ifile)//"_"//dir(id)),'ot')
-   call msg('o '//nl_file(ifile),'# '//NL_resp_func)
+   call msg('o '//nl_file(ifile),'# '//NR_resp_func)
    call msg('o '//nl_file(ifile),'# Bands range    :',NR_bands,INDENT=0)
    call msg('o '//nl_file(ifile),'#')
    call msg('o '//nl_file(ifile),'#',headings_dir,INDENT=0,USE_TABS=.TRUE.)
