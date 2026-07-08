@@ -18,6 +18,8 @@ subroutine Xhi1(E,k,Xw,xhi1_out)
  use R_lattice,      ONLY:bz_samp
  use nl_resp,        ONLY:NR_bands,NR_n_freqs
  use smearing,       ONLY:delta_rep
+ use LIVE_t,        ONLY:live_timing
+ !     
  use y_memory_alloc
  !
  implicit none
@@ -36,7 +38,10 @@ subroutine Xhi1(E,k,Xw,xhi1_out)
  xhi1_out=cZERO
  ordering='r'
  !
+ call live_timing("XHI1:",k%nbz)
  do ikbz=1,k%nbz
+   ! 
+   call live_timing(steps=1)    
    ik=k%sstar(ikbz,1)
    is=k%sstar(ikbz,2)
    do iv=NR_bands(1),E%nbf(1)
@@ -49,5 +54,6 @@ subroutine Xhi1(E,k,Xw,xhi1_out)
      enddo
    enddo
  enddo     
+ call live_timing( )    
  !
 end subroutine Xhi1
