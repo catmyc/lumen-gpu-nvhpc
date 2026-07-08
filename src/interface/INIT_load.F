@@ -330,7 +330,7 @@ call it(defs,'ElPhRndNq',  '[ELPH] Read random Q-points',elph_nQ_used,verb_level
  call it(defs,'NRbands', '[NLRESP] Bands range',NR_bands)
  call it(defs,'NREnRange',  '[NLRESP] Energy range',NR_er,E_unit)
  call it(defs,'NRDmType',  '[NLRESP] Damping type (Lorentzian | Gaussian)',NR_damp_type)
-call it(defs,'NRDmRange',  '[NLRESP] Damping range',NR_dr,E_unit)
+ call it(defs,'NRDmRange',  '[NLRESP] Damping range',NR_dr,E_unit)
  call it(defs,'NREnSteps',  '[NLRESP] Energy steps',NR_n_freqs)
  !
  ! BSE/BSK
