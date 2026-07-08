@@ -18,7 +18,7 @@ subroutine NL_resp_driver(E,k,q,Dip)
  use frequency,      ONLY:w_samp,W_reset
  use DIPOLES,        ONLY:DIPOLE_t
  use R_lattice,      ONLY:bz_samp,qindx_free
- use nl_resp,        ONLY:NR_resp_func,NR_n_freqs,NR_dr,NR_er,NR_damp_type
+ use nl_resp,        ONLY:NR_resp_func,NR_n_freqs,NR_dr,NR_er,NR_damp_type,NR_bands
  use y_memory_alloc
  !
  implicit none
