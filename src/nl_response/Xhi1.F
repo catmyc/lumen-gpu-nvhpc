@@ -12,9 +12,10 @@
 subroutine Xhi1(E,k,Xw,xhi1_out)
  !
  use pars,           ONLY:pi,SP,cI,cZERO,cONE,schlen
- use electrons,      ONLY:levels,n_sp_pol
+ use electrons,      ONLY:levels,n_sp_pol,spin_occ
  use DIPOLES,        ONLY:DIP_iR
  use frequency,      ONLY:w_samp
+ use D_lattice,      ONLY:DL_vol
  use R_lattice,      ONLY:bz_samp
  use nl_resp,        ONLY:NR_bands,NR_n_freqs
  use smearing,       ONLY:delta_rep
@@ -31,28 +32,32 @@ subroutine Xhi1(E,k,Xw,xhi1_out)
  !
  ! Work Space
  !
- integer      :: iv,ic,ik,is,ikbz,id
+ integer      :: iv,ic,ik,is,ikbz,id,i_spin
  complex(SP)  :: pole,dipole(3)
+ real(SP)     :: eh_occ
  character(2) :: ordering
  !
  xhi1_out=cZERO
  ordering='r'
+ i_spin=1
  !
  call live_timing("XHI1:",k%nbz)
  do ikbz=1,k%nbz
    call live_timing(steps=1)    
    ik=k%sstar(ikbz,1)
    is=k%sstar(ikbz,2)
-   do iv=NR_bands(1),E%nbf(1)
-     do ic=E%nbf(1),NR_bands(2)
-        pole=E%E(ic,ik,1)-E%E(iv,ik,1)
+   do iv=NR_bands(1),E%nbf(i_spin)
+     do ic=E%nbf(i_spin),NR_bands(2)
+        eh_occ = E%f(iv,ik,i_spin)*(spin_occ-E%f(ic,ik,i_spin))
+        pole=E%E(ic,ik,i_spin)-E%E(iv,ik,i_spin)
         call DIPOLE_rotate(ic,iv,ikbz,1,"DIP_iR",k,dipole)
         do id=1,3
-          xhi1_out(:,id)=xhi1_out(:,id)+dipole(id)*conjg(dipole(id))*delta_rep(Xw%p(:),pole,ordering,Xw%damp_type)
+          xhi1_out(:,id)=xhi1_out(:,id)+dipole(id)*conjg(dipole(id))*eh_occ*delta_rep(Xw%p(:),pole,ordering,Xw%damp_type)
         enddo
      enddo
    enddo
  enddo     
  call live_timing( )    
+ xhi1_out=xhi1_out/spin_occ/real(k%nbz,SP)/DL_vol
  !
 end subroutine Xhi1
