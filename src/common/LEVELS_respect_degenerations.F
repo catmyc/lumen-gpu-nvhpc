@@ -27,6 +27,7 @@ subroutine LEVELS_respect_degenerations(E,Dip,X)
 #if defined _NL
  use nl_optics,      ONLY:NL_bands
 #endif
+ use nl_resp,        ONLY:NR_bands
  !
  implicit none
  !

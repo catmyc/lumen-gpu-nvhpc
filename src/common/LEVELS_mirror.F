@@ -28,6 +28,7 @@ subroutine LEVELS_mirror(what,E,X,Dip,l_USER_field)
 #if defined _NL
  use nl_optics,      ONLY:NL_bands,NL_bands_frozen
 #endif
+ use nl_resp,        ONLY:NR_bands
  !
  implicit none
  !
