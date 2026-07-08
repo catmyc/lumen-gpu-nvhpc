@@ -43,7 +43,6 @@ subroutine Xhi1(E,k,Xw,xhi1_out)
  !
  call live_timing("XHI1:",k%nbz)
  do ikbz=1,k%nbz
-   call live_timing(steps=1)    
    ik=k%sstar(ikbz,1)
    is=k%sstar(ikbz,2)
    do iv=NR_bands(1),E%nbf(i_spin)
@@ -56,6 +55,7 @@ subroutine Xhi1(E,k,Xw,xhi1_out)
         enddo
      enddo
    enddo
+   call live_timing(steps=1)    
  enddo     
  call live_timing( )    
  xhi1_out=xhi1_out/spin_occ/real(k%nbz,SP)/DL_vol
