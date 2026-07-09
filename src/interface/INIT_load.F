@@ -116,6 +116,7 @@ use D_lattice,     ONLY:Tel,non_periodic_directions,molecule_position,Bose_Temp,
 #if defined _PHEL
  use PHEL,          ONLY:PH_Self_Energy_mode,PH_DbGd_points,PH_Q,PHEL_broad_factor,PHEL_fit_Energies
 #endif
+ use levels_mirror_m, ONLY: num_user_fields
  !
  implicit none
  !
@@ -133,13 +134,13 @@ use D_lattice,     ONLY:Tel,non_periodic_directions,molecule_position,Bose_Temp,
  integer  :: i_field
 #endif
  real(SP) :: IO_times(3)
- logical  :: l_USER_fields(17)
+ logical  :: l_USER_fields(num_user_fields)
  !
  ! RunLevels...
  !==============
  !
  ! ... list of USER fields 
- call LEVELS_mirror("USER_fields",en,X,Dip,l_USER_fields)
+ call LEVELS_get_user_fields(l_USER_fields)
  !
  ! ... from C_driver
  !
@@ -834,8 +835,8 @@ call it(defs,'ElPhRndNq',  '[ELPH] Read random Q-points',elph_nQ_used,verb_level
  if (initmode==4) then
    !
    call LEVELS_frozen(en)
-   call LEVELS_mirror("MIRROR_q",en,X,Dip,l_USER_fields)
-   call LEVELS_mirror("MIRROR_bands",en,X,Dip,l_USER_fields)
+   call LEVELS_mirror_q(l_USER_fields,X,Dip)
+   call LEVELS_mirror_bands(en,X,Dip,l_USER_fields)
  endif
  ! 
  contains 
