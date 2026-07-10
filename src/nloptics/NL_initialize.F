@@ -51,7 +51,7 @@ subroutine NL_initialize(E,k)
  !
  ! Working space
  !
- real(SP) :: Time,W_0,T_0,sigma,E_dot_rot_axis 
+ real(SP) :: Time,W_0,T_0,sigma,E_dot_rot_axis,dt 
  integer  :: i1,i2,ik,i_sp_pol,n_active_fields,Integr_steps
  logical  :: l_velocity_gauge_tmp
  real(SP) :: Sampling_Time,Gamma_ij,min_Gamma_ij,max_Gamma_ij
@@ -120,6 +120,10 @@ subroutine NL_initialize(E,k)
  if(l_tstep_divisor) then
    if(Efield(1)%ef_name/='SOFTSIN'.or.Efield(1)%ef_name/='SIN') &
 &    call error("Tstep divisor compatible only with SIN or SOFTSIN ")
+   if(.not.l_pump_and_probe)  call error("Tstep divisor works only in p&p mode: yambo -u p")
+   dt=EtoT(E=Efield(1)%frequency)/RT_step       
+   RT_step=EtoT(E=Efield(1)%frequency)/nint(dt)
+   call msg("rs","Time step changed to: ",(RT_step/FS2AUT),'fs')
  endif
  !
  ! Check double-precision and other possible errors
