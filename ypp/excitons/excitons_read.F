@@ -26,6 +26,9 @@ subroutine excitons_read(k,Xk,en,Xen,iq,what,verbose,io_err)
  &                       BS_R_left_magn,BS_R_right_magn,BS_R_right_dich,&
  &                       BS_E,BS_E_SOC_corr,BS_R_PL,Xbsk,MAGNON_Res_threshold,&
  &                       l_magnons,EXCITONS_user_indexes,EXCITONS_n_user_states
+#if defined _YPP_RT
+ use YPP_real_time, ONLY:l_RT_abs
+#endif
  use y_memory_alloc
  !
  implicit none
@@ -46,7 +49,7 @@ subroutine excitons_read(k,Xk,en,Xen,iq,what,verbose,io_err)
  integer, external ::io_BS,io_E_SOC_map
  !
  integer                  :: neh,exc_lims(2)
- logical                  :: l_check,l_eigenval,l_eigenvec,l_clean
+ logical                  :: l_check,l_eigenval,l_eigenvec,l_clean,l_few_exc
  character(schlen)        :: mesg
  !
  l_check   =index(what,"check")        >0
@@ -137,7 +140,11 @@ subroutine excitons_read(k,Xk,en,Xen,iq,what,verbose,io_err)
    ! Loading tables and eigenvectors
    !
    exc_lims=(/1,BSS_n_eig/)
-   if (EXCITONS_n_user_states>1) &
+   l_few_exc=(EXCITONS_n_user_states>1)
+#if defined _YPP_RT
+   l_few_exc=l_few_exc .and. .not.l_RT_abs
+#endif
+   if (l_few_exc) &
    & exc_lims=(/EXCITONS_user_indexes(1),EXCITONS_user_indexes(EXCITONS_n_user_states)/)
    YAMBO_ALLOC(BSS_eh_table,(BS_H_dim,5))
    YAMBO_ALLOC(BS_mat,(BS_H_dim,exc_lims(1):exc_lims(2)))
