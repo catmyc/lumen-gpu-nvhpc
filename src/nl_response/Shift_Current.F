@@ -12,8 +12,9 @@
 subroutine Shift_Current(E,k,Dip,Xw,xhi2_out)
  !
  use pars,           ONLY:pi,SP,cZERO,cONE,schlen
- use electrons,      ONLY:levels,n_sp_pol
+ use electrons,      ONLY:levels,n_sp_pol,spin_occ
  use DIPOLES,        ONLY:DIPOLE_t
+ use D_lattice,      ONLY:DL_vol
  use frequency,      ONLY:w_samp
  use R_lattice,      ONLY:bz_samp
  use nl_resp,        ONLY:NR_bands,NR_n_freqs

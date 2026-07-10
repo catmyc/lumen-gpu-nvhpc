@@ -16,7 +16,7 @@ subroutine NL_initialize(E,k)
  use vec_operate,    ONLY:normalize_v,v_norm,cross_product
  use collision_ext,  ONLY:COLLISIONS_CV_only,COLL_bands_frozen,COLLISIONS_load_SP,COLLISIONS_compr
  use hamiltonian,    ONLY:H_potential
- use units,          ONLY:AU2VMm1,AUT2FS,HA2EV
+ use units,          ONLY:AU2VMm1,AUT2FS,HA2EV,FS2AUT
  use electrons,      ONLY:levels,n_sp_pol
  use X_m,            ONLY:global_gauge
  use zeros,          ONLY:zero_dfl
