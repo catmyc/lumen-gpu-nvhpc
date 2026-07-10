@@ -118,7 +118,8 @@ subroutine NL_initialize(E,k)
  ! Change time-step to be a divisor of field period
  ! ================================================
  if(l_tstep_divisor) then
-
+   if(Efield(1)%ef_name/='SOFTSIN'.or.Efield(1)%ef_name/='SIN') &
+&    call error("Tstep divisor compatible only with SIN or SOFTSIN ")
  endif
  !
  ! Check double-precision and other possible errors
