@@ -3,7 +3,7 @@
 !
 ! Copyright (C) 2024 The Yambo Team
 !
-! Authors (see AUTHORS file for details): AM, AC, DS
+! Authors (see AUTHORS file for details): AM, CA, DS
 !
 module levels_mirror_m
   implicit none

@@ -55,7 +55,7 @@ subroutine NL_initialize(E,k)
  integer  :: i1,i2,ik,i_sp_pol,n_active_fields,Integr_steps
  logical  :: l_velocity_gauge_tmp
  real(SP) :: Sampling_Time,Gamma_ij,min_Gamma_ij,max_Gamma_ij
- logical  :: l_no_compress_COLL
+ logical  :: l_no_compress_COLL,l_tstep_divisor
  character(schlen)  :: field_defs(n_fields_defs_max)
  !
  ! Parser
@@ -68,6 +68,7 @@ subroutine NL_initialize(E,k)
  call parser('NoComprCOLL',          l_no_compress_COLL)
  call parser('NoUseSymm',            l_no_res_symms)
  call parser('SaveVbhistory',        SAVE_Vb_history)
+ call parser('NLStepDiv',            l_tstep_divisor)
  !call parser('SaveVbfloquet',        SAVE_Vb_floquet)
  call parser('VelGaugeNoDiam',       l_velocity_gauge_tmp)
  call parser('UseDipoles',           l_use_DIPOLES)
@@ -112,6 +113,12 @@ subroutine NL_initialize(E,k)
     !
     if(trim(NL_Correlation)=='IPA') l_velocity_IPA=.TRUE.
     !
+ endif
+ ! 
+ ! Change time-step to be a divisor of field period
+ ! ================================================
+ if(l_tstep_divisor) then
+
  endif
  !
  ! Check double-precision and other possible errors
@@ -228,6 +235,8 @@ subroutine NL_initialize(E,k)
    n_active_fields=n_active_fields+1
    !
  enddo
+ !
+ if(l_tstep_divisor.and.n_active_fields>1) call error("Time step can be divisor only of one field period!!! ")
  !
  if(n_active_fields==0) call error('Not valid external field present!')
  !
