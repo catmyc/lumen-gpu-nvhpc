@@ -139,9 +139,12 @@ subroutine EXCPH_gkkp_driver(E,k,q,X)
  if(io_err==0) then
    l_GKKP_expanded_DB_exists=.true.
    call ELPH_databases_grids_map(k,q)
+   if (.not.l_EXCPH_Gamma_only) then 
+   !build_Q_map is not used in and q=0 subrotuines
    call k_ibz2bz(q,"i",.false.)
    call build_Q_map(q)
    call k_ibz2bz(q,"d",.false.)
+   endif
  endif
  !
  ! Check if exciton-phonon matrix elements have been already calculated
