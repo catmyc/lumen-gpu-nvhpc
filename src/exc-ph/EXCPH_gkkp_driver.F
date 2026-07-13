@@ -71,8 +71,8 @@ subroutine EXCPH_gkkp_driver(E,k,q,X)
  use LIVE_t,         ONLY:live_timing
  use timing_m,       ONLY:timing
  use com,            ONLY:msg
- use parallel_m,    ONLY:PP_indexes,myid,PP_indexes_reset
- use parallel_int,  ONLY:PP_redux_wait,PARALLEL_index
+ use parallel_m,    ONLY:PP_indexes,myid,PP_indexes_reset, master_cpu
+ use parallel_int,  ONLY:PP_redux_wait,PARALLEL_index, PP_wait
  !
  use y_memory_alloc
  !
@@ -260,9 +260,11 @@ subroutine EXCPH_gkkp_driver(E,k,q,X)
  if (io_err/=0) call error('El-Ph database not found')
  !
  ! Write headers
- !
+ if (master_cpu) then
  call io_control(ACTION=OP_WR,SEC=(/1/),ID=ID_exc_gkkp)
  io_err=io_EXCPH_gkkp(ID_exc_gkkp)
+ endif
+ call PP_wait()
  !
  ! Get q-point coordinates in the q-BZ
  YAMBO_ALLOC(EXCPH_q,(q%nbz,3))
@@ -304,7 +306,10 @@ subroutine EXCPH_gkkp_driver(E,k,q,X)
      !
      iq_db=Q_io_map(iq_bz)
      IO_ACT=manage_action(RD_CL_IF_END,iq_bz,1,nq_bz_loop)
+     if (master_cpu) then
      call io_control(ACTION=IO_ACT,SEC=(/iq_db+1/),ID=ID_gkkp)
+     endif
+     call PP_wait()
      io_err=io_ELPH(ID_gkkp,'gkkp_expanded')
      if (io_err/=0) call error(" Error reading gkkp_expanded")
      !
