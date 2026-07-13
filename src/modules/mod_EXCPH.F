@@ -41,7 +41,11 @@ module EXCPH
  !
  ! ... GKKP & EXC-PH Interaction
  !
- logical  :: l_const_elph,l_abs_elph,l_abs_exc,l_elec_only,l_hole_only 
+ logical  :: l_const_elph,l_abs_elph,l_abs_exc,l_elec_only,l_hole_only
+ logical  :: l_EXCPH_Gamma_only=.FALSE. ! compute/write only the q=Gamma (iq=1) fragment
+                                        ! (set by RAMAN_oneph_exc; NOTE: the resulting DB
+                                        !  passes the header check of a later full-q run,
+                                        !  delete ndb.excph_gkkp to recompute all q)
  complex(SP), allocatable :: EXCPH_Gkkp(:,:,:)
  integer                  :: n_exc_in
  integer                  :: n_exc_out
@@ -322,6 +326,11 @@ module EXCPH
     integer :: iq,idb
     real(SP) :: v_rlu(3)
     !
+    ! Guard against a second invocation (e.g. the exc-ph driver called
+    ! from within the Raman runlevel)
+    if (allocated(DB_Q_map)) then
+      YAMBO_FREE(DB_Q_map)
+    endif
     YAMBO_ALLOC(DB_Q_map,(q%nbz))
     !
     ! In this case nibz=nbz

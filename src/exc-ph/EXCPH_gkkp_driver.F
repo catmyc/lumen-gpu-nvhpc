@@ -66,7 +66,8 @@ subroutine EXCPH_gkkp_driver(E,k,q,X)
  use EXCPH,          ONLY:BS_mat_in,BS_mat_out,BSS_eh_table_in,EXCPH_gkkp,BS_E_in,BS_E,BSS_eh_table_m1_in,&
 &                         EXCPH_states,EXCPH_sum,k_plus_q_table,build_Q_map,EXCPH_q, &
 &                         EXCPH_gkkp_alloc,EXCPH_gkkp_free,l_const_elph,l_abs_elph,l_abs_exc,l_elec_only,l_hole_only, &
-&                         n_exc_in,n_exc_out,BSE_alloc,BSE_free,BSE_in_alloc,BSE_out_alloc,BSE_in_free
+&                         n_exc_in,n_exc_out,BSE_alloc,BSE_free,BSE_in_alloc,BSE_out_alloc,BSE_in_free, &
+&                         l_EXCPH_Gamma_only
  use LIVE_t,         ONLY:live_timing
  use timing_m,       ONLY:timing
  use com,            ONLY:msg
@@ -89,7 +90,7 @@ subroutine EXCPH_gkkp_driver(E,k,q,X)
  integer  :: ID_phases
  integer  :: ID_gkkp,ID_exc_gkkp,io_err,io_ID,IO_ACT
  integer  :: il,iq_bz,iq,i_star,iq_s,elph_branches_save(2),iq_db
- integer  :: beta_local(2),n_beta_local,first_rot
+ integer  :: beta_local(2),n_beta_local,first_rot,nq_ibz_loop,nq_bz_loop,ik_bz
  logical  :: l_min_mem
  ! Debug
  !integer :: ik
@@ -157,10 +158,22 @@ subroutine EXCPH_gkkp_driver(E,k,q,X)
  call k_build_up_BZ_tables(k)
  call k_build_up_BZ_tables(q)
  !
+ ! Gamma-only mode (used by the Raman runlevel): compute and write only
+ ! the iq=1 fragment. The q-loop machinery below degrades gracefully:
+ ! the star of Gamma has a single (identity) member, so the eigenvector
+ ! rotation is a plain copy and the WF phases are never needed.
+ !
+ nq_ibz_loop=q%nibz ; nq_bz_loop=q%nbz
+ if (l_EXCPH_Gamma_only) then
+   nq_ibz_loop=1 ; nq_bz_loop=1
+   call msg('sr','[EXCPH] Gamma-only mode: computing the q=1 fragment only')
+ endif
+ !
  l_min_mem=.false.
  !
  ! Pre-requisite: calculate electronic phases (needed to rotate the excitonic wavefunctions)
- if(nsym>1) call ELEC_WF_phases(E,k,l_min_mem,ID_phases)
+ ID_phases=0
+ if(nsym>1 .and. .not.l_EXCPH_Gamma_only) call ELEC_WF_phases(E,k,l_min_mem,ID_phases)
  !
  call EXCPH_load_L(1,X,'check','Lin') ! At present the Lin can be only gamma iq=1
  !
@@ -214,7 +227,14 @@ subroutine EXCPH_gkkp_driver(E,k,q,X)
  !
  ! K plus q table
  !
- call build_k_plus_q_table()
+ if (l_EXCPH_Gamma_only) then
+   ! k+Gamma=k for all k: no qindx_B (BSEscatt setup) needed
+   do ik_bz=1,k%nbz
+     k_plus_q_table(ik_bz,1)=ik_bz
+   enddo
+ else
+   call build_k_plus_q_table()
+ endif
  !
  ! BSS_eh_table_m1
  !
@@ -248,12 +268,12 @@ subroutine EXCPH_gkkp_driver(E,k,q,X)
  ! Main q-loop
  !
  !call k_ibz2bz(k,"i",.false.)
- call live_timing('Excitonic Gkkp',q%nbz*(elph_branches(2)-elph_branches(1)+1))
+ call live_timing('Excitonic Gkkp',nq_bz_loop*(elph_branches(2)-elph_branches(1)+1))
  !
  !open(47, file = 'BS_mat_q.dat')
  !write (47,*) "# BS_mat_q rotated: each q, each exciton state alpha, all transitions"
  !
- do iq=1,q%nibz
+ do iq=1,nq_ibz_loop
    !
    !if (.not.px%element_1D(iq)) cycle
    !
@@ -280,7 +300,7 @@ subroutine EXCPH_gkkp_driver(E,k,q,X)
      ! (it holds all the branches; it was previously re-read per branch)
      !
      iq_db=Q_io_map(iq_bz)
-     IO_ACT=manage_action(RD_CL_IF_END,iq_bz,1,q%nbz)
+     IO_ACT=manage_action(RD_CL_IF_END,iq_bz,1,nq_bz_loop)
      call io_control(ACTION=IO_ACT,SEC=(/iq_db+1/),ID=ID_gkkp)
      io_err=io_ELPH(ID_gkkp,'gkkp_expanded')
      if (io_err/=0) call error(" Error reading gkkp_expanded")
@@ -301,7 +321,7 @@ subroutine EXCPH_gkkp_driver(E,k,q,X)
      !
      ! I/O
      !=====
-     IO_ACT=manage_action(WR_CL_IF_END,iq_bz,1,q%nbz)
+     IO_ACT=manage_action(WR_CL_IF_END,iq_bz,1,nq_bz_loop)
      call io_control(ACTION=IO_ACT,SEC=(/iq_bz+1/),ID=ID_exc_gkkp)
      io_err=io_EXCPH_gkkp(ID_exc_gkkp)
      !
