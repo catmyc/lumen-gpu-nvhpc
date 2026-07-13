@@ -306,10 +306,7 @@ subroutine EXCPH_gkkp_driver(E,k,q,X)
      !
      iq_db=Q_io_map(iq_bz)
      IO_ACT=manage_action(RD_CL_IF_END,iq_bz,1,nq_bz_loop)
-     if (master_cpu) then
      call io_control(ACTION=IO_ACT,SEC=(/iq_db+1/),ID=ID_gkkp)
-     endif
-     call PP_wait()
      io_err=io_ELPH(ID_gkkp,'gkkp_expanded')
      if (io_err/=0) call error(" Error reading gkkp_expanded")
      !
@@ -330,8 +327,11 @@ subroutine EXCPH_gkkp_driver(E,k,q,X)
      ! I/O
      !=====
      IO_ACT=manage_action(WR_CL_IF_END,iq_bz,1,nq_bz_loop)
+     if (master_cpu) then
      call io_control(ACTION=IO_ACT,SEC=(/iq_bz+1/),ID=ID_exc_gkkp)
      io_err=io_EXCPH_gkkp(ID_exc_gkkp)
+     endif
+     call PP_wait()
      !
    enddo
    !
