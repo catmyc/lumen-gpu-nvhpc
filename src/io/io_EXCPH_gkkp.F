@@ -1,8 +1,8 @@
 !
-!        Copyright (C) 2000-2019 the YAMBO team
-!              http://www.yambo-code.org
+!        Copyright (C) 2025-2026 the Lumen team
+!              https://www.lumen-code.org/
 !
-! Authors (see AUTHORS file for details): AM
+! Authors (see AUTHORS file for details): AM, PMI
 !
 ! headers
 !
@@ -47,7 +47,8 @@ integer function io_EXCPH_gkkp(ID)
  !! BSE L matrices used during writing match those used when reading.
  !!
  use pars,           ONLY:SP,schlen
- use IO_m,           ONLY:io_sec,read_is_on,frag_ELPH,io_status
+ use IO_m,           ONLY:io_sec,read_is_on,write_is_on,frag_ELPH,io_status
+ use parallel_m,     ONLY:master_cpu
  use IO_int,         ONLY:io_connect,io_disconnect,io_elemental,io_bulk,io_header,&
 &                         def_variable_bulk,io_variable_bulk,io_fragment
  use EXCPH,          ONLY:EXCPH_Gkkp,EXCPH_sum,EXCPH_states,&
@@ -149,14 +150,35 @@ integer function io_EXCPH_gkkp(ID)
  if (.not. read_is_on(ID)) then
    VAR_name="EXCPH_Q"//trim(intc(iq))
    call def_variable_bulk(ID_frag,trim(VAR_name),1,(/3/),SP)
-   call io_variable_bulk(ID_frag,1,R1=EXCPH_q(iq,:))
+   ! Written by the master only: with _PAR_IO all tasks pass through here,
+   ! and in the serial streamed-gather the master is the only caller anyway
+   if (master_cpu) call io_variable_bulk(ID_frag,1,R1=EXCPH_q(iq,:))
  endif
+ !
+ ! The on-disk variable keeps the FULL dimensions on write and read.
+ ! On write, EXCPH_Gkkp may hold only a beta slice (its lower bound in
+ ! dim 2 is the first beta state of the slab): the data write puts that
+ ! slab at the corresponding offset of the on-disk variable.
+ !  - with _PAR_IO: every task writes its own slab (definitions are
+ !    collective, data writes are independent)
+ !  - without _PAR_IO: the master calls this routine once per slab
+ !    (its own, then each received one: the streamed gather in the
+ !    driver); def_variable_bulk reuses the on-disk variable on the
+ !    subsequent calls
  !
  VAR_name="EXCITON_PH_GKKP_Q"//trim(intc(iq))
  VAR_size=(/2,ph_modes,EXCPH_sum(2),EXCPH_states(2)/)
  dim_names = [character(schlen) :: 'complex','PH_modes','N_exc_sum','N_exc_states']
+#if defined _PAR_IO
+ call def_variable_bulk(ID_frag,trim(VAR_name),1,VAR_size,SP,dim_names,par_io_kind='independent')
+#else
  call def_variable_bulk(ID_frag,trim(VAR_name),1,VAR_size,SP,dim_names)
- call io_variable_bulk(ID_frag,1,C3=EXCPH_gkkp)
+#endif
+ if (write_is_on(ID).and.size(EXCPH_Gkkp,2)>0) then
+   call io_variable_bulk(ID_frag,1,C3=EXCPH_gkkp,&
+&                        IPOS=(/1,1,lbound(EXCPH_Gkkp,2)-EXCPH_sum(1)+1,1/))
+ endif
+ if (read_is_on(ID)) call io_variable_bulk(ID_frag,1,C3=EXCPH_gkkp)
  !
  io_EXCPH_gkkp=io_status(ID)
  !

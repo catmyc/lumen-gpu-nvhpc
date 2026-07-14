@@ -219,8 +219,13 @@ module EXCPH
      YAMBO_FREE(EXCPH_Renorm_PL_PH_abs)
    end subroutine Renorm_free
    !
-   subroutine EXCPH_gkkp_alloc()
-     YAMBO_ALLOC(EXCPH_Gkkp,(ph_modes,EXCPH_sum(1):EXCPH_sum(2),EXCPH_states(1):EXCPH_states(2)))
+   subroutine EXCPH_gkkp_alloc(states_range)
+     !
+     integer, optional :: states_range(2)
+     integer           :: r(2)
+     r=(/EXCPH_sum(1),EXCPH_sum(2)/)
+     if (present(states_range)) r=states_range
+     YAMBO_ALLOC(EXCPH_Gkkp,(ph_modes,r(1):r(2),EXCPH_states(1):EXCPH_states(2)))
      EXCPH_gkkp          =cZERO
    end subroutine EXCPH_gkkp_alloc
    !

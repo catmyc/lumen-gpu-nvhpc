@@ -2,7 +2,7 @@
 !        Copyright (C) 2000-2021 the YAMBO team
 !              http://www.yambo-code.org
 !
-! Authors (see AUTHORS file for details): AM FP
+! Authors (see AUTHORS file for details): AM FP PMI
 !
 ! headers
 !

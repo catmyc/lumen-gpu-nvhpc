@@ -45,7 +45,7 @@ module parallel_int
  end interface PP_bcast
  !
  interface PP_send_and_receive
-   module procedure PP_snd_rcv_c2,PP_snd_rcv_c1,PP_snd_rcv_r2
+   module procedure PP_snd_rcv_c3,PP_snd_rcv_c2,PP_snd_rcv_c1,PP_snd_rcv_r2
  end interface PP_send_and_receive
  !
  interface 
@@ -1274,6 +1274,36 @@ module parallel_int
      !
      local_type=MPI_REAL
      if (SP==DP) local_type=MPI_DOUBLE_PRECISION
+     !
+     LOCAL_COMM=mpi_comm_world
+     if (present(COMM)) then
+       LOCAL_COMM=COMM
+     endif
+     LOCAL_TAG=1
+     if (present(TAG)) then
+       LOCAL_TAG=TAG
+     endif
+     if (LOCAL_COMM==comm_default_value) return
+     !
+     if (mode=="send"   ) call MPI_SEND(array,size(array),local_type,node ,LOCAL_TAG, LOCAL_COMM,i_err)
+     if (mode=="receive") call MPI_RECV(array,size(array),local_type,node ,LOCAL_TAG, LOCAL_COMM, MP_status, i_err)
+     !
+#endif
+   end subroutine
+   !
+   subroutine PP_snd_rcv_c3(mode,array,node,COMM,TAG)
+     character(*):: mode
+     complex(SP) :: array(:,:,:)
+     integer, intent(in) :: node
+     integer, optional   :: COMM
+     integer, optional   :: TAG
+#if defined _MPI
+     integer, dimension(MPI_STATUS_SIZE) :: MP_status
+     integer::LOCAL_COMM,LOCAl_TAG,i_err! Work Space
+     if (ncpu==1) return
+     !
+     local_type=MPI_COMPLEX
+     if (SP==DP) local_type=MPI_DOUBLE_COMPLEX
      !
      LOCAL_COMM=mpi_comm_world
      if (present(COMM)) then
