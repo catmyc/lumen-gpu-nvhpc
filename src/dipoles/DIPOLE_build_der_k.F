@@ -108,6 +108,11 @@ subroutine DIPOLE_build_der_k(Xen,Xk,Dip,direction_is_todo)
        do istep=1,max_step
          ! 
          ! Yambo version
+         ! From checks against the g_space dipoles, also the derk dipoles
+         ! emerging from the next lines have the inverted indexes, i.e.
+         ! Der_k_red(ic,iv)=<iv|r|ic>. To check where this inversion takes place
+         ! because it is not evident from the equations / implementation
+         ! See also: https://gitlab.com/lumen-code/lumen/-/work_items/290
          Der_k_red(:,:,istep)=+matmul(U_r(:,:,1,istep,id_red),hermitian(U_r(:,:,3,istep,id_red)) )  &
          &                    -matmul(U_l(:,:,1,istep,id_red),hermitian(U_l(:,:,3,istep,id_red)) )
          ! Virk-Sipe version

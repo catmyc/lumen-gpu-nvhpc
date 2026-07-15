@@ -173,18 +173,14 @@ subroutine exc_exc_residuals(N_dirs,DIP_dir,DIP_dir_table,Xen,Xk,iq_ibz,iq_s,iq_
          if (abs(E_eh) <  Eeh_threshold ) i_dip=3
          if (abs(E_eh) >= Eeh_threshold ) i_dip=1
          !
-         if (trim(global_gauge)=="velocity") then
-           call DIPOLE_rotate(i_c,i_c_p,i_kmq_bz,i_spin,DIP_kind,Xk,DIP_bare)
-         elseif (trim(global_gauge)=="length") then
-           call DIPOLE_rotate(i_c,i_c_p,i_kbz,i_spin,DIP_kind,Xk,DIP_bare)
-         else
-           call error("unknown gauge")
-         endif
+         call DIPOLE_rotate(i_c,i_c_p,i_kbz,i_spin,DIP_kind,Xk,DIP_bare)
+         ! Here we do a conjg to invert the i_c and i_c_p indexes, since
+         ! DIP_rotate(i_c,i_c_p) gives <i_c_p| O | i_c>, while we want <i_c| O | i_c_p>
          DIP_rot=conjg(DIP_f*DIP_bare)
          !
          do i_dir=1,N_dirs
            DIP_dot=dot_product(DIP_dir(i_dir,:),DIP_rot)
-           dip_tmp(i_dip,i_dir)=dip_tmp(i_dip,i_dir)+conjg(BS_mat_q(i_cv,i_l_ref))*conjg(DIP_dot)*BS_mat_q(i_cv_p,i_l)
+           dip_tmp(i_dip,i_dir)=dip_tmp(i_dip,i_dir)+conjg(BS_mat_q(i_cv,i_l_ref))*DIP_dot*BS_mat_q(i_cv_p,i_l)
          enddo
          !
        enddo
@@ -206,18 +202,14 @@ subroutine exc_exc_residuals(N_dirs,DIP_dir,DIP_dir_table,Xen,Xk,iq_ibz,iq_s,iq_
          if (abs(E_eh) <  Eeh_threshold ) i_dip=3
          if (abs(E_eh) >= Eeh_threshold ) i_dip=2
          !
-         if (trim(global_gauge)=="length") then
-           call DIPOLE_rotate(i_v_p,i_v,i_kmq_bz,i_spin,DIP_kind,Xk,DIP_bare)
-         elseif (trim(global_gauge)=="velocity") then
-           call DIPOLE_rotate(i_v_p,i_v,i_kbz,i_spin,DIP_kind,Xk,DIP_bare)
-         else
-           return
-         endif
+         call DIPOLE_rotate(i_v_p,i_v,i_kmq_bz,i_spin,DIP_kind,Xk,DIP_bare)
+         ! Here we do a conjg to invert the i_v and i_v_p indexes, since
+         ! DIP_rotate(i_v_p,i_v) gives <i_v| O | i_v_p>, while we want <i_v_p| O | i_v>
          DIP_rot=conjg(DIP_f*DIP_bare)
          !
          do i_dir=1,N_dirs
            DIP_dot=dot_product(DIP_dir(i_dir,:),DIP_rot)
-           dip_tmp(i_dip,i_dir)=dip_tmp(i_dip,i_dir)-conjg(BS_mat_q(i_cv,i_l_ref))*conjg(DIP_dot)*BS_mat_q(i_cv_p,i_l)
+           dip_tmp(i_dip,i_dir)=dip_tmp(i_dip,i_dir)-conjg(BS_mat_q(i_cv,i_l_ref))*DIP_dot*BS_mat_q(i_cv_p,i_l)
          enddo
          !
        enddo
