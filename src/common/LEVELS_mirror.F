@@ -205,10 +205,10 @@ contains
 
   subroutine fix_me(bands)
     integer :: bands(2)
-    if (all((/bands > 0/))) return
-    bands(1) = max(bands(1), 1)
-    if (bands(2) > 0) bands(2) = min(bands(2), E%nb)
-    if (bands(2) < 0) bands(2) = E%nb
+    if (bands(2)>E%nb) call error("Number of bands in input larger than bands 
+available")
+    if (bands(1)<=0) bands(1)=1
+    if (bands(2)<=0) bands(2)=E%nb
   end subroutine fix_me
 
   subroutine def_dip_bands(bands_in)
