@@ -1,8 +1,8 @@
 !
-!        Copyright (C) 2000-2021 the YAMBO team
-!              http://www.yambo-code.org
+!        Copyright (C) 2025-2026 the Lumen team
+!              https://www.lumen-code.org/
 !
-! Authors (see AUTHORS file for details): AM FP AC DS
+! Authors (see AUTHORS file for details): AM FP AC DS PMI
 !
 ! headers
 !
@@ -50,28 +50,29 @@ subroutine EXCPH_gkkp_driver(E,k,q,X)
  !!
  !! **References**:
  !!   - Paleari et al., PhysRevLett.122.187401
- use pars,           ONLY:SP,cZERO,rZERO,schlen
+ use pars,           ONLY:SP,cZERO,schlen
  use electrons,      ONLY:levels
  use R_lattice,      ONLY:bz_samp,qindx_B
  use D_lattice,      ONLY:nsym
  use parser_m,       ONLY:parser
  use X_m,            ONLY:X_t
- use BS_solvers,     ONLY:BS_mat,BSS_eh_table,BSS_eh_table_m1,BSS_alloc,BSS_free,BSS_n_eig!,BS_H_dim,BSS_n_eig
- !use BS,             ONLY:BSqpts,BS_H_dim,BS_bands
- use ELPH,           ONLY:elph_branches,l_GKKP_expanded_DB_exists!,Q_io_map
+ use BS_solvers,     ONLY:BS_mat,BSS_eh_table,BSS_eh_table_m1,BSS_alloc,BSS_free,BSS_n_eig
+ use BS,             ONLY:BS_H_dim
+ use ELPH,           ONLY:elph_branches,l_GKKP_expanded_DB_exists,Q_io_map
  use IO_m,           ONLY:NONE,OP_APP_CL,OP_RD_CL,DUMP,OP_RD,RD_CL_IF_END,OP_WR_CL,deliver_IO_error_message, &
 &                         REP,VERIFY,WR_CL,OP_WR,WR_CL_IF_END,manage_action
  use IO_int,         ONLY:io_control
  use interfaces,     ONLY:EXC_WF_symm_qpoint
- use EXCPH,          ONLY:BS_mat_in,BS_mat_out,BSS_eh_table_in,EXCPH_gkkp,EXCPH_gkkp_sq,BS_E_in,BS_E,BSS_eh_table_m1_in,&
+ use EXCPH,          ONLY:BS_mat_in,BS_mat_out,BSS_eh_table_in,EXCPH_gkkp,BS_E_in,BS_E,BSS_eh_table_m1_in,&
 &                         EXCPH_states,EXCPH_sum,k_plus_q_table,build_Q_map,EXCPH_q, &
 &                         EXCPH_gkkp_alloc,EXCPH_gkkp_free,l_const_elph,l_abs_elph,l_abs_exc,l_elec_only,l_hole_only, &
-&                         n_exc_in,n_exc_out,BSE_alloc,BSE_free,BSE_in_alloc,BSE_out_alloc,BSE_in_free
+&                         n_exc_in,n_exc_out,BSE_alloc,BSE_free,BSE_in_alloc,BSE_out_alloc,BSE_in_free, &
+&                         l_EXCPH_Gamma_only
  use LIVE_t,         ONLY:live_timing
  use timing_m,       ONLY:timing
  use com,            ONLY:msg
- use parallel_m,    ONLY:PP_indexes,myid,PP_indexes_reset
- use parallel_int,  ONLY:PP_redux_wait,PARALLEL_index
+ use parallel_m,    ONLY:PP_indexes,myid,PP_indexes_reset, master_cpu, ncpu
+ use parallel_int,  ONLY:PP_redux_wait,PARALLEL_index, PP_wait, PP_send_and_receive
  !
  use y_memory_alloc
  !
@@ -88,7 +89,10 @@ subroutine EXCPH_gkkp_driver(E,k,q,X)
  integer, allocatable  :: S_index(:)
  integer  :: ID_phases
  integer  :: ID_gkkp,ID_exc_gkkp,io_err,io_ID,IO_ACT
- integer  :: il,iq_bz,iq,i_star,iq_s,elph_branches_save(2)!,iq_db
+ integer  :: il,iq_bz,iq,i_star,iq_s,elph_branches_save(2),iq_db
+ integer  :: beta_local(2),n_beta_local,first_rot,nq_ibz_loop,nq_bz_loop,ik_bz
+ integer  :: i_src,b_src(2)
+ integer, allocatable :: beta_bounds_all(:,:)
  logical  :: l_min_mem
  ! Debug
  !integer :: ik
@@ -137,9 +141,12 @@ subroutine EXCPH_gkkp_driver(E,k,q,X)
  if(io_err==0) then
    l_GKKP_expanded_DB_exists=.true.
    call ELPH_databases_grids_map(k,q)
+   if (.not.l_EXCPH_Gamma_only) then 
+   !build_Q_map is not used in and q=0 subrotuines and gives an error otherwise
    call k_ibz2bz(q,"i",.false.)
    call build_Q_map(q)
    call k_ibz2bz(q,"d",.false.)
+   endif
  endif
  !
  ! Check if exciton-phonon matrix elements have been already calculated
@@ -156,23 +163,72 @@ subroutine EXCPH_gkkp_driver(E,k,q,X)
  call k_build_up_BZ_tables(k)
  call k_build_up_BZ_tables(q)
  !
+ ! Gamma-only mode (used by Raman runlevel): 
+ ! compute and write only the iq=1 fragment. 
+ !
+ nq_ibz_loop=q%nibz ; nq_bz_loop=q%nbz
+ if (l_EXCPH_Gamma_only) then
+   nq_ibz_loop=1 ; nq_bz_loop=1
+   call msg('sr','[EXCPH] Gamma-only mode: computing the q=1 fragment only')
+ endif
+ !
  l_min_mem=.false.
  !
  ! Pre-requisite: calculate electronic phases (needed to rotate the excitonic wavefunctions)
- if(nsym>1) call ELEC_WF_phases(E,k,l_min_mem,ID_phases)
+ ID_phases=0
+ if(nsym>1 .and. .not.l_EXCPH_Gamma_only) call ELEC_WF_phases(E,k,l_min_mem,ID_phases)
  !
  call EXCPH_load_L(1,X,'check','Lin') ! At present the Lin can be only gamma iq=1
  !
  call BSS_alloc()
  !
- call BSE_alloc(k,q)
+ call BSE_alloc(k,q,l_skip_mat=.true.)
  !
- call EXCPH_load_L(1,X,'load','Lin')
+ ! MPI distribution over the scattered exciton states (beta): each task
+ ! rotates and computes only a contiguous beta slice of BS_mat_out AND
+ ! holds only its beta slab of EXCPH_Gkkp. No reduction is performed:
+ ! the slabs are written to the DB as disjoint hyperslabs (parallel
+ ! netCDF) or streamed one at a time to the master (serial netCDF).
+ !
+ call PP_indexes_reset(px)
+ call PARALLEL_index(px,uplim=EXCPH_sum(2:2),low_range=EXCPH_sum(1:1),CONSECUTIVE=.TRUE.)
+ beta_local(1)=px%first_of_1D(myid+1)
+ beta_local(2)=px%last_of_1D(myid+1)
+ if (px%n_of_elements(myid+1)==0) beta_local=(/1,0/) ! idle task (more tasks than beta states)
+ n_beta_local=beta_local(2)-beta_local(1)+1
+ !
+ ! first_rot keeps the original correspondence between the DB state index
+ ! (EXCPH_states(1) based) and the BS_mat_out column (EXCPH_sum(1) based),
+ ! restricted to this task's beta slice
+ first_rot=EXCPH_states(1)+(beta_local(1)-EXCPH_sum(1))
+ !
+#if !defined _PAR_IO
+ !
+ ! All-task table of the beta slabs (needed by the serial-netCDF
+ ! streamed-gather write of the exc-ph DB)
+ !
+ YAMBO_ALLOC(beta_bounds_all,(2,ncpu))
+ beta_bounds_all=0
+ beta_bounds_all(:,myid+1)=beta_local
+ call PP_redux_wait(beta_bounds_all)
+#endif
  !
  ! Alloc BS_in variables
- ! 
- call BSE_in_alloc(k)  ! computed at the BSE step
- call BSE_out_alloc()  ! rotated via unitary transformations
+ !
+ call BSE_in_alloc(k)          ! computed at the BSE step
+ call BSE_out_alloc(beta_local) ! rotated via unitary transformations (local beta slice only)
+ !
+ ! Sliced eigenvector reads: the full BS_mat(BS_H_dim,BSS_n_eig) is never
+ ! allocated in this driver. The alpha columns of the Lin are read directly
+ ! into BS_mat_in; the local beta columns of the Lout (read at each q in the
+ ! main loop below) go into the module BS_mat, allocated here as a slice
+ ! whose column bounds are the GLOBAL state indices. EXC_WF_symm_qpoint
+ ! addresses BS_mat by global state index (S_index is trivial in this
+ ! driver), so it operates on the slice unchanged and in-bounds.
+ !
+ YAMBO_ALLOC(BS_mat,(BS_H_dim,first_rot:first_rot+n_beta_local-1))
+ BS_mat=cZERO
+ call EXCPH_load_L_slice(1,X,'Lin',EXCPH_states,BS_mat_in)
  !
  ! Sorting index is trivial, no sorting done in exc-ph.
  allocate(S_index(BSS_n_eig))
@@ -182,19 +238,26 @@ subroutine EXCPH_gkkp_driver(E,k,q,X)
  !
  ! Allocate EXCPH_gkkp
  !
- call EXCPH_gkkp_alloc()
+ ! Each task allocates ONLY its beta slab of the coupling: no PP_redux
+ ! is performed and the full matrix is never assembled in memory
+ call EXCPH_gkkp_alloc(beta_local)
  !
  ! K plus q table
  !
- call build_k_plus_q_table()
+ if (l_EXCPH_Gamma_only) then
+   ! k+Gamma=k for all k: no qindx_B (BSEscatt setup) needed
+   do ik_bz=1,k%nbz
+     k_plus_q_table(ik_bz,1)=ik_bz
+   enddo
+ else
+   call build_k_plus_q_table()
+ endif
  !
  ! BSS_eh_table_m1
  !
  call build_inverse_BS_eh_table_from_BSS_table(k%nbz)
  !
- ! Save the Lin in information
- ! 
- BS_mat_in         =BS_mat(:,EXCPH_states(1):EXCPH_states(2))
+ ! Save the Lin in information (BS_mat_in already filled by EXCPH_load_L_slice)
  !
  BSS_eh_table_in   =BSS_eh_table
  BSS_eh_table_m1_in=BSS_eh_table_m1
@@ -210,10 +273,13 @@ subroutine EXCPH_gkkp_driver(E,k,q,X)
  !
  if (io_err/=0) call error('El-Ph database not found')
  !
- ! Write headers
- !
- call io_control(ACTION=OP_WR,SEC=(/1/),ID=ID_exc_gkkp)
- io_err=io_EXCPH_gkkp(ID_exc_gkkp)
+ ! Write headers (master only, self-contained open/write/close: the
+ ! fragments below are written with their own open/append/close cycles)
+ if (master_cpu) then
+   call io_control(ACTION=OP_WR_CL,SEC=(/1/),ID=ID_exc_gkkp)
+   io_err=io_EXCPH_gkkp(ID_exc_gkkp)
+ endif
+ call PP_wait()
  !
  ! Get q-point coordinates in the q-BZ
  YAMBO_ALLOC(EXCPH_q,(q%nbz,3))
@@ -222,20 +288,14 @@ subroutine EXCPH_gkkp_driver(E,k,q,X)
  ! Main q-loop
  !
  !call k_ibz2bz(k,"i",.false.)
- call live_timing('Excitonic Gkkp',q%nbz*(elph_branches(2)-elph_branches(1)+1))
+ call live_timing('Excitonic Gkkp',nq_bz_loop*(elph_branches(2)-elph_branches(1)+1))
  !
- !open(47, file = 'BS_mat_q.dat')
- !write (47,*) "# BS_mat_q rotated: each q, each exciton state alpha, all transitions" 
- !
- call PP_indexes_reset(px)
- call PARALLEL_index(px,uplim=elph_branches(2:2),low_range=elph_branches(1:1))
- !
- do iq=1,q%nibz
+ do iq=1,nq_ibz_loop
    !
    !if (.not.px%element_1D(iq)) cycle
    !
    if(iq>1) call EXCPH_load_L(iq,X,'check','Lout')
-   call EXCPH_load_L(iq,X,'load','Lout')
+   if (n_beta_local>0) call EXCPH_load_L_slice(iq,X,'Lout',(/first_rot,first_rot+n_beta_local-1/),BS_mat)
    !
    do i_star=1,q%nstar(iq)
      !
@@ -243,46 +303,93 @@ subroutine EXCPH_gkkp_driver(E,k,q,X)
      iq_bz = q%k_table(iq,iq_s)
      !
      BS_mat_out=cZERO
-     ! Here we obtain the rotated BS_mat_out at iq_bz
-     call EXC_WF_symm_qpoint(k,q,EXCPH_states(1),n_exc_out,iq,iq_s,1,ID_phases,S_index,BS_mat_out,l_min_mem_in=l_min_mem)
+     ! Here we obtain the rotated BS_mat_out at iq_bz for the local beta
+     ! slice only (states first_rot:first_rot+n_beta_local-1, read from the
+     ! Lout DB into the sliced BS_mat above)
+     if (n_beta_local>0) &
+&      call EXC_WF_symm_qpoint(k,q,first_rot,n_beta_local,iq,iq_s,1,ID_phases,S_index,BS_mat_out,l_min_mem_in=l_min_mem)
      !
      EXCPH_gkkp          =cZERO
-     EXCPH_gkkp_sq       =rZERO
      !
+     ! Read the gkkp fragment for this q-point once
+     ! (it holds all the branches; it was previously re-read per branch)
+     !
+     iq_db=Q_io_map(iq_bz)
+     IO_ACT=manage_action(RD_CL_IF_END,iq_bz,1,nq_bz_loop)
+     call io_control(ACTION=IO_ACT,SEC=(/iq_db+1/),ID=ID_gkkp)
+     io_err=io_ELPH(ID_gkkp,'gkkp_expanded')
+     if (io_err/=0) call error(" Error reading gkkp_expanded")
+     !
+     ! All the branches on every task; the work is distributed over the
+     ! beta slice inside EXCPH_gkkp_eval
      do il=elph_branches(1),elph_branches(2)
        !
-       if (.not.px%element_1D(il)) cycle
-       call EXCPH_gkkp_eval(iq_s,iq_bz,il,k,q,ID_gkkp) ! Calculation of the exc-ph matrix element at iq_bz
+       call EXCPH_gkkp_eval(iq_s,iq_bz,il,k,q,beta_local) ! Calculation of the exc-ph matrix element at iq_bz
        !
        call live_timing(steps=1)
        !
      enddo
      !
-     call PP_redux_wait(EXCPH_Gkkp)
-     call PP_redux_wait(EXCPH_Gkkp_sq)
      !iq_db=Q_io_map(iq_bz)
      !if (iq_db/=iq_bz) write(*,*) "WARNING: iq_db/=iq_bz",iq_db,iq_bz
      !
-     ! I/O
+     ! I/O: each task computed its own beta slab of EXCPH_Gkkp; NO
+     ! reduction is performed, the full matrix is never assembled
      !=====
-     IO_ACT=manage_action(WR_CL_IF_END,iq_bz,1,q%nbz)
-     call io_control(ACTION=IO_ACT,SEC=(/iq_bz+1/),ID=ID_exc_gkkp)
+#if defined _PAR_IO
+     !
+     ! Parallel netCDF: all tasks open the fragment collectively and each
+     ! writes its own beta slab (independent data writes, disjoint slabs)
+     !
+     call io_control(ACTION=OP_APP_CL,SEC=(/iq_bz+1/),ID=ID_exc_gkkp,DO_IT=.TRUE.)
      io_err=io_EXCPH_gkkp(ID_exc_gkkp)
+#else
+     !
+     ! Serial netCDF: streamed gather. The master writes its own slab,
+     ! then receives the other tasks' slabs one at a time (re-allocating
+     ! EXCPH_Gkkp to the source bounds) and writes each one. The master
+     ! memory never exceeds a single slab.
+     !
+     do i_src=0,ncpu-1
+       b_src=beta_bounds_all(:,i_src+1)
+       if (b_src(2)<b_src(1)) cycle ! idle task, no slab
+       if (i_src>0) then
+         if (myid==i_src) call PP_send_and_receive("send",EXCPH_Gkkp,node=0)
+         if (master_cpu) then
+           call EXCPH_gkkp_free()
+           call EXCPH_gkkp_alloc(b_src)
+           call PP_send_and_receive("receive",EXCPH_Gkkp,node=i_src)
+         endif
+       endif
+       if (master_cpu) then
+         call io_control(ACTION=OP_APP_CL,SEC=(/iq_bz+1/),ID=ID_exc_gkkp)
+         io_err=io_EXCPH_gkkp(ID_exc_gkkp)
+       endif
+     enddo
+     !
+     ! Restore the master's own slab bounds for the next q-star
+     if (master_cpu.and.ncpu>1) then
+       call EXCPH_gkkp_free()
+       call EXCPH_gkkp_alloc(beta_local)
+     endif
+#endif
+     call PP_wait()
      !
    enddo
    !
  enddo
  !
- !close(47)
  !
  call live_timing( )
  !
  !write(*,*) "Before PP_redux_wait"
  !call PP_redux_wait(EXCPH_Gkkp)
- !call PP_redux_wait(EXCPH_Gkkp_sq)
  !write(*,*) "After PP_redux_wait"
  !
  call PP_indexes_reset(px)
+#if !defined _PAR_IO
+ YAMBO_FREE(beta_bounds_all)
+#endif
  call BSS_free()
  call BSE_free()
  call BSE_in_free()
