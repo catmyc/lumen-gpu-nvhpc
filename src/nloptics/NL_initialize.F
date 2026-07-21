@@ -115,15 +115,31 @@ subroutine NL_initialize(E,k)
     !
  endif
  ! 
+ ! Check for pump and probe mode
+ ! ============================================
+ if(all(NL_er<0._SP).and.n_angles==0) then
+   l_pump_and_probe=.true.
+   l_NE_with_fields=.true.
+   call msg('s', '[NL] Variables NLEnSteps,NLEnRange,NLAngSteps,NLrotaxis, are ignored ')
+   call msg('sr','[NL] Pump and probe configuration: verbosity set to high')
+   NL_verbosity=VERB_HIGH
+ else
+   call msg('sr','[NL] Non-linear optics configuration')
+   call msg('sr','[NL] Loop on frequencies/angles of the first field ')
+   if(NL_er(1)==0._SP) call error("NLEnRange cannot start from zero (simulation time equal to infinity!!) ")
+   call warning('Variable Field1_Freq is ignored')
+ endif
+ !
  ! Change time-step to be a divisor of field period
  ! ================================================
  if(l_tstep_divisor) then
-   if(Efield(1)%ef_name/='SOFTSIN'.or.Efield(1)%ef_name/='SIN') &
+   if(trim(Efield(1)%ef_name)/='SOFTSIN'.and.trim(Efield(1)%ef_name)/='SIN') &
 &    call error("Tstep divisor compatible only with SIN or SOFTSIN ")
    if(.not.l_pump_and_probe)  call error("Tstep divisor works only in p&p mode: yambo -u p")
+   call msg("rs","Original time step : ",(RT_step/FS2AUT),'fs')
    dt=EtoT(E=Efield(1)%frequency)/RT_step       
    RT_step=EtoT(E=Efield(1)%frequency)/nint(dt)
-   call msg("rs","Time step changed to: ",(RT_step/FS2AUT),'fs')
+   call msg("rs","New step changed to: ",(RT_step/FS2AUT),'fs')
  endif
  !
  ! Check double-precision and other possible errors
@@ -246,19 +262,6 @@ subroutine NL_initialize(E,k)
  if(n_active_fields==0) call error('Not valid external field present!')
  !
  call msg('s','[NL] Number of active fields : ',n_active_fields)
- !
- if(all(NL_er<0._SP).and.n_angles==0) then
-   l_pump_and_probe=.true.
-   l_NE_with_fields=.true.
-   call msg('s', '[NL] Variables NLEnSteps,NLEnRange,NLAngSteps,NLrotaxis, are ignored ')
-   call msg('sr','[NL] Pump and probe configuration: verbosity set to high')
-   NL_verbosity=VERB_HIGH
- else
-   call msg('sr','[NL] Non-linear optics configuration')
-   call msg('sr','[NL] Loop on frequencies/angles of the first field ')
-   if(NL_er(1)==0._SP) call error("NLEnRange cannot start from zero (simulation time equal to infinity!!) ")
-   call warning('Variable Field1_Freq is ignored')
- endif
  !
  if(.not.l_pump_and_probe.and.Efield(1)%ef_name/='SOFTSIN'.and.Efield(1)%ef_name/='SIN') &
     call warning(' Non-linear optics properties can be obtained with SOFTSIN/SIN fields only')
