@@ -14,7 +14,7 @@ subroutine RT_free( )
  use R_lattice,      ONLY:bz_samp_FineGd_reset
  use ALLOC,          ONLY:DIPOLE_ALLOC_global
 #if defined _ELPH
- use ALLOC,          ONLY:ELPH_alloc
+ use ELPH_intfcs,    ONLY:ELPH_alloc
  use ELPH,           ONLY:Q_io_map,GKKP_ep_sq,GKKP_pe_sq
 #endif
  use hamiltonian,    ONLY:H_free
