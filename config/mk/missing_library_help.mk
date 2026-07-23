@@ -79,9 +79,11 @@ endif
 
 
 ifeq ($(MAKECMDGOALS),elpa)
+ ifeq ($(do_elpa),yes)
  $(info )
  $(info Elpa internal compilation not coded.)
  $(info Either disable elpa or link external library.)
  $(info )
  $(error Missing elpa library)
+ endif
 endif

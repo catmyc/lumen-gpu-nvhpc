@@ -18,7 +18,7 @@ subroutine exciton_WFs(Xk,BS_E_degs,iq)
  use D_lattice,     ONLY:a,alat
  use FFT_m,         ONLY:fft_dim,fft_size
  use com,           ONLY:msg,of_open_close
- use electrons,     ONLY:n_spinor,n_sp_pol
+ use electrons,     ONLY:n_spinor,n_sp_pol,n_spin
  use YPPm,          ONLY:v2plot,ncell,r_fixed,l_free_hole,AVE_exc,center_kind,&
 &                        nr,nr_tot,output_fname,l_average_eh,elec_spin,hole_spin,&
 &                        use_xcrysden,use_gnuplot,use_cube,plot_dim,&
@@ -146,7 +146,7 @@ subroutine exciton_WFs(Xk,BS_E_degs,iq)
    i_spin_hole=-10
  endif
  !
- if (l_free_hole) then
+ if (n_spin==2 .and. l_free_hole) then
    call warning("Free hole case, imposing elec spin to be identical to hole spin")
    i_spin_elec=i_spin_hole
  endif

@@ -11,7 +11,7 @@ include ../../config/setup
 
 STDLOG         =../../log/compile_yambo_ph.log
 
-objs = mod_ELPH.o FREQUENCIES_Green_Function_spectral.o mod_ELPH_intfcs.o \
+objs = mod_ELPH.o FREQUENCIES_Green_Function_spectral.o \
        External_corrections_ph.o \
        PARALLEL_global_indexes_ph.o PARALLEL_global_dimensions_elph.o \
        variables_ELPH.o io_ELPH.o io_gFsq.o $(PHEL_obj) io_QP_and_GF_ph.o \

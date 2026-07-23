@@ -5,12 +5,15 @@
 #
 # Authors (see AUTHORS file for details): AM DS
 #
-ifeq ($(wildcard config/defs),config/defs)
+ifeq ($(MAKECMDGOALS), download)
+else ifeq ($(wildcard config/defs),config/defs)
  include config/defs
- ifeq ($(findstring no,$(do_any_intlib)),)
+ ifeq ($(MAKECMDGOALS), clean)
+ else ifeq ($(MAKECMDGOALS), distclean)
+ else ifeq ($(MAKECMDGOALS), veryclean)
+ else ifeq ($(findstring no,$(do_any_intlib)),)
    include config/mk/missing_library_help.mk
  endif
-else ifeq ($(MAKECMDGOALS), download)
 else
  include config/mk/no_configure_help.mk
 endif

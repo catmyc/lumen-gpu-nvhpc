@@ -437,7 +437,7 @@ subroutine INIT_ypp_rt(E,instr,FINALIZE)
  !
  ! Dipoles
  if (l_dipoles) then
-   call initactivate(1,"DIP_kind cooOut")
+   call initactivate(1,"DIP_kind cooOut NormToOne")
    if (trim(DIPs_kind)=="EXCITONIC") then
      call initactivate(1,"States BSQindex Degen_Step Weight_treshold En_treshold Res_treshold")
    else
