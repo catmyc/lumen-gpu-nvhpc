@@ -23,7 +23,7 @@ subroutine exc_exc_transitions(Xen,Xk,Xq)
  use vec_operate,     ONLY:v_norm,v_rotate
  use ALLOC,           ONLY:DIPOLE_ALLOC_elemental
  use YPP_post_bse,    ONLY:PB_conf,DIP_plane,Def_DIP_dir,&
-&                          RES_left,RES_right,exc_exc_E,Epsilon_ij,&
+&                          RES_right,exc_exc_E,Epsilon_ij,&
 &                          logi_EPS,EPS_label,Single_Exc_Pol,Exc_Range,BS_mat_q,&
 &                          Ini_Exc_cut,Fin_Exc_cut,Zeroing_Disconnected_cut
  use YPPm,            ONLY:DIPs,BS_E,BS_R_left,BS_R_right,EXCITONS_user_indexes,EXCITONS_n_user_states
@@ -254,7 +254,6 @@ subroutine exc_exc_transitions(Xen,Xk,Xq)
  !
  ! ... Residuals 
  N_res=1
- YAMBO_ALLOC(RES_left,(BSS_n_eig*N_res,N_DIP_dirs,2)) ! (BSE/IP or BSE/EXC, i_dir , Res/delta_Res)
  YAMBO_ALLOC(RES_right,(BSS_n_eig*N_res,N_DIP_dirs,2)) ! (BSE/IP or BSE/EXC, i_dir , Res/delta_Res)
  !
  ! ... Energies
@@ -316,7 +315,6 @@ subroutine exc_exc_transitions(Xen,Xk,Xq)
      ! loop for il exciton, i.e.  range for the initial state
      do i_l_refer=l_range(1),l_range(2)
        exc_exc_E        =rZERO
-       RES_left =cZERO
        RES_right=cZERO
        Epsilon_ij=cZERO
        diam           =cZERO
@@ -357,8 +355,6 @@ subroutine exc_exc_transitions(Xen,Xk,Xq)
        !
        ! 
        call PP_redux_wait(RES_right,COMM=PAR_COM_DIPk_ibz_INDEX%COMM)
-       call PP_redux_wait(RES_left,COMM=PAR_COM_DIPk_ibz_A2A%COMM)
-       call PP_redux_wait(RES_left,COMM=PAR_COM_DIPk_ibz_INDEX%COMM)
        call PP_redux_wait(RES_right,COMM=PAR_COM_DIPk_ibz_A2A%COMM)
        !
        do ic=1,N_DIP_dirs
@@ -398,7 +394,6 @@ subroutine exc_exc_transitions(Xen,Xk,Xq)
  YAMBO_FREE(Epsilon_ij_sum)
  YAMBO_FREE(Epsilon_ij)
  YAMBO_FREE(exc_exc_E)
- YAMBO_FREE(RES_left)
  YAMBO_FREE(RES_right)
  !
  call live_timing()
@@ -418,7 +413,7 @@ subroutine exc_exc_transitions(Xen,Xk,Xq)
      !
        do i_trans=1,Exc_Range(2)-Exc_Range(1)+1
          if (.not.PX_bs%element_1D(i_trans)) cycle
-         RES=Co*( RES_right(i_trans,I,1)*RES_left(i_trans,J,1) )
+         RES=Co*( RES_right(i_trans,I,1)*conjg(RES_right(i_trans,J,1)) )
          if(RES==cZERO) cycle
          ! ANTI-RES part to be coded for EPS-BS.
            if (l_velocity_procedure) then

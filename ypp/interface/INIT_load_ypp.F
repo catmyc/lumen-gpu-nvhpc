@@ -94,6 +94,7 @@ subroutine INIT_ypp_load(defs)
  ! post-bse
  call it('r',defs,'postbse',     '[R] post bse')
  call it('r',defs,'excexctrans', '[R] exc-exc transitions')
+ call it('r',defs,'shiftcurrent', '[R] shift current')
  call it('r',defs,'exc_arpes',   '[R] exc-exc transitions')
 #if defined _YPP_ELPH
  call it('r',defs,'eliashberg', '[R] Eliashberg')

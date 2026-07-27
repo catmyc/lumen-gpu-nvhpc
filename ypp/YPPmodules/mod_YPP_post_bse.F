@@ -27,11 +27,17 @@ module YPP_post_bse
  logical           :: l_post_bse
  logical           :: l_exc_rad_life
  logical           :: l_exc_exc_trans
+ logical           :: l_shift_current
  logical           :: l_exc_neq_arpes
  logical           :: logi_EPS(3,3)=.FALSE.
  real(SP),    allocatable :: exc_exc_E(:)
  complex(SP), allocatable :: RES_left(:,:,:)  ! I_trans, DIP_dir, 1 ( RES_0 ) - 2 ( dRES)
  complex(SP), allocatable :: RES_right(:,:,:)
+ complex(SP), allocatable :: RES_V_right(:,:,:)
+ complex(SP), allocatable :: RES_R_right(:,:,:)
+ complex(SP), allocatable :: sc_ijk(:,:)
+ complex(SP), allocatable :: eq_res(:,:) ! <0|v/iR|lambda>  (lambda,direction)
+ complex(SP), allocatable :: eq_res_gra(:,:) ! <0|v/iR|lambda> gra (lambda,direction)
  complex(SP), allocatable :: BS_mat_q(:,:)
  complex(SP), allocatable :: Epsilon_ij(:,:,:)
  complex(SP), allocatable :: Q_r(:,:,:,:),Q_l(:,:,:,:)

@@ -18,7 +18,7 @@ subroutine post_bse_driver(k,Xk,en,Xen,q)
  use electrons,     ONLY:levels,spin
  use electrons,     ONLY:levels,spin
  use YPP_interfaces,ONLY:excitons_sort_and_report
- use YPP_post_bse,  ONLY:l_exc_rad_life,l_exc_exc_trans,l_exc_neq_arpes
+ use YPP_post_bse,  ONLY:l_exc_rad_life,l_exc_exc_trans,l_shift_current,l_exc_neq_arpes
  use YPPm,          ONLY:l_magnons,l_sort,l_exc_wf,l_exc_symm,l_spin,l_amplitude,exc_kind,&
  &                       BS_R_right,BS_E,EXCITONS_n_user_states,EXCITONS_user_indexes,BSiq,p_format
  use BS_solvers,    ONLY:BSS_n_eig
@@ -37,7 +37,7 @@ subroutine post_bse_driver(k,Xk,en,Xen,q)
  !... I/0
  integer              :: iq,io_err
  !
- l_flag=l_exc_rad_life .or. l_exc_exc_trans .or. l_exc_neq_arpes
+ l_flag=l_exc_rad_life .or. l_exc_exc_trans .or. l_shift_current .or. l_exc_neq_arpes
  !
  if(.not.l_flag) return
  !
@@ -74,6 +74,8 @@ subroutine post_bse_driver(k,Xk,en,Xen,q)
  ! Post bse runs
  !===============
  if (l_exc_exc_trans) call exc_exc_transitions(Xen,Xk,q)
+ !
+ if (l_shift_current) call shift_current(Xen,Xk,q)
  !
  if (l_exc_neq_arpes) call exc_neq_arpes(Xen,Xk,q)
  !

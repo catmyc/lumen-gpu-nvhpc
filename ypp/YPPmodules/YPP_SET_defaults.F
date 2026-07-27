@@ -26,7 +26,7 @@ subroutine YPP_SET_defaults()
  use stderr,         ONLY:write_to_log  
  use wave_func,      ONLY:wf_ng
  use LIVE_t,         ONLY:live_timing_is_on
- use YPP_post_bse,   ONLY:l_exc_exc_trans,l_exc_neq_arpes
+ use YPP_post_bse,   ONLY:l_exc_exc_trans,l_shift_current,l_exc_neq_arpes
 #if defined _YPP_SC
  use YPPm,           ONLY:l_mean_potential,B_field,B_psi,B_theta,l_angular_momentum,l_position
 #endif
@@ -177,6 +177,7 @@ subroutine YPP_SET_defaults()
  ! Post BSE
  !
  l_exc_exc_trans=.false.
+ l_shift_current=.false.
  l_exc_neq_arpes=.false.
  !
 #if defined _YPP_ELPH

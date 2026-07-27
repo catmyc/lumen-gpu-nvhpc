@@ -35,7 +35,7 @@ subroutine INIT_ypp(E,instr,FINALIZE)
  use parser_m,       ONLY:PARSER_array
  use IO_int,         ONLY:io_control
  use IO_m,           ONLY:OP_RD_CL,DUMP,NONE
- use YPP_post_bse,   ONLY:l_post_bse,l_exc_exc_trans,l_exc_neq_arpes
+ use YPP_post_bse,   ONLY:l_post_bse,l_exc_exc_trans,l_shift_current,l_exc_neq_arpes
 #if defined _YPP_SC
  use YPPm,           ONLY:l_mean_potential
  use SC,             ONLY:SC_bands
@@ -467,6 +467,7 @@ subroutine INIT_ypp(E,instr,FINALIZE)
  l_fix_syms  =runlevel_is_on('fixsyms')
  l_post_bse  =runlevel_is_on('postbse')
  l_exc_exc_trans  =runlevel_is_on('excexctrans')
+ l_shift_current  =runlevel_is_on('shiftcurrent')
  l_exc_neq_arpes  =runlevel_is_on('exc_arpes')
 #if defined _YPP_SC
  l_mean_potential=runlevel_is_on('MeanPot')
@@ -674,7 +675,7 @@ subroutine INIT_ypp(E,instr,FINALIZE)
    call initactivate(1,"EnRngePB ETStpsPB DampFactorPB")
    call initactivate(1,"Gauge States En_treshold BSQindex ExcRange")
    call initactivate(1,"EXCTemp")
-   if (l_exc_exc_trans) then
+   if (l_exc_exc_trans.or.l_shift_current) then
      call initactivate(1,"DefDIPdir DIPplane SingleExcPol IniExccut FinExccut ZeroingDisconnectedcut")
    endif
  endif

@@ -1,0 +1,37 @@
+
+
+$$\
+$$ |
+$$ |     $$\   $$\ $$$$$$\$$$$\   $$$$$$\  $$$$$$$\
+$$ |     $$ |  $$ |$$  _$$  _$$\ $$  __$$\ $$  __$$\
+$$ |     $$ |  $$ |$$ / $$ / $$ |$$$$$$$$ |$$ |  $$ |
+$$ |     $$ |  $$ |$$ | $$ | $$ |$$   ____|$$ |  $$ |
+$$$$$$$$\\$$$$$$  |$$ | $$ | $$ |\$$$$$$$\ $$ |  $$ |
+\________|\______/ \__| \__| \__| \_______|\__|  \__|
+
+ <---> [01] MPI/OPENMP structure, Files & I/O Directories
+ <---> MPI Cores-Threads   : 1(CPU)-8(threads)
+ <---> [02] Y(ambo) P(ost)/(re) P(rocessor)
+ <---> [03] Core DB
+ <---> :: Electrons             : 16.00000
+ <---> :: Temperature           : 0.000000 [eV]
+ <---> :: Lattice factors       :  4.70368   4.07350  12.24701 [a.u.]
+ <---> :: K points              : 14
+ <---> :: Bands                 : 120
+ <---> :: Symmetries            : 12
+ <---> :: RL vectors            : 31583
+ <---> [04] K-point grid
+ <---> :: Q-points   (IBZ): 14
+ <---> :: X K-points (IBZ): 14
+ <---> [05] CORE Variables Setup
+ <---> [05.01] Unit cells
+ <---> [05.02] Symmetries
+ <---> [05.03] Reciprocal space
+ <---> [05.04] K-grid lattice
+ <---> Grid dimensions      :   6   6   2
+ <---> [05.05] Energies & Occupations
+
+
+ <---> ndb.BS_diago_Q1 not found
+[ERROR] STOP signal received while in[05.05] Energies & Occupations
+[ERROR] BSE databases not found.
