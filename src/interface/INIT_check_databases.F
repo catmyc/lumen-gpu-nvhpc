@@ -179,11 +179,6 @@ subroutine INIT_check_databases(X,Xbsk,qp,Xxcw,Xw,q,k,en,en_sc,Dip,lnstr,instr,I
  call io_control(ACTION=OP_RD_CL,COM=NONE,SEC=(/1,2/),MODE=DUMP,ID=io_ID)
  io_err=io_QP_and_GF('G',qp,io_ID) 
  !
- ! W
- !
- call io_control(ACTION=OP_RD_CL,COM=NONE,SEC=(/1,2/),MODE=DUMP,ID=io_ID)
- io_err=io_QP_and_GF('W',qp,io_ID) 
- !
  ! Dipoles: Exporting DB1 informations to variables to be proposed in the input file.
  !
  Dip%ib= (/1,en%nb/)

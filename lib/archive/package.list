@@ -46,7 +46,7 @@ version_slepc=3.24.3
 version_petsc=3.24.5
 version_fftw=3.3.10
 version_fftqe=missing
-version_yaml=0.2.2
+version_yaml=0.2.5
 version_futile=missing
 version_devxlib=0.9.0
 #
@@ -119,6 +119,7 @@ url_libxc=https://gitlab.com/libxc/libxc/-/archive/$(version_libxc)/$(tarball_li
 url_fftw=https://fftw.org/$(tarball_fftw)
 url_elpa=https://elpa.mpcdf.mpg.de/software/tarball-archive/Releases/$(version_elpa)/$(tarball_elpa)
 url_magma=https://icl.utk.edu/projectsfiles/magma/downloads/$(tarball_magma)
+url_yaml=https://pyyaml.org/download/libyaml/$(tarball_yaml)
 #
 # Internal URL's
 #
@@ -127,7 +128,6 @@ url_base=https://github.com/yambo-code/yambo-libraries/raw/master/external/
 url_iotk=$(url_base)/$(tarball_iotk)
 url_etsf_io=$(url_base)/$(tarball_etsf_io)
 url_fftqe=$(url_base)/$(tarball_fftqe)
-url_yaml=$(url_base)/$(tarball_yaml)
 url_futile=$(url_base)/$(tarball_futile)
 #
 # git repositories

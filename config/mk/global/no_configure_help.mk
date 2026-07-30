@@ -6,7 +6,7 @@
 # Authors (see AUTHORS file for details): AM
 #
  $(info )
- $(info * * *  Yambo Makefile * * *)
+ $(info * * *  Lumen Makefile * * *)
  $(info )
  $(info The Yambo source can be compiled only after the makefile is created with the configure script)
  $(info )

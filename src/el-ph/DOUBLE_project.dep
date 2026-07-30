@@ -2,6 +2,7 @@
  ELPH_Sigma_c.o
  ELPH_Sigma_c_engine.o
  ELPH_acoustic_phonon_properties.o
+ ELPH_alloc.o
  ELPH_databases_check.o
  ELPH_databases_grids_map.o
  ELPH_databases_load.o

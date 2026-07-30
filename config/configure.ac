@@ -5,6 +5,8 @@
 #
 # Authors (see AUTHORS file for details): AM DS
 #
+AC_INIT([Lumen], [2.1.0], [https://gitlab.com/lumen-code/lumen/-/issues], [lumen], [www.lumen-code.org])
+#
 m4_include([include/version/version.m4])
 #
 CURRENT_DIR=`echo "$PWD" | sed -e "s/ /X/g"`
@@ -316,6 +318,40 @@ ACX_DEVXLIB
 # ============================================================================
 # MAGMA
 AC_MAGMA_SETUP
+#
+# ============================================================================
+# Check for any internal library to be compiled
+# ldiago is presently ignored ( @compile_ldiago)
+#
+compile_any_intlib="no";
+if test x"$compile_libxc" = xyes ||
+   test x"$compile_slk" = xyes   ||
+   test x"$compile_elpa" = xyes ||
+   test x"$compile_lapack" = xyes ||
+   test x"$compile_fftw" = xyes ||
+   test x"$compile_fftqe" = xyes ||
+   test x"$compile_iotk" = xyes ||
+   test x"$compile_etsf" = xyes ||
+   test x"$compile_futile" = xyes ||
+   test x"$compile_yaml" = xyes ||
+   test x"$compile_hdf5" = xyes ||
+   test x"$compile_netcdf" = xyes ||
+   test x"$compile_libxc" = xyes ||
+   test x"$compile_devxlib" = xyes ||
+   test x"$compile_petsc" = xyes ||
+   test x"$compile_slepc" = xyes ||
+   test x"$compile_chase" = xyes ||
+   test x"$compile_magma" = xyes ; then
+   #
+   if test x"$extlibs_path_from_input" = "xyes" ; then
+     compile_any_intlib="yes";
+   else
+     compile_any_intlib="extpath_missing";
+   fi
+   #
+fi
+AC_SUBST(compile_any_intlib)
+#
 # ============================================================================
 # Prepare the REPORT file variables
 ACX_REPORT()
