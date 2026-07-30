@@ -5,6 +5,8 @@
 #
 # Authors (see AUTHORS file for details): AM DS
 #
+AC_INIT([Lumen], [2.1.0], [https://gitlab.com/lumen-code/lumen/-/issues], [lumen], [www.lumen-code.org])
+#
 m4_include([include/version/version.m4])
 #
 CURRENT_DIR=`echo "$PWD" | sed -e "s/ /X/g"`

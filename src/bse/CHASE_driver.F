@@ -42,12 +42,9 @@ subroutine CHASE_driver(N,neig,M_slk,V_right,V_left,E_cmpl,E_real)
  if(ncpu>1) lib_in_use=USE_SLK
  !lib_in_use=USE_SLK
 #endif
-!
- if (present(E_cmpl).and.ncpu>1) then
-   !
-   call warning('Parallel non-herm chase not yet implemented. Switching to LK')
-   lib_in_use=USE_LK
-   !
+ !
+ if (present(E_cmpl)) then
+   YAMBO_ALLOC( E_raux,(neig) )
  endif
  !
  if (lib_in_use==USE_LK) then
@@ -55,12 +52,8 @@ subroutine CHASE_driver(N,neig,M_slk,V_right,V_left,E_cmpl,E_real)
    if (present(E_cmpl)) then
      !
      !... non-Hermitian case
-     YAMBO_ALLOC( E_raux,(neig) )
-     !
      call SERIAL_PSEUDOHERM_chase(N,M_slk%blc(:,:,M_slk%I),E_raux,V_left,V_right,neig)
      !
-     E_cmpl(1:neig)=cmplx(E_raux(1:neig),kind=SP)
-     YAMBO_FREE( E_raux )
      !
    else
      !
@@ -74,7 +67,15 @@ subroutine CHASE_driver(N,neig,M_slk,V_right,V_left,E_cmpl,E_real)
    if (present(E_cmpl)) then
      !
      !... non-Hermitian case
-     !call PARALLEL_PSEUDOHERM_chase( M_slk, V_loc, N, E_real, neig )
+     call PARALLEL_PSEUDOHERM_chase( M_slk, V_left, V_right, N, E_raux, neig )
+     !
+     call PP_redux_wait(V_left)
+     call PP_redux_wait(V_right)
+     !
+     if (ncpu>SLK_ORTHO%n_CPU) then
+       call PP_redux_wait(E_raux)
+       E_raux=E_raux/real(SLK_ORTHO%n_CPU,SP)
+     endif
      !
    else
      !
@@ -90,6 +91,11 @@ subroutine CHASE_driver(N,neig,M_slk,V_right,V_left,E_cmpl,E_real)
      !
    endif
    !
+ endif
+ !
+ if (present(E_cmpl)) then
+   E_cmpl(1:neig)=cmplx(E_raux(1:neig),kind=SP)
+   YAMBO_FREE( E_raux )
  endif
  !
 end subroutine CHASE_driver

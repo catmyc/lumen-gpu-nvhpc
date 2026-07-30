@@ -16,7 +16,6 @@ subroutine PARALLEL_HERMITIAN_chase(Mat, V_blc, N, E, neig)
  use SLK_m,          ONLY:SLK_POOL,SLK_ORTHO
  use linear_algebra, ONLY:LINEAR_ALGEBRA_error,LINEAR_ALGEBRA_WS_reset,LALGEBRA_WS
  use BS_solvers,     ONLY:BSS_slepc_tol
- use parallel_m,     ONLY:myid,MPI_COMM_WORLD
  use matrix,         ONLY:PAR_matrix
  use timing_m,       ONLY:timing
  use chase_diag
@@ -47,7 +46,17 @@ subroutine PARALLEL_HERMITIAN_chase(Mat, V_blc, N, E, neig)
 
  call timing('PARALLEL_HERMITIAN_chase',OPR='start')
  !
+ ! AF: Warning if neig too large (eg > 25-30% of n)
+ ! AF: neig is here assumed to be the number of positive eigs
+ !
+ nex = min(100,neig)
+ !
+ ! AF: to be checked
+#ifdef _DOUBLE
  deg = 20
+#else
+ deg = 10
+#endif
  mode = 'R'
  opt = 'S'
  qr = 'C'
@@ -65,33 +74,24 @@ subroutine PARALLEL_HERMITIAN_chase(Mat, V_blc, N, E, neig)
  cols  = Mat%cols
  comm  = SLK_ORTHO%COMM
  !
- nex = neig
- !
- allocate(Vtemp(nrows,neig+nex))
- allocate(Etemp(neig+nex))
+ YAMBO_ALLOC(Vtemp,(nrows,neig+nex))
+ YAMBO_ALLOC(Etemp,(neig+nex))
  !
  Vtemp = cZERO
  Etemp = rZERO
  ! 
  call mpi_comm_rank(comm,myrank_slk_ortho_comm,ierr)
  call mpi_comm_size(comm,slk_ortho_comm_size  ,ierr)
- ! 
  call mpi_barrier(comm,ierr)
  !
  call timing('ChASE init',OPR='start')
  !
 #if defined _DOUBLE
  call pzchase_init( N, neig, nex, nrows, ncols, Mat%blc(:,:,1), nbr, &
- &                  Vtemp, Etemp, nprow, npcol, grid_major, comm, ierr)
- !call pzchase_init_blockcyclic(&
- !&                  N, neig, nex, nbr, nbc, Mat%blc(:,:,1), nbr, &
- !&                  Vtemp, Etemp, nprow, npcol, grid_major, 0, 0, comm, ierr)
+ &                  Vtemp, Etemp, nprow, npcol, grid_major, comm, init=ierr)
 #else
  call pcchase_init( N, neig, nex, nrows, ncols, Mat%blc(:,:,1), nbr, &
- &                  Vtemp, Etemp, nprow, npcol, grid_major, comm, ierr)
- !call pcchase_init_blockcyclic(&
- !&                  N, neig, nex, nbr, nbc, Mat%blc(:,:,1), nbr, &
- !&                  Vtemp, Etemp, nprow, npcol, grid_major, 0, 0, comm, ierr)
+ &                  Vtemp, Etemp, nprow, npcol, grid_major, comm, init=ierr)
 #endif
  call timing('ChASE init',OPR='stop')
  !
@@ -111,20 +111,21 @@ subroutine PARALLEL_HERMITIAN_chase(Mat, V_blc, N, E, neig)
  !
  if (ierr/=0) call warning("ChASE did not finalize properly")
  !
- call timing('ChASE redux',OPR='start')
+ call timing('ChASE Reorganize',OPR='start')
  !
  E(1:neig) = Etemp(1:neig)
  !
  if (neig >= cols(1)) then
    nmax=min(neig,cols(2))
-   nelem=nmax-cols(1)+1
+   !nelem=nmax-cols(1)+1
    V_blc(rows(1):rows(2),cols(1):nmax) = Vtemp(:nrows,cols(1):nmax)
  endif
  ! 
- call timing('ChASE redux',OPR='stop')
+ call timing('ChASE Reorganize',OPR='stop')
  !
- deallocate(Etemp)
- deallocate(Vtemp)
+ YAMBO_FREE(Etemp)
+ YAMBO_FREE(Vtemp)
+ !
  call timing('PARALLEL_HERMITIAN_chase',OPR='stop')
  !
 end subroutine PARALLEL_HERMITIAN_chase
