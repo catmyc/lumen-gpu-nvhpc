@@ -296,7 +296,7 @@ if test "$HAVE_FFTW" = "yes" ; then HAVE_FFT=yes ; fi
 #
 if test x"$compile_fftqe" = "xyes" ; then 
     AC_F77_WRAPPERS
-    AC_DEFINE(_FFTQE)
+    AC_DEFINE([_FFTQE], [1], [Define if Quantum ESPRESSO FFT library is enabled.])
     AC_CONFIG_HEADERS([lib/fftqe/c_defs.h:lib/fftqe/c_defs.h.in])
     AC_CONFIG_FILES([lib/fftqe/fftqe_defs.h:lib/fftqe/fftqe_defs.h.in])
     #

@@ -12,24 +12,21 @@ AC_LANG_POP(C++)
 
 compile_chase="no"
 internal_chase="no"
+have_chase_cuda="no"
 external_chase="yes"
 AC_SUBST(compile_chase)
 AC_SUBST(internal_chase)
 AC_SUBST(external_chase)
 
+AC_MSG_CHECKING([for CHASE])
+
 if test "$enable_chase" = "yes"
 then
-	if test x"$with_chase_libdir" != "x"
-	then
-		echo "LIBDIR = ${with_chase_libdir}"
-	else
+	if test x"$with_chase_libdir" == "x"; then
 		with_chase_libdir="${ChASEROOT}/build/lib64"
 	fi
 	
-	if test x"$with_chase_includedir" != "x"
-	then
-		echo "INCLUDEDIR = ${with_chase_includedir}"
-	else
+	if test x"$with_chase_includedir" == "x"; then
 		with_chase_includedir="${ChASEROOT}/build/include"
 	fi
 
@@ -49,36 +46,39 @@ then
         #        cd ../..
         #fi
 
-        AC_CHECK_FILES("$with_chase_libdir/libchase_c.a"    ,[],[AC_ERROR([lchase_c not found   ])])
-        AC_CHECK_FILES("$with_chase_libdir/libchase_f.a"    ,[],[AC_ERROR([lchase_f not found   ])])
-        #AC_CHECK_FILES("$with_chase_libdir/libchase_cuda_kernels.a" ,[],[AC_ERROR([lchase_cuda not found])])
+        #AC_CHECK_FILE([$with_chase_libdir/libchase_c.a],[],[AC_MSG_ERROR([lchase_c not found   ])])
+        #AC_CHECK_FILE([$with_chase_libdir/libchase_f.a],[],[AC_MSG_ERROR([lchase_f not found   ])])
+        # AC_CHECK_FILE([$with_chase_libdir/libchase_cuda_kernels.a],[have_chase_cuda=yes],[have_chase_cuda=no])
+        chase_missing=""
+        AS_IF([test -r "${with_chase_libdir}/libchase_c.a"], [have_chase_cuda=yes], [chase_missing="libchase_c.a"] )
+        AS_IF([test -r "${with_chase_libdir}/libchase_f.a"], [have_chase_cuda=yes], [chase_missing="libchase_f.a"] )
+        AS_IF([test -r "${with_chase_libdir}/libchase_cuda_kernels.a"], [have_chase_cuda=yes], [have_chase_cuda=no] )
 
         AC_SUBST([CHASE_INCS],["${CHASE_INCS} -I$with_chase_includedir"])
-        AC_SUBST([CHASE_LIBS],["${CHASE_LIBS} -L$with_chase_libdir -lchase_c -lchase_f "])
-        #AC_SUBST([CHASE_LIBS],["${CHASE_LIBS} -L$with_chase_libdir -lchase_c -lchase_f -lchase_cuda_kernels "])
+        if test "$have_chase_cuda" == "yes" ; then
+          AC_SUBST([CHASE_LIBS],["${CHASE_LIBS} -L$with_chase_libdir -lchase_c -lchase_f -lchase_cuda_kernels "])
+        else
+          AC_SUBST([CHASE_LIBS],["${CHASE_LIBS} -L$with_chase_libdir -lchase_c -lchase_f "])
+        fi
         AC_SUBST([CHASE_LIBS],["${CHASE_LIBS} -lstdc++"])
         
         if test "$use_libmpi_cxx" = "yes"; then
           AC_SUBST([CHASE_LIBS],["${CHASE_LIBS} -lmpi_cxx "])
         fi
 
-        if test "$with_cuda_runtime" != "none"; then	
-          AC_SUBST([CHASE_LIBS],["${CHASE_LIBS} -lchase_cuda_kernels"])
-          #AC_SUBST([CHASE_LIBS],["${CHASE_LIBS}  -lcudart -lcublas -lcusolver -lcudart -lcurand -lnccl"])
+        if test x"$chase_missing" == "x"; then
+          def_chase="-D_CHASE"
+          chase_found="external chase library found. Not checked."
+        else
+          def_chase="-D_CHASE"
+          chase_found="no"
         fi
-        #LIBS="${LIBS} ${CHASE_LIBS} "
-        #INCS="${INCS} ${CHASE_INCS} "
-
-	#AC_SUBST(LIBS)
-	#AC_SUBST(INCS)
-
-        #Assuming a CUDA compiler...
-        #LIBS+="-lcudart -lcublas -lcusolver -lcudart -lcurand -lnccl -lstdc++ "
-
-        def_chase="-D_CHASE"
 else
         def_chase=""
+        chase_found="no"
 fi
+
+AC_MSG_RESULT([$chase_found]) ;
 
 AC_SUBST(def_chase)
 
