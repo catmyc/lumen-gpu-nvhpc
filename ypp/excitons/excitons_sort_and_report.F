@@ -37,7 +37,7 @@ subroutine excitons_sort_and_report(iq,Res,BS_E,BS_E_SOC_corr,EXC_spin)
  !
  ! Excitonc amplitude
  !
- character(3), parameter:: R_normalize="yes"
+ character(3), parameter:: R_normalize="no"
  !
  write_spin    = present(EXC_spin)
  write_widths  = any(abs(aimag(BS_E))>1.E-5)

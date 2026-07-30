@@ -49,7 +49,7 @@ subroutine QP_secant_driver(X,Xen,Xk,en,k,q,qp,Xw,Dip)
 &                        QP_solver_state,QP_dSc_steps,QP_dSc,&
 &                        QP_W_dr,QP_W_er,QP_dSc_delta
  use IO_int,        ONLY:io_control
- use IO_m,          ONLY:NONE,RD,RD_CL,OP_RD,OP_RD_CL,io_SCREEN
+ use IO_m,          ONLY:NONE,RD,RD_CL,OP_RD,OP_RD_CL
  use stderr,        ONLY:intc
  use y_memory_alloc
  !
@@ -69,7 +69,7 @@ subroutine QP_secant_driver(X,Xen,Xk,en,k,q,qp,Xw,Dip)
  complex(SP)  :: Z(QP_dSc_steps-1),Eqp(QP_dSc_steps-1)
  real(SP),parameter :: root_acc=0.001/HA2EV
  !
- integer, external  :: io_QP_and_GF,QP_secant,DYSON_bracket
+ integer, external  :: QP_secant,DYSON_bracket
  !
  !I need to store on disk the <W> m. elemnts
  !
@@ -210,16 +210,6 @@ subroutine QP_secant_driver(X,Xen,Xk,en,k,q,qp,Xw,Dip)
      endif
      QP_Sc=(0._SP,0._SP)
      do iqbz=1,q%nbz
-       !
-       if (io_SCREEN) then
-         !
-         if (iqbz==1.and.iqbz<q%nbz)  call io_control(ACTION=OP_RD,COM=NONE,SEC=(/1,2,3/),ID=ID)
-         if (iqbz> 1.and.iqbz<q%nbz)  call io_control(ACTION=RD,COM=NONE,SEC=(/2+iqbz/),ID=ID)
-         if (iqbz> 1.and.iqbz==q%nbz) call io_control(ACTION=RD_CL,COM=NONE,SEC=(/2+iqbz/),ID=ID)
-         if (iqbz==1.and.iqbz==q%nbz) call io_control(ACTION=OP_RD_CL,COM=NONE,SEC=(/1,2,3/),ID=ID)
-         io_err=io_QP_and_GF('W',qp,ID)
-         !
-       endif
        !
        if (.not.PAR_IND_Q_ibz%element_1D( q%sstar(iqbz,1) )) cycle
        !

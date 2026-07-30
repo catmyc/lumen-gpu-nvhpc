@@ -41,7 +41,6 @@ module IO_m
  logical           :: io_V_bands
  logical           :: io_SC
  logical           :: io_BS_K
- logical           :: io_SCREEN
  !
  character(lchlen) :: DBs_FRAG_control_string = "none"
  logical           :: frag_DIP

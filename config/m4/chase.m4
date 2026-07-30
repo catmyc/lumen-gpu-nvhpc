@@ -18,19 +18,15 @@ AC_SUBST(compile_chase)
 AC_SUBST(internal_chase)
 AC_SUBST(external_chase)
 
+AC_MSG_CHECKING([for CHASE])
+
 if test "$enable_chase" = "yes"
 then
-	if test x"$with_chase_libdir" != "x"
-	then
-		echo "LIBDIR = ${with_chase_libdir}"
-	else
+	if test x"$with_chase_libdir" == "x"; then
 		with_chase_libdir="${ChASEROOT}/build/lib64"
 	fi
 	
-	if test x"$with_chase_includedir" != "x"
-	then
-		echo "INCLUDEDIR = ${with_chase_includedir}"
-	else
+	if test x"$with_chase_includedir" == "x"; then
 		with_chase_includedir="${ChASEROOT}/build/include"
 	fi
 
@@ -50,9 +46,13 @@ then
         #        cd ../..
         #fi
 
-        AC_CHECK_FILE([$with_chase_libdir/libchase_c.a],[],[AC_MSG_ERROR([lchase_c not found   ])])
-        AC_CHECK_FILE([$with_chase_libdir/libchase_f.a],[],[AC_MSG_ERROR([lchase_f not found   ])])
-        AC_CHECK_FILE([$with_chase_libdir/libchase_cuda_kernels.a],[have_chase_cuda=yes],[have_chase_cuda=no])
+        #AC_CHECK_FILE([$with_chase_libdir/libchase_c.a],[],[AC_MSG_ERROR([lchase_c not found   ])])
+        #AC_CHECK_FILE([$with_chase_libdir/libchase_f.a],[],[AC_MSG_ERROR([lchase_f not found   ])])
+        # AC_CHECK_FILE([$with_chase_libdir/libchase_cuda_kernels.a],[have_chase_cuda=yes],[have_chase_cuda=no])
+        chase_missing=""
+        AS_IF([test -r "${with_chase_libdir}/libchase_c.a"], [have_chase_cuda=yes], [chase_missing="libchase_c.a"] )
+        AS_IF([test -r "${with_chase_libdir}/libchase_f.a"], [have_chase_cuda=yes], [chase_missing="libchase_f.a"] )
+        AS_IF([test -r "${with_chase_libdir}/libchase_cuda_kernels.a"], [have_chase_cuda=yes], [have_chase_cuda=no] )
 
         AC_SUBST([CHASE_INCS],["${CHASE_INCS} -I$with_chase_includedir"])
         if test "$have_chase_cuda" == "yes" ; then
@@ -66,10 +66,19 @@ then
           AC_SUBST([CHASE_LIBS],["${CHASE_LIBS} -lmpi_cxx "])
         fi
 
-        def_chase="-D_CHASE"
+        if test x"$chase_missing" == "x"; then
+          def_chase="-D_CHASE"
+          chase_found="external chase library found. Not checked."
+        else
+          def_chase="-D_CHASE"
+          chase_found="no"
+        fi
 else
         def_chase=""
+        chase_found="no"
 fi
+
+AC_MSG_RESULT([$chase_found]) ;
 
 AC_SUBST(def_chase)
 
