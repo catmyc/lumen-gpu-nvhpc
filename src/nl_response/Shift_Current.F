@@ -35,19 +35,20 @@ subroutine Shift_Current(E,k,Dip,Xw,xhi2_out)
   integer      :: iv, ic, ik, ikbz, ik_plus, ik_minus, id_red, idir, iw, i_spin
   integer      :: ib, ic_pol
   integer      :: idx(3), idx_p(3), idx_m(3)
-  real(SP)     :: E_v, E_c, delta_k, eps0, phase_grad_val
+  real(SP)     :: E_v, E_c, delta_k, eps0
+  real(SP)     :: phase_grad_val(3)
   complex(SP)  :: W_cv(3), pole_freq, omega_cv, delta_broad
   complex(SP)  :: R_plus, R_minus
   character(2) :: ordering
   !
-  ! Temporary arrays for c^(1) and c_tilde^(1)
-  complex(SP), allocatable :: c1_local(:,:)        !! First-order response coefficients c^{(1)} at k
-  complex(SP), allocatable :: c1_plus(:,:)         !! First-order response coefficients at k + \Delta k
-  complex(SP), allocatable :: c1_minus(:,:)        !! First-order response coefficients at k - \Delta k
-  complex(SP), allocatable :: c1_tilde_plus(:,:)   !! Covariant projected coefficients at k + \Delta k
-  complex(SP), allocatable :: c1_tilde_minus(:,:)  !! Covariant projected coefficients at k - \Delta k
-  complex(SP), allocatable :: dc1_tilde_plus(:,:)  !! Field-dependent matrix correction \Delta\tilde{c}^{(1)} at k + \Delta k
-  complex(SP), allocatable :: dc1_tilde_minus(:,:) !! Field-dependent matrix correction \Delta\tilde{c}^{(1)} at k - \Delta k
+  ! Temporary arrays for c^(1) and c_tilde^(1) generalized for polarization (iv, ic, ib)
+  complex(SP), allocatable :: c1_local(:,:,:)        !! First-order response coefficients c^{(1)} at k
+  complex(SP), allocatable :: c1_plus(:,:,:)         !! First-order response coefficients at k + \Delta k
+  complex(SP), allocatable :: c1_minus(:,:,:)        !! First-order response coefficients at k - \Delta k
+  complex(SP), allocatable :: c1_tilde_plus(:,:,:)   !! Covariant projected coefficients at k + \Delta k
+  complex(SP), allocatable :: c1_tilde_minus(:,:,:)  !! Covariant projected coefficients at k - \Delta k
+  complex(SP), allocatable :: dc1_tilde_plus(:,:,:)  !! Field-dependent matrix correction \Delta\tilde{c}^{(1)} at k + \Delta k
+  complex(SP), allocatable :: dc1_tilde_minus(:,:,:) !! Field-dependent matrix correction \Delta\tilde{c}^{(1)} at k - \Delta k
   !
   integer      :: n_val, n_con
   !
@@ -59,13 +60,13 @@ subroutine Shift_Current(E,k,Dip,Xw,xhi2_out)
   n_val = E%nbf(i_spin) - NR_bands(1) + 1
   n_con = NR_bands(2) - E%nbf(i_spin)
   !
-  allocate(c1_local(NR_bands(1):E%nbf(i_spin), E%nbf(i_spin)+1:NR_bands(2)))
-  allocate(c1_plus(NR_bands(1):E%nbf(i_spin), E%nbf(i_spin)+1:NR_bands(2)))
-  allocate(c1_minus(NR_bands(1):E%nbf(i_spin), E%nbf(i_spin)+1:NR_bands(2)))
-  allocate(c1_tilde_plus(NR_bands(1):E%nbf(i_spin), E%nbf(i_spin)+1:NR_bands(2)))
-  allocate(c1_tilde_minus(NR_bands(1):E%nbf(i_spin), E%nbf(i_spin)+1:NR_bands(2)))
-  allocate(dc1_tilde_plus(NR_bands(1):E%nbf(i_spin), E%nbf(i_spin)+1:NR_bands(2)))
-  allocate(dc1_tilde_minus(NR_bands(1):E%nbf(i_spin), E%nbf(i_spin)+1:NR_bands(2)))
+  allocate(c1_local(NR_bands(1):E%nbf(i_spin), E%nbf(i_spin)+1:NR_bands(2), 3))
+  allocate(c1_plus(NR_bands(1):E%nbf(i_spin), E%nbf(i_spin)+1:NR_bands(2), 3))
+  allocate(c1_minus(NR_bands(1):E%nbf(i_spin), E%nbf(i_spin)+1:NR_bands(2), 3))
+  allocate(c1_tilde_plus(NR_bands(1):E%nbf(i_spin), E%nbf(i_spin)+1:NR_bands(2), 3))
+  allocate(c1_tilde_minus(NR_bands(1):E%nbf(i_spin), E%nbf(i_spin)+1:NR_bands(2), 3))
+  allocate(dc1_tilde_plus(NR_bands(1):E%nbf(i_spin), E%nbf(i_spin)+1:NR_bands(2), 3))
+  allocate(dc1_tilde_minus(NR_bands(1):E%nbf(i_spin), E%nbf(i_spin)+1:NR_bands(2), 3))
   !
   call live_timing("Shift Current (Eq. 50):", k%nbz)
   !
@@ -87,7 +88,9 @@ subroutine Shift_Current(E,k,Dip,Xw,xhi2_out)
           W_cv(:) = DIP_iR(:, ic, iv, ik, i_spin)
           
           pole_freq = delta_rep(Xw%p(iw), omega_cv, ordering, Xw%damp_type)
-          c1_local(iv, ic) = W_cv(1) / pole_freq
+          do ib = 1, 3
+            c1_local(iv, ic, ib) = W_cv(ib) / pole_freq
+          enddo
         enddo
       enddo
       !
@@ -108,18 +111,22 @@ subroutine Shift_Current(E,k,Dip,Xw,xhi2_out)
         ik_plus  = k_map%k_map_dir(idx_p(1), idx_p(2), idx_p(3))
         ik_minus = k_map%k_map_dir(idx_m(1), idx_m(2), idx_m(3))
         
-        ! Compute c^(1) at neighboring k-points k+dk and k-dk
+        ! Compute c^(1) at neighboring k-points k+dk and k-dk for all polarizations
         do iv = NR_bands(1), E%nbf(i_spin)
           do ic = E%nbf(i_spin) + 1, NR_bands(2)
             ! k_plus
             omega_cv = cmplx(E%E(ic, k%sstar(ik_plus, 1), i_spin) - E%E(iv, k%sstar(ik_plus, 1), i_spin), 0._SP)
             pole_freq = delta_rep(Xw%p(iw), omega_cv, ordering, Xw%damp_type)
-            c1_plus(iv, ic) = DIP_iR(1, ic, iv, k%sstar(ik_plus, 1), i_spin) / pole_freq
+            do ib = 1, 3
+              c1_plus(iv, ic, ib) = DIP_iR(ib, ic, iv, k%sstar(ik_plus, 1), i_spin) / pole_freq
+            enddo
             
             ! k_minus
             omega_cv = cmplx(E%E(ic, k%sstar(ik_minus, 1), i_spin) - E%E(iv, k%sstar(ik_minus, 1), i_spin), 0._SP)
             pole_freq = delta_rep(Xw%p(iw), omega_cv, ordering, Xw%damp_type)
-            c1_minus(iv, ic) = DIP_iR(1, ic, iv, k%sstar(ik_minus, 1), i_spin) / pole_freq
+            do ib = 1, 3
+              c1_minus(iv, ic, ib) = DIP_iR(ib, ic, iv, k%sstar(ik_minus, 1), i_spin) / pole_freq
+            enddo
           enddo
         enddo
         
@@ -131,8 +138,10 @@ subroutine Shift_Current(E,k,Dip,Xw,xhi2_out)
         
         do iv = NR_bands(1), E%nbf(i_spin)
           do ic = E%nbf(i_spin) + 1, NR_bands(2)
-            c1_tilde_plus(iv, ic)  = c1_plus(iv, ic)  * DIP_S(iv, ic, id_red, ikbz, i_spin)
-            c1_tilde_minus(iv, ic) = c1_minus(iv, ic) * conjg(DIP_S(iv, ic, id_red, ik_minus, i_spin))
+            do ib = 1, 3
+              c1_tilde_plus(iv, ic, ib)  = c1_plus(iv, ic, ib)  * DIP_S(iv, ic, id_red, ikbz, i_spin)
+              c1_tilde_minus(iv, ic, ib) = c1_minus(iv, ic, ib) * conjg(DIP_S(iv, ic, id_red, ik_minus, i_spin))
+            enddo
           enddo
         enddo
 
@@ -144,15 +153,17 @@ subroutine Shift_Current(E,k,Dip,Xw,xhi2_out)
 
         do iv = NR_bands(1), E%nbf(i_spin)
           do ic = E%nbf(i_spin) + 1, NR_bands(2)
-            ! First-order perturbation expansion of the inverse overlap matrix
-            dc1_tilde_plus(iv, ic)  = - c1_plus(iv, ic) * &
-                                        (DIP_S(iv, ic, id_red, ikbz, i_spin)**2)
-            dc1_tilde_minus(iv, ic) = - c1_minus(iv, ic) * &
-                                        (conjg(DIP_S(iv, ic, id_red, ik_minus, i_spin))**2)
+            do ib = 1, 3
+              ! First-order perturbation expansion of the inverse overlap matrix
+              dc1_tilde_plus(iv, ic, ib)  = - c1_plus(iv, ic, ib) * &
+                                            (DIP_S(iv, ic, id_red, ikbz, i_spin)**2)
+              dc1_tilde_minus(iv, ic, ib) = - c1_minus(iv, ic, ib) * &
+                                            (conjg(DIP_S(iv, ic, id_red, ik_minus, i_spin))**2)
 
-            ! Full covariant coefficient c_tilde^(1) = c_tilde^(1)_0 + \Delta c_tilde^(1) (Eq. D3)
-            c1_tilde_plus(iv, ic)  = c1_tilde_plus(iv, ic)  + dc1_tilde_plus(iv, ic)
-            c1_tilde_minus(iv, ic) = c1_tilde_minus(iv, ic) + dc1_tilde_minus(iv, ic)
+              ! Full covariant coefficient c_tilde^(1) = c_tilde^(1)_0 + \Delta c_tilde^(1) (Eq. D3)
+              c1_tilde_plus(iv, ic, ib)  = c1_tilde_plus(iv, ic, ib)  + dc1_tilde_plus(iv, ic, ib)
+              c1_tilde_minus(iv, ic, ib) = c1_tilde_minus(iv, ic, ib) + dc1_tilde_minus(iv, ic, ib)
+            enddo
           enddo
         enddo
         
@@ -165,13 +176,14 @@ subroutine Shift_Current(E,k,Dip,Xw,xhi2_out)
             E_c = E%E(ic, ik, i_spin)
             omega_cv = cmplx(E_c - E_v, 0.0_SP, kind=SP)
             
-            ! Gauge-invariant ratios R^+ and R^- (Eqs. D5, D6)
-            R_plus  = (c1_tilde_plus(iv, ic)  * conjg(c1_local(iv, ic))) / (abs(c1_local(iv, ic))**2 + eps0)
-            R_minus = (c1_tilde_minus(iv, ic) * conjg(c1_local(iv, ic))) / (abs(c1_local(iv, ic))**2 + eps0)
-            
-            ! Phase gradient per transition (Eq. D7)
-            phase_grad_val = ( atan2(aimag(R_plus), real(R_plus)) - &
-                               atan2(aimag(R_minus), real(R_minus)) ) / (2.0_SP * delta_k)
+            ! Gauge-invariant ratios and Phase gradient per transition evaluated for each polarization
+            do ib = 1, 3
+              R_plus  = (c1_tilde_plus(iv, ic, ib)  * conjg(c1_local(iv, ic, ib))) / (abs(c1_local(iv, ic, ib))**2 + eps0)
+              R_minus = (c1_tilde_minus(iv, ic, ib) * conjg(c1_local(iv, ic, ib))) / (abs(c1_local(iv, ic, ib))**2 + eps0)
+              
+              phase_grad_val(ib) = ( atan2(aimag(R_plus), real(R_plus)) - &
+                                     atan2(aimag(R_minus), real(R_minus)) ) / (2.0_SP * delta_k)
+            enddo
             
             W_cv(:) = DIP_iR(:, ic, iv, ik, i_spin)
             delta_broad = delta_rep(Xw%p(iw), omega_cv, ordering, Xw%damp_type)
@@ -181,7 +193,7 @@ subroutine Shift_Current(E,k,Dip,Xw,xhi2_out)
               do ib = 1, 3
                 do ic_pol = 1, 3
                   xhi2_out(iw, idir, ib, ic_pol) = xhi2_out(iw, idir, ib, ic_pol) + &
-                    E_c * (W_cv(ib) * conjg(W_cv(ic_pol))) * delta_broad * phase_grad_val * a(id_red, idir)
+                    E_c * (W_cv(ib) * conjg(W_cv(ic_pol))) * delta_broad * phase_grad_val(ib) * a(id_red, idir)
                 enddo
               enddo
             enddo
