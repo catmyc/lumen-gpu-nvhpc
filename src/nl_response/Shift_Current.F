@@ -33,7 +33,7 @@ subroutine Shift_Current(E,k,Dip,Xw,xhi2_out)
   ! Work Space
   !
   integer      :: iv, ic, ik, ikbz, ik_plus, ik_minus, id_red, idir, iw, i_spin
-  integer      :: ib, ic_pol
+  integer      :: ib, ic_pol, iv_prime, ic_prime
   integer      :: idx(3), idx_p(3), idx_m(3)
   real(SP)     :: E_v, E_c, delta_k, eps0
   real(SP)     :: phase_grad_val(3)
@@ -131,38 +131,41 @@ subroutine Shift_Current(E,k,Dip,Xw,xhi2_out)
         enddo
         
         !------------------------------------------------------------------------
-        ! Step 3a: Zeroth-order covariant projection (Eq. D3)
+        ! Step 3: Covariant projection & Field-dependent matrix correction (Eq. D3/D4)
         !------------------------------------------------------------------------
         c1_tilde_plus  = cZERO
         c1_tilde_minus = cZERO
+        dc1_tilde_plus  = cZERO
+        dc1_tilde_minus = cZERO
         
         do iv = NR_bands(1), E%nbf(i_spin)
           do ic = E%nbf(i_spin) + 1, NR_bands(2)
             do ib = 1, 3
-              c1_tilde_plus(iv, ic, ib)  = c1_plus(iv, ic, ib)  * DIP_S(iv, ic, id_red, ikbz, i_spin)
-              c1_tilde_minus(iv, ic, ib) = c1_minus(iv, ic, ib) * conjg(DIP_S(iv, ic, id_red, ik_minus, i_spin))
-            enddo
-          enddo
-        enddo
+              
+              ! 3a: Zeroth-order covariant projection via sum over intermediate conduction bands (ic_prime)
+              do ic_prime = E%nbf(i_spin) + 1, NR_bands(2)
+                c1_tilde_plus(iv, ic, ib)  = c1_tilde_plus(iv, ic, ib) + &
+                  c1_plus(iv, ic_prime, ib) * DIP_S(ic_prime, ic, id_red, ikbz, i_spin)
+                  
+                c1_tilde_minus(iv, ic, ib) = c1_tilde_minus(iv, ic, ib) + &
+                  c1_minus(iv, ic_prime, ib) * conjg(DIP_S(ic_prime, ic, id_red, ik_minus, i_spin))
+              enddo
 
-        !------------------------------------------------------------------------
-        ! Step 3b: Field-dependent matrix correction \Delta\tilde{c}^{(1)} (Eq. D4)
-        !------------------------------------------------------------------------
-        dc1_tilde_plus  = cZERO
-        dc1_tilde_minus = cZERO
-
-        do iv = NR_bands(1), E%nbf(i_spin)
-          do ic = E%nbf(i_spin) + 1, NR_bands(2)
-            do ib = 1, 3
-              ! First-order perturbation expansion of the inverse overlap matrix
-              dc1_tilde_plus(iv, ic, ib)  = - c1_plus(iv, ic, ib) * &
-                                            (DIP_S(iv, ic, id_red, ikbz, i_spin)**2)
-              dc1_tilde_minus(iv, ic, ib) = - c1_minus(iv, ic, ib) * &
-                                            (conjg(DIP_S(iv, ic, id_red, ik_minus, i_spin))**2)
+              ! 3b: First-order perturbation expansion \Delta\tilde{c}^{(1)} via sum over intermediate valence bands (iv_prime)
+              do iv_prime = NR_bands(1), E%nbf(i_spin)
+                dc1_tilde_plus(iv, ic, ib)  = dc1_tilde_plus(iv, ic, ib) - &
+                  DIP_S(iv, iv_prime, id_red, ikbz, i_spin) * c1_plus(iv_prime,ic, ib) &  
+ &                    * DIP_S(iv_prime, ic, id_red, ikbz, i_spin)
+                  
+                dc1_tilde_minus(iv, ic, ib) = dc1_tilde_minus(iv, ic, ib) - &
+                  conjg(DIP_S(iv, iv_prime, id_red, ik_minus, i_spin)) &
+&                      * c1_minus(iv_prime, ic, ib) * conjg(DIP_S(iv_prime, ic, id_red, ik_minus, i_spin))
+              enddo
 
               ! Full covariant coefficient c_tilde^(1) = c_tilde^(1)_0 + \Delta c_tilde^(1) (Eq. D3)
               c1_tilde_plus(iv, ic, ib)  = c1_tilde_plus(iv, ic, ib)  + dc1_tilde_plus(iv, ic, ib)
               c1_tilde_minus(iv, ic, ib) = c1_tilde_minus(iv, ic, ib) + dc1_tilde_minus(iv, ic, ib)
+              
             enddo
           enddo
         enddo
@@ -209,8 +212,8 @@ subroutine Shift_Current(E,k,Dip,Xw,xhi2_out)
   
   call live_timing()
   
-  ! Final normalization by cell volume, k-point grid size, and spin factor
-  xhi2_out = xhi2_out / spin_occ / real(k%nbz, SP) / DL_vol
+  ! Final normalization by cell volume, k-point grid size, and spin factor (Eq. C13)
+  xhi2_out = (xhi2_out * spin_occ) / (real(k%nbz, SP) * DL_vol)
   
   deallocate(c1_local, c1_plus, c1_minus, c1_tilde_plus, c1_tilde_minus, dc1_tilde_plus, dc1_tilde_minus)
   
