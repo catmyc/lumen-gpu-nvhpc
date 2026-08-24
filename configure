@@ -3840,11 +3840,12 @@ ac_link='$CC -o conftest$ac_exeext $CFLAGS $CPPFLAGS $LDFLAGS conftest.$ac_ext $
 ac_compiler_gnu=$ac_cv_c_compiler_gnu
 
 
+#
 SVERSION="5"
 SSUBVERSION="4"
 SPATCHLEVEL="0"
-SREVISION="27487"
-SHASH="4da80ecbd0"
+SREVISION="27456"
+SHASH="0fb752c576"
 
 
 
@@ -4146,7 +4147,7 @@ else case e in #(
 esac
 fi
 
-if test x"$with_echo" = "x"; then AC_PROG_ECHO; fi
+if test x"$with_echo" = "x"; then MY_PROG_ECHO; fi
 ECHO=$with_echo
 
 #
@@ -5226,7 +5227,8 @@ ac_fn_c_check_member "$LINENO" "struct mallinfo" "arena" "ac_cv_member_struct_ma
 "
 if test "x$ac_cv_member_struct_mallinfo_arena" = xyes
 then :
-  printf "%s\n" "#define HAVE_MALLINFO 1" >>confdefs.h
+
+printf "%s\n" "#define HAVE_MALLINFO 1" >>confdefs.h
 
 fi
 
@@ -5408,8 +5410,6 @@ fi
 #   and this notice are preserved. This file is offered as-is, without any
 #   warranty.
 
-#serial 11
-
 
 # ===========================================================================
 #       http://www.nongnu.org/autoconf-archive/ax_f90_module_flag.html
@@ -5436,8 +5436,6 @@ fi
 #   permitted in any medium without royalty provided the copyright notice
 #   and this notice are preserved. This file is offered as-is, without any
 #   warranty.
-
-#serial 11
 
 
 
@@ -8143,6 +8141,15 @@ aarch*linux* | arm*linux* )
     OMPFLAGS="-fopenmp"
     NETCDFFLAGS="-DgFortran"
     DEBUG_FLAGS="-Og -g -Wall -pedantic -fbounds-check -ffpe-trap=invalid,zero,overflow"
+    ;;
+  *nvfortran* )
+    SYSFLAGS="-O1 -gopt -Mnoframe -Mdalign -Mbackslash -cpp -c++libs"
+    FUFLAGS="-O0 -g -Mbackslash -cpp"
+    FCMFLAG="-Mnomain"
+    OMPFLAGS="-mp"
+    def_compiler="-D_PGI"
+    NETCDFFLAGS="-DpgiFortran"
+    DEBUG_FLAGS="-g -Minform=inform -Mbounds -Mchkptr -Mchkstk -Meh_frame  -Mbackslash -cpp"
     ;;
   *)
     SYSFLAGS="-g -O"
@@ -14266,7 +14273,8 @@ ac_compile='$FC -c $FCFLAGS $ac_fcflags_srcext conftest.$ac_ext >&5'
 ac_link='$FC -o conftest$ac_exeext $FCFLAGS $LDFLAGS $ac_fcflags_srcext conftest.$ac_ext $LIBS >&5'
 ac_compiler_gnu=$ac_cv_fc_compiler_gnu
 
-    printf "%s\n" "#define _FFTQE 1" >>confdefs.h
+
+printf "%s\n" "#define _FFTQE 1" >>confdefs.h
 
     ac_config_headers="$ac_config_headers lib/fftqe/c_defs.h:lib/fftqe/c_defs.h.in"
 
@@ -18130,24 +18138,22 @@ ac_compiler_gnu=$ac_cv_fc_compiler_gnu
 
 compile_chase="no"
 internal_chase="no"
+have_chase_cuda="no"
 external_chase="yes"
 
 
 
 
+{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking for CHASE" >&5
+printf %s "checking for CHASE... " >&6; }
+
 if test "$enable_chase" = "yes"
 then
-	if test x"$with_chase_libdir" != "x"
-	then
-		echo "LIBDIR = ${with_chase_libdir}"
-	else
+	if test x"$with_chase_libdir" == "x"; then
 		with_chase_libdir="${ChASEROOT}/build/lib64"
 	fi
 
-	if test x"$with_chase_includedir" != "x"
-	then
-		echo "INCLUDEDIR = ${with_chase_includedir}"
-	else
+	if test x"$with_chase_includedir" == "x"; then
 		with_chase_includedir="${ChASEROOT}/build/include"
 	fi
 
@@ -18167,75 +18173,41 @@ then
         #        cd ../..
         #fi
 
-        as_ac_File=`printf "%s\n" "ac_cv_file_"$with_chase_libdir/libchase_c.a"" | sed "$as_sed_sh"`
-{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking for \"$with_chase_libdir/libchase_c.a\"" >&5
-printf %s "checking for \"$with_chase_libdir/libchase_c.a\"... " >&6; }
-if eval test \${$as_ac_File+y}
+        #AC_CHECK_FILE([$with_chase_libdir/libchase_c.a],[],[AC_MSG_ERROR([lchase_c not found   ])])
+        #AC_CHECK_FILE([$with_chase_libdir/libchase_f.a],[],[AC_MSG_ERROR([lchase_f not found   ])])
+        # AC_CHECK_FILE([$with_chase_libdir/libchase_cuda_kernels.a],[have_chase_cuda=yes],[have_chase_cuda=no])
+        chase_missing=""
+        if test -r "${with_chase_libdir}/libchase_c.a"
 then :
-  printf %s "(cached) " >&6
+  have_chase_cuda=yes
 else case e in #(
-  e) test "$cross_compiling" = yes &&
-  as_fn_error $? "cannot check for file existence when cross compiling" "$LINENO" 5
-if test -r ""$with_chase_libdir/libchase_c.a""; then
-  eval "$as_ac_File=yes"
-else
-  eval "$as_ac_File=no"
-fi ;;
+  e) chase_missing="libchase_c.a"  ;;
 esac
 fi
-eval ac_res=\$$as_ac_File
-	       { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: $ac_res" >&5
-printf "%s\n" "$ac_res" >&6; }
-if eval test \"x\$"$as_ac_File"\" = x"yes"
+        if test -r "${with_chase_libdir}/libchase_f.a"
 then :
-
-cat >>confdefs.h <<_ACEOF
-#define `printf "%s\n" "HAVE_"$with_chase_libdir/libchase_c.a"" | sed "$as_sed_cpp"` 1
-_ACEOF
-
+  have_chase_cuda=yes
 else case e in #(
-  e) as_fn_error $? "lchase_c not found   " "$LINENO" 5 ;;
+  e) chase_missing="libchase_f.a"  ;;
 esac
 fi
-
-        as_ac_File=`printf "%s\n" "ac_cv_file_"$with_chase_libdir/libchase_f.a"" | sed "$as_sed_sh"`
-{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking for \"$with_chase_libdir/libchase_f.a\"" >&5
-printf %s "checking for \"$with_chase_libdir/libchase_f.a\"... " >&6; }
-if eval test \${$as_ac_File+y}
+        if test -r "${with_chase_libdir}/libchase_cuda_kernels.a"
 then :
-  printf %s "(cached) " >&6
+  have_chase_cuda=yes
 else case e in #(
-  e) test "$cross_compiling" = yes &&
-  as_fn_error $? "cannot check for file existence when cross compiling" "$LINENO" 5
-if test -r ""$with_chase_libdir/libchase_f.a""; then
-  eval "$as_ac_File=yes"
-else
-  eval "$as_ac_File=no"
-fi ;;
+  e) have_chase_cuda=no  ;;
 esac
 fi
-eval ac_res=\$$as_ac_File
-	       { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: $ac_res" >&5
-printf "%s\n" "$ac_res" >&6; }
-if eval test \"x\$"$as_ac_File"\" = x"yes"
-then :
-
-cat >>confdefs.h <<_ACEOF
-#define `printf "%s\n" "HAVE_"$with_chase_libdir/libchase_f.a"" | sed "$as_sed_cpp"` 1
-_ACEOF
-
-else case e in #(
-  e) as_fn_error $? "lchase_f not found   " "$LINENO" 5 ;;
-esac
-fi
-
-        #AC_CHECK_FILES("$with_chase_libdir/libchase_cuda_kernels.a" ,[],[AC_ERROR([lchase_cuda not found])])
 
         CHASE_INCS="${CHASE_INCS} -I$with_chase_includedir"
 
-        CHASE_LIBS="${CHASE_LIBS} -L$with_chase_libdir -lchase_c -lchase_f "
+        if test "$have_chase_cuda" == "yes" ; then
+          CHASE_LIBS="${CHASE_LIBS} -L$with_chase_libdir -lchase_c -lchase_f -lchase_cuda_kernels "
 
-        #AC_SUBST([CHASE_LIBS],["${CHASE_LIBS} -L$with_chase_libdir -lchase_c -lchase_f -lchase_cuda_kernels "])
+        else
+          CHASE_LIBS="${CHASE_LIBS} -L$with_chase_libdir -lchase_c -lchase_f "
+
+        fi
         CHASE_LIBS="${CHASE_LIBS} -lstdc++"
 
 
@@ -18244,24 +18216,20 @@ fi
 
         fi
 
-        if test "$with_cuda_runtime" != "none"; then
-          CHASE_LIBS="${CHASE_LIBS} -lchase_cuda_kernels"
-
-          #AC_SUBST([CHASE_LIBS],["${CHASE_LIBS}  -lcudart -lcublas -lcusolver -lcudart -lcurand -lnccl"])
+        if test x"$chase_missing" == "x"; then
+          def_chase="-D_CHASE"
+          chase_found="external chase library found. Not checked."
+        else
+          def_chase="-D_CHASE"
+          chase_found="no"
         fi
-        #LIBS="${LIBS} ${CHASE_LIBS} "
-        #INCS="${INCS} ${CHASE_INCS} "
-
-	#AC_SUBST(LIBS)
-	#AC_SUBST(INCS)
-
-        #Assuming a CUDA compiler...
-        #LIBS+="-lcudart -lcublas -lcusolver -lcudart -lcurand -lnccl -lstdc++ "
-
-        def_chase="-D_CHASE"
 else
         def_chase=""
+        chase_found="no"
 fi
+
+{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: $chase_found" >&5
+printf "%s\n" "$chase_found" >&6; } ;
 
 
 

@@ -49,7 +49,7 @@ AC_SUBST(build_precision)
 #
 # ============================================================================
 # VERSION for gamma only case
-AC_ARG_ENABLE(gamma_only, AC_HELP_STRING([--enable-gamma-only], [Gamma only build. Default is no.]))
+AC_ARG_ENABLE(gamma_only, AS_HELP_STRING([--enable-gamma-only], [Gamma only build. Default is no.]))
 def_gamma_only=""
 if test x"$enable_gamma_only" = "x";    then enable_gamma_only="no";   fi
 if test x"$enable_gamma_only" = "xyes"; then def_gamma_only="-D_GAMMA_ONLY";  fi
@@ -117,7 +117,7 @@ AC_SUBST(editor)
 # ECHO
 #
 AC_ARG_WITH(echo, AS_HELP_STRING([--with-echo=<exe>],[User-defined echo],[32]),[],[with_echo="echo"]) 
-if test x"$with_echo" = "x"; then AC_PROG_ECHO; fi
+if test x"$with_echo" = "x"; then MY_PROG_ECHO; fi
 ECHO=$with_echo
 AC_SUBST(ECHO)
 #
@@ -131,7 +131,7 @@ CFLAGS=$SAVE
 if test "$have_malloc_h" -ne 0
 then
 AC_CHECK_MEMBER([struct mallinfo.arena],
-                [AC_DEFINE(HAVE_MALLINFO)],
-                ,
+                [AC_DEFINE([HAVE_MALLINFO], [1], [Define to 1 if struct mallinfo has an arena member.])],
+                [],
                 [#include <malloc.h>])
 fi
