@@ -1,4 +1,3 @@
-AC_INIT(Lumen, 2.1.0, https://gitlab.com/lumen-code/lumen/-/issues, lumen ,www.lumen-code.org)
 SVERSION="5"
 SSUBVERSION="4"
 SPATCHLEVEL="0"

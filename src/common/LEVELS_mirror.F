@@ -165,10 +165,9 @@ subroutine LEVELS_mirror(what,E,X,Dip,l_USER_field)
    !
    subroutine fix_me(bands)
      integer :: bands(2)
-     if(all((/bands>0/))) return
-     bands(1)=max(bands(1),1)
-     if (bands(2)>0) bands(2)=min(bands(2),E%nb)
-     if (bands(2)<0) bands(2)=E%nb
+     if (bands(2)>E%nb) call error("Number of bands in input larger than bands available")
+     if (bands(1)<=0) bands(1)=1
+     if (bands(2)<=0) bands(2)=E%nb
    end subroutine
    !
    subroutine def_dip_bands(bands_in)
