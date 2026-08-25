@@ -4,7 +4,7 @@
 # -------------
 # Check whether to use -e or not to intepret \backslash commands
 #
-AC_DEFUN([AC_PROG_ECHO],
+AC_DEFUN([MY_PROG_ECHO],
 [
 ECHO=" "
 case `sh -c 'echo "\tx"'` in

@@ -25,7 +25,9 @@ integer function a2y(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_dir
  use IO_m,                ONLY: OP_WR,WR,WR_CL,OP_WR_CL,NONE,OP_APP_CL,serial_number
  use mod_com2y,           ONLY: interface_presets, force_noWFs
  use mod_wf2y,            ONLY: WF_splitter
+#if defined _ABI_GKKP
  use elph,                ONLY: elph_nQ
+#endif
  !
  implicit none
  integer,          intent(in) :: lnstr,iind,iod,ijs,np,pid,icd
@@ -216,6 +218,7 @@ integer function a2y(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_dir
  !
  netcdf_error = nf90_close(ncid_wf)
  !
+#if defined _ABI_GKKP
  if(file_exists(trim(gkkp_file))) then
    !
    jobstr="GKKP_abinit"
@@ -257,6 +260,7 @@ integer function a2y(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_dir
    call msg('l','done ==')
    !
  endif
+#endif
  !
  call msg('ln',' ')
  !

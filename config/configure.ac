@@ -5,6 +5,8 @@
 #
 # Authors (see AUTHORS file for details): AM DS
 #
+AC_INIT([Lumen], [2.1.0], [https://gitlab.com/lumen-code/lumen/-/issues], [lumen], [www.lumen-code.org])
+#
 m4_include([include/version/version.m4])
 #
 CURRENT_DIR=`echo "$PWD" | sed -e "s/ /X/g"`
@@ -252,6 +254,7 @@ m4_include([config/m4/libxc.m4])
 m4_include([config/m4/fft.m4])
 m4_include([config/m4/futile.m4])
 m4_include([config/m4/iotk.m4])
+m4_include([config/m4/a2y.m4])
 m4_include([config/m4/etsf_io.m4])
 m4_include([config/m4/scalapack.m4])
 m4_include([config/m4/petsc_slepc.m4])
@@ -292,6 +295,9 @@ AC_HAVE_FUTILE
 # ============================================================================
 # IOTK library 
 AC_HAVE_IOTK
+# ============================================================================
+# A2Y compilation
+AC_HAVE_A2Y
 # ============================================================================
 # ETSF_IO
 AC_HAVE_ETSF_IO

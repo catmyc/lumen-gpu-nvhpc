@@ -1,9 +1,8 @@
-AC_INIT(Lumen, 2.1.0, https://gitlab.com/lumen-code/lumen/-/issues, lumen ,www.lumen-code.org)
 SVERSION="5"
 SSUBVERSION="4"
 SPATCHLEVEL="0"
-SREVISION="27523"
-SHASH="9a42603df5"
+SREVISION="27456"
+SHASH="0fb752c576"
 AC_SUBST(SVERSION)
 AC_SUBST(SSUBVERSION)
 AC_SUBST(SPATCHLEVEL)
