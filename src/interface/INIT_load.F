@@ -29,8 +29,7 @@ subroutine INIT_load(defs,en,q,k,X,Xw,Dip)
 &                        QP_dSc_delta,QP_G_Zoom_treshold,GF_energy_range_mode
  use LIVE_t,        ONLY:nhash
  use wave_func,     ONLY:wf_ng,wf_ng_1st_BZ,rho_map_thresh,WF_load_mode
- use D_lattice,     ONLY:Tel,non_periodic_directions,molecule_position,Bose_Temp
- use D_lattice,     ONLY:Boltz_Temp
+use D_lattice,     ONLY:Tel,non_periodic_directions,molecule_position,Bose_Temp,Boltz_Temp
  use R_lattice,     ONLY:ng_closed,QP_states_k,nXkibz,k_GRIDS_string,RIM_W_ng,rimw_type,&
 &                        bz_samp,RIM_ng,RIM_epsm1,eps_env,RIM_id_epsm1_reference,&
 &                        RIM_n_rand_pts,RIM_sphe_n_rand_pts,cyl_ph_radius,box_length,cut_geometry,ws_cutoff
@@ -116,6 +115,7 @@ subroutine INIT_load(defs,en,q,k,X,Xw,Dip)
 #if defined _PHEL
  use PHEL,          ONLY:PH_Self_Energy_mode,PH_DbGd_points,PH_Q,PHEL_broad_factor,PHEL_fit_Energies
 #endif
+ use levels_mirror_m, ONLY: num_user_fields
  !
  implicit none
  !
@@ -133,13 +133,13 @@ subroutine INIT_load(defs,en,q,k,X,Xw,Dip)
  integer  :: i_field
 #endif
  real(SP) :: IO_times(3)
- logical  :: l_USER_fields(16)
+ logical  :: l_USER_fields(num_user_fields)
  !
  ! RunLevels...
  !==============
  !
  ! ... list of USER fields 
- call LEVELS_mirror("USER_fields",en,X,Dip,l_USER_fields)
+ call LEVELS_get_user_fields(l_USER_fields)
  !
  ! ... from C_driver
  !
@@ -575,6 +575,7 @@ call it(defs,'ElPhRndNq',  '[ELPH] Read random Q-points',elph_nQ_used,verb_level
  call it(defs,'NLFrozenBands','[NL] Frozen Bands list',NL_bands_frozen_ch,Verb_level=V_nl_optics)
  call it(defs,'NLverbosity',  '[NL] Verbosity level (low | high)',NL_verb_name) 
  call it(defs,'NLstep',       '[NL] Time step length',RT_step,unit=Time_unit(1),Verb_level=V_nl_optics)
+ call it('f',defs,'NLStepDiv','[NL] Set the time step to be a divisor of the field period ')
  call it(defs,'NLtime',       '[NL] Simulation Time',NE_tot_time,unit=Time_unit(1))
  call it(defs,'NLintegrator', '[NL] Integrator ("EULEREXP/RK2/RK4/RK2EXP/HEUN/INVINT/CRANKNIC")',Integrator_name)
  call it(defs,'NLCorrelation','[NL] Correlation ("IPA/HARTREE/TDDFT/LRC/LRW/JGM/SEX/LSEX/LHF") ',NL_correlation)
@@ -825,8 +826,8 @@ call it(defs,'ElPhRndNq',  '[ELPH] Read random Q-points',elph_nQ_used,verb_level
  if (initmode==4) then
    !
    call LEVELS_frozen(en)
-   call LEVELS_mirror("MIRROR_q",en,X,Dip,l_USER_fields)
-   call LEVELS_mirror("MIRROR_bands",en,X,Dip,l_USER_fields)
+   call LEVELS_mirror_q(l_USER_fields,X,Dip)
+   call LEVELS_mirror_bands(en,X,Dip,l_USER_fields)
  endif
  ! 
  contains 
