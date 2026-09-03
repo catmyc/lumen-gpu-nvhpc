@@ -23,9 +23,8 @@ module levels_mirror_m
   integer, parameter :: idx_QpntsRXs       = 14
   integer, parameter :: idx_QpntsRXx       = 15
   integer, parameter :: idx_BSEQptR        = 16
-  integer, parameter :: idx_NRBands        = 17
   !
-  integer, parameter :: num_user_fields    = 17
+  integer, parameter :: num_user_fields    = 16
   !
 end module levels_mirror_m
 
@@ -54,7 +53,6 @@ subroutine LEVELS_get_user_fields(l_USER_field)
   call parser('QpntsRXs',l_USER_field(14))
   call parser('QpntsRXx',l_USER_field(15))
   call parser('BSEQptR', l_USER_field(16))
-  call parser('NRBands', l_USER_field(17))
 end subroutine LEVELS_get_user_fields
 
 subroutine LEVELS_mirror_q(l_USER_field, X, Dip)
@@ -85,7 +83,7 @@ subroutine LEVELS_mirror_bands(E, X, Dip, l_USER_field)
   use levels_mirror_m, ONLY: num_user_fields, &
     idx_BndsRnXx, idx_BndsRnXs, idx_BndsRnXd, idx_BndsRnXp, idx_BndsRnXm, &
     idx_DipBands, idx_BSEBands, idx_RTBands, idx_SCBands, idx_NLBands, &
-    idx_COLLBands, idx_el_photon_corr, idx_NRBands
+    idx_COLLBands, idx_el_photon_corr
   use electrons,     ONLY: levels
   use X_m,           ONLY: X_t
   use DIPOLES,       ONLY: DIPOLE_t
@@ -104,7 +102,6 @@ subroutine LEVELS_mirror_bands(E, X, Dip, l_USER_field)
 #if defined _NL
   use nl_optics,      ONLY: NL_bands,NL_bands_frozen
 #endif
-  use nl_resp,        ONLY: NR_bands
 
   implicit none
 
@@ -148,7 +145,6 @@ subroutine LEVELS_mirror_bands(E, X, Dip, l_USER_field)
 #if defined _NL
   if (l_USER_field(idx_NLBands)) call def_dip_bands(NL_bands)
 #endif
-  if (l_USER_field(idx_NRBands)) call def_dip_bands(NR_bands)
   !
   ! Any negative bands?
   !---------------------
