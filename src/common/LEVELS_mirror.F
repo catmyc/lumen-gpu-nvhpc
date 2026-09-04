@@ -130,7 +130,7 @@ subroutine LEVELS_mirror_bands(E, X, Dip, l_USER_field)
   if (l_USER_field(idx_DipBands)) call def_dip_bands(Dip%ib)
   !
   ! Test scatt bands
-  if (all((/SCATT_bands == -1/))) call def_dip_bands(SCATT_bands)
+  if( all((/SCATT_bands /= -1/))) call def_dip_bands(SCATT_bands)
   !
   ! Test other fields
   do i1 = idx_BndsRnXx, idx_BndsRnXm
