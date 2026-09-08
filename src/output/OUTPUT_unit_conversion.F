@@ -16,11 +16,11 @@ subroutine OUTPUT_unit_conversion(Ivar,Rvar,DESC,KIND,PARSER_call)
  use QP_m,  ONLY:Time_of
  implicit none
  !
- real(SP)    ,optional :: Rvar
- integer     ,optional :: Ivar
- character(*),optional :: DESC
- character(*),optional :: KIND
- logical     ,optional :: PARSER_call
+ real(SP)    ,intent(inout),optional :: Rvar
+ integer     ,intent(inout),optional :: Ivar
+ character(*),intent(in)   ,optional :: DESC
+ character(*),intent(in)   ,optional :: KIND
+ logical     ,intent(in)   ,optional :: PARSER_call
  ! 
  ! Work Space
  !
@@ -138,7 +138,7 @@ subroutine OUTPUT_unit_conversion(Ivar,Rvar,DESC,KIND,PARSER_call)
     if (index(v_line,'eVm1')/=0) then
       Rvar_tmp=Rvar_tmp*HA2EV
     else if (index(v_line,'meV')/=0.or.index(v_line,'mev')/=0) then
-      Rvar_tmp=Rvar_tmp/HA2EV/1000.
+      Rvar_tmp=Rvar_tmp/HA2EV/1000.0_SP
       call set_itp_unit('meV',1)
     else
       Rvar_tmp=Rvar_tmp/HA2EV
@@ -147,16 +147,16 @@ subroutine OUTPUT_unit_conversion(Ivar,Rvar,DESC,KIND,PARSER_call)
    endif
    if (index(v_line,'Ry')/=0.or.index(v_line,'ry')/=0) then
      if (index(v_line,'mRy')/=0.or.index(v_line,'mry')/=0) then
-       Rvar_tmp=Rvar_tmp/1000./2.
+       Rvar_tmp=Rvar_tmp/1000.0_SP/2.0_SP
        call set_itp_unit('mRy',1)
      else
        call set_itp_unit('Ry',1)
-       Rvar_tmp=Rvar_tmp/2.
+       Rvar_tmp=Rvar_tmp/2.0_SP
      endif
    endif
    if (index(v_line,'Ha')/=0.or.index(v_line,'ha')/=0) then
      if (index(v_line,'mHa')/=0.or.index(v_line,'mha')/=0) then
-       Rvar_tmp=Rvar_tmp/1000.
+       Rvar_tmp=Rvar_tmp/1000.0_SP
        call set_itp_unit('mHa',1)
      else
        call set_itp_unit('Ha',1)
@@ -164,7 +164,7 @@ subroutine OUTPUT_unit_conversion(Ivar,Rvar,DESC,KIND,PARSER_call)
      endif
    endif
    if (index(v_line,'K')/=0.or.index(v_line,'k')/=0) then
-     Rvar_tmp=Rvar_tmp/11604./HA2EV
+     Rvar_tmp=Rvar_tmp/11604.0_SP/HA2EV
      call set_itp_unit('Kn',1)
    endif
    if (any((/index(v_line,'thz')/=0,index(v_line,'THz')/=0/))) then
@@ -273,8 +273,8 @@ subroutine OUTPUT_unit_conversion(Ivar,Rvar,DESC,KIND,PARSER_call)
    !
    subroutine set_itp_unit(unit_,im)
      !
-     integer :: im
-     character(*)::unit_
+     integer,      intent(in)    :: im
+     character(*), intent(inout) :: unit_
      !
      integer :: i_var!ws
      !
@@ -308,6 +308,6 @@ subroutine OUTPUT_unit_conversion(Ivar,Rvar,DESC,KIND,PARSER_call)
        if (trim(c1vars(i_var,1))==trim(DESC).and.im>0) c1vars(i_var,3)=unit_
        if (trim(c1vars(i_var,1))==trim(DESC).and.im<0) unit_=c1vars(i_var,3)
      enddo
-   end subroutine
+   end subroutine set_itp_unit
    !
-end subroutine
+end subroutine OUTPUT_unit_conversion
