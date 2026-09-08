@@ -274,7 +274,7 @@ subroutine OUTPUT_unit_conversion(Ivar,Rvar,DESC,KIND,PARSER_call)
    subroutine set_itp_unit(unit_,im)
      !
      integer,      intent(in)    :: im
-     character(*), intent(inout) :: unit_
+     character(*) :: unit_
      !
      integer :: i_var!ws
      !
