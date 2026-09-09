@@ -28,7 +28,7 @@ subroutine NL_initialize(E,k)
  use IO_m,           ONLY:io_GF
  use stderr,         ONLY:STRING_split
  use X_m,            ONLY:global_gauge
- use fields,         ONLY:Efield,Efield_strength,n_ext_fields_max,EtoT
+ use fields,         ONLY:Efield,Efield_strength,n_ext_fields_max,EtoT,field_is_ok
  use real_time,      ONLY:RT_step,NE_steps,NE_tot_time,eval_HARTREE,eval_DFT,l_RT_induced_field,l_NE_with_fields, &
 &                         Phase_LifeTime,Integrator_name,RT_dyn_step,NE_i_time,RT_potential,RAD_LifeTime,&
 &                         l_velocity_gauge_corr,l_velocity_gauge_diam,G_MEM_steps,RT_nk,i_MEM_now
@@ -56,7 +56,7 @@ subroutine NL_initialize(E,k)
  logical  :: l_velocity_gauge_tmp
  real(SP) :: Sampling_Time,Gamma_ij,min_Gamma_ij,max_Gamma_ij
  logical  :: l_no_compress_COLL
- character(schlen)  :: field_defs(n_fields_defs_max)
+ character(schlen)  :: field_defs(n_fields_defs_max),MSG_ch
  !
  ! Parser
  ! ============
@@ -195,6 +195,9 @@ subroutine NL_initialize(E,k)
    !
    Efield(i1)%ef_name=trim(Efield(i1)%ef_name)      
    if((Efield(i1)%ef_name=='none')) cycle
+   MSG_ch="Field#"//trim(intc(i1))//" "//trim(Efield(i1)%ef_name)
+   if (.not.field_is_ok( Efield(i1) ) ) call error(trim(MSG_ch)//' not supported or polarization is wrong')
+   !
    call STRING_split(Efield(i1)%ef_name,field_defs)
    !
    if(all(abs(Efield(i1)%versor(:))<epsilon(1.))) then
