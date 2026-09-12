@@ -8,7 +8,7 @@
  $(info )
  $(info * * *  Lumen Makefile * * *)
  $(info )
- $(info The Lumen source can be compiled only after the makefile is created with the configure script)
+ $(info The Lumen source can be compiled only after running the configure script)
  $(info )
  $(info > ./configure)
  $(info > make)
