@@ -46,7 +46,7 @@ subroutine LEVELS_respect_degenerations(E,Dip,X)
  character(2) :: X_str
  !
  ! By default I assume that the degeneration is lifted
- ! but if the flag SkipDegFix is activated this operation is not done
+ ! but if the flag DegFix is activated this operation is done
  !
  call parser('DegFix',DegFix)
  !
