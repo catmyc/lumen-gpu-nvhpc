@@ -55,7 +55,7 @@ subroutine NL_initialize(E,k)
  integer  :: i1,i2,ik,i_sp_pol,n_active_fields,Integr_steps
  logical  :: l_velocity_gauge_tmp
  real(SP) :: Sampling_Time,Gamma_ij,min_Gamma_ij,max_Gamma_ij
- logical  :: l_no_compress_COLL
+ logical  :: l_no_compress_COLL,l_tstep_divisor
  character(schlen)  :: field_defs(n_fields_defs_max),MSG_ch
  !
  ! Parser
