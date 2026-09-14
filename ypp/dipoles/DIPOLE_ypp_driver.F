@@ -42,7 +42,7 @@ subroutine DIPOLE_ypp_driver(k,E,q)
  integer     :: ik,ic,iv,is,ikbz,ID,NK,ik_plane,ik_mem,BANDS_done(DIPs_C_bands(2)),io_err
  complex(SP) :: DIP_projected
  real(SP)    :: delta_E,v(3),DIP_accumulated(1,k%nibz,1)
- logical     :: BAND_fields_controls(2)
+ logical     :: BAND_fields_controls(2),l_norm_to_one
  character(schlen)     :: BANDS_str
  real(SP), allocatable :: DIP_plane(:,:,:)
  integer,  external    :: PROJECTION_k_on_the_path_or_plane
@@ -142,7 +142,8 @@ subroutine DIPOLE_ypp_driver(k,E,q)
  endif
  !
  !... Normalization
- DIP_accumulated=DIP_accumulated/maxval( DIP_accumulated )
+ call parser("NormToOne",l_norm_to_one)
+ if(l_norm_to_one) DIP_accumulated=DIP_accumulated/maxval( DIP_accumulated )
  !
  ! ... INTERPOLATION
  if (all(INTERP_grid>0)) call INTERPOLATION_create_the_grid(INTERP_grid)

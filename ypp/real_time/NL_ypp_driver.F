@@ -157,7 +157,8 @@ subroutine NL_ypp_driver(en,k)
  !
  if (any((/trim(Efield_probe%ef_name) == 'SIN', trim(Efield_probe%ef_name) == 'SOFTSIN', &
 &          trim(Efield_probe%ef_name) == 'ANTIRES'/)).and.RT_conf%T_range(1)<0._SP) then
-    RT_conf%T_range(1) = OBS_RT_IO_t%Time(OBS_RT_IO_t%N)-T_period
+    call warning('Time range not defined in input. Autosetting to Total Time - T_period')
+    RT_conf%T_range(1) = OBS_RT_IO_t%Time(OBS_RT_IO_t%N)-T_period-RT_step
  endif
  !
  call RT_time_configuration_setup('POLARIZATION',OBS_RT_IO_t)

@@ -7,12 +7,17 @@
 #
 # Variable definitions
 #
-I_PRECMP=-D_ELPH
+ifneq (,$(findstring a2y,$(MAKECMDGOALS)))
+ I_PRECMP=$(a2ycpp)
+endif
 ifneq (,$(findstring p2y,$(MAKECMDGOALS)))
- I_PRECMP+=$(p2ycpp)
+ I_PRECMP=$(p2ycpp)
 endif
 #
-GOALS=a2y c2y
+GOALS=
+ifeq ($(do_a2y),yes)
+ GOALS+=a2y
+endif
 ifeq ($(do_p2y),yes)
  GOALS+=p2y
 endif
