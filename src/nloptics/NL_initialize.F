@@ -16,7 +16,7 @@ subroutine NL_initialize(E,k)
  use vec_operate,    ONLY:normalize_v,v_norm,cross_product
  use collision_ext,  ONLY:COLLISIONS_CV_only,COLL_bands_frozen,COLLISIONS_load_SP,COLLISIONS_compr
  use hamiltonian,    ONLY:H_potential
- use units,          ONLY:AU2VMm1,AUT2FS,HA2EV
+ use units,          ONLY:AU2VMm1,AUT2FS,HA2EV,FS2AUT
  use electrons,      ONLY:levels,n_sp_pol
  use X_m,            ONLY:global_gauge
  use zeros,          ONLY:zero_dfl
@@ -51,11 +51,11 @@ subroutine NL_initialize(E,k)
  !
  ! Working space
  !
- real(SP) :: Time,W_0,T_0,sigma,E_dot_rot_axis 
+ real(SP) :: Time,W_0,T_0,sigma,E_dot_rot_axis,dt 
  integer  :: i1,i2,ik,i_sp_pol,n_active_fields,Integr_steps
  logical  :: l_velocity_gauge_tmp
  real(SP) :: Sampling_Time,Gamma_ij,min_Gamma_ij,max_Gamma_ij
- logical  :: l_no_compress_COLL
+ logical  :: l_no_compress_COLL,l_tstep_divisor
  character(schlen)  :: field_defs(n_fields_defs_max)
  !
  ! Parser
@@ -68,6 +68,7 @@ subroutine NL_initialize(E,k)
  call parser('NoComprCOLL',          l_no_compress_COLL)
  call parser('NoUseSymm',            l_no_res_symms)
  call parser('SaveVbhistory',        SAVE_Vb_history)
+ call parser('NLStepDiv',            l_tstep_divisor)
  !call parser('SaveVbfloquet',        SAVE_Vb_floquet)
  call parser('VelGaugeNoDiam',       l_velocity_gauge_tmp)
  call parser('UseDipoles',           l_use_DIPOLES)
@@ -112,6 +113,33 @@ subroutine NL_initialize(E,k)
     !
     if(trim(NL_Correlation)=='IPA') l_velocity_IPA=.TRUE.
     !
+ endif
+ ! 
+ ! Check for pump and probe mode
+ ! ============================================
+ if(all(NL_er<0._SP).and.n_angles==0) then
+   l_pump_and_probe=.true.
+   l_NE_with_fields=.true.
+   call msg('s', '[NL] Variables NLEnSteps,NLEnRange,NLAngSteps,NLrotaxis, are ignored ')
+   call msg('sr','[NL] Pump and probe configuration: verbosity set to high')
+   NL_verbosity=VERB_HIGH
+ else
+   call msg('sr','[NL] Non-linear optics configuration')
+   call msg('sr','[NL] Loop on frequencies/angles of the first field ')
+   if(NL_er(1)==0._SP) call error("NLEnRange cannot start from zero (simulation time equal to infinity!!) ")
+   call warning('Variable Field1_Freq is ignored')
+ endif
+ !
+ ! Change time-step to be a divisor of field period
+ ! ================================================
+ if(l_tstep_divisor) then
+   if(trim(Efield(1)%ef_name)/='SOFTSIN'.and.trim(Efield(1)%ef_name)/='SIN') &
+&    call error("Tstep divisor compatible only with SIN or SOFTSIN ")
+   if(.not.l_pump_and_probe)  call error("Tstep divisor works only in p&p mode: yambo -u p")
+   call msg("rs","Original time step : ",(RT_step/FS2AUT),'fs')
+   dt=EtoT(E=Efield(1)%frequency)/RT_step       
+   RT_step=EtoT(E=Efield(1)%frequency)/nint(dt)
+   call msg("rs","New step changed to: ",(RT_step/FS2AUT),'fs')
  endif
  !
  ! Check double-precision and other possible errors
@@ -229,22 +257,11 @@ subroutine NL_initialize(E,k)
    !
  enddo
  !
+ if(l_tstep_divisor.and.n_active_fields>1) call error("Time step can be divisor only of one field period!!! ")
+ !
  if(n_active_fields==0) call error('Not valid external field present!')
  !
  call msg('s','[NL] Number of active fields : ',n_active_fields)
- !
- if(all(NL_er<0._SP).and.n_angles==0) then
-   l_pump_and_probe=.true.
-   l_NE_with_fields=.true.
-   call msg('s', '[NL] Variables NLEnSteps,NLEnRange,NLAngSteps,NLrotaxis, are ignored ')
-   call msg('sr','[NL] Pump and probe configuration: verbosity set to high')
-   NL_verbosity=VERB_HIGH
- else
-   call msg('sr','[NL] Non-linear optics configuration')
-   call msg('sr','[NL] Loop on frequencies/angles of the first field ')
-   if(NL_er(1)==0._SP) call error("NLEnRange cannot start from zero (simulation time equal to infinity!!) ")
-   call warning('Variable Field1_Freq is ignored')
- endif
  !
  if(.not.l_pump_and_probe.and.Efield(1)%ef_name/='SOFTSIN'.and.Efield(1)%ef_name/='SIN') &
     call warning(' Non-linear optics properties can be obtained with SOFTSIN/SIN fields only')
