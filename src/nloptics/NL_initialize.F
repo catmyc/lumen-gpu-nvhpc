@@ -51,7 +51,7 @@ subroutine NL_initialize(E,k)
  !
  ! Working space
  !
- real(SP) :: Time,W_0,T_0,sigma,E_dot_rot_axis,dt 
+ real(SP) :: Time,W_0,T_0,sigma,E_dot_rot_axis,dt,T_period 
  integer  :: i1,i2,ik,i_sp_pol,n_active_fields,Integr_steps
  logical  :: l_velocity_gauge_tmp
  real(SP) :: Sampling_Time,Gamma_ij,min_Gamma_ij,max_Gamma_ij
@@ -289,6 +289,7 @@ subroutine NL_initialize(E,k)
  ! calcualte the T_0
  !
  W_0=Efield(1)%frequency
+ T_period=2._SP*pi/W_0
  sigma=Efield(1)%width
  T_0=pi/W_0*(real(nint(W_0/pi*3._SP*sigma),SP))
  if(Efield(1)%ef_name=='SPULSE') T_0=sigma
@@ -336,7 +337,7 @@ subroutine NL_initialize(E,k)
      SAVE_Vb_floquet = .FALSE.
    endif
  endif
- ! 
+ !
  ! Determine the total time from the damping or from T_0
  !
  if(NE_tot_time<=0._SP) then
@@ -363,10 +364,10 @@ subroutine NL_initialize(E,k)
      endif
      !
      if (SAVE_Vb_floquet) then
-       Sampling_Time = 4._SP*EtoT(E=W_0)+5._SP*RT_step 
-       Vbands_RT_IO_t%INTERVAL_time_INPUT = (2._SP*pi/W_0)/(2._SP*Floquet_order + 1._SP)
+       Sampling_Time = 4._SP*T_period+5._SP*RT_step 
+       Vbands_RT_IO_t%INTERVAL_time_INPUT = T_period/(2._SP*Floquet_order + 1._SP)
        Vbands_IO_time(1) = int(NE_tot_time/RT_step)
-       Vbands_IO_time(2) = int((NE_tot_time+2._SP*pi/W_0)/RT_step) 
+       Vbands_IO_time(2) = int((NE_tot_time+T_period)/RT_step) 
      endif
      !
      NE_tot_time=NE_tot_time+Sampling_Time
