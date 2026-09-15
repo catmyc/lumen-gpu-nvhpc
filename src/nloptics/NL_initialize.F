@@ -52,7 +52,7 @@ subroutine NL_initialize(E,k)
  ! Working space
  !
  real(SP) :: Time,W_0,T_0,sigma,E_dot_rot_axis,dt,T_period 
- integer  :: i1,i2,ik,i_sp_pol,n_active_fields,Integr_steps
+ integer  :: i1,i2,ik,i_sp_pol,n_active_fields,Integr_steps,iT_period
  logical  :: l_velocity_gauge_tmp
  real(SP) :: Sampling_Time,Gamma_ij,min_Gamma_ij,max_Gamma_ij
  logical  :: l_no_compress_COLL,l_tstep_divisor
@@ -139,6 +139,7 @@ subroutine NL_initialize(E,k)
    dt=EtoT(E=Efield(1)%frequency)/RT_step       
    RT_step=EtoT(E=Efield(1)%frequency)/nint(dt)
    call msg("rs","New step changed to: ",(RT_step/FS2AUT),'fs')
+   call msg("rs","Integer period : ",EtoT(E=Efield(1)%frequency)/RT_step)  
  endif
  !
  ! Check double-precision and other possible errors
@@ -289,6 +290,7 @@ subroutine NL_initialize(E,k)
  !
  W_0=Efield(1)%frequency
  T_period=2._SP*pi/W_0
+ iT_period=nint(T_period/RT_step)
  sigma=Efield(1)%width
  T_0=pi/W_0*(real(nint(W_0/pi*3._SP*sigma),SP))
  if(Efield(1)%ef_name=='SPULSE') T_0=sigma
