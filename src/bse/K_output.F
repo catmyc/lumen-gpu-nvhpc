@@ -377,9 +377,9 @@ subroutine K_output_dump(iq,W,WHAT,OBS)
      integer      :: iw,I,n
      real(SP)     :: F(BSS_n_freqs,3)
      real(SP)     :: data(4)
-     if (.not.l_last_col) n=5
-     if (     l_last_col) n=7
-     if (STRING_match(WHAT,"IP")) n=3
+     if (.not.l_last_col) n=3
+     if (     l_last_col) n=4
+     if (STRING_match(WHAT,"IP")) n=2
      call OUTPUT_write_titles(OBS_local,n)
      do iw=1,BSS_n_freqs
        data(1 )=real(W%p(iw))
