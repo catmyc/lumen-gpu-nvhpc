@@ -51,7 +51,7 @@ subroutine NL_initialize(E,k)
  !
  ! Working space
  !
- real(SP) :: Time,W_0,T_0,sigma,E_dot_rot_axis,dt 
+ real(SP) :: Time,W_0,T_0,sigma,E_dot_rot_axis,dt,T_period 
  integer  :: i1,i2,ik,i_sp_pol,n_active_fields,Integr_steps
  logical  :: l_velocity_gauge_tmp
  real(SP) :: Sampling_Time,Gamma_ij,min_Gamma_ij,max_Gamma_ij
@@ -69,7 +69,6 @@ subroutine NL_initialize(E,k)
  call parser('NoUseSymm',            l_no_res_symms)
  call parser('SaveVbhistory',        SAVE_Vb_history)
  call parser('NLStepDiv',            l_tstep_divisor)
- !call parser('SaveVbfloquet',        SAVE_Vb_floquet)
  call parser('VelGaugeNoDiam',       l_velocity_gauge_tmp)
  call parser('UseDipoles',           l_use_DIPOLES)
  call parser('SaveGhistory',         SAVE_G_history)
@@ -137,9 +136,12 @@ subroutine NL_initialize(E,k)
 &    call error("Tstep divisor compatible only with SIN or SOFTSIN ")
    if(.not.l_pump_and_probe)  call error("Tstep divisor works only in p&p mode: yambo -u p")
    call msg("rs","Original time step : ",(RT_step/FS2AUT),'fs')
-   dt=EtoT(E=Efield(1)%frequency)/RT_step       
-   RT_step=EtoT(E=Efield(1)%frequency)/nint(dt)
+   T_period=2._SP*pi/Efield(1)%frequency
+   dt=T_period/RT_step       
+   RT_step=T_period/dble(nint(dt))
    call msg("rs","New step changed to: ",(RT_step/FS2AUT),'fs')
+   call msg("rs","Period             : ",T_period/FS2AUT ,'fs')  
+   call msg("rs","Integer period     : ",T_period/RT_step,' steps ')  
  endif
  !
  ! Check double-precision and other possible errors
