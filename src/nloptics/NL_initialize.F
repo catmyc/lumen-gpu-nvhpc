@@ -136,10 +136,12 @@ subroutine NL_initialize(E,k)
 &    call error("Tstep divisor compatible only with SIN or SOFTSIN ")
    if(.not.l_pump_and_probe)  call error("Tstep divisor works only in p&p mode: yambo -u p")
    call msg("rs","Original time step : ",(RT_step/FS2AUT),'fs')
-   dt=EtoT(E=Efield(1)%frequency)/RT_step       
-   RT_step=EtoT(E=Efield(1)%frequency)/nint(dt)
+   T_period=2._SP*pi/Efield(1)%frequency
+   dt=T_period/RT_step       
+   RT_step=T_period/dble(nint(dt))
    call msg("rs","New step changed to: ",(RT_step/FS2AUT),'fs')
-   call msg("rs","Integer period : ",EtoT(E=Efield(1)%frequency)/RT_step,' steps ')  
+   call msg("rs","Period             : ",T_period/FS2AUT ,'fs')  
+   call msg("rs","Integer period     : ",T_period/RT_step,' steps ')  
  endif
  !
  ! Check double-precision and other possible errors
