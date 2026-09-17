@@ -139,7 +139,7 @@ subroutine NL_initialize(E,k)
    dt=EtoT(E=Efield(1)%frequency)/RT_step       
    RT_step=EtoT(E=Efield(1)%frequency)/nint(dt)
    call msg("rs","New step changed to: ",(RT_step/FS2AUT),'fs')
-   call msg("rs","Integer period : ",EtoT(E=Efield(1)%frequency)/RT_step)  
+   call msg("rs","Integer period : ",EtoT(E=Efield(1)%frequency)/RT_step,' steps ')  
  endif
  !
  ! Check double-precision and other possible errors
