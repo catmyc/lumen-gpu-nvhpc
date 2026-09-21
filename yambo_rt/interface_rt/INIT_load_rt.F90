@@ -159,11 +159,11 @@ subroutine INIT_load_rt(defs,en,q,k,X,Xw,Dip)
  !
  ! ... updates ...
  call it('f',defs,'RTUpdateSOC',     '[RT] Update the SOC interaction',Verb_level=V_real_time)
- call it('f',defs,'RTUpdateE',     '[RT] Update the Enery levels on-the-fly',Verb_level=V_real_time)
+ call it('f',defs,'RTUpdateE',     '[RT] Update the Energy levels on-the-fly',Verb_level=V_real_time)
  !
  call it('f',defs,'RTEqScatt',     '[RT] Include Gamma0f0 term in scattering',Verb_level=V_real_time)
  call it('f',defs,'RTImpForMet',   '[RT] Impose structure optimized for metals',Verb_level=V_real_time)
- call it('f',defs,'RTzeroTempRef', '[RT] Use zero temperature Fermi districution as reference',Verb_level=V_real_time)
+ call it('f',defs,'RTzeroTempRef', '[RT] Use zero temperature Fermi distribution as reference',Verb_level=V_real_time)
  call it('f',defs,'RTskipPHabs',   '[RT] Skip e-p Lifetimes due to phonon absorption',Verb_level=V_real_time)
  !
  ! Scattering
@@ -176,7 +176,7 @@ subroutine INIT_load_rt(defs,en,q,k,X,Xw,Dip)
 &              RT_RTA_temp,unit=T_unit,Verb_level=V_real_time)
  call it(defs,'RTAchem',   '[RT] Chemical potentials for relaxation time approximation',&
 &              RT_RTA_chem,unit=E_unit,Verb_level=V_real_time)
- call it(defs,'ScattTresh', '[RT] Treshold on the eh energy to compute the scattering',RT_scatt_tresh,&
+ call it(defs,'ScattTresh', '[RT] Threshold on the eh energy to compute the scattering',RT_scatt_tresh,&
 &                           unit=E_unit,verb_level=V_real_time)
  !
  ! EE scattering
@@ -188,7 +188,7 @@ subroutine INIT_load_rt(defs,en,q,k,X,Xw,Dip)
  !
  ! ELPH
  !
- call it(defs,'MemTresh',   '[RT] Treshold on the decay of the retarded GF',NE_MEM_treshold,verb_level=V_real_time)
+ call it(defs,'MemTresh',   '[RT] Threshold on the decay of the retarded GF',NE_MEM_treshold,verb_level=V_real_time)
  call it('f',defs,'UseDebyeE',   '[RT] Use a single Debye energy for all phonon modes',verb_level=V_real_time)
  call it('f',defs,'RT_T_evol',   '[RT] Use a complete Time evolution instead of the CCA',verb_level=V_real_time)
  !

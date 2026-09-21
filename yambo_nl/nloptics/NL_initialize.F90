@@ -51,7 +51,7 @@ subroutine NL_initialize(E,k)
  !
  ! Working space
  !
- real(SP) :: Time,W_0,T_0,sigma,E_dot_rot_axis,dt 
+ real(SP) :: Time,W_0,T_0,sigma,E_dot_rot_axis,dt,T_period 
  integer  :: i1,i2,ik,i_sp_pol,n_active_fields,Integr_steps
  logical  :: l_velocity_gauge_tmp
  real(SP) :: Sampling_Time,Gamma_ij,min_Gamma_ij,max_Gamma_ij
@@ -69,7 +69,6 @@ subroutine NL_initialize(E,k)
  call parser('NoUseSymm',            l_no_res_symms)
  call parser('SaveVbhistory',        SAVE_Vb_history)
  call parser('NLStepDiv',            l_tstep_divisor)
- !call parser('SaveVbfloquet',        SAVE_Vb_floquet)
  call parser('VelGaugeNoDiam',       l_velocity_gauge_tmp)
  call parser('UseDipoles',           l_use_DIPOLES)
  call parser('SaveGhistory',         SAVE_G_history)
@@ -142,9 +141,12 @@ subroutine NL_initialize(E,k)
 &    call error("Tstep divisor compatible only with SIN or SOFTSIN ")
    if(.not.l_pump_and_probe)  call error("Tstep divisor works only in p&p mode: yambo -u p")
    call msg("rs","Original time step : ",(RT_step/FS2AUT),'fs')
-   dt=EtoT(E=Efield(1)%frequency)/RT_step       
-   RT_step=EtoT(E=Efield(1)%frequency)/nint(dt)
+   T_period=2._SP*pi/Efield(1)%frequency
+   dt=T_period/RT_step       
+   RT_step=T_period/dble(nint(dt))
    call msg("rs","New step changed to: ",(RT_step/FS2AUT),'fs')
+   call msg("rs","Period             : ",T_period/FS2AUT ,'fs')  
+   call msg("rs","Integer period     : ",T_period/RT_step,' steps ')  
  endif
  !
  ! Check double-precision and other possible errors
@@ -196,7 +198,7 @@ subroutine NL_initialize(E,k)
         Integrator=CRANK_NICOLSON
         Integr_steps=2
     case default
-        call error("Unknow integrator")
+        call error("Unknown integrator")
  end select
  !
  ! Verbosity Level
@@ -207,7 +209,7 @@ subroutine NL_initialize(E,k)
    case('high')
       NL_verbosity=VERB_HIGH
    case default
-      call error("Unknow verbosity level")
+      call error("Unknown verbosity level")
  end select
  !
  ! Check Field
@@ -244,13 +246,13 @@ subroutine NL_initialize(E,k)
      Efield(i1)%ef_name='none'
      cycle
    elseif(Efield(i1)%intensity<0._SP.and.i1>1) then
-     call msg('rs'," External field "//intc(i1)//" intensity set to External Field 1 insensity.")
+     call msg('rs'," External field "//intc(i1)//" intensity set to External Field 1 intensity.")
      Efield(i1)%intensity=Efield(1)%intensity
    endif
    !
    Efield(i1)%versor        =normalize_v(Efield(i1)%versor)
    Efield(i1)%amplitude     =Efield_strength(Efield(i1)%intensity,'AU')
-   ! t_initial_indx cannot be 1, a previouss time step is always needed
+   ! t_initial_indx cannot be 1, a previous time step is always needed
    ! see definition of "step_case" in function "theta_function" in src/modules/mod_functions.F
    Efield(i1)%t_initial_indx=max(nint(Efield(i1)%t_initial/RT_step)+1,2)
    Efield(i1)%t_initial     =real(Efield(i1)%t_initial_indx-1)*RT_step
@@ -286,12 +288,12 @@ subroutine NL_initialize(E,k)
    !
  elseif(.not.l_pump_and_probe.and.l_velocity_IPA) then
    !
-   call msg('s','Fast parallelization for velociy-gauge + IPA')
+   call msg('s','Fast parallelization for velocity-gauge + IPA')
    !
  endif
  !
  ! For short pulses field (PULSE, QSSIN, QSFIELD, SPULSE)
- ! calcualte the T_0
+ ! calculate the T_0
  !
  W_0=Efield(1)%frequency
  sigma=Efield(1)%width
@@ -337,7 +339,7 @@ subroutine NL_initialize(E,k)
      SAVE_Vb_floquet = .FALSE.
    endif
    if (n_active_fields>1) then
-     call warning(' Floquet Analysis not compatible with multiple fieldis. Switching it off ')
+     call warning(' Floquet Analysis not compatible with multiple fields. Switching it off ')
      SAVE_Vb_floquet = .FALSE.
    endif
  endif
@@ -494,17 +496,17 @@ subroutine NL_initialize(E,k)
         l_sc_hartree   =.true.
         l_sc_fock      =.true.
     case default
-        call error("Unknow correlation in the response function")
+        call error("Unknown correlation in the response function")
  end select
  !
- call msg('rs','Correlation in the reponse functions: '//trim(NL_correlation))
+ call msg('rs','Correlation in the response functions: '//trim(NL_correlation))
  !
  if(l_test_OSCLL.and.(Correlation==LSEX.or.Correlation==LHF)) then
    !      
    eval_COLLISIONS=.TRUE.
    eval_dG        =.TRUE.
    !
-   ! I force loading collision for testing porpouse
+   ! I force loading collision for testing purpose
    !
    if(Correlation==LHF) then
      RT_potential='FOCK'
@@ -587,7 +589,7 @@ subroutine NL_initialize(E,k)
  endif
  !
  if((loop_on_frequencies.or.loop_on_angles).and.l_pump_and_probe) & 
-   call error("Something wrong inpunt: pump and probe does not work with loop on angles/frequencies for the moment")
+   call error("Something wrong in input: pump and probe does not work with loop on angles/frequencies for the moment")
  !
  ! Initialize Efield1 versor (for the loop on angles)
  ! ==================================================

@@ -15,7 +15,7 @@ subroutine SET_defaults_sc(INSTR,IND,OD,COM_DIR)
 &                     l_SC_nl_mix,SC_kind,SC_perturbation,SC_desc,SC_neq_kind,SC_last_coh_it
  use magnetic,    ONLY:MAG_B,MAG_radius,MAG_hamiltonian_type,MAG_landau,MAG_pauli,&
 &                      MAG_gauge,MAG_psi,MAG_theta,phase_trick
- use electric,    ONLY:l_force_SndOrd
+ use electric,    ONLY:l_force_SndOrd,l_no_periodic_P
  use descriptors, ONLY:IO_desc_reset
  !
  implicit none
@@ -50,6 +50,7 @@ subroutine SET_defaults_sc(INSTR,IND,OD,COM_DIR)
  call IO_desc_reset(SC_desc)
  !
  l_force_SndOrd =.FALSE.
+ l_no_periodic_P =.FALSE.
  !
  ! Magnetic
  !

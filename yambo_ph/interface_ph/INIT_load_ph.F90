@@ -41,7 +41,7 @@ subroutine INIT_load_ph(defs,en,q,k,X,Xw,Dip)
  call INIT_load(defs,en,q,k,X,Xw,Dip)
  !
  call it('r',defs,'el_ph_corr',    '[R] Electron-Phonon Correlation')   
- call it('r',defs,'ExcGkkp',       '[R][EXCPH] Exciton-Phonon Matrix Elelements')
+ call it('r',defs,'ExcGkkp',       '[R][EXCPH] Exciton-Phonon Matrix Elements')
  call it('r',defs,'ExcPhOptics',   '[R][EXCPH] Exciton-Phonon Optics')
  call it('r',defs,'ExcPhLifeT',    '[R][EXCPH] Exciton-Phonon Life-Times')
  !
@@ -61,8 +61,8 @@ subroutine INIT_load_ph(defs,en,q,k,X,Xw,Dip)
  !
  call it(defs,'GphBRnge',  '[ELPH] G[W] bands range',QP_PH_n_G_bands)
  call it(defs,'ElPhModes', '[ELPH] Phonon modes included',elph_branches)
- call it(defs,'FANdEtresh','[ELPH] Energy treshold for Fan denominator',FAN_deltaE_treshold,unit=E_unit)
- call it(defs,'DWdEtresh', '[ELPH] Energy treshold for DW denominator',DW_deltaE_treshold,verb_level=V_ph,unit=E_unit)
+ call it(defs,'FANdEtresh','[ELPH] Energy threshold for Fan denominator',FAN_deltaE_treshold,unit=E_unit)
+ call it(defs,'DWdEtresh', '[ELPH] Energy threshold for DW denominator',DW_deltaE_treshold,verb_level=V_ph,unit=E_unit)
  call it(defs,'GkkpDB',    '[ELPH] GKKP database (gkkp | gkkp_expanded | genFroh )',gkkp_db)
  !
  call it(defs,'ELPhExcStates', '[EXCPH] Incoming (external) exciton states',EXCPH_states)
@@ -77,7 +77,7 @@ subroutine INIT_load_ph(defs,en,q,k,X,Xw,Dip)
  &  weights and renormalization',verb_level=V_resp)
  call it(defs,'DmType',     '[EXCPH] Smearing type(Lorentzian | Gaussian | FermiDer)',DmType)
  call it('f',defs,'PLqres', '[EXCPH] Write contribution from each q-point')
- call it('f',defs,'BSEscatt', '[KPT] Compute extended k/q scatering',verb_level=V_kpt)
+ call it('f',defs,'BSEscatt', '[KPT] Compute extended k/q scattering',verb_level=V_kpt)
  !
  call it(defs,'ElPhRndNq',  '[ELPH] Read random Q-points',elph_nQ_used,verb_level=V_ph) 
  call it(defs,'EkpqShFact', '[ELPH] E(k+q) Interpolation shell factor (used only with double-grid)',E_kpq_sh_fact,verb_level=V_ph)
@@ -95,12 +95,12 @@ subroutine INIT_load_ph(defs,en,q,k,X,Xw,Dip)
  ! Testing only zone >
  !
  call it(defs,'LDamping', '[EXCPH] Damping of exc-ph self-energy',L_damping,E_unit)
- call it(defs,'EXCPHdEtresh','[ELPH] Energy treshold for exc-ph denominator',EXCPH_deltaE_treshold,unit=E_unit)
+ call it(defs,'EXCPHdEtresh','[ELPH] Energy threshold for exc-ph denominator',EXCPH_deltaE_treshold,unit=E_unit)
  call it('f',defs,'ExcPhOffDiago', '[EXCPH] Exciton-Phonon off-diagonal self-energy')
  !
  call it(defs,'ElPhHBRnge','[ELPH] Hamiltonian bands range',elph_Ham_bands)
  call it(defs,'ElPhHKpt',  '[ELPH] Hamiltonian k-point',elph_Ham_ik)
- call it(defs,'REStresh',  '[ELPH] Residual treshold to report in output files',RES_tresh)
+ call it(defs,'REStresh',  '[ELPH] Residual threshold to report in output files',RES_tresh)
  call it('f',defs,'WRgFsq','[ELPH] Dump on file gFsq coefficients')
  ! 
  contains 

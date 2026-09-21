@@ -70,7 +70,7 @@ subroutine INIT_load_fl(defs,en,q,k,X,Xw,Dip)
  ! Floquet optics
  !
  call it(defs,'Xorder',    '[FL] Max order of the response/exc functions',FL_Chi_order)
- call it(defs,'Xadd_mode', '[FL] Additional modes to ensure convercence',FL_add_mode,verb_level=V_fl_optics)
+ call it(defs,'Xadd_mode', '[FL] Additional modes to ensure convergence',FL_add_mode,verb_level=V_fl_optics)
  call it(defs,'Xthresh_1', '[FL] Self-consistent threshold on 1st order response function',FL_Chi_thr_1)
  call it(defs,'Xthresh_2', '[FL] Self-consistent threshold on 2nd order response function',FL_Chi_thr_2)
  call it(defs,'Xthresh_3', '[FL] Self-consistent threshold on 3rd order response function',FL_Chi_thr_3)
@@ -90,6 +90,7 @@ subroutine INIT_load_fl(defs,en,q,k,X,Xw,Dip)
  ! DIPOLES
  !
  call it('f',defs,'EvPolarization','[DIP] Evaluate Polarization (require DipApproach=Covariant)',verb_level=V_resp)
+ call it('f',defs,'FrNoPerP','[DIP] Force not periodic polarization (for strong fields, HHG, etc..)')
  !
  if (initmode==4) then
    call LEVELS_frozen_nl(en)

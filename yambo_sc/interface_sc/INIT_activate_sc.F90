@@ -101,7 +101,7 @@ subroutine INIT_activate_sc()
  ! Electric
  !
  if (l_sc_electric) then
-   call initactivate(1,'EvPolarization ExtF_Dir ExtF_Int FrSndOrd')
+   call initactivate(1,'EvPolarization FrNoPerP ExtF_Dir ExtF_Int FrSndOrd')
  endif
  !
 end subroutine
