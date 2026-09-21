@@ -48,7 +48,7 @@ subroutine INIT_load_sc(defs,en,q,k,X,Xw,Dip)
  call INIT_load(defs,en,q,k,X,Xw,Dip)
  !
  ! ... list of USER fields 
- call LEVELS_mirror_sc("USER_fields",en,X,Dip,l_USER_fields)
+ call LEVELS_get_user_fields(l_USER_fields)
  !
  call it(defs,'Hamiltonian',   '[MAG] Hamiltonian kind [pauli,landau,all]',MAG_hamiltonian_type,protect=.FALSE.)
  call it(defs,'B_Field',       '[MAG] Magnetic field modulus',MAG_B,unit=Bfield_unit)
@@ -107,8 +107,8 @@ subroutine INIT_load_sc(defs,en,q,k,X,Xw,Dip)
  !
  if (initmode==4) then
    call LEVELS_frozen_sc(en)
-   call LEVELS_mirror_sc("MIRROR_q",en,X,Dip,l_USER_fields)
-   call LEVELS_mirror_sc("MIRROR_bands",en,X,Dip,l_USER_fields)
+   call LEVELS_mirror_q(l_USER_fields,X,Dip)
+   call LEVELS_mirror_bands_sc(en,X,Dip,l_USER_fields)
  endif
  ! 
 end subroutine

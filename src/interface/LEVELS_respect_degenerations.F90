@@ -3,11 +3,11 @@
 !
 ! Copyright (C) 2020 The Yambo Team
 !
-! Authors (see AUTHORS file for details): AM
+! Authors (see AUTHORS file for details): AM CA DS
 !
 subroutine LEVELS_respect_degenerations(E,Dip,X)
  !
- use electrons,     ONLY:levels
+ use electrons,     ONLY:levels,deg_threshold
  use stderr,        ONLY:intc
  use vec_operate,   ONLY:degeneration_finder
  use BS,            ONLY:BS_bands
@@ -15,6 +15,9 @@ subroutine LEVELS_respect_degenerations(E,Dip,X)
  use DIPOLES,       ONLY:DIPOLE_t
  use QP_m,          ONLY:QP_n_G_bands
  use parser_m,      ONLY:parser
+ use levels_mirror_m, ONLY: num_user_fields, &
+   idx_BndsRnXx, idx_BndsRnXs, idx_BndsRnXd, idx_BndsRnXp, idx_BndsRnXm, &
+   idx_DipBands, idx_BSEBands
  !
  implicit none
  !
@@ -25,7 +28,7 @@ subroutine LEVELS_respect_degenerations(E,Dip,X)
  ! Work Space
  !
  integer      :: B_user(2),B_fixed(2),i_f
- logical      :: l_USER_fields(16),DegFix
+ logical      :: l_USER_fields(num_user_fields),DegFix
  character(2) :: X_str
  !
  ! By defaulft I assume that the degeneration is lifted
@@ -35,28 +38,30 @@ subroutine LEVELS_respect_degenerations(E,Dip,X)
  !
  ! Check for USER definitions 
  !---------------------------
- call LEVELS_mirror("USER_fields",E,X,Dip,l_USER_fields)
+ call LEVELS_get_user_fields(l_USER_fields)
  !
  ! Find the energy respecting range and fix it
  !---------------------------------------------
- do i_f=1,11
+ do i_f=1,num_user_fields
    !
    if (.not.l_USER_fields(i_f)) cycle
    !
-   if(i_f< 6) then
+   if (i_f <= 5) then
      call levels_check(E,X(i_f)%ib)
-     if (i_f==1) X_str="Xx"
-     if (i_f==2) X_str="Xs"
-     if (i_f==3) X_str="Xd"
-     if (i_f==4) X_str="Xp"
-     if (i_f==5) X_str="Xm"
+     select case (i_f)
+     case (idx_BndsRnXx); X_str="Xx"
+     case (idx_BndsRnXs); X_str="Xs"
+     case (idx_BndsRnXd); X_str="Xd"
+     case (idx_BndsRnXp); X_str="Xp"
+     case (idx_BndsRnXm); X_str="Xm"
+     end select
      call fix_and_message(X_str,DegFix,X(i_f)%ib)
    endif
-   if (i_f==6) then
+   if (i_f == idx_DipBands) then
      call levels_check(E,Dip%ib)
      call fix_and_message("Dipoles",DegFix,Dip%ib)
    endif
-   if (i_f==7) then
+   if (i_f == idx_BSEBands) then
      call levels_check(E,BS_bands)
      call fix_and_message("BS",DegFix,BS_bands)
    endif
@@ -66,7 +71,7 @@ subroutine LEVELS_respect_degenerations(E,Dip,X)
  ! MIRROR
  !--------
  call LEVELS_frozen(E)
- call LEVELS_mirror("MIRROR_bands",E,X,Dip,l_USER_fields)
+ call LEVELS_mirror_bands(E,X,Dip,l_USER_fields)
  !
  contains
   !
@@ -87,7 +92,7 @@ subroutine LEVELS_respect_degenerations(E,Dip,X)
    !
    do ik=1,nkibz
      !
-     call degeneration_finder(n_bands,first_el,n_of_el,n_deg_grp,Er=E%E(:n_bands,ik,1),deg_accuracy=0.0001/HA2EV)
+     call degeneration_finder(n_bands,first_el,n_of_el,n_deg_grp,Er=E%E(:n_bands,ik,1),deg_accuracy=deg_threshold)
      !
      do i_g=1,n_deg_grp
        do i_c=1,2

@@ -12,7 +12,7 @@
 subroutine K_inversion_driver(iq,W,E,k,q) 
  !
  use pars,           ONLY:SP
- use X_m,            ONLY:Resp_ii,X_OUTPUT_driver
+ use X_m,            ONLY:Resp_ii
  use BS_solvers,     ONLY:BSS_inversion_mode,BSS_desc,K_INV_PL,K_INV_EPS,&
 &                         K_Inversion_data,K_slk,K_inv_slk
  use BS,             ONLY:BS_H_dim,BS_Blocks_symmetrize_K,BS_blk,l_BS_ares_from_res,&
@@ -177,8 +177,9 @@ subroutine K_inversion_driver(iq,W,E,k,q)
  !
  ! Initialize & write the output file 
  !====================================
- call X_OUTPUT_driver("DEF INIT",solver="Inversion") 
- call K_OUTPUT(iq,W,"open Inversion close","ALL")
+ call OUTPUT_init("Inversion")
+ call K_output_init(iq,"open","Inversion","ALL")
+ call K_output_fins("close","ALL")
  !
  ! Perturbative Inversion
  !========================
@@ -218,7 +219,9 @@ subroutine K_inversion_driver(iq,W,E,k,q)
    !
  endif
  !
- call K_OUTPUT(iq,W,"override dump Inversion close","ALL")
+ call K_output_init(iq,"override","Inversion","ALL")
+ call K_output_dump(iq,W,"Inversion","ALL")
+ call K_output_fins("close","ALL")
  !
  ! Full Inversion
  !=================
@@ -274,7 +277,9 @@ subroutine K_inversion_driver(iq,W,E,k,q)
  !
  call IO_desc_add(BSS_desc,kind="r",str="[INV] Converged frequencies",term="o/o",R=(/ratio/))
  !
- call K_OUTPUT(iq,W,"override dump close Inversion","ALL")
+ call K_output_init(iq,"override","Inversion","ALL")
+ call K_output_dump(iq,W,"Inversion","ALL")
+ call K_output_fins("close","ALL")
  !
  ! CLEAN
  !

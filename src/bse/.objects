@@ -39,6 +39,7 @@ K_Transition_check.o \
 K_driver.o \
 BSE_utilities.o \
 K_WF_phases.o \
+K_output.o \
 K_kernel.o \
 $(PARIO_objects) \
 K_correlation_collisions_dir.o \

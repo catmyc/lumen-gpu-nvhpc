@@ -61,7 +61,7 @@ subroutine INIT_load_rt(defs,en,q,k,X,Xw,Dip)
  call INIT_load(defs,en,q,k,X,Xw,Dip)
  !
  ! ... list of USER fields 
- call LEVELS_mirror_rt("USER_fields",en,X,Dip,l_USER_fields)
+ call LEVELS_get_user_fields(l_USER_fields)
  !
 #if defined _RT_SCATT
  call it('r',defs,'el_el_scatt','[R] Electron-Electron Scattering')
@@ -229,8 +229,8 @@ subroutine INIT_load_rt(defs,en,q,k,X,Xw,Dip)
  !
  if (initmode==4) then
    call LEVELS_frozen_rt(en)
-   call LEVELS_mirror_rt("MIRROR_q",en,X,Dip,l_USER_fields)
-   call LEVELS_mirror_rt("MIRROR_bands",en,X,Dip,l_USER_fields)
+   call LEVELS_mirror_q(l_USER_fields,X,Dip)
+   call LEVELS_mirror_bands_rt(en,X,Dip,l_USER_fields)
  endif
  ! 
  contains 

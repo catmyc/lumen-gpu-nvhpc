@@ -23,8 +23,19 @@ subroutine INIT_activate_ph()
  implicit none
  !
  character(2)     :: X_kind
+ logical          :: use_x_cpu
+ logical          :: use_x_and_io_cpu
+ logical          :: use_bse_optics
+ logical          :: use_bse_solver
+ logical          :: use_gw_or_life
  !
- !Common
+ use_x_cpu = (l_optics.and..not.l_bse) .or. l_em1s .or. l_em1d .or. l_ppa .or. l_mpa .or. l_life .or. l_X
+ use_x_and_io_cpu = l_em1s .or. l_em1d .or. l_ppa .or. l_mpa .or. l_life .or. l_X
+ use_bse_optics = l_optics .and. l_bse
+ use_bse_solver = (l_optics .and. l_bse .and. l_bss) .or. (l_bse .and. l_rpa_IP)
+ use_gw_or_life = l_gw0 .or. l_life
+ !
+ ! Common controls
  !
  call initactivate(1,'StdoHash Nelectro NelCond ElecTemp BoseTemp OccTresh NLogCPUs DBsIOoff DBsFRAGpm EvalMagn MEM_tresh DegFix')
  !
@@ -42,13 +53,13 @@ subroutine INIT_activate_ph()
  !
  ! CPU structure
  !
- if((l_optics.and..not.l_bse).or.l_em1s.or.l_em1d.or.l_ppa.or.l_mpa.or.l_life.or.l_X) then
-     if (l_em1s.or.l_em1d.or.l_ppa.or.l_mpa.or.l_life.or.l_X) then
-       call CPU_activate("X_and_IO")
-     else
-       call CPU_activate("X")
-     endif
-     call initactivate(1,'X_Threads')
+ if (use_x_cpu) then
+   if (use_x_and_io_cpu) then
+     call CPU_activate("X_and_IO")
+   else
+     call CPU_activate("X")
+   endif
+   call initactivate(1,'X_Threads')
    if (l_elel_corr.or.l_elphoton_corr) then
      call CPU_activate("DIP")
      call initactivate(1,'X_Threads DIP_Threads')
@@ -73,7 +84,7 @@ subroutine INIT_activate_ph()
    !call CPU_activate("SLK")
  endif
  !
- if (l_bse) then
+ if (use_bse_optics) then
    call CPU_activate("BS")
    call CPU_activate("DIP")
    call initactivate(1,'X_Threads DIP_Threads K_Threads')
@@ -201,7 +212,7 @@ subroutine INIT_activate_ph()
  !
  ! BSE solver
  !
- if (l_optics.and.l_bse.and.l_bss.or.(l_bse.and.l_rpa_IP)) then
+ if (use_bse_solver) then
    !
    call initactivate(1,'BEnRange BDmType BDmRange BDmERef BEnSteps BLongDir QPropDir')
    !call initactivate(1,'BEnRange BDmRange BDmERef BEnSteps EFieldDir QPropDir')
@@ -280,7 +291,7 @@ subroutine INIT_activate_ph()
  !
  ! GW/Life
  !
- if (l_gw0.or.l_life) then
+ if (use_gw_or_life) then
    !
    if (l_gw0.and..not.trim(QP_solver)=="g".and.(l_elel_corr.or.l_elph_corr)) call initactivate(1,'QPsymmtrz')
    !

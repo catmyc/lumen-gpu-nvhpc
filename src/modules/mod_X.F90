@@ -180,18 +180,12 @@ module X_m
      character(*), optional :: MORE
    end subroutine
    !
-   subroutine X_OUTPUT_driver(WHAT,keys,solver,IQ,IG,DESC,data,indexes)
+   subroutine OUTPUT_write_data(WHAT,data,indexes)
      use pars,           ONLY:SP
-     use frequency,      ONLY:w_samp
-     use descriptors,    ONLY:IO_desc
-     character(*)          :: WHAT
-     character(*), optional:: solver
-     character(*), optional:: keys
-     integer,      optional:: IQ,IG
-     type(IO_desc),optional:: DESC
-     real(SP),     optional:: data(:)
-     integer,      optional:: indexes(:)
-   end subroutine
+     character(*),      intent(in)  :: WHAT
+     real(SP),          intent(in)  :: data(:)
+     integer, optional, intent(in)  :: indexes(:)
+   end subroutine OUTPUT_write_data
    !
    subroutine X_Double_Grid_setup(iq,k,k_FGbz,nTrans_percent,Radius,Use_DbGd)
      use R_lattice,     ONLY:bz_samp,bz_fine_grid
@@ -227,15 +221,16 @@ module X_m
      enddo
    end function
    !
-   subroutine X_obs_onoff(WHAT)
+   logical function IS_X_obs_ok(it,WHAT)
      use stderr, ONLY:STRING_match
-     character(*)   :: WHAT
-     integer        :: it
-     do it=1,N_X_obs
-       if (STRING_match(WHAT,trim(X_obs(it)%what)).and.STRING_match(WHAT,"+" )) X_obs(it)%active=.TRUE.
-       if (STRING_match(WHAT,trim(X_obs(it)%what)).and.STRING_match(WHAT,"-")) X_obs(it)%active=.FALSE.
-     enddo
-   end subroutine
+     character(*),  intent(in) :: WHAT
+     integer,       intent(in) :: it
+     IS_X_obs_ok=X_obs(it)%active
+     if (.not.IS_X_obs_ok) return
+     if (.not.STRING_match(WHAT,trim(X_obs(it)%what) )) IS_X_obs_ok=.FALSE.
+     if (STRING_match(WHAT,trim(X_obs(it)%scattering))) IS_X_obs_ok=.TRUE.
+     if (STRING_match(WHAT,"ALL")) IS_X_obs_ok=.TRUE.
+   end function
    !
    subroutine X_duplicate(Xi,Xo)
      type(X_t):: Xi,Xo

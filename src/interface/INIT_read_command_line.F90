@@ -35,6 +35,7 @@ subroutine INIT_read_command_line(rstr,init_)
  logical, external  ::INIT_read_command_line_potentials
  integer, parameter ::n_strings_not_allowed=10
  character(schlen)  ::rstr_piece(2*nrnlvls),strings_to_not_use_as_runlevels(n_strings_not_allowed),V_string,scattp_piece(10)
+ character(schlen)  ::current_arg,next_arg
  !
  ! Input file editing mode is by default off
  !
@@ -72,10 +73,13 @@ subroutine INIT_read_command_line(rstr,init_)
    !
    INPUT_strings_loop: do i1=1,n_pieces
      !
-     if (trim(rstr_piece(i1))=='ifile') cycle
+     current_arg=trim(rstr_piece(i1))
+     next_arg=trim(rstr_piece(i1+1))
      !
-     if ( trim(rstr_piece(i1)) == 'wallt' ) then
-       USER_wall_time_string=trim(rstr_piece(i1+1))
+     if (current_arg=='ifile') cycle
+     !
+     if (current_arg == 'wallt') then
+       USER_wall_time_string=next_arg
        if (i_cycle==1) call GET_user_WALL_time()
      endif
      !
@@ -87,18 +91,18 @@ subroutine INIT_read_command_line(rstr,init_)
      ! String suitable for runlevel switching?
      !
      do i2=1,n_strings_not_allowed
-       if (trim(rstr_piece(i1)) == trim(strings_to_not_use_as_runlevels(i2))) cycle INPUT_strings_loop
+       if (current_arg == trim(strings_to_not_use_as_runlevels(i2))) cycle INPUT_strings_loop
      enddo
      !
      ! Input File editing?
      !
      do i2=1,nrnlvls
-       if ( trim(rnlvls(i2,1)) == trim(rstr_piece(i1))) infile_editing=.true.
+       if (trim(rnlvls(i2,1)) == current_arg) infile_editing=.true.
      enddo
      !
      ! Run Levels
      !
-     call initactivate(1, trim(rstr_piece(i1)) )
+     call initactivate(1, trim(current_arg) )
      !
      ! Verbosity
      ! V_RL=1
@@ -114,31 +118,28 @@ subroutine INIT_read_command_line(rstr,init_)
      ! V_ph=11
      ! V_all=99
      !
-     if ( trim(rstr_piece(i1)) == 'infver' ) then
-       if (STRING_same( trim(rstr_piece(i1+1)) , "rl" )) infile_verbosity=V_RL
-       if (STRING_same( trim(rstr_piece(i1+1)) , "kpt").or.STRING_same( trim(rstr_piece(i1+1)) , "k")) infile_verbosity=V_kpt
-       if (STRING_same( trim(rstr_piece(i1+1)) , "sc" )) infile_verbosity=V_sc
-       if (STRING_same( trim(rstr_piece(i1+1)) , "qp" )) infile_verbosity=V_qp
-       if (STRING_same( trim(rstr_piece(i1+1)) , "io" )) infile_verbosity=V_io
-       if (STRING_same( trim(rstr_piece(i1+1)) , "gen")) infile_verbosity=V_general
-       if (STRING_same( trim(rstr_piece(i1+1)) , "resp").or.STRING_same( trim(rstr_piece(i1+1)) , "x")) infile_verbosity=V_resp
-       if (STRING_same( trim(rstr_piece(i1+1)) , "rt")) infile_verbosity=V_real_time
-       if (STRING_same( trim(rstr_piece(i1+1)) , "nl")) infile_verbosity=V_nl_optics
-       if (STRING_same( trim(rstr_piece(i1+1)) , "ph")) infile_verbosity=V_ph
-       if (STRING_same( trim(rstr_piece(i1+1)) , "par")) infile_verbosity=V_parallel
-       if (STRING_same( trim(rstr_piece(i1+1)) , "all")) infile_verbosity=V_all
+     if (current_arg == 'infver') then
+       if (STRING_same(next_arg , "rl" )) infile_verbosity=V_RL
+       if (STRING_same(next_arg , "kpt").or.STRING_same(next_arg , "k")) infile_verbosity=V_kpt
+       if (STRING_same(next_arg , "qp" )) infile_verbosity=V_qp
+       if (STRING_same(next_arg , "io" )) infile_verbosity=V_io
+       if (STRING_same(next_arg , "gen")) infile_verbosity=V_general
+       if (STRING_same(next_arg , "resp").or.STRING_same(next_arg , "x")) infile_verbosity=V_resp
+       if (STRING_same(next_arg , "par")) infile_verbosity=V_parallel
+       if (STRING_same(next_arg , "all")) infile_verbosity=V_all
      endif
      !
-     if ( trim(rstr_piece(i1)) == 'dipoles' )  then
+     if (current_arg == 'dipoles') then
        call initactivate(1,'dipoles')
      endif
      !
-     if ( trim(rstr_piece(i1)) == 'screen') then
-       l_em1s= (STRING_same(trim(rstr_piece(i1+1)),'s') )
-       l_em1d= (STRING_same(trim(rstr_piece(i1+1)),'d') )
-       l_ppa = (STRING_same(trim(rstr_piece(i1+1)),'p') )
-       l_mpa = (STRING_same(trim(rstr_piece(i1+1)),'m') )
-       l_X   = (STRING_match(trim(rstr_piece(i1+1)),'X') )
+     if (current_arg == 'screen') then
+       l_em1s= (STRING_same(next_arg,'s') )
+       l_em1d= (STRING_same(next_arg,'d') )
+       !l_em1dx= (STRING_same(next_arg,'x') )
+       l_ppa = (STRING_same(next_arg,'p') )
+       l_mpa = (STRING_same(next_arg,'m') )
+       l_X   = (STRING_match(next_arg,'X') )
        if (l_X)   call initactivate(1,'Xx')
        if (l_em1s) call initactivate(1,'em1s')
        if (l_em1d) call initactivate(1,'em1d')
@@ -148,7 +149,7 @@ subroutine INIT_read_command_line(rstr,init_)
      !
      ! BSE/LLR
      !
-     if (i_cycle==2.and.trim(rstr_piece(i1)) == 'optics' )  then
+     if (i_cycle==2.and.current_arg == 'optics') then
        !
        l_chi= (STRING_same(trim(rstr_piece(i1+1)),'g') ).or.(STRING_same(trim(rstr_piece(i1+1)),'c'))
        l_bse= (STRING_same(trim(rstr_piece(i1+1)),'eh')).or.(STRING_same(trim(rstr_piece(i1+1)),'b'))
@@ -166,7 +167,7 @@ subroutine INIT_read_command_line(rstr,init_)
      !
      ! Approximation used for the BSE/LLR kernel
      !
-     if ( i_cycle==2 .and. trim(rstr_piece(i1)) == 'kernel' )  then
+     if (i_cycle==2 .and. current_arg == 'kernel') then
        !
        BSK_mode='HARTREE'
        Chi_mode='HARTREE'
@@ -196,7 +197,7 @@ subroutine INIT_read_command_line(rstr,init_)
      !
      ! BSE Solver
      !
-     if ( trim(rstr_piece(i1)) == 'bss' )  then
+     if (current_arg == 'bss') then
        BSS_mode=trim(rstr_piece(i1+1))
        if (.not.STRING_match(BSS_mode,'h').and..not.STRING_match(BSS_mode,'d').and.&
 &          .not.STRING_match(BSS_mode,'i').and..not.STRING_match(BSS_mode,'t').and.&
@@ -216,7 +217,7 @@ subroutine INIT_read_command_line(rstr,init_)
      !
      ! Dyson Solver
      !
-     if ( trim(rstr_piece(i1)) == 'dyson' ) then
+     if (current_arg == 'dyson') then
        QP_solver=trim(rstr_piece(i1+1))
        if (.not.any((/STRING_match(QP_solver,'n'),STRING_match(QP_solver,'s'),&
 &                     STRING_match(QP_solver,'g')/)))  QP_solver='n'
@@ -232,14 +233,14 @@ subroutine INIT_read_command_line(rstr,init_)
      !
      ! Lifetimes
      !
-     if ( i_cycle==2 .and. trim(rstr_piece(i1)) == 'life' )  then
+     if ( i_cycle==2 .and. current_arg == 'life' )  then
        call initactivate(1,'em1d')
        l_elel_corr=.true.
      endif
      !
      ! GW approximation
      !
-     if ( trim(rstr_piece(i1)) == 'gw0' ) then
+     if (current_arg == 'gw0') then
        !
        call initactivate(1,'gw0')
        !

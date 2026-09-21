@@ -27,8 +27,7 @@ subroutine INIT_load(defs,en,q,k,X,Xw,Dip)
 &                        QP_dSc_delta,QP_G_Zoom_treshold,GF_energy_range_mode
  use LIVE_t,        ONLY:nhash
  use wave_func,     ONLY:wf_ng,wf_ng_1st_BZ,rho_map_thresh,WF_load_mode
- use D_lattice,     ONLY:Tel,non_periodic_directions,molecule_position,Bose_Temp
- use D_lattice,     ONLY:Boltz_Temp
+use D_lattice,     ONLY:Tel,non_periodic_directions,molecule_position,Bose_Temp,Boltz_Temp
  use R_lattice,     ONLY:ng_closed,QP_states_k,nXkibz,k_GRIDS_string,RIM_W_ng,rimw_type,&
 &                        bz_samp,RIM_ng,RIM_epsm1,eps_env,RIM_id_epsm1_reference,&
 &                        RIM_n_rand_pts,RIM_sphe_n_rand_pts,cyl_ph_radius,box_length,cut_geometry,ws_cutoff
@@ -49,6 +48,7 @@ subroutine INIT_load(defs,en,q,k,X,Xw,Dip)
  use functions,     ONLY:bose_E_cut
  use parallel_m,    ONLY:n_log_CPUs
  use IO_m,          ONLY:DBs_IO_control_string,DBs_FRAG_control_string
+ use levels_mirror_m, ONLY: num_user_fields
 #if defined _OPENMP
  use openmp,        ONLY:n_threads_X,n_threads_SE,n_threads_DIP,n_threads_K
  use openmp,        ONLY:n_threads_X,n_threads_SE,n_threads_SX,n_threads_DIP,n_threads_K
@@ -72,13 +72,13 @@ subroutine INIT_load(defs,en,q,k,X,Xw,Dip)
  !
  integer  :: wf_ng_closed
  real(SP) :: IO_times(3)
- logical  :: l_USER_fields(16)
+ logical  :: l_USER_fields(num_user_fields)
  !
  ! RunLevels...
  !==============
  !
  ! ... list of USER fields 
- call LEVELS_mirror("USER_fields",en,X,Dip,l_USER_fields)
+ call LEVELS_get_user_fields(l_USER_fields)
  !
  ! ... from C_driver
  !
@@ -394,8 +394,8 @@ subroutine INIT_load(defs,en,q,k,X,Xw,Dip)
  if (initmode==4) then
    !
    call LEVELS_frozen(en)
-   call LEVELS_mirror("MIRROR_q",en,X,Dip,l_USER_fields)
-   call LEVELS_mirror("MIRROR_bands",en,X,Dip,l_USER_fields)
+   call LEVELS_mirror_q(l_USER_fields,X,Dip)
+   call LEVELS_mirror_bands(en,X,Dip,l_USER_fields)
  endif
  ! 
  contains 
