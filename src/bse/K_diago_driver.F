@@ -34,7 +34,7 @@ subroutine K_diago_driver(iq,W,X_static)
 &                         write_bs_ev_row_par,&
 &                         BSS_ldiago_solver,BSS_first_eig,BSS_target_E,BSS_trange_E,BSS_er,BSS_slepc_precondition,&
 &                         load_Diago
- use X_m,            ONLY:X_t,X_OUTPUT_driver
+ use X_m,            ONLY:X_t
  use electrons,      ONLY:n_sp_pol,n_spinor
  use frequency,      ONLY:w_samp
  use com,            ONLY:isec
@@ -182,7 +182,7 @@ subroutine K_diago_driver(iq,W,X_static)
  !
  ! Output files initialization
  !=============================
- call X_OUTPUT_driver("DEF INIT",solver=Solver) 
+ call OUTPUT_init(trim(Solver))
  !
  ! Sectioning
  !============
@@ -531,7 +531,9 @@ subroutine K_diago_driver(iq,W,X_static)
  !
  ! Initialize & write the output file 
  !====================================
- call K_OUTPUT(iq,W,"open dump close "//trim(Solver),"ALL")
+ call K_output_init(iq,"open",trim(Solver),"ALL")
+ call K_output_dump(iq,W,trim(Solver),"ALL")
+ call K_output_fins("close","ALL")
  !
  call timing(trim(Solver)//' Solver',OPR='stop')
  !
