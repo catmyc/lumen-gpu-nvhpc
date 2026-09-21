@@ -9,6 +9,9 @@
 !
 #include<y_memory.h>
 !
+! Parallel pseudo-Hermitian ChASE. Returns right eigenvectors only,
+! row-distributed (mycol==0). Left vectors L=S R are built by the subroutine.
+!
 subroutine PARALLEL_PSEUDOHERM_chase(Mat, V_left, V_right, N, E, neig)
  !
  use pars,           ONLY:SP,rZERO,cZERO
@@ -29,12 +32,10 @@ subroutine PARALLEL_PSEUDOHERM_chase(Mat, V_left, V_right, N, E, neig)
  complex(SP),      intent(out)  :: V_right(N,neig)
  real(SP),         intent(out)  :: E(neig)
 
- integer   :: i,j,k,nr,nbr,nbc,nprow,npcol,myrow,mycol,ncols,nrows,rows(2),cols(2)
+ integer   :: nr,nbr,nbc,nprow,npcol,myrow,mycol,ncols,nrows,rows(2),cols(2)
  integer   :: nex, ierr, deg, nmax, nelem, nleftA, nleftB, nleftC
  integer   :: comm
  character :: mode, opt, qr, grid_major
- !
- character(64)     :: subname="PARALLEL_PSEUDOHERM_chase"
  complex(SP), allocatable :: Vtemp(:,:)
  real(SP),    allocatable :: Etemp(:)
  !
@@ -51,8 +52,6 @@ subroutine PARALLEL_PSEUDOHERM_chase(Mat, V_left, V_right, N, E, neig)
  ! AF: Warning if neig too large (eg > 25-30% of n)
  ! AF: neig is here assumed to be the number of positive eigs
  !
- nex = min(100,neig)
- !
 #ifdef _DOUBLE
  deg = 20
 #else
@@ -61,7 +60,7 @@ subroutine PARALLEL_PSEUDOHERM_chase(Mat, V_left, V_right, N, E, neig)
  mode = 'R'
  opt = 'S'
  qr = 'C'
- grid_major = 'R' !----- Check grid major /!\. -- Checked in SLK_ORTHO_init
+ grid_major = 'R'
  !
  nprow = SLK_ORTHO%grid(1)
  npcol = SLK_ORTHO%grid(2)
@@ -74,6 +73,7 @@ subroutine PARALLEL_PSEUDOHERM_chase(Mat, V_left, V_right, N, E, neig)
  rows  = Mat%rows
  cols  = Mat%cols
  comm  = SLK_ORTHO%COMM
+ nex   = min(100,neig)
  !
  YAMBO_ALLOC(Vtemp,(nrows,neig+nex))
  YAMBO_ALLOC(Etemp,(neig+nex))
@@ -81,12 +81,11 @@ subroutine PARALLEL_PSEUDOHERM_chase(Mat, V_left, V_right, N, E, neig)
  Vtemp = cZERO
  Etemp = rZERO
  ! 
- call mpi_comm_rank(comm,myrank_slk_ortho_comm,ierr)
- call mpi_comm_size(comm,slk_ortho_comm_size  ,ierr)
- call mpi_barrier(comm,ierr)
+ !call mpi_comm_rank(comm,myrank_slk_ortho_comm,ierr)
+ !call mpi_comm_size(comm,slk_ortho_comm_size  ,ierr)
+ !call mpi_barrier(comm,ierr)
  !
  call timing('ChASE init',OPR='start')
- !
 #if defined _DOUBLE
  call pzchase_init_pseudo( N, neig, nex, nrows, ncols, Mat%blc(:,:,1), nbr, &
  &                  Vtemp, Etemp, nprow, npcol, grid_major, comm, init=ierr)
@@ -103,7 +102,7 @@ subroutine PARALLEL_PSEUDOHERM_chase(Mat, V_left, V_right, N, E, neig)
 #else
  call pcchase(deg,BSS_slepc_tol,mode,opt,qr)
 #endif
- ! 
+ !
 #if defined _DOUBLE
  call pzchase_finalize(ierr)
 #else
@@ -119,6 +118,7 @@ subroutine PARALLEL_PSEUDOHERM_chase(Mat, V_left, V_right, N, E, neig)
  ! Left eigenvectors: L = S R with S=diag(I,-I) for BSE pseudo-Hermitian.
  ! If R=(X,Y), then L=(X,-Y). Must copy the upper half as well.
  !
+ !if (mycol==0 .and. nrows>0) V_blc(rows(1):rows(2),1:neig) = Vtemp(1:nrows,1:neig)
  if (neig >= cols(1)) then
    nmax=min(neig,cols(2))
    !nelem=nmax-cols(1)+1

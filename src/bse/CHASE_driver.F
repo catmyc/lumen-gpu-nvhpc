@@ -3,11 +3,15 @@
 !
 ! Copyright (C) 2006 The Yambo Team
 !
-! Authors (see AUTHORS file for details): DS
+! Authors (see AUTHORS file for details): DS CR AF
 !
 ! headers
 !
 #include<y_memory.h>
+!
+! Hermitian / pseudo-Hermitian ChASE on an already-distributed SLK matrix.
+! Eigenvectors remain row-distributed (no V gather). Caller should set
+! neig_shift=-1 so residuals Allreduce partial dots.
 !
 subroutine CHASE_driver(N,neig,M_slk,V_right,V_left,E_cmpl,E_real)
  !

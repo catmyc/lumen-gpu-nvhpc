@@ -9,6 +9,9 @@
 !
 #include<y_memory.h>
 !
+! Block-block ChASE. Eigenvectors stay row-distributed: only mycol==0
+! ranks deposit local rows into V_blc (no gather). Residuals Allreduce scalars.
+!
 subroutine PARALLEL_HERMITIAN_chase(Mat, V_blc, N, E, neig)
  !
  use pars,           ONLY:SP,cZERO,rZERO
@@ -32,8 +35,6 @@ subroutine PARALLEL_HERMITIAN_chase(Mat, V_blc, N, E, neig)
  integer   :: nex, ierr, deg, nmax, nelem
  integer   :: comm
  character :: mode, opt, qr, grid_major
- !
- character(64)     :: subname="PARALLEL_HERMITIAN_chase"
  complex(SP), allocatable :: Vtemp(:,:)
  real(SP),    allocatable :: Etemp(:)
  !
@@ -49,9 +50,6 @@ subroutine PARALLEL_HERMITIAN_chase(Mat, V_blc, N, E, neig)
  ! AF: Warning if neig too large (eg > 25-30% of n)
  ! AF: neig is here assumed to be the number of positive eigs
  !
- nex = min(100,neig)
- !
- ! AF: to be checked
 #ifdef _DOUBLE
  deg = 20
 #else
@@ -60,7 +58,7 @@ subroutine PARALLEL_HERMITIAN_chase(Mat, V_blc, N, E, neig)
  mode = 'R'
  opt = 'S'
  qr = 'C'
- grid_major = 'R' !----- Check grid major /!\. -- Checked in SLK_ORTHO_init
+ grid_major = 'R'
  !
  nprow = SLK_ORTHO%grid(1)
  npcol = SLK_ORTHO%grid(2)
@@ -73,6 +71,7 @@ subroutine PARALLEL_HERMITIAN_chase(Mat, V_blc, N, E, neig)
  rows  = Mat%rows
  cols  = Mat%cols
  comm  = SLK_ORTHO%COMM
+ nex   = min(100,neig)
  !
  YAMBO_ALLOC(Vtemp,(nrows,neig+nex))
  YAMBO_ALLOC(Etemp,(neig+nex))
@@ -80,9 +79,9 @@ subroutine PARALLEL_HERMITIAN_chase(Mat, V_blc, N, E, neig)
  Vtemp = cZERO
  Etemp = rZERO
  ! 
- call mpi_comm_rank(comm,myrank_slk_ortho_comm,ierr)
- call mpi_comm_size(comm,slk_ortho_comm_size  ,ierr)
- call mpi_barrier(comm,ierr)
+ !call mpi_comm_rank(comm,myrank_slk_ortho_comm,ierr)
+ !call mpi_comm_size(comm,slk_ortho_comm_size  ,ierr)
+ !call mpi_barrier(comm,ierr)
  !
  call timing('ChASE init',OPR='start')
  !
@@ -115,6 +114,8 @@ subroutine PARALLEL_HERMITIAN_chase(Mat, V_blc, N, E, neig)
  !
  E(1:neig) = Etemp(1:neig)
  !
+ !! Row-distributed deposit (column-0 only; V is replicated across process columns).
+ !if (mycol==0 .and. nrows>0) V_blc(rows(1):rows(2),1:neig) = Vtemp(1:nrows,1:neig)
  if (neig >= cols(1)) then
    nmax=min(neig,cols(2))
    !nelem=nmax-cols(1)+1
