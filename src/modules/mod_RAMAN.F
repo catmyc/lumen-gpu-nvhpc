@@ -24,6 +24,8 @@ module RAMAN
  !
  real(SP)    :: RAMAN_omega_light        ! Incident light energy (Ha)
  real(SP)    :: RAMAN_broadening         ! Lorentzian broadening (Ha)
+ real(SP)    :: RAMAN_dr(2)              ! Damping FWHM at E1 and at E2 (Ha); (0,0) = flat RAMAN_broadening
+ real(SP)    :: RAMAN_der(2)             ! Damping ramp energies: E1 (ramp start), E2 (plateau knee) (Ha)
  real(SP)    :: RAMAN_ph_freq_threshold  ! Phonon frequency threshold (Ha, converted from eV in input)
  integer     :: RAMAN_npol               ! Number of polarization directions (1-3)
  integer     :: RAMAN_bands(2)           ! Band range for el-ph Raman loops
@@ -101,5 +103,35 @@ module RAMAN
      implicit none
      YAMBO_FREE(RAMAN_omega_grid)
    end subroutine RAMAN_omega_grid_free
+   !
+   elemental function RAMAN_damping(E) result(eta)
+     !
+     ! Excitation-energy dependent Lorentzian half-width: a linear ramp
+     ! between E1 and E2, clamped to a constant outside that window.
+     !
+     !   eta(E) = eta1                               E <= E1
+     !          = eta1+(eta2-eta1)*(E-E1)/(E2-E1)    E1 < E < E2
+     !          = eta2                               E >= E2
+     !
+     ! eta_i = RAMAN_dr(i)/2 : the input is a FWHM, as for RamanBroad.
+     ! E1,E2 = RAMAN_der(1:2). eta2<eta1 (decreasing ramp) is allowed.
+     !
+     ! The routine is elemental, hence pure, so it cannot report errors:
+     ! the caller validates E2>E1 and eta_i>0 once before using it.
+     !
+     implicit none
+     real(SP), intent(in) :: E
+     real(SP) :: eta
+     real(SP) :: eta1,eta2
+     eta1=RAMAN_dr(1)/2._SP
+     eta2=RAMAN_dr(2)/2._SP
+     if      (E<=RAMAN_der(1)) then
+       eta=eta1
+     else if (E>=RAMAN_der(2)) then
+       eta=eta2
+     else
+       eta=eta1+(eta2-eta1)*(E-RAMAN_der(1))/(RAMAN_der(2)-RAMAN_der(1))
+     endif
+   end function RAMAN_damping
    !
 end module RAMAN

@@ -53,6 +53,7 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
 &                          BSE_alloc,BSE_free,EXCPH_Gkkp,EXCPH_gkkp_free, &
 &                          l_EXCPH_Gamma_only
  use RAMAN,          ONLY:RAMAN_omega_grid,RAMAN_n_omega,RAMAN_broadening, &
+&                          RAMAN_dr,RAMAN_der,RAMAN_damping, &
 &                          RAMAN_ph_freq_threshold,RAMAN_npol, &
 &                          RAMAN_tensor_1ph_vs_omega_alloc, &
 &                          RAMAN_tensor_1ph_vs_omega
@@ -83,7 +84,7 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
  integer  :: ik_bz,iv,ic,i_sp
  integer  :: i_exc_lo,i_exc_hi
  type(PP_indexes) :: px
- real(SP) :: ph_E,broading_Ha,ram_fac
+ real(SP) :: ph_E,ram_fac
  complex(SP), allocatable :: dip_mat(:,:)           ! (3, BS_H_dim) — transposed dipoles
  complex(SP), allocatable :: EXC_dip(:,:)           ! (3, i_exc_lo:i_exc_hi)
  !
@@ -96,6 +97,12 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
  complex(SP) :: M_res(3,3),M_ares(3,3)              ! per-(mode,omega) 3x3 tensor blocks
  complex(SP) :: o_res,o_ares,i_res,i_ares,dES,dESp  ! scalar denominators
  integer     :: N_S,N_Sp,np,a_idx,b_idx,ip
+ !
+ ! Energy dependent damping: one half-width per exciton (see RAMAN_damping)
+ !
+ real(SP),    allocatable :: eta_S(:),eta_Sp(:)     ! (N_S) , (N_Sp)
+ complex(SP), allocatable :: dES_arr(:),dESp_arr(:) ! (N_S) , (N_Sp)  E - i*eta
+ integer     :: n_below,n_ramp,n_above
  !
  call section('=','1-phonon Excitonic Raman')
  !
@@ -230,7 +237,21 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
  !call msg('sr','[RAMAN DBG exc] ph_freqs_sq(iq_db,1) :',ph_freqs_sq(iq_db,1))
  !call msg('sr','[RAMAN DBG exc] max|ph_freqs_sq|      :',maxval(abs(ph_freqs_sq)))
  !
- broading_Ha = RAMAN_broadening / 2.0_SP
+ ! Damping parameters.
+ ! RamanDmRange left at zero -> fall back to the flat RamanBroad value. The
+ ! ramp is then degenerate (eta1==eta2) and RAMAN_damping returns
+ ! RAMAN_broadening/2 for every exciton, i.e. the previous constant damping.
+ !
+ if (all(RAMAN_dr==0._SP)) then
+   RAMAN_dr =(/RAMAN_broadening,RAMAN_broadening/)
+   RAMAN_der=(/0._SP,1._SP/)
+ endif
+ !
+ if (RAMAN_der(2)<=RAMAN_der(1)) then
+   call error('[RAMAN] RamanDmERange: E2 must be larger than E1 (set it when using RamanDmRange)')
+ endif
+ if (any(RAMAN_dr<=0._SP)) call error('[RAMAN] RamanDmRange: damping must be positive')
+ !
  ram_fac = 1.0_SP / real(k%nbz,SP) / sqrt(DL_vol)
  !
  call msg('sr','Number of phonon modes    :',nmodes)
@@ -254,6 +275,27 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
  YAMBO_ALLOC(Q_ares,(N_Sp,np))
  YAMBO_ALLOC(T_res,(N_S,np))
  YAMBO_ALLOC(T_ares,(N_S,np))
+ !
+ YAMBO_ALLOC(eta_S,(N_S))
+ YAMBO_ALLOC(eta_Sp,(N_Sp))
+ YAMBO_ALLOC(dES_arr,(N_S))
+ YAMBO_ALLOC(dESp_arr,(N_Sp))
+ !
+ eta_S (:)=RAMAN_damping(real(BS_E(EXCPH_states(1):EXCPH_states(2)),SP))
+ eta_Sp(:)=RAMAN_damping(real(BS_E(EXCPH_sum(1)   :EXCPH_sum(2)   ),SP))
+ !
+ dES_arr (:)=cmplx(real(BS_E(EXCPH_states(1):EXCPH_states(2)),SP),-eta_S (:),SP)
+ dESp_arr(:)=cmplx(real(BS_E(EXCPH_sum(1)   :EXCPH_sum(2)   ),SP),-eta_Sp(:),SP)
+ !
+ n_below=count(real(BS_E(i_exc_lo:i_exc_hi),SP)<=RAMAN_der(1))
+ n_above=count(real(BS_E(i_exc_lo:i_exc_hi),SP)>=RAMAN_der(2))
+ n_ramp =(i_exc_hi-i_exc_lo+1)-n_below-n_above
+ !
+ call msg('sr','Damping ramp E1,E2   [eV] :',RAMAN_der*HA2EV)
+ call msg('sr','Damping FWHM E1,E2   [eV] :',RAMAN_dr*HA2EV)
+ call msg('sr','Damping HWHM min,max [eV] :',&
+&  (/min(minval(eta_S),minval(eta_Sp)),max(maxval(eta_S),maxval(eta_Sp))/)*HA2EV)
+ call msg('sr','Excitons below/in/above   :',(/n_below,n_ramp,n_above/))
  !
  ! ===================================
  ! Step 5: Main computation loop
@@ -308,7 +350,7 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
      !
      do a_idx=1,N_S
        i_alpha = EXCPH_states(1) + a_idx - 1
-       dES    = cmplx(real(BS_E(i_alpha),SP),-broading_Ha,SP)
+       dES    = dES_arr(a_idx)
        o_res  = 1.0_SP / (RAMAN_omega_grid(iw) - dES)
        o_ares = 1.0_SP / (RAMAN_omega_grid(iw) + dES)
        do ip=1,np
@@ -323,7 +365,7 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
      !
      do b_idx=1,N_Sp
        i_beta = EXCPH_sum(1) + b_idx - 1
-       dESp   = cmplx(real(BS_E(i_beta),SP),-broading_Ha,SP)
+       dESp   = dESp_arr(b_idx)
        i_res  = 1.0_SP / (RAMAN_omega_grid(iw) - dESp - ph_E)
        i_ares = 1.0_SP / (RAMAN_omega_grid(iw) + dESp - ph_E)
        do ip=1,np
@@ -383,6 +425,10 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
  YAMBO_FREE(Q_ares)
  YAMBO_FREE(T_res)
  YAMBO_FREE(T_ares)
+ YAMBO_FREE(eta_S)
+ YAMBO_FREE(eta_Sp)
+ YAMBO_FREE(dES_arr)
+ YAMBO_FREE(dESp_arr)
  YAMBO_FREE(EXC_dip)
  !
  call EXCPH_gkkp_free()

@@ -103,7 +103,7 @@ subroutine INIT_load(defs,en,q,k,X,Xw,Dip)
  use EXCPH,         ONLY:EXCPH_states,EXCPH_sum,Lout_path,L_damping,EXC_q0,alphaQ,DmType, &
 &                        EXCPH_deltaE_treshold,EXCPH_kthresh
  use RAMAN,         ONLY:RAMAN_omega_range,RAMAN_broadening,RAMAN_ph_freq_threshold,RAMAN_npol,RAMAN_bands,&
-&                        RAMAN_spect_range,RAMAN_spect_broad,RAMAN_spect_shape
+&                        RAMAN_spect_range,RAMAN_spect_broad,RAMAN_spect_shape,RAMAN_dr,RAMAN_der
  use D_lattice,     ONLY:Boltz_Temp
 #endif
 #if defined _OPENMP
@@ -771,6 +771,8 @@ call it(defs,'ElPhRndNq',  '[ELPH] Read random Q-points',elph_nQ_used,verb_level
  !
  call it(defs,'RamanOmRange', '[RAMAN] Incident photon energy range (min max npts) [eV]',RAMAN_omega_range)
  call it(defs,'RamanBroad',   '[RAMAN] Lorentzian broadening [eV]',RAMAN_broadening,E_unit)
+ call it(defs,'RamanDmRange', '[RAMAN] Damping FWHM at E1 and at E2 [eV] (0 0 = flat RamanBroad)',RAMAN_dr,E_unit)
+ call it(defs,'RamanDmERange','[RAMAN] Damping ramp: E1 start, E2 plateau knee [eV]',RAMAN_der,E_unit)
  call it(defs,'RamanPhTresh', '[RAMAN] Phonon frequency threshold [eV]',RAMAN_ph_freq_threshold,E_unit)
  call it(defs,'RamanNpol',    '[RAMAN] Number of polarization directions',RAMAN_npol)
  call it(defs,'RamanBands',  '[RAMAN] Bands range for Raman',RAMAN_bands)

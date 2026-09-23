@@ -486,6 +486,7 @@ subroutine INIT_activate()
  !
  if (l_raman) then
    call initactivate(1,'RamanOmRange RamanBroad RamanPhTresh RamanNpol RamanBands')
+   call initactivate(1,'RamanDmRange RamanDmERange')
    call initactivate(1,'Raman1Ph Raman2Ph RamanExc RamanIPExc')
    call initactivate(1,'RamanSpect RamanSpectRange RamanSpectBroad RamanSpectShape')
    call initactivate(1,'ELPhExcStates ELPhExcSum LoutPath')
