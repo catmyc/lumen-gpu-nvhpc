@@ -241,7 +241,7 @@ subroutine exc_exc_residuals(N_dirs,DIP_dir,DIP_dir_table,Xen,Xk,iq_ibz,iq_s,iq_
      enddo
      !
      if (trim(global_gauge)=="length" .and. allocated(Q_r) ) then 
-       dip_gra_right(:) = dip_gra_right(:) + conjg(dip_gra_left(:))
+       dip_gra_right(:) = ( dip_gra_right(:) + conjg(dip_gra_left(:)) )/2._SP
        dip_tmp(3,:)=dip_tmp(3,:)+dip_gra_right(:)
      endif
      !
@@ -318,7 +318,7 @@ subroutine exc_exc_residuals(N_dirs,DIP_dir,DIP_dir_table,Xen,Xk,iq_ibz,iq_s,iq_
        type(levels),  intent(in)     :: Xen
        integer, intent(in) :: ik,ikmq,ind_c,ind_v,ind_l,n_sp_pol
        integer             :: ind_cp,ind_vp,ikmqp1,ikmqm1,id_red,iHpp,iHmp,idire,ikp1,ikm1,idx(3)
-       complex(SP)         :: H_grad_red,H_p,H_m,grad(3)
+       complex(SP)         :: H_grad_red,H_p,H_m,grad(3),q_shift
        !
        grad=cZERO
        do id_red=1,3
@@ -349,7 +349,8 @@ subroutine exc_exc_residuals(N_dirs,DIP_dir,DIP_dir_table,Xen,Xk,iq_ibz,iq_s,iq_
 &                *conjg(Q_l(ind_v-BS_bands(1)+1,ind_vp-BS_bands(1)+1,ikmq,id_red))
            enddo
          enddo
-         H_grad_red=(H_p-H_m)*k_map%max_kdir(id_red)/(4._SP*pi)/2._SP
+         q_shift=(2._SP*pi)/k_map%max_kdir(id_red)
+         H_grad_red=(H_p-H_m)*1._SP/(2._SP*q_shift)
          do idire=1,3
            grad(idire)=grad(idire)+H_grad_red*a(id_red,idire)
          enddo
