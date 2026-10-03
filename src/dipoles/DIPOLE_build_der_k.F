@@ -51,7 +51,7 @@ subroutine DIPOLE_build_der_k(Xen,Xk,Dip,direction_is_todo)
  real(SP)    :: Ev_m_Ec_KS,deg_thresh
  character(1)::str(3)=(/'x','y','z'/)
  !
- call timing("DIPOLE_buil_derk",OPR="start")
+ call timing("DIPOLE_build_derk",OPR="start")
  !
  if(.not.Dip%force_v_g_space) Dip%Vnl_included=.true.
  !
@@ -206,7 +206,7 @@ subroutine DIPOLE_build_der_k(Xen,Xk,Dip,direction_is_todo)
    Dip%computed=trim(Dip%computed)//trim(x_space_obs)//" [X-space]"
  endif
  !
- call timing("DIPOLE_buil_derk",OPR="stop")
+ call timing("DIPOLE_build_derk",OPR="stop")
  return
  !
 end subroutine DIPOLE_build_der_k

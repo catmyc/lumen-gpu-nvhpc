@@ -645,7 +645,7 @@ subroutine INIT_ypp(E,instr,FINALIZE)
  !
  ! Dipoles
  if (l_dipoles) then
-   call initactivate(1,"DIP_kind cooOut")
+   call initactivate(1,"DIP_kind cooOut NormToOne")
    if (trim(DIPs_kind)=="EXCITONIC") then
      call initactivate(1,"States BSQindex Degen_Step Weight_treshold En_treshold Res_treshold")
    else
@@ -665,7 +665,7 @@ subroutine INIT_ypp(E,instr,FINALIZE)
      call initactivate(1,"Symm_thresh FFTGvecs")
    endif
    if (l_dos) then
-     call initactivate(1,"DOSERange DOSESteps DOS_broad DOS_bands DOSUsesOcc")
+     call initactivate(1,"DOSERange DOSESteps DOS_broad BrdType DOS_bands DOSUsesOcc")
      call initactivate(1,"PDOS_atoms PDOS_kinds PDOS_wfcs PDOS_l PDOS_j PDOS_m")
    endif
  endif

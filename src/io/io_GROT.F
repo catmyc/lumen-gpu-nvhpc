@@ -13,6 +13,7 @@
 !
 integer function io_GROT(io_db)
  !
+ use pars,           ONLY:SP
  use D_lattice,      ONLY:nsym,inv_index
  use R_lattice,      ONLY:n_g_shells,ng_closed,ng_in_shell,E_of_shell,&
 &                         g_rot,g_phs,minus_G,G_mod_indx
@@ -75,6 +76,8 @@ integer function io_GROT(io_db)
  if (write_is_on(io_db).or.variable_exist(io_db,"GPHASE")) then
    call io_bulk(io_db,VAR="GPHASE",VAR_SZ=(/ng_closed,nsym_db/))
    call io_bulk(io_db,R2=g_phs(:ng_closed,:nsym_db))
+ else
+   g_phs=0._SP
  endif
  !
  if (read_is_on(io_db).and.n_spinor==2) then

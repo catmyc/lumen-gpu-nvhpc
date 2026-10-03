@@ -5,47 +5,29 @@
 !
 ! Authors (see AUTHORS file for details): AM DS
 !
-subroutine K_OUTPUT(iq,W,WHAT,OBS)
+subroutine K_output_init(iq,mode,WHAT,OBS)
  !
- use pars,           ONLY:pi,DP,SP,cI,cZERO,schlen
- use drivers,        ONLY:l_col_cut
- use frequency,      ONLY:w_samp
- use BS_solvers,     ONLY:BSS_desc,BSS_uses_GreenF,BSS_Vnl_included,BSS_n_freqs,K_diago_in_BS_mat,A_drude,B_Hall,&
-&                         diam_term_exact,para_term_w0,l_abs_prop_chi_bse,&
-&                         l_eels_from_inversion,Co_factor
- use BS,             ONLY:BSE_mode,BS_K_is_ALDA,BS_H_dim,BS_K_coupling,&
-&                         l_BS_anomalous_Hall,l_BS_Esort_indx
  use stderr,         ONLY:STRING_match
- use X_m,            ONLY:Epsilon_ii,eps_2_alpha,X_OUTPUT_driver,Epsilon_ij,&
-&                         X_do_obs,X_OUTPUT_messages,X_dichroism,Joint_DOS,BS_E_sorted,N_BS_E_sorted,&
-&                         BS_E_sorted_indx,X_magnons,i_G_shift,Q_plus_G_pt,Q_plus_G_sq_modulus,&
-&                         Resp_ii,Resp_ij,l_drude,skip_cond_sum_rule,X_drude_term,global_gauge,&
-&                         X_mespin,X_meorb
- use com,            ONLY:msg,com_compose_msg
- use R_lattice,      ONLY:bare_qpg,FineGd_desc,nkbz
- use electrons,      ONLY:spin_occ
+ use pars,           ONLY:schlen
  use DIPOLES,        ONLY:DIP_desc
- use PHOTOLUM,       ONLY:PL
- use units,          ONLY:HBAR_eVfs,FEMTO,SPEED_OF_LIGHT_SI,e_SI,HBAR_SI,HA2EV
+ use R_lattice,      ONLY:FineGd_desc
+ use BS_solvers,     ONLY:BSS_desc,BSS_uses_GreenF,BSS_Vnl_included
+ use BS,             ONLY:BSE_mode,BS_K_is_ALDA
+ use X_m,            ONLY:i_G_shift,Q_plus_G_pt,X_OUTPUT_messages
  !
  implicit none
  integer      :: iq
- type(w_samp) :: W
- character(*) :: WHAT,OBS
+ character(*) :: mode
+ character(*) :: WHAT
+ character(*) :: OBS
  !
  ! Work Space
  !
  character(2)      :: ordering
- integer           :: id,it,i_rsp,n_resp,iw_ref,index_sort(5)
  character(10)     :: solver
  character(schlen) :: out_string
- complex(SP)       :: hall(3,2),tmp_var(BSS_n_freqs,3),&
- &                    fac,diam_term_used(3),spectra_ij(BSS_n_freqs,3)
- complex(DP)       :: tmp_var_DP(BSS_n_freqs,3),spectra(BSS_n_freqs,3)
- real(SP)          :: data_sort(N_BS_E_sorted+1),nel_diam(3)
- logical           :: l_last_col,l_inv,l_hay,l_sle
  !
- if (STRING_match(WHAT,"open")) then
+ if (STRING_match(mode,"open")) then
    !
    if (STRING_match(WHAT,"Haydock"))   solver="haydock"
    if (STRING_match(WHAT,"Diago"))     solver="diago"
@@ -54,19 +36,84 @@ subroutine K_OUTPUT(iq,W,WHAT,OBS)
    if (STRING_match(WHAT,"ChASE"))     solver="chase"
    if (STRING_match(WHAT,"Inversion")) solver="inv"
    if (STRING_match(WHAT,"IP"))        solver="IP"
+   if (STRING_match(WHAT,"bare"))      solver=""
    !
-   if (STRING_match(WHAT,"bare")) then
-     out_string=""
-   else
-     if (     STRING_match(WHAT,"IP")                      ) out_string='IP'
-     if (.not.STRING_match(WHAT,"IP").and..not.BS_K_is_ALDA) out_string=trim(solver)//' bse'
-     if (                                      BS_K_is_ALDA) out_string=trim(solver)//' alda bse'
+   out_string=trim(solver)
+   !
+   if (.not.STRING_match(WHAT,"IP").and..not.STRING_match(WHAT,"bare")) then
+     if (BS_K_is_ALDA) out_string=trim(out_string)//' alda'
+     out_string=trim(out_string)//' bse'
    endif
-   call X_OUTPUT_driver(WHAT="keys "//OBS,IQ=iq,IG=i_G_shift,keys=trim(out_string))
-   !
-   call X_OUTPUT_driver("open "//OBS)
+   call OUTPUT_refine_filename(OBS,trim(out_string),iq,i_G_shift)
    !
  endif
+ !
+ if (STRING_match(mode,"open"))      call OUTPUT_open_or_close("open",OBS)
+ if (STRING_match(mode,"append"))    call OUTPUT_open_or_close("append",OBS)
+ if (STRING_match(mode,"override"))  call OUTPUT_open_or_close("override",OBS)
+ !
+ if (     trim(BSE_mode)=='resonant' ) ordering='r'
+ if (.not.trim(BSE_mode)=='resonant' ) ordering='R'
+ !
+ if (STRING_match(mode,"open").or.STRING_match(mode,"override")) then
+   call X_OUTPUT_messages(iq,Q_plus_G=Q_plus_G_pt,ig=i_G_shift)
+   call X_OUTPUT_messages(iq,GF=BSS_uses_GreenF,Vnl=BSS_Vnl_included,ordering=ordering)
+   call OUTPUT_write_desc(OBS,DIP_desc)
+   call OUTPUT_write_desc(OBS,FineGd_desc)
+   call OUTPUT_write_desc(OBS,BSS_desc)
+ endif
+ !
+end subroutine K_output_init
+!
+!
+subroutine K_output_fins(mode,OBS)
+ implicit none
+ character(*) :: mode
+ character(*) :: OBS
+ call OUTPUT_open_or_close(mode,OBS)
+end subroutine K_output_fins
+!
+!
+subroutine K_output_dump(iq,W,WHAT,OBS)
+ !
+ use pars,           ONLY:pi,DP,SP,cI,cZERO
+ use drivers,        ONLY:l_col_cut
+ use frequency,      ONLY:w_samp
+ use BS_solvers,     ONLY:BSS_n_freqs,K_diago_in_BS_mat,A_drude,B_Hall,&
+&                         diam_term_exact,para_term_w0,l_abs_prop_chi_bse,&
+&                         l_eels_from_inversion,Co_factor
+ use BS,             ONLY:BSE_mode,BS_H_dim,BS_K_coupling,&
+&                         l_BS_anomalous_Hall,l_BS_Esort_indx
+ use stderr,         ONLY:STRING_match
+ use X_m,            ONLY:Epsilon_ii,eps_2_alpha,OUTPUT_write_data,Epsilon_ij,&
+&                         X_do_obs,X_dichroism,Joint_DOS,BS_E_sorted,N_BS_E_sorted,&
+&                         BS_E_sorted_indx,X_magnons,i_G_shift,Q_plus_G_sq_modulus,&
+&                         Resp_ii,Resp_ij,l_drude,skip_cond_sum_rule,X_drude_term,global_gauge,&
+&                         X_mespin,X_meorb
+ use com,            ONLY:msg,com_compose_msg
+ use R_lattice,      ONLY:bare_qpg,nkbz
+ use electrons,      ONLY:spin_occ
+ use PHOTOLUM,       ONLY:PL
+ use units,          ONLY:HBAR_eVfs,FEMTO,SPEED_OF_LIGHT_SI,e_SI,HBAR_SI,HA2EV
+ !
+ implicit none
+ integer      :: iq
+ type(w_samp) :: W
+ character(*) :: WHAT
+ character(*) :: OBS
+ !
+ ! Work Space
+ !
+ character(2)      :: ordering
+ integer           :: id,it,i_rsp,n_resp,ndata,iw_ref,index_sort(5)
+ complex(SP)       :: hall(3,2),tmp_var(BSS_n_freqs,3),&
+ &                    fac,diam_term_used(3),spectra_ij(BSS_n_freqs,3)
+ complex(DP)       :: tmp_var_DP(BSS_n_freqs,3),spectra(BSS_n_freqs,3)
+ real(SP)          :: data_sort(N_BS_E_sorted+1),nel_diam(3)
+ logical           :: l_last_col,l_inv,l_hay,l_sle
+ !
+ if (     trim(BSE_mode)=='resonant' ) ordering='r'
+ if (.not.trim(BSE_mode)=='resonant' ) ordering='R'
  !
  l_inv=STRING_match(WHAT,"Inversion")
  l_hay=STRING_match(WHAT,"Haydock")
@@ -75,29 +122,6 @@ subroutine K_OUTPUT(iq,W,WHAT,OBS)
  !
  if(.not.l_last_col) n_resp=2
  if(     l_last_col) n_resp=3
- !
- if (     trim(BSE_mode)=='resonant' ) ordering='r'
- if (.not.trim(BSE_mode)=='resonant' ) ordering='R'
- !
- if (STRING_match(WHAT,"append"))    call X_OUTPUT_driver("append "//OBS)
- if (STRING_match(WHAT,"override"))  call X_OUTPUT_driver("override "//OBS)
- !
- if (STRING_match(WHAT,"open").or.STRING_match(WHAT,"override")) then
-   call X_OUTPUT_messages(iq,Q_plus_G=Q_plus_G_pt,ig=i_G_shift)
-   !
-   call X_OUTPUT_messages(iq,GF=BSS_uses_GreenF,Vnl=BSS_Vnl_included,ordering=ordering)
-   !
-   call X_OUTPUT_driver("DESC "//OBS,DESC=DIP_desc)
-   call X_OUTPUT_driver("DESC "//OBS,DESC=FineGd_desc)
-   call X_OUTPUT_driver("DESC "//OBS,DESC=BSS_desc)
- endif
- !
- if (STRING_match(WHAT,"close").and..not.STRING_match(WHAT,"dump")) then
-   call X_OUTPUT_driver("close "//OBS)
-   return
- endif
- !
- if (.not.STRING_match(WHAT,"dump")) return
  !
  if (X_do_obs("eps").or.X_do_obs("Alpha").or.X_do_obs("eel")) then
    !
@@ -246,10 +270,11 @@ subroutine K_OUTPUT(iq,W,WHAT,OBS)
  ! E_IP
  !------
  if (X_do_obs("E_IP")) then
+   call OUTPUT_write_titles("E_IP",N_BS_E_sorted)
    do id=1,min(BS_H_dim,1000)
      data_sort(:N_BS_E_sorted)=real(BS_E_sorted(id,:N_BS_E_sorted,1),SP)
      if (data_sort(1)==0._SP) cycle
-     call X_OUTPUT_driver("WRITE E_IP",data=data_sort(:N_BS_E_sorted))
+     call OUTPUT_write_data_simple("E_IP",data_sort(:N_BS_E_sorted),N_BS_E_sorted)
    enddo
    if (l_BS_esort_indx) then
    do id=1,min(BS_H_dim,1000)
@@ -259,7 +284,8 @@ subroutine K_OUTPUT(iq,W,WHAT,OBS)
        if (BS_E_sorted_indx(id,it,1)==0) exit
        data_sort(1)=real(BS_E_sorted(id,1,1),SP)
        index_sort(1:5)=real(BS_E_sorted_indx(id,it,1:5),SP)
-       call X_OUTPUT_driver("WRITE E_INDX_IP",data=data_sort(1:1),indexes=index_sort)
+       ! This is the only bse case using the full interface
+       call OUTPUT_write_data("E_INDX_IP",data=data_sort(1:1),indexes=index_sort)
      enddo
    enddo
    endif
@@ -276,8 +302,10 @@ subroutine K_OUTPUT(iq,W,WHAT,OBS)
        data_sort(3:)=real(BS_E_sorted(id,2:N_BS_E_sorted,2),SP)
      endif
      if (data_sort(1)==0._SP) cycle
-     if (     BS_K_coupling) call X_OUTPUT_driver("WRITE Esort",data=data_sort(:N_BS_E_sorted+1))
-     if (.not.BS_K_coupling) call X_OUTPUT_driver("WRITE Esort",data=data_sort(:N_BS_E_sorted))
+     if (     BS_K_coupling) ndata=N_BS_E_sorted+1
+     if (.not.BS_K_coupling) ndata=N_BS_E_sorted
+     call OUTPUT_write_titles("Esort",ndata)
+     call OUTPUT_write_data_simple("Esort",data_sort(:ndata),ndata)
    enddo
  endif
  !
@@ -314,20 +342,21 @@ subroutine K_OUTPUT(iq,W,WHAT,OBS)
 
  ! MAGNETOELECTRIC
  !------------
-if (X_do_obs("MEspin")) call ELEMENTAL_dump("MEspin", X_mespin(:,2:))
-if (X_do_obs("MEorb"))  call ELEMENTAL_dump("MEorb",  X_meorb(:,2:))
+ if (X_do_obs("MEspin")) call ELEMENTAL_dump("MEspin", X_mespin(:,2:))
+ if (X_do_obs("MEorb"))  call ELEMENTAL_dump("MEorb",  X_meorb(:,2:))
 
-
- if (STRING_match(WHAT,"close")) call X_OUTPUT_driver("close "//OBS)
- if (STRING_match(WHAT,"reset")) call X_OUTPUT_driver("reset "//OBS)
  !
  contains 
    !
    subroutine ELEMENTAL_dump(OBS_local,F)
      character(*) :: OBS_local
-     integer      :: iw,I
+     integer      :: iw,I,n
      complex(SP)  :: F(BSS_n_freqs,3)
      real(SP)     :: data(7)
+     if (.not.l_last_col) n=5
+     if (     l_last_col) n=7
+     if (STRING_match(WHAT,"IP")) n=3
+     call OUTPUT_write_titles(OBS_local,n)
      do iw=1,BSS_n_freqs
        data(1 )=real(W%p(iw))
        do I=1,3
@@ -335,13 +364,32 @@ if (X_do_obs("MEorb"))  call ELEMENTAL_dump("MEorb",  X_meorb(:,2:))
          data(2*(I-1)+3)=real(F(iw,I))
        enddo
        if (STRING_match(WHAT,"IP")) then
-         call X_OUTPUT_driver("WRITE "//OBS_local,data=(/data(1),data(4),data(5)/))
-       else
-         if (.not.l_last_col) call X_OUTPUT_driver("WRITE "//OBS_local,data=data(:5))
-         if (     l_last_col) call X_OUTPUT_driver("WRITE "//OBS_local,data=data(:7))
+         data(2)=data(4)
+         data(3)=data(5)
        endif
+       call OUTPUT_write_data_simple(OBS_local,data(:n),n)
      enddo
    end subroutine ELEMENTAL_dump
+   !
+   !
+   subroutine ELEMENTAL_dump_real(OBS_local,F)
+     character(*) :: OBS_local
+     integer      :: iw,I,n
+     real(SP)     :: F(BSS_n_freqs,3)
+     real(SP)     :: data(4)
+     if (.not.l_last_col) n=3
+     if (     l_last_col) n=4
+     if (STRING_match(WHAT,"IP")) n=2
+     call OUTPUT_write_titles(OBS_local,n)
+     do iw=1,BSS_n_freqs
+       data(1 )=real(W%p(iw))
+       do I=1,3
+         data(I+1)=F(iw,I)
+       enddo
+       if (STRING_match(WHAT,"IP")) data(2)=data(3)
+       call OUTPUT_write_data_simple(OBS_local,data(:n),n)
+     enddo
+   end subroutine
    !
    !
    subroutine get_from_Lbar_or_Lfull_inverted(spec_o,spec_i)
@@ -457,23 +505,4 @@ if (X_do_obs("MEorb"))  call ELEMENTAL_dump("MEorb",  X_meorb(:,2:))
      !
    end subroutine add_drude_term
    !
-   subroutine ELEMENTAL_dump_real(OBS_local,F)
-     character(*) :: OBS_local
-     integer      :: iw,I
-     real(SP)     :: F(BSS_n_freqs,3)
-     real(SP)     :: data(4)
-     do iw=1,BSS_n_freqs
-       data(1 )=real(W%p(iw))
-       do I=1,3
-         data(I+1)=F(iw,I)
-       enddo
-       if (STRING_match(WHAT,"IP")) then
-         call X_OUTPUT_driver("WRITE "//OBS_local,data=(/data(1),data(3)/))
-       else
-         if (.not.l_last_col) call X_OUTPUT_driver("WRITE "//OBS_local,data=data(:3))
-         if (     l_last_col) call X_OUTPUT_driver("WRITE "//OBS_local,data=data(:4))
-       endif
-     enddo
-   end subroutine
-   !
-end subroutine
+end subroutine K_output_dump
