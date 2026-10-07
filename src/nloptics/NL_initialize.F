@@ -139,8 +139,10 @@ subroutine NL_initialize(E,k)
    T_period=2._SP*pi/Efield(1)%frequency
    dt=T_period/RT_step       
    RT_step=T_period/dble(nint(dt))
-   call msg("rs","New step changed to: ",(RT_step/FS2AUT),'fs')
-   call msg("rs","Period             : ",T_period/FS2AUT ,'fs')  
+   MSG_ch="New step changed to: "//real2ch(RT_step/FS2AUT)//'fs'//real2ch(RT_step)//'a.u.'
+   call msg("rs",MSG_ch)
+   MSG_ch="Period             : "//real2ch(T_period/FS2AUT)//'fs'//real2ch(T_period)//'a.u.' 
+   call msg("rs",MSG_ch) 
    call msg("rs","Integer period     : ",T_period/RT_step,' steps ')  
  endif
  !
