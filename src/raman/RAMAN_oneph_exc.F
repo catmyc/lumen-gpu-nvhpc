@@ -53,14 +53,14 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
 &                          BSE_alloc,BSE_free,EXCPH_Gkkp,EXCPH_gkkp_free, &
 &                          l_EXCPH_Gamma_only
  use RAMAN,          ONLY:RAMAN_omega_grid,RAMAN_n_omega,RAMAN_broadening, &
-&                          RAMAN_dr,RAMAN_der,RAMAN_damping, &
+&                          RAMAN_dr,RAMAN_der,RAMAN_damping,RAMAN_damping_setup, &
 &                          RAMAN_ph_freq_threshold,RAMAN_npol, &
 &                          RAMAN_tensor_1ph_vs_omega_alloc, &
 &                          RAMAN_tensor_1ph_vs_omega
- use IO_m,           ONLY:OP_RD_CL,OP_RD,RD_CL,REP,VERIFY,DUMP,NONE
+ use IO_m,           ONLY:OP_RD_CL,OP_RD,RD_CL,OP_WR_CL,REP,VERIFY,DUMP,NONE
  use IO_int,         ONLY:io_control
  use LIVE_t,         ONLY:live_timing
- use parallel_m,     ONLY:PP_indexes,myid,PP_indexes_reset
+ use parallel_m,     ONLY:PP_indexes,myid,PP_indexes_reset,master_cpu
  use parallel_int,   ONLY:PP_redux_wait,PARALLEL_index
  use com,            ONLY:msg
  use wrapper,        ONLY:M_by_M
@@ -77,7 +77,8 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
  !
  integer, external     :: io_EXCPH_gkkp
  integer, external     :: io_ELPH
- integer  :: ID_exc_gkkp,ID_elph,io_err
+ integer, external     :: io_RAMAN_1ph_exc
+ integer  :: ID_exc_gkkp,ID_elph,ID_raman,io_err
  integer  :: elph_branches_save(2)
  integer  :: iw,il,i_alpha,i_beta,i_H,i_S
  integer  :: il_idx,nmodes,iq_db
@@ -237,20 +238,9 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
  !call msg('sr','[RAMAN DBG exc] ph_freqs_sq(iq_db,1) :',ph_freqs_sq(iq_db,1))
  !call msg('sr','[RAMAN DBG exc] max|ph_freqs_sq|      :',maxval(abs(ph_freqs_sq)))
  !
- ! Damping parameters.
- ! RamanDmRange left at zero -> fall back to the flat RamanBroad value. The
- ! ramp is then degenerate (eta1==eta2) and RAMAN_damping returns
- ! RAMAN_broadening/2 for every exciton, i.e. the previous constant damping.
+ ! Damping parameters (flat RamanBroad fallback + validation)
  !
- if (all(RAMAN_dr==0._SP)) then
-   RAMAN_dr =(/RAMAN_broadening,RAMAN_broadening/)
-   RAMAN_der=(/0._SP,1._SP/)
- endif
- !
- if (RAMAN_der(2)<=RAMAN_der(1)) then
-   call error('[RAMAN] RamanDmERange: E2 must be larger than E1 (set it when using RamanDmRange)')
- endif
- if (any(RAMAN_dr<=0._SP)) call error('[RAMAN] RamanDmRange: damping must be positive')
+ call RAMAN_damping_setup()
  !
  ram_fac = 1.0_SP / real(k%nbz,SP) / sqrt(DL_vol)
  !
@@ -417,6 +407,15 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
  call live_timing()
  !
  call PP_indexes_reset(px)
+ !
+ ! Store the tensor (+ BS_bands) in ndb.raman_1ph_exc so that a later
+ ! RamanIPExc run can skip this BSE pass (see RAMAN_oneph_ipexc)
+ !
+ if (master_cpu) then
+   call io_control(ACTION=OP_WR_CL,COM=REP,SEC=(/1,2/),ID=ID_raman)
+   io_err=io_RAMAN_1ph_exc(ID_raman)
+   if (io_err/=0) call warning('[RAMAN] Error writing ndb.raman_1ph_exc')
+ endif
  !
  YAMBO_FREE(Kmat)
  YAMBO_FREE(P_res)

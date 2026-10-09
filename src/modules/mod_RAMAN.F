@@ -104,6 +104,25 @@ module RAMAN
      YAMBO_FREE(RAMAN_omega_grid)
    end subroutine RAMAN_omega_grid_free
    !
+   subroutine RAMAN_damping_setup()
+     !
+     ! Resolve the effective damping parameters used by RAMAN_damping.
+     ! RamanDmRange left at zero -> fall back to the flat RamanBroad value. The
+     ! ramp is then degenerate (eta1==eta2) and RAMAN_damping returns
+     ! RAMAN_broadening/2 for every exciton, i.e. the previous constant damping.
+     !
+     implicit none
+     if (all(RAMAN_dr==0._SP)) then
+       RAMAN_dr =(/RAMAN_broadening,RAMAN_broadening/)
+       RAMAN_der=(/0._SP,1._SP/)
+     endif
+     !
+     if (RAMAN_der(2)<=RAMAN_der(1)) then
+       call error('[RAMAN] RamanDmERange: E2 must be larger than E1 (set it when using RamanDmRange)')
+     endif
+     if (any(RAMAN_dr<=0._SP)) call error('[RAMAN] RamanDmRange: damping must be positive')
+   end subroutine RAMAN_damping_setup
+   !
    elemental function RAMAN_damping(E) result(eta)
      !
      ! Excitation-energy dependent Lorentzian half-width: a linear ramp

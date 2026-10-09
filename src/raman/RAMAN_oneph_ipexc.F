@@ -35,9 +35,12 @@ subroutine RAMAN_oneph_ipexc(E,k,q,X)
  use R_lattice, ONLY:bz_samp
  use X_m,       ONLY:X_t
  use BS,        ONLY:BS_bands
- use ELPH,      ONLY:elph_branches
+ use ELPH,      ONLY:elph_branches,Q_io_map
  use RAMAN,     ONLY:RAMAN_tensor_1ph_vs_omega,RAMAN_tensor_1ph_vs_omega_free, &
+&                    RAMAN_tensor_1ph_vs_omega_alloc,RAMAN_damping_setup, &
 &                    RAMAN_bands,RAMAN_n_omega
+ use IO_m,      ONLY:OP_RD_CL,OP_RD,RD_CL,REP,VERIFY,DUMP
+ use IO_int,    ONLY:io_control
  use com,       ONLY:msg
  !
  use y_memory_alloc
@@ -52,6 +55,8 @@ subroutine RAMAN_oneph_ipexc(E,k,q,X)
  !
  complex(SP), allocatable :: R_tot(:,:,:,:)
  integer                  :: nmodes,RAMAN_bands_save(2),bse_window(2)
+ integer                  :: ID_raman,ID_elph,io_err,elph_branches_save(2)
+ integer, external        :: io_RAMAN_1ph_exc,io_ELPH
  !
  call section('=','Combined IP + Excitonic 1-phonon Raman')
  !
@@ -66,10 +71,43 @@ subroutine RAMAN_oneph_ipexc(E,k,q,X)
  ! leaves BS_bands set. The kernel frees all heavy BSE machinery on
  ! return (BSS_free / BSE_free / EXCPH_gkkp_free), so only the small
  ! integer BS_bands survives into the IP passes.
+ !
+ ! If ndb.raman_1ph_exc exists and its header matches the current input
+ ! (k-grid, phonon branches, exciton ranges, polarizations, omega_L grid,
+ ! phonon threshold, damping) the stored tensor and BS_bands are reused
+ ! and the BSE pass is skipped.
  ! ===================================================================
  !
  call msg('sr','[RAMAN IPExc] Pass 1/3: excitonic (BSE) contribution')
- call RAMAN_oneph_exc(E,k,q,X)
+ !
+ call RAMAN_damping_setup()               ! effective damping, as checked in the DB header
+ call RAMAN_tensor_1ph_vs_omega_alloc(RAMAN_n_omega,nmodes)
+ call io_control(ACTION=OP_RD_CL,COM=REP,MODE=VERIFY,SEC=(/1,2/),ID=ID_raman)
+ io_err=io_RAMAN_1ph_exc(ID_raman)
+ !
+ if (io_err==0) then
+   !
+   call msg('sr','[RAMAN IPExc] Excitonic tensor read from ndb.raman_1ph_exc: BSE pass skipped')
+   !
+   ! RAMAN_oneph_exc would have loaded the Gamma phonon frequencies used
+   ! by RAMAN_output for the mode labels: load them here instead.
+   !
+   elph_branches_save = elph_branches
+   call io_control(ACTION=OP_RD,COM=REP,MODE=DUMP,SEC=(/1/),ID=ID_elph)
+   io_err=io_ELPH(ID_elph,'gkkp_expanded')
+   if (io_err/=0) call error('[RAMAN IPExc] gkkp_expanded database not found')
+   elph_branches = elph_branches_save
+   call io_control(ACTION=RD_CL,SEC=(/Q_io_map(1)+1/),ID=ID_elph)
+   io_err=io_ELPH(ID_elph,'gkkp_expanded no_matrix_elements')
+   if (io_err/=0) call error('[RAMAN IPExc] Error reading ph_freqs_sq from gkkp_expanded')
+   !
+ else
+   !
+   call msg('sr','[RAMAN IPExc] ndb.raman_1ph_exc missing or incompatible: computing the BSE pass')
+   call RAMAN_tensor_1ph_vs_omega_free()
+   call RAMAN_oneph_exc(E,k,q,X)
+   !
+ endif
  bse_window = BS_bands                    ! snapshot the BSE window now
  if (bse_window(1)<1.or.bse_window(2)<bse_window(1)) &
 &  call error('[RAMAN IPExc] BSE band window (BS_bands) is not set after the excitonic pass')
