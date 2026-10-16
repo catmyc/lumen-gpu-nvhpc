@@ -26,6 +26,7 @@ module RAMAN
  real(SP)    :: RAMAN_broadening         ! Lorentzian broadening (Ha)
  real(SP)    :: RAMAN_dr(2)              ! Damping FWHM at E1 and at E2 (Ha); (0,0) = flat RAMAN_broadening
  real(SP)    :: RAMAN_der(2)             ! Damping ramp energies: E1 (ramp start), E2 (plateau knee) (Ha)
+ logical     :: RAMAN_dm_flat            ! .true. when RamanDmRange fell back to the flat RAMAN_broadening
  real(SP)    :: RAMAN_ph_freq_threshold  ! Phonon frequency threshold (Ha, converted from eV in input)
  integer     :: RAMAN_npol               ! Number of polarization directions (1-3)
  integer     :: RAMAN_bands(2)           ! Band range for el-ph Raman loops
@@ -115,6 +116,7 @@ module RAMAN
      if (all(RAMAN_dr==0._SP)) then
        RAMAN_dr =(/RAMAN_broadening,RAMAN_broadening/)
        RAMAN_der=(/0._SP,1._SP/)
+       RAMAN_dm_flat=.true.
      endif
      !
      if (RAMAN_der(2)<=RAMAN_der(1)) then

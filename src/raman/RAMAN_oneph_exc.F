@@ -39,12 +39,12 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
  !! The anti-resonant term has conjugated products and reversed
  !! energy signs in the denominators.
  !!
- use pars,           ONLY:SP,cZERO,cONE
+ use pars,           ONLY:SP,cZERO,cONE, cI
  use units,          ONLY:HA2EV
  use electrons,      ONLY:levels,n_sp_pol
  use R_lattice,      ONLY:bz_samp
  use D_lattice,      ONLY:DL_vol
- use X_m,            ONLY:X_t
+ use X_m,            ONLY:X_t, global_gauge
  use DIPOLES,        ONLY:DIP_v
  use BS_solvers,     ONLY:BSS_n_eig,BSS_alloc,BSS_free,BS_mat,BSS_eh_table
  use BS,             ONLY:BS_H_dim
@@ -53,7 +53,7 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
 &                          BSE_alloc,BSE_free,EXCPH_Gkkp,EXCPH_gkkp_free, &
 &                          l_EXCPH_Gamma_only
  use RAMAN,          ONLY:RAMAN_omega_grid,RAMAN_n_omega,RAMAN_broadening, &
-&                          RAMAN_dr,RAMAN_der,RAMAN_damping,RAMAN_damping_setup, &
+&                          RAMAN_dr,RAMAN_der,RAMAN_damping,RAMAN_damping_setup,RAMAN_dm_flat, &
 &                          RAMAN_ph_freq_threshold,RAMAN_npol, &
 &                          RAMAN_tensor_1ph_vs_omega_alloc, &
 &                          RAMAN_tensor_1ph_vs_omega
@@ -80,7 +80,7 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
  integer, external     :: io_RAMAN_1ph_exc
  integer  :: ID_exc_gkkp,ID_elph,ID_raman,io_err
  integer  :: elph_branches_save(2)
- integer  :: iw,il,i_alpha,i_beta,i_H,i_S
+ integer  :: iw,il,i_alpha,i_beta,i_H,i_S, i
  integer  :: il_idx,nmodes,iq_db
  integer  :: ik_bz,iv,ic,i_sp
  integer  :: i_exc_lo,i_exc_hi
@@ -89,7 +89,7 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
  complex(SP), allocatable :: dip_mat(:,:)           ! (3, BS_H_dim) — transposed dipoles
  complex(SP), allocatable :: EXC_dip(:,:)           ! (3, i_exc_lo:i_exc_hi)
  !
- ! GEMM reformulation of the S,S' double sum (see raman_exc_gemm_plan.md)
+ ! S,S' double sum 
  !
  complex(SP), allocatable :: Kmat(:,:)              ! (N_S,  N_Sp)  conjg(g_{S,S'}) for mode il
  complex(SP), allocatable :: P_res(:,:),P_ares(:,:) ! (N_S,  np)    S-side  dipole x denominator
@@ -198,13 +198,15 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
    iv    = BSS_eh_table(i_H,2)
    ic    = BSS_eh_table(i_H,3)
    i_sp  = BSS_eh_table(i_H,5)
-   call DIPOLE_rotate(ic,iv,ik_bz,i_sp,'DIP_v',k,dip_mat(:,i_H))
+   !Account for both gauges 
+   call DIPOLE_rotate(ic,iv,ik_bz,i_sp,"DIP_iR",k,dip_mat(:,i_H))
    call live_timing(steps=1)
  enddo
  call live_timing()
  !
  ! Step 2: EXC_dip(3, N_S) = dip_mat(3, H) * BS_mat(H, N_S).
  EXC_dip = matmul(dip_mat, BS_mat(:,i_exc_lo:i_exc_hi))
+ ! Velocity gauge rescaling is applied after RAMAN_damping_setup (Step 4)
  YAMBO_FREE(dip_mat)
  !
  i_S = EXCPH_states(1)
@@ -241,6 +243,23 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
  ! Damping parameters (flat RamanBroad fallback + validation)
  !
  call RAMAN_damping_setup()
+ ! PHYSICAL REVIEW B 95, 155203 (2017)
+ ! https://arxiv.org/abs/1701.06326
+ ! Velocity gauge exciton dipoles
+ !  constant damping (RamanBroad) :  Eq. 61,  -i x E
+ !  adaptive damping (RamanDmRange): Eq. 55,  -i x (E-i*eta) on the creation vertex (conj(EXC_dip) slots),
+ !                                   its conjugate (E+i*eta) on the destruction vertex (EXC_dip slots)
+ !
+ if (trim(global_gauge)=='velocity') then
+   do i=1,3
+     if (RAMAN_dm_flat) then
+       EXC_dip(i,:) = -cI* EXC_dip(i,:) * real(BS_E(i_exc_lo:i_exc_hi),SP)
+     else
+       EXC_dip(i,:) = -cI* EXC_dip(i,:) * cmplx(real(BS_E(i_exc_lo:i_exc_hi),SP), &
+&                     RAMAN_damping(real(BS_E(i_exc_lo:i_exc_hi),SP)),SP)
+     endif
+   enddo
+ endif
  !
  ram_fac = 1.0_SP / real(k%nbz,SP) / sqrt(DL_vol)
  !
@@ -384,13 +403,29 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
    !
    ! Apply Stokes factor and prefactor (per mode, sweep omega)
    !
+   if (trim(global_gauge)=='length') then
+   do iw=1,RAMAN_n_omega
+     RAMAN_tensor_1ph_vs_omega(iw,il_idx,:,:) = &
+&      RAMAN_tensor_1ph_vs_omega(iw,il_idx,:,:) &
+&      * sqrt(abs(RAMAN_omega_grid(iw) - ph_E)*RAMAN_omega_grid(iw)) * RAMAN_omega_grid(iw) * ram_fac
+   !\omega_D*\omega_L^3 of Yang Hao (length)
+   enddo
+   else if (trim(global_gauge)=='velocity'.and.RAMAN_dm_flat) then
+   do iw=1,RAMAN_n_omega
+     RAMAN_tensor_1ph_vs_omega(iw,il_idx,:,:) = &
+&      RAMAN_tensor_1ph_vs_omega(iw,il_idx,:,:) &
+&      * sqrt(abs(cmplx(RAMAN_omega_grid(iw) - ph_E,RAMAN_broadening/2._SP,SP)) &
+&            /abs(cmplx(RAMAN_omega_grid(iw)       ,RAMAN_broadening/2._SP,SP))) * ram_fac
+   !frac{|\omega_D+i\eta|}{|\omega_L+i\eta|}, constant damping
+   enddo
+   else if (trim(global_gauge)=='velocity') then
    do iw=1,RAMAN_n_omega
      RAMAN_tensor_1ph_vs_omega(iw,il_idx,:,:) = &
 &      RAMAN_tensor_1ph_vs_omega(iw,il_idx,:,:) &
 &      * sqrt(abs(RAMAN_omega_grid(iw) - ph_E)/RAMAN_omega_grid(iw)) * ram_fac
-!TOCHECK murali has division article has multiplication
-!&      * sqrt(abs(RAMAN_omega_grid(iw) - ph_E)*RAMAN_omega_grid(iw)) * ram_fac
+   !frac{\omega_D}{\omega_L}, adaptive damping
    enddo
+   endif
    !
    call live_timing(steps=1)
    !
