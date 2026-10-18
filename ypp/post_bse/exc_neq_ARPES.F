@@ -126,7 +126,7 @@ subroutine exc_neq_ARPES(Xen,Xk,Xq)
      call fix_exciton_dipole("DIP_iR",DIP_dir,cONE,Xen,Xk)
      l_range= (/i_l_ref,i_l_ref/)
    else if (l_few_excitons) then
-     l_range= (/i_l_ref,i_l_ref+EXCITONS_n_user_states/)
+     l_range= (/i_l_ref,i_l_ref+EXCITONS_n_user_states-1/)
    endif
    !
    deallocate(EXCITONS_user_indexes)
