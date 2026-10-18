@@ -241,7 +241,7 @@ subroutine INIT_ypp_load(defs)
  call it(defs,'IniExccut',&
 &             '[PB] cutoff for initial xcts only useful for finite temperature, especially high tem',Ini_Exc_cut,unit=E_unit)
  call it(defs,'FinExccut',   '[PB] cutoff for final xcts same to ylimit you want to plot',Fin_Exc_cut,unit=E_unit)
- call it(defs,'ZeroingDisconnectedcut',   '[PB] cutoff for SVD Q matrix',Zeroing_Disconnected_cut,unit=E_unit)
+ call it(defs,'ConnectEcut',   '[PB] cutoff for SVD Q matrix',Zeroing_Disconnected_cut,unit=E_unit)
  call it(defs,'Gauge' ,        '[PB] Gauge (length|velocity)',global_gauge)
  !
  ! BANDS

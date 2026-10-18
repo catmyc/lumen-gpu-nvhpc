@@ -676,7 +676,7 @@ subroutine INIT_ypp(E,instr,FINALIZE)
    call initactivate(1,"Gauge States En_treshold BSQindex ExcRange")
    call initactivate(1,"EXCTemp")
    if (l_exc_exc_trans.or.l_shift_current) then
-     call initactivate(1,"DefDIPdir DIPplane SingleExcPol IniExccut FinExccut ZeroingDisconnectedcut")
+     call initactivate(1,"DefDIPdir DIPplane SingleExcPol IniExccut FinExccut ConnectEcut")
    endif
  endif
 #if defined _YPP_RT
