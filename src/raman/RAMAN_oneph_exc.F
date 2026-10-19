@@ -407,7 +407,7 @@ subroutine RAMAN_oneph_exc(E,k,q,X)
    do iw=1,RAMAN_n_omega
      RAMAN_tensor_1ph_vs_omega(iw,il_idx,:,:) = &
 &      RAMAN_tensor_1ph_vs_omega(iw,il_idx,:,:) &
-&      * sqrt(abs(RAMAN_omega_grid(iw) - ph_E)*RAMAN_omega_grid(iw)) * RAMAN_omega_grid(iw) * ram_fac
+&      * sqrt(abs(RAMAN_omega_grid(iw) - ph_E)*RAMAN_omega_grid(iw)) * abs(RAMAN_omega_grid(iw) - ph_E)  * ram_fac
    !\omega_D*\omega_L^3 of Yang Hao (length)
    enddo
    else if (trim(global_gauge)=='velocity'.and.RAMAN_dm_flat) then
