@@ -135,7 +135,8 @@ set(YPP_COMPILE_ORDER
     bits 
     electrons 
     dipoles   
-    excitons  
+    excitons
+    post_bse
 )
 
 # Define object libraries in the correct linking order
@@ -150,6 +151,7 @@ set(YPP_LIBS_LD
     electrons_ypp 
     dipoles_ypp
     excitons_ypp
+    post_bse_ypp
 )
 
 

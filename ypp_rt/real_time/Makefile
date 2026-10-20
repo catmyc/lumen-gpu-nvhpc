@@ -16,11 +16,9 @@ mod_YPP_real_time.o \
 RT_ypp_driver.o \
 RT_OBSERVABLES_IO_path.o \
 RT_OBSERVABLES_IO.o \
-RT_TR_ARPES.o \
 RT_TRabs_driver.o \
 RT_TRabs.o \
 RT_TRabs_residuals.o \
-RT_TRabs_rotate_exciton.o \
 RT_TRabs_output.o \
 RT_fields.o \
 RT_X_LRR_real_field.o \

@@ -26,6 +26,7 @@ subroutine YPP_SET_defaults()
  use stderr,         ONLY:write_to_log  
  use wave_func,      ONLY:wf_ng
  use LIVE_t,         ONLY:live_timing_is_on
+ use YPP_post_bse,   ONLY:l_exc_exc_trans,l_shift_current,l_exc_neq_arpes
  !
  implicit none
  !
@@ -123,6 +124,12 @@ subroutine YPP_SET_defaults()
  !
  symm_thresh=0.01_SP
  mix_thresh=0.01_SP
+ !
+ ! Post BSE
+ !
+ l_exc_exc_trans=.false.
+ l_shift_current=.false.
+ l_exc_neq_arpes=.false.
  !
  ! Wannier interface
  !

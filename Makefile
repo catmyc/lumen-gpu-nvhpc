@@ -116,8 +116,8 @@ PJ_FLLIBS_LD = $(PJ_NLLIBS_LD) sc interface_fl floptics
 #
 YPP_BASIC_LIBS     = YPPmodules interface qp plotting k-points symmetries bits electrons dipoles
 YPP_BASIC_LIBS_LD  = YPPmodules interface qp plotting k-points symmetries bits electrons dipoles 
-YPP_LIBS           = $(YPP_BASIC_LIBS) excitons
-YPP_LIBS_LD        = $(YPP_BASIC_LIBS_LD) excitons
+YPP_LIBS           = $(YPP_BASIC_LIBS) excitons post_bse
+YPP_LIBS_LD        = $(YPP_BASIC_LIBS_LD) excitons post_bse
 YPPSC_LIBS         = sc interface_sc
 YPPSC_LIBS_LD      = $(YPP_LIBS_LD) sc interface_sc
 YPPPH_LIBS         = el-ph interface_ph

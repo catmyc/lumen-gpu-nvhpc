@@ -11,7 +11,7 @@ include ../../config/setup
 
 STDLOG         =../../log/compile_ypp.log
 
-objs = mod_YPP.o mod_YPP_symm.o mod_YPP_interfaces.o YPP_SET_defaults.o
+objs = mod_YPP.o mod_YPP_symm.o mod_YPP_interfaces.o mod_YPP_post_bse.o YPP_SET_defaults.o
 F77_NOOPT_SRC="xerbla.o slamch.o"
 FC_LOCAL_SRC="sgfft.o"
 FC_NOOPT_SRC="mod_parser_m.o mod_logo.o"

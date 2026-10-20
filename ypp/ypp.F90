@@ -23,7 +23,7 @@ integer function ypp(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_dir
  use parallel_m,          ONLY:ncpu,myid
  use electrons,           ONLY:levels,E_reset,n_bands,default_nel
  use R_lattice,           ONLY:bz_samp,bz_samp_reset,nkibz,ng_vec,nXkibz,nqibz,k_pt,q_pt, &
-&			       X_scattering,sigma_scattering      
+&                              X_scattering,sigma_scattering
  use D_lattice,           ONLY:input_GS_Tel,alat,nsym,kpoints_map
  use IO_int,              ONLY:io_control
  use IO_m,                ONLY:OP_RD_CL,NONE,DUMP
@@ -32,6 +32,7 @@ integer function ypp(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_dir
  use it_m,                ONLY:infile
  use wave_func,           ONLY:io_WF
  use parallel_int,        ONLY:PARALLEL_global_indexes
+ use YPP_post_bse,        ONLY:l_post_bse
  use YPPm,                ONLY:l_bz_grids,l_dos,l_electrons,l_fix_syms,l_map_kpts,l_SOC_map,&
 &                              l_QP_DBs_create_and_modify,l_QP_DBs_manipulate,l_excitons,l_wannier,&
 &                              alat_used_for_output,l_QP_DB_expand,coo_out,coo_in,l_dipoles,&
@@ -240,10 +241,11 @@ integer function ypp(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_dir
  endif
  !
  l_flag=l_excitons.or.l_magnons.or.(l_dipoles.and.trim(DIPs_kind)=="EXCITONIC")
- if (l_flag)    call excitons_driver(k,Xk,en,Xen,q)
+ if (l_flag)      call excitons_driver(k,Xk,en,Xen,q)
  !
- l_flag=l_electrons
- if (l_flag)    call electrons_driver(Xk,Xen,q)
+ if (l_electrons) call electrons_driver(Xk,Xen,q)
+ !
+ if (l_post_bse)  call post_bse_driver(k,Xk,en,Xen,q)
  !
  ! CLOSING
  !=========

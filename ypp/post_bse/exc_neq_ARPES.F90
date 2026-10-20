@@ -9,7 +9,7 @@
 !
 #include<y_memory.h>
 !
-subroutine RT_transient_ARPES(Xen,Xk,Xq)
+subroutine exc_neq_ARPES(Xen,Xk,Xq)
  !
  use parser_m,        ONLY:parser
  use stderr,          ONLY:intc
@@ -23,7 +23,7 @@ subroutine RT_transient_ARPES(Xen,Xk,Xq)
  use YPPm,            ONLY:BS_E,DIPs,exc_kind,EXCITONS_user_indexes,EXCITONS_n_user_states
  use YPPm,            ONLY:BANDS_path,BANDS_steps,CIRCUIT_k,BSiq  !,USER_k
  use YPP_interfaces,  ONLY:k_special,plot_interpolated_values
- use YPP_real_time,   ONLY:RT_conf,GreenF_T_and_W,TRabs_Exc
+ use YPP_post_bse,    ONLY:PB_conf,Exc_Range
  use parallel_m,      ONLY:PAR_IND_DIPk_ibz,PAR_IND_VAL_BANDS_DIP,PAR_IND_CON_BANDS_DIP,myid
  use parallel_int,    ONLY:PP_redux_wait,PARALLEL_global_indexes
  use electrons,       ONLY:levels,spin,n_sp_pol
@@ -46,7 +46,7 @@ subroutine RT_transient_ARPES(Xen,Xk,Xq)
  &                        io_err,ID_ARPES,ID_ARPES_int,ID_bands,NV,NK,q_range(2),l_range(2),                               &
  &                        EXC_table(1000,2),N_exc,j_exc,EXC_indx(1000)
  real(SP)              :: dw,Ev,Z,min_exc_E,N_lq,EXC_N_lq(1000),EXC_E_lq(1000)
- complex(SP)           :: F_tmp(RT_conf%W_n_steps),PES(RT_conf%W_n_steps)
+ complex(SP)           :: F_tmp(PB_conf%W_n_steps),PES(PB_conf%W_n_steps),freq(PB_conf%W_n_steps)
  real(SP),allocatable  :: ARPES_int(:,:,:)
  integer, allocatable  :: BS_E_degs(:)
  real(SP),allocatable  :: Res(:)
@@ -58,6 +58,7 @@ subroutine RT_transient_ARPES(Xen,Xk,Xq)
  warn=.false.
  exc_kind="exciton"
  !
+ call excitons_read(Xk,Xk,Xen,Xen,1,"clean",warn,io_err)
  call excitons_read(Xk,Xk,Xen,Xen,1,"check",warn,io_err)
  if (io_err==0) then
    call excitons_read(Xk,Xk,Xen,Xen,1,"eigenvalues",warn,io_err)
@@ -81,7 +82,7 @@ subroutine RT_transient_ARPES(Xen,Xk,Xq)
  !
  call parser("FullExpansion", l_full_expansion)
  call parser("EXCTemp", l_exciton_distribution)
- call parser("TRabsExcPol", l_single_exciton)
+ call parser("SingleExcPol", l_single_exciton)
  l_few_excitons=.not.(l_exciton_distribution.or.l_single_exciton)
  !
  if (.not. (l_single_exciton .or. l_exciton_distribution .or. l_few_excitons ) ) &
@@ -101,16 +102,12 @@ subroutine RT_transient_ARPES(Xen,Xk,Xq)
  !
  ! Frequency setup
  !============
- !call RT_1D_Fourier_setup(GreenF_T_and_W,RT_conf,1)
- !AMBO_FREE(GreenF_T_and_W%F_w)
- !AMBO_FREE(GreenF_T_and_W%F_t)
  !
- YAMBO_ALLOC(GreenF_T_and_W%W,(RT_conf%W_n_steps))
- GreenF_T_and_W%W=cZERO
+ freq=cZERO
  !
- dw=(RT_conf%X_W_range(2) - RT_conf%X_W_range(1))/(RT_conf%W_n_steps-1)
- do i_w = 1, RT_conf%W_n_steps
-   GreenF_T_and_W%W(i_w)=cmplx((i_w-1)*dw+RT_conf%X_W_range(1),RT_conf%damp_factor)
+ dw=(PB_conf%X_W_range(2) - PB_conf%X_W_range(1))/(PB_conf%W_n_steps-1)
+ do i_w = 1, PB_conf%W_n_steps
+   freq(i_w)=cmplx((i_w-1)*dw+PB_conf%X_W_range(1),PB_conf%damp_factor)
  enddo
  !
  if (l_single_exciton.or.l_few_excitons) then
@@ -126,10 +123,10 @@ subroutine RT_transient_ARPES(Xen,Xk,Xq)
    i_l_ref=EXCITONS_user_indexes(1)
    !
    if (l_single_exciton) then
-     call RT_TRabs_rotate_exciton("DIP_iR",DIP_dir,cONE,Xen,Xk)
+     call fix_exciton_dipole("DIP_iR",DIP_dir,cONE,Xen,Xk)
      l_range= (/i_l_ref,i_l_ref/)
    else if (l_few_excitons) then
-     l_range= (/i_l_ref,i_l_ref+EXCITONS_n_user_states/)
+     l_range= (/i_l_ref,i_l_ref+EXCITONS_n_user_states-1/)
    endif
    !
    deallocate(EXCITONS_user_indexes)
@@ -151,15 +148,15 @@ subroutine RT_transient_ARPES(Xen,Xk,Xq)
      call excitons_read(Xk,Xk,Xen,Xen,iq,"clean",warn,io_err)
    enddo
    !
-   if(TRabs_Exc(1)<=0) TRabs_Exc(1)=1
-   if(TRabs_Exc(2)==0) TRabs_Exc(2)=BSS_n_eig
-   if(TRabs_Exc(2)> BSS_n_eig) then
-     TRabs_Exc(2)=BSS_n_eig
+   if(Exc_Range(1)<=0) Exc_Range(1)=1
+   if(Exc_Range(2)==0) Exc_Range(2)=BSS_n_eig
+   if(Exc_Range(2)> BSS_n_eig) then
+     Exc_Range(2)=BSS_n_eig
      call warning(" Number of excitons in the sum reduced to"//trim(intc(BSS_n_eig)))
    endif
    !
    q_range = (/1,Xq%nibz/)
-   l_range= (/TRabs_Exc(1),TRabs_Exc(2)/)
+   l_range= (/Exc_Range(1),Exc_Range(2)/)
    !
  endif
  !
@@ -175,7 +172,7 @@ subroutine RT_transient_ARPES(Xen,Xk,Xq)
  YAMBO_ALLOC(ARPES_int,(BS_bands(1):Xen%nbf(1),NK,1))
  !
  ID_ARPES=3
- YAMBO_ALLOC(INTERP_obj(ID_ARPES)%INTERP,(RT_conf%W_n_steps,CIRCUIT_K%nibz,2))
+ YAMBO_ALLOC(INTERP_obj(ID_ARPES)%INTERP,(PB_conf%W_n_steps,CIRCUIT_K%nibz,2))
  INTERP_obj(ID_ARPES)%INTERP=0._SP
  ! 
  PES = cZERO
@@ -202,7 +199,7 @@ subroutine RT_transient_ARPES(Xen,Xk,Xq)
    !
    if (iq==q_range(1)) then
      call plot_interpolated_values &
-     &   (Xk,Xen,0._SP,CIRCUIT_k,(/ID_bands/),BS_bands,1,(/n_sp_pol/),"interpolated","bands",0)
+     &   (Xk,Xen,0._SP,CIRCUIT_k,(/ID_bands/),BS_bands,1,(/n_sp_pol/),"interpolated",0)
    endif
    !
    ! ARPES interpolation
@@ -275,8 +272,8 @@ subroutine RT_transient_ARPES(Xen,Xk,Xq)
        !
        ! Constract the PES integrating over k
        !
-       do i_w=1,RT_conf%W_n_steps
-         F_tmp(i_w)=Lorentzian_FT(GreenF_T_and_W%W(i_w),(Xen%E(i_v,i_kmq_ibz,i_sp_pol)+BS_E(i_l)),"r")
+       do i_w=1,PB_conf%W_n_steps
+         F_tmp(i_w)=Lorentzian_FT(freq(i_w),(Xen%E(i_v,i_kmq_ibz,i_sp_pol)+BS_E(i_l)),"r")
        enddo
        !
        F_tmp=F_tmp*abs(BS_mat(i_cvk,i_l))**2*N_lq
@@ -315,16 +312,16 @@ subroutine RT_transient_ARPES(Xen,Xk,Xq)
          !
          Ev=INTERP_obj(ID_bands)%INTERP(i_v,i_kibz,1)
          !
-         do i_w=1,RT_conf%W_n_steps
-           F_tmp(i_w)=Lorentzian_FT(GreenF_T_and_W%W(i_w),(Ev+BS_E(i_l)),"r")
+         do i_w=1,PB_conf%W_n_steps
+           F_tmp(i_w)=Lorentzian_FT(freq(i_w),(Ev+BS_E(i_l)),"r")
          enddo
          !
-	 ! Here I have the k-interpolated pole, times the k-interpolated intensity,
+         ! Here I have the k-interpolated pole, times the k-interpolated intensity,
          ! times the exciton occupation. This is at fixed exciton and q-index
          F_tmp=F_tmp*INTERP_obj(ID_ARPES_int)%INTERP(i_v,i_kibz,1)*N_lq
          !
-	 ! F_tmp is frequency dependent. The valence and exciton index are not
-	 ! needed anymore. I can accumulate
+         ! F_tmp is frequency dependent. The valence and exciton index are not
+         ! needed anymore. I can accumulate
          INTERP_obj(ID_ARPES)%INTERP(:,i_kibz,1)=INTERP_obj(ID_ARPES)%INTERP(:,i_kibz,1)+ real(F_tmp,SP)
          INTERP_obj(ID_ARPES)%INTERP(:,i_kibz,2)=INTERP_obj(ID_ARPES)%INTERP(:,i_kibz,2)-aimag(F_tmp)
          !
@@ -383,8 +380,8 @@ subroutine RT_transient_ARPES(Xen,Xk,Xq)
  headings=(/" E[eV]  ","Im[G(w)]","Re[G(w)]"/)
  call msg('o '//trim(file_name),"#",headings,INDENT=0,USE_TABS=.true.)
  !
- do i_w=1,RT_conf%W_n_steps
-   odata=(/real(GreenF_T_and_W%W(i_w),SP)*HA2EV,real(cI*PES(i_w),SP),real(PES(i_w),SP)/)
+ do i_w=1,PB_conf%W_n_steps
+   odata=(/real(freq(i_w),SP)*HA2EV,real(cI*PES(i_w),SP),real(PES(i_w),SP)/)
    call msg('o '//trim(file_name),'',odata,INDENT=-2,USE_TABS=.true.)
  enddo
  !
@@ -400,8 +397,8 @@ subroutine RT_transient_ARPES(Xen,Xk,Xq)
  !call msg('o '//trim(file_name),"#",headings,INDENT=0,USE_TABS=.true.)
  !call msg('o '//trim(file_name),"#")
  !!
- !do i_w=1,RT_conf%W_n_steps
- !  odata=(/real(GreenF_T_and_W%W(i_w),SP)*HA2EV,      &
+ !do i_w=1,PB_conf%W_n_steps
+ !  odata=(/real(freq(i_w),SP)*HA2EV,      &
  !  &      INTERP_obj(ID_ARPES)%INTERP(i_w,i_karpes,2), &
  !  &      INTERP_obj(ID_ARPES)%INTERP(i_w,i_karpes,1) /)
  !  call msg('o '//trim(file_name),'',odata,INDENT=-2,USE_TABS=.true.)
@@ -414,12 +411,12 @@ subroutine RT_transient_ARPES(Xen,Xk,Xq)
  call section('=','Plotting')
  !============================================================================= 
  !
- if(CIRCUIT_k%nbz>0) call plot_interpolated_values(Xk,Xen,0._SP,CIRCUIT_k, (/ID_ARPES/),&
- &            (/1,RT_conf%W_n_steps/),1,(/2/),"interpolated","G_k_w",i_T=0,W=real(GreenF_T_and_W%W))
- !if(   USER_k%nbz>0) call plot_interpolated_values(Xk,Xen,0._SP,USER_k,   &
- !&                                                  (/ID_ARPES/),(/1,NBW/),1,(/2/),"built_in",    "G_k_w",0)
+ if(CIRCUIT_k%nbz>0) call plot_interpolated_arpes(Xk,Xen,0._SP,CIRCUIT_k,&
+ &     (/ID_ARPES/),PB_conf%W_n_steps,1,(/2/),"interpolated",freq)
+ !if(   USER_k%nbz>0) call plot_interpolated_arpes(Xk,Xen,0._SP,USER_k,   &
+ !&    (/ID_ARPES/),NBW,1,(/2/),"built_in",freq)
  !
  !
  call INTERPOLATION_driver_end(0)
  !
-end subroutine RT_transient_ARPES
+end subroutine exc_neq_ARPES

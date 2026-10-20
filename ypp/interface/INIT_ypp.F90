@@ -34,6 +34,7 @@ subroutine INIT_ypp(E,instr,FINALIZE)
  use parser_m,       ONLY:PARSER_array
  use IO_int,         ONLY:io_control
  use IO_m,           ONLY:OP_RD_CL,DUMP,NONE
+ use YPP_post_bse,   ONLY:l_post_bse,l_exc_exc_trans,l_shift_current,l_exc_neq_arpes
 #if defined _YAML_OUTPUT
  use pars,           ONLY:logfile_index,repfile_index
  use com,            ONLY:of_yaml_IDs
@@ -249,6 +250,10 @@ subroutine INIT_ypp(E,instr,FINALIZE)
  l_dos       =runlevel_is_on('dos')
  l_bands     =runlevel_is_on('bnds')
  l_fix_syms  =runlevel_is_on('fixsyms')
+ l_post_bse  =runlevel_is_on('postbse')
+ l_exc_exc_trans  =runlevel_is_on('excexctrans')
+ l_shift_current  =runlevel_is_on('shiftcurrent')
+ l_exc_neq_arpes  =runlevel_is_on('exc_arpes')
  l_dipoles =runlevel_is_on('dipoles')
  l_excitons =runlevel_is_on('excitons')
  l_magnons =runlevel_is_on('magnons')
@@ -315,14 +320,14 @@ subroutine INIT_ypp(E,instr,FINALIZE)
  !
  ! Interpolation
  l_flag=(l_dipoles.and.trim(DIPs_kind)=="IP").or.(l_electrons.and.l_dos)&
- &      .or.l_bands.or.(l_excitons.and.l_interp).or.(l_magnons.and.l_interp)
+ & .or.l_bands.or.(l_excitons.and.l_interp).or.(l_magnons.and.l_interp).or.l_exc_neq_arpes
  if (l_flag) call initactivate(1,"INTERP_mode INTERP_Shell_Fac INTERP_NofNN")
  !
  l_flag=l_electrons.and.l_dos
  if (l_flag) call initactivate(1,"INTERP_Grid")
  !
  if ((l_excitons.or.l_magnons).and.l_interp) call initactivate(1,"BANDS_steps cooIn cooOut")
- l_flag=l_bands
+ l_flag=l_bands.or.l_exc_neq_arpes
  if (l_flag) then
    call initactivate(1,"OutputAlat cooIn cooOut NormN NelFac")
    if (l_bands) call initactivate(1,"BANDS_bands")
@@ -356,6 +361,17 @@ subroutine INIT_ypp(E,instr,FINALIZE)
    if (l_dos) then
      call initactivate(1,"DOSERange DOSESteps DOS_broad DOS_bands DOSUsesOcc")
      call initactivate(1,"PDOS_atoms PDOS_kinds PDOS_wfcs PDOS_l PDOS_j PDOS_m")
+   endif
+ endif
+ !
+ ! post_bse
+ if (l_post_bse) then
+   call CPU_activate("DIP")
+   call initactivate(1,"EnRngePB ETStpsPB DampFactorPB")
+   call initactivate(1,"Gauge States En_treshold BSQindex ExcRange")
+   call initactivate(1,"EXCTemp")
+   if (l_exc_exc_trans.or.l_shift_current) then
+     call initactivate(1,"DefDIPdir DIPplane SingleExcPol IniExccut FinExccut ConnectEcut")
    endif
  endif
  !

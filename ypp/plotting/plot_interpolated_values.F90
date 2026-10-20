@@ -9,7 +9,7 @@
 !
 #include<y_memory.h>
 !
-subroutine plot_interpolated_values(Xk,Xen,Ef,LOCAL_k,IDs,dims,nquantities,nfiles,basename,int_kind,i_T,proj_wfc,W)
+subroutine plot_interpolated_values(Xk,Xen,Ef,LOCAL_k,IDs,dims,nquantities,nfiles,basename,i_T,proj_wfc)
  !
  use units,          ONLY:HA2EV
  use pars,           ONLY:SP,schlen
@@ -28,8 +28,7 @@ subroutine plot_interpolated_values(Xk,Xen,Ef,LOCAL_k,IDs,dims,nquantities,nfile
  type(levels),     intent(in)  :: Xen
  real(SP),         intent(in)  :: Ef
  integer,          intent(in)  :: IDs(nquantities),dims(2),nquantities,nfiles(nquantities)
- character(*),     intent(in)  :: basename,int_kind
- real(SP), intent(in), optional  :: W(dims(1):dims(2))
+ character(*),     intent(in)  :: basename
  integer,  intent(in), optional  :: i_T
  logical,  intent(in), optional  :: proj_wfc
  !
@@ -38,9 +37,9 @@ subroutine plot_interpolated_values(Xk,Xen,Ef,LOCAL_k,IDs,dims,nquantities,nfile
  integer, parameter    :: nval_max=21
  integer               :: ik_local,ik_ibz_grid,ik_bz_grid,iqnt,i_dim,ifile,i_point,i_sp_pol,ivalue,&
 &                         ndims,nval,n_points,n_points_max,i_T_loc
- logical               :: PLOT_BANDS,PLOT_G2,PLOT_from_DB,PLOT_interpolated,PLOT_built_in,l_print_k_name,proj_wfc_loc
+ logical               :: PLOT_from_DB,PLOT_interpolated,PLOT_built_in,l_print_k_name,proj_wfc_loc
  character(schlen)     :: headings_k(4),headings(dims(2)-dims(1)+1+4), &
-&                         file_name(sum(nfiles)),k_file_name,k_name
+&                         file_name(sum(nfiles)),k_name
  real(SP)              :: value_k(4),     values(dims(2)-dims(1)+1+4), &
 &                         tmp_var(dims(1):dims(2),maxval(nfiles),nquantities),tmp_dist(3)
  !
@@ -53,10 +52,7 @@ subroutine plot_interpolated_values(Xk,Xen,Ef,LOCAL_k,IDs,dims,nquantities,nfile
  PLOT_built_in     = index(trim(basename),"built_in")>0     
  PLOT_from_DB      = index(trim(basename),"from_DB")>0
  !
- PLOT_BANDS       = trim(int_kind)=="bands"
- PLOT_G2          = trim(int_kind)=="G_k_w"
- !
- call msg("s","Generating output for "//trim(basename)//" "//trim(int_kind))
+ call msg("s","Generating output for "//trim(basename)//" bands")
  !
  ndims=dims(2)-dims(1)+1
  n_points=1
@@ -84,27 +80,15 @@ subroutine plot_interpolated_values(Xk,Xen,Ef,LOCAL_k,IDs,dims,nquantities,nfile
  !
  ! Define filenames
  !
- k_file_name= " "
- if(PLOT_G2   ) k_file_name="k-points_"//trim(basename)
- !
  file_name= " "
  !
  ifile=0
- file_name(1:nfiles(1))=trim(int_kind)//"_"//trim(basename)
- if(PLOT_BANDS) then
-   do i_sp_pol=1,n_sp_pol
-     ifile=ifile+1
-     if (n_sp_pol>1.and.i_sp_pol==1) file_name(ifile)=trim(file_name(ifile))//"_spin-up"
-     if (n_sp_pol>1.and.i_sp_pol==2) file_name(ifile)=trim(file_name(ifile))//"_spin-dn"
-   enddo
- endif
- if(PLOT_G2) then
-   do iqnt=1,2
-     ifile=ifile+1
-     if(ifile==1) file_name(ifile)=trim(file_name(ifile))//"_Re"
-     if(ifile==2) file_name(ifile)=trim(file_name(ifile))//"_Im"
-   enddo
- endif
+ file_name(1:nfiles(1))="bands_"//trim(basename)
+ do i_sp_pol=1,n_sp_pol
+   ifile=ifile+1
+   if (n_sp_pol>1.and.i_sp_pol==1) file_name(ifile)=trim(file_name(ifile))//"_spin-up"
+   if (n_sp_pol>1.and.i_sp_pol==2) file_name(ifile)=trim(file_name(ifile))//"_spin-dn"
+ enddo
  !
  if (i_T_loc>0 .and. sum(nfiles)>1 ) then
    file_name(nfiles(1)+1:nfiles(1)+nfiles(2))="occupations_"//trim(basename)
@@ -115,7 +99,7 @@ subroutine plot_interpolated_values(Xk,Xen,Ef,LOCAL_k,IDs,dims,nquantities,nfile
    enddo
  endif
  !
- if((PLOT_interpolated.or.PLOT_built_in).and.PLOT_BANDS.and.n_spinor==2.and.i_T_loc<2.and.ifile<sum(nfiles)) then
+ if((PLOT_interpolated.or.PLOT_built_in).and.n_spinor==2.and.i_T<2.and.ifile<sum(nfiles)) then
    file_name(ifile+1)="spin_factors_UP_"//trim(basename)
    file_name(ifile+2)="spin_factors_DN_"//trim(basename)
    file_name(ifile+3)="magnetization_x_"//trim(basename)
@@ -124,7 +108,7 @@ subroutine plot_interpolated_values(Xk,Xen,Ef,LOCAL_k,IDs,dims,nquantities,nfile
    ifile=ifile+5
  endif
  !
- if(PLOT_interpolated.and.PLOT_BANDS.and.proj_wfc_loc) then
+ if(PLOT_interpolated.and.proj_wfc_loc) then
    ifile=ifile+5
    file_name(ifile+1)="proj_val_"//trim(basename)
    file_name(ifile+2)="proj_con_"//trim(basename)
@@ -139,48 +123,26 @@ subroutine plot_interpolated_values(Xk,Xen,Ef,LOCAL_k,IDs,dims,nquantities,nfile
  headings_k(2:4)=(/"k_x ("//trim(coo_out)//")","k_y ("//trim(coo_out)//")","k_z ("//trim(coo_out)//")"/)
  !
  nval=0
- if(PLOT_BANDS) then
-   headings(1)=headings_k(1)
-   headings(ndims+2:ndims+4)=headings_k(2:4)
-   nval=ndims+4
- endif
- if(PLOT_G2   ) then
-   values(1)=0._SP
-   nval=ndims+1
- endif
+ headings(1)=headings_k(1)
+ headings(ndims+2:ndims+4)=headings_k(2:4)
+ nval=ndims+4
  !
- if (nval > nval_max .and. plot_BANDS) then
+ if (nval > nval_max) then
    call warning(" number of values for output file exceeds 21 and is reduced")
    nval=nval_max
  endif
  !
  do i_dim=dims(1),dims(2)
-   if(PLOT_BANDS) headings(1+i_dim-dims(1)+1)=' b'//intc(i_dim)
-   if(PLOT_G2   ) values(1+i_dim-dims(1)+1)=W(i_dim)*HA2EV
+   headings(1+i_dim-dims(1)+1)=' b'//intc(i_dim)
  enddo
  !
  ! Open files and print headers
  !
  do ifile=1,sum(nfiles)
    call of_open_close(trim(file_name(ifile)),'ot')
-   if(PLOT_BANDS) then
-     call msg('o '//trim(file_name(ifile)),"#",headings,INDENT=0,USE_TABS=.true.)
-     call msg('o '//trim(file_name(ifile)),"#")
-   endif
-   if(PLOT_G2) then
-     call msg('o '//trim(file_name(ifile))," ",values(:nval),INDENT=0)
-   endif
+   call msg('o '//trim(file_name(ifile)),"#",headings,INDENT=0,USE_TABS=.true.)
+   call msg('o '//trim(file_name(ifile)),"#")
  enddo
- !
- ! File with KPTs
- !
- if(PLOT_G2   ) then
-   !
-   call of_open_close(trim(k_file_name),'ot')
-   call msg('o '//trim(k_file_name),"#",headings_k,INDENT=0,USE_TABS=.true.)
-   call msg('o '//trim(k_file_name),"#")
-   !
- endif
  !
  ! print values
  !
@@ -216,7 +178,7 @@ subroutine plot_interpolated_values(Xk,Xen,Ef,LOCAL_k,IDs,dims,nquantities,nfile
      !
      tmp_k(:,1)=LOCAL_k%pt(ik_local,:)
      !
-     if (len_trim(CIRCUIT_k_label(ik_local))>0 .and. .not.PLOT_G2) then
+     if (len_trim(CIRCUIT_k_label(ik_local))>0) then
        k_name="  ["//trim(CIRCUIT_k_label(ik_local))//"]"
        l_print_k_name=.true.
      endif
@@ -229,18 +191,16 @@ subroutine plot_interpolated_values(Xk,Xen,Ef,LOCAL_k,IDs,dims,nquantities,nfile
        tmp_var(:,1:nfiles(iqnt),iqnt)=INTERP_obj(IDs(iqnt))%INTERP(dims(1):dims(2),ik_local,:)
      enddo
      !
-     if( PLOT_BANDS) then
-       if(allocated(Xen%Eo).and.allocated(CIRCUIT_E_db%E) ) then
-         tmp_var(:,1:nfiles(1),1)=tmp_var(:,1:nfiles(1),1)+CIRCUIT_E_db%E(dims(1):dims(2),ik_local,:)
-       endif
-       tmp_var(:,1:nfiles(1),1)=tmp_var(:,1:nfiles(1),1)+Ef
+     if(allocated(Xen%Eo).and.allocated(CIRCUIT_E_db%E) ) then
+       tmp_var(:,1:nfiles(1),1)=tmp_var(:,1:nfiles(1),1)+CIRCUIT_E_db%E(dims(1):dims(2),ik_local,:)
      endif
+     tmp_var(:,1:nfiles(1),1)=tmp_var(:,1:nfiles(1),1)+Ef
      !
    endif
    !
    ! Specific for bands only
    !
-   if (PLOT_from_DB.and.PLOT_BANDS) then
+   if (PLOT_from_DB) then
      !
      tmp_k(:,n_points)=LOCAL_k%pt(ik_local,:)
      tmp_var(:,1:n_sp_pol,1)=CIRCUIT_E_db%E(dims(1):dims(2),ik_local,:)+Ef
@@ -264,13 +224,11 @@ subroutine plot_interpolated_values(Xk,Xen,Ef,LOCAL_k,IDs,dims,nquantities,nfile
          ivalue=ivalue+1
          if(i_point==1) values(2:ndims+1)=      tmp_var(:,ifile,iqnt)
          if(i_point> 1) values(2:ndims+1)=auxiliary_var(:,ifile,iqnt,i_point-1)
-         if(PLOT_BANDS .and. ivalue<=n_sp_pol) values(2:ndims+1)=values(2:ndims+1)*HA2EV
-         call msg('o '//trim(file_name(ivalue)),' ',values(:nval),INDENT=0,USE_TABS=.not.plot_G2,after_msg=k_name)
+         if(ivalue<=n_sp_pol) values(2:ndims+1)=values(2:ndims+1)*HA2EV
+         call msg('o '//trim(file_name(ivalue)),' ',values(:nval),INDENT=0,USE_TABS=.true.,after_msg=k_name)
        enddo
        !
      enddo
-     !
-     if(PLOT_G2) call msg('o '//trim(k_file_name),' ',value_k,INDENT=0)
      !
    enddo
    !
@@ -281,13 +239,198 @@ subroutine plot_interpolated_values(Xk,Xen,Ef,LOCAL_k,IDs,dims,nquantities,nfile
  do ifile=1,sum(nfiles)
    call of_open_close(trim(file_name(ifile)))
  enddo
- if(PLOT_G2) call of_open_close(trim(k_file_name))
  !
  if(n_points_max>1) then
    YAMBO_FREE(auxiliary_var)
  endif
  !
 end subroutine plot_interpolated_values
+!
+!
+subroutine plot_interpolated_arpes(Xk,Xen,Ef,LOCAL_k,IDs,nfreq,nquantities,nfiles,basename,freq)
+ !
+ use units,          ONLY:HA2EV
+ use pars,           ONLY:SP,schlen
+ use com,            ONLY:msg,of_open_close
+ use electrons,      ONLY:levels,n_sp_pol,n_spinor
+ use vec_operate,    ONLY:iku_v_norm
+ use R_lattice,      ONLY:bz_samp
+ use stderr,         ONLY:intc
+ use YPPm,           ONLY:coo_out,K_transform,CIRCUIT_E_db,CIRCUIT_k_label
+ use interpolate,    ONLY:INTERP_obj
+ use y_memory_alloc
+ !
+ implicit none
+ !
+ type(bz_samp),    intent(in)  :: Xk,LOCAL_k
+ type(levels),     intent(in)  :: Xen
+ real(SP),         intent(in)  :: Ef
+ integer,          intent(in)  :: IDs(nquantities),nfreq,nquantities,nfiles(nquantities)
+ character(*),     intent(in)  :: basename
+ complex(SP),      intent(in)  :: freq(nfreq)
+ !
+ ! Local variables
+ !
+ integer, parameter    :: nval_max=21
+ integer               :: ik_local,ik_ibz_grid,ik_bz_grid,iqnt,i_dim,ifile,i_point,i_sp_pol,ivalue,&
+&                         nval,n_points,n_points_max
+ logical               :: PLOT_interpolated,PLOT_built_in,l_print_k_name
+ character(schlen)     :: headings_k(4),headings(nfreq+4), &
+&                         file_name(sum(nfiles)),k_file_name,k_name
+ real(SP)              :: value_k(4),     values(nfreq+4), &
+&                         tmp_var(nfreq,maxval(nfiles),nquantities),tmp_dist(3)
+ !
+ ! Allocs
+ !
+ integer,  allocatable :: Grid_to_path_map(:,:)
+ real(SP), allocatable :: auxiliary_var(:,:,:,:),tmp_k(:,:),tmp_k_dist(:,:)
+ !
+ PLOT_interpolated = index(trim(basename),"interpolated")>0
+ PLOT_built_in     = index(trim(basename),"built_in")>0     
+ !
+ call msg("s","Generating output for "//trim(basename)//" ARPES")
+ !
+ n_points=1
+ n_points_max=1
+ !
+ if (PLOT_built_in) then
+   !
+   YAMBO_ALLOC(Grid_to_path_map,(LOCAL_k%nbz,Xk%nbz))
+   call define_grid_map(Xk,Local_k,Grid_to_path_map,n_points_max)
+   !
+   if(n_points_max>1) then
+     YAMBO_ALLOC(auxiliary_var,(nfreq,maxval(nfiles),nquantities,n_points_max-1))
+   endif
+   !
+ endif
+ !
+ YAMBO_ALLOC(     tmp_k,(3,n_points_max))
+ YAMBO_ALLOC(tmp_k_dist,(3,n_points_max))
+ !
+ ! Define filenames
+ !
+ k_file_name="k-points_"//trim(basename)
+ !
+ file_name= " "
+ !
+ ifile=0
+ file_name(1:nfiles(1))="G_k_w_"//trim(basename)
+ do iqnt=1,2
+   ifile=ifile+1
+   if(ifile==1) file_name(ifile)=trim(file_name(ifile))//"_Re"
+   if(ifile==2) file_name(ifile)=trim(file_name(ifile))//"_Im"
+ enddo
+ !
+ if(ifile /= sum(nfiles)) call error(" something went wrong")
+ !
+ ! Defined headers
+ !
+ headings_k(1)=" |k| (a.u.) "
+ headings_k(2:4)=(/"k_x ("//trim(coo_out)//")","k_y ("//trim(coo_out)//")","k_z ("//trim(coo_out)//")"/)
+ !
+ nval=0
+ values(1)=0._SP
+ nval=nfreq+1
+ !
+ do i_dim=1,nfreq
+   values(1+i_dim)=real(freq(i_dim),SP)*HA2EV
+ enddo
+ !
+ ! Open files and print headers
+ !
+ do ifile=1,sum(nfiles)
+   call of_open_close(trim(file_name(ifile)),'ot')
+   call msg('o '//trim(file_name(ifile))," ",values(:nval),INDENT=0)
+ enddo
+ !
+ ! File with KPTs
+ !
+ call of_open_close(trim(k_file_name),'ot')
+ call msg('o '//trim(k_file_name),"#",headings_k,INDENT=0,USE_TABS=.true.)
+ call msg('o '//trim(k_file_name),"#")
+ !
+ ! print values
+ !
+ value_k =0._SP
+ tmp_k_dist=0._SP
+ !
+ do ik_local=1,LOCAL_k%nbz
+   !
+   l_print_k_name=.false.
+   k_name=""
+   !
+   if (PLOT_built_in) then
+     !
+     n_points=0
+     do ik_bz_grid=1,Xk%nbz
+       if( Grid_to_path_map(ik_local,ik_bz_grid)==-1 ) cycle
+       n_points=n_points+1
+       ik_ibz_grid=Xk%sstar(ik_bz_grid,1)
+       !
+       tmp_k_dist(:,n_points)=Xk%ptbz(ik_bz_grid,:)-LOCAL_k%pt(ik_local,:)
+       tmp_k(:,n_points)=Xk%ptbz(ik_bz_grid,:)
+       !
+       do iqnt=1,nquantities
+         if(n_points==1) tmp_var(:,1:nfiles(iqnt),iqnt)=INTERP_obj(IDs(iqnt))%SEED(:nfreq,ik_ibz_grid,:)
+         if(n_points> 1) auxiliary_var(:,1:nfiles(iqnt),iqnt,n_points-1)=INTERP_obj(IDs(iqnt))%SEED(:nfreq,ik_ibz_grid,:)
+       enddo
+       !
+     enddo
+     !
+   endif
+   !
+   if (PLOT_interpolated) then
+     !
+     tmp_k(:,1)=LOCAL_k%pt(ik_local,:)
+     !
+     do iqnt=1,nquantities
+       tmp_var(:,1:nfiles(iqnt),iqnt)=INTERP_obj(IDs(iqnt))%INTERP(:nfreq,ik_local,:)
+     enddo
+     !
+   endif
+   !
+   ! Specific for bands only
+   !
+   if (ik_local>1) value_k(1)=value_k(1)+iku_v_norm(LOCAL_k%pt(ik_local,:)-LOCAL_k%pt(ik_local-1,:))
+   !
+   do i_point=1,n_points
+     !
+     call K_transform(tmp_k(:,i_point),'iku')
+     !
+     values(1)=value_k(1)+iku_v_norm(tmp_k_dist(:,i_point))
+     value_k(2:4)=tmp_k(1:3,i_point)
+     !
+     values(nfreq+2:nfreq+4)=value_k(2:4)
+     !
+     ivalue=0
+     do iqnt=1,nquantities
+       do ifile=1,nfiles(iqnt)
+         ivalue=ivalue+1
+         if(i_point==1) values(2:nfreq+1)=      tmp_var(:,ifile,iqnt)
+         if(i_point> 1) values(2:nfreq+1)=auxiliary_var(:,ifile,iqnt,i_point-1)
+         call msg('o '//trim(file_name(ivalue)),' ',values(:nval),INDENT=0,USE_TABS=.false.,after_msg=k_name)
+       enddo
+       !
+     enddo
+     !
+     call msg('o '//trim(k_file_name),' ',value_k,INDENT=0)
+     !
+   enddo
+   !
+ enddo
+ !
+ ! Close files
+ !
+ do ifile=1,sum(nfiles)
+   call of_open_close(trim(file_name(ifile)))
+ enddo
+ call of_open_close(trim(k_file_name))
+ !
+ if(n_points_max>1) then
+   YAMBO_FREE(auxiliary_var)
+ endif
+ !
+end subroutine plot_interpolated_arpes
 !
 !
 subroutine define_grid_map(Xk,Local_k,Grid_to_path_map,n_points_max)

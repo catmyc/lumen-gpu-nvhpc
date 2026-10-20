@@ -31,11 +31,12 @@ integer function ypp_rt(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_
  use it_m,                ONLY:infile
  use wave_func,           ONLY:io_WF
  use parallel_int,        ONLY:PARALLEL_global_indexes
+ use YPP_post_bse,        ONLY:l_post_bse
  use YPPm,                ONLY:l_bz_grids,l_dos,l_electrons,l_fix_syms,l_map_kpts,l_SOC_map,&
 &                              l_QP_DBs_create_and_modify,l_QP_DBs_manipulate,l_excitons,l_wannier,&
 &                              alat_used_for_output,l_QP_DB_expand,coo_out,coo_in,l_dipoles,&
 &                              DIPs_kind,l_sp_wf,l_mean_potential
- use YPP_real_time,       ONLY:l_RealTime,l_RT_DBs,l_RT_abs,l_RT_ARPES
+ use YPP_real_time,       ONLY:l_RealTime,l_RT_DBs,l_RT_abs
  !
  implicit none
  !
@@ -226,9 +227,9 @@ integer function ypp_rt(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_
  !
  if (l_RT_abs)   call RT_transient_absorption_driver(k,Xk,en,Xen,q)
  !
- if (l_RT_ARPES) call RT_transient_ARPES(Xen,Xk,q)
- !
  if (l_electrons) call electrons_driver(Xk,Xen,q)
+ !
+ if (l_post_bse)  call post_bse_driver(k,Xk,en,Xen,q)
  !
  ! CLOSING
  !=========

@@ -20,8 +20,7 @@ subroutine excitons_driver(k,Xk,en,Xen,q)
  use YPPm,          ONLY:l_magnons,l_sort,l_exc_wf,l_exc_symm,l_spin,l_amplitude,exc_kind,&
  &                       EXCITONS_n_user_states,EXCITONS_user_indexes,BSiq,p_format, &
  &                       BS_R_left,BS_R_right,BS_R_left_magn,BS_R_right_magn,&
- &                       BS_E,BS_E_SOC_corr,l_interp,l_dipoles,MAGNON_Res_threshold,&
- &                       l_exc_rad_life
+ &                       BS_E,BS_E_SOC_corr,l_interp,l_dipoles,MAGNON_Res_threshold
  use BS_solvers,    ONLY:BSS_n_eig
  use y_memory_alloc
  !
@@ -39,7 +38,7 @@ subroutine excitons_driver(k,Xk,en,Xen,q)
  integer              :: iq,io_err
  !
  l_flag=l_sort .or. l_exc_wf .or.l_amplitude .or. l_spin .or. l_exc_symm &
- &             .or. l_exc_rad_life .or. l_interp .or. l_dipoles
+ &             .or. l_interp .or. l_dipoles
  !
  if(.not.l_flag) return
  !
@@ -105,10 +104,6 @@ subroutine excitons_driver(k,Xk,en,Xen,q)
  ! Exciton's Amplitude
  !=====================
  if (l_amplitude.or.l_dipoles)  call excitons_amplitudes(Xk,Xen,q,BS_E_degs,iq)
- !
- ! Exciton's lifetimes from BSE
- !=======================================
- if (l_exc_rad_life) call excitons_lifetimes(Xen,Xk,q,BS_R_right,BS_E,BS_E_degs)
  !
  ! Exciton's WFs
  !=====================
