@@ -72,14 +72,14 @@ PJ_FLLIBS_LD = $(PJ_NLLIBS_LD) floquet
 #
 YPP_BASIC_LIBS     = YPPmodules interface qp plotting k-points symmetries bits electrons dipoles
 YPP_BASIC_LIBS_LD  = YPPmodules interface qp plotting k-points symmetries bits electrons dipoles 
-YPP_LIBS           = $(YPP_BASIC_LIBS) excitons
-YPP_LIBS_LD        = $(YPP_BASIC_LIBS_LD) excitons
+YPP_LIBS           = $(YPP_BASIC_LIBS) excitons post_bse
+YPP_LIBS_LD        = $(YPP_BASIC_LIBS_LD) excitons post_bse
 YPPSC_LIBS         = $(YPP_LIBS)
 YPPSC_LIBS_LD      = $(YPP_LIBS_LD)
-YPPPH_LIBS         = $(YPP_BASIC_LIBS) el-ph excitons
-YPPPH_LIBS_LD      = $(YPP_BASIC_LIBS_LD) el-ph excitons
-YPPRT_LIBS         = $(YPP_BASIC_LIBS) real_time excitons
-YPPRT_LIBS_LD      = $(YPP_BASIC_LIBS_LD) real_time excitons
+YPPPH_LIBS         = $(YPP_BASIC_LIBS) el-ph excitons post_bse
+YPPPH_LIBS_LD      = $(YPP_BASIC_LIBS_LD) el-ph excitons post_bse
+YPPRT_LIBS         = $(YPP_BASIC_LIBS) real_time excitons post_bse
+YPPRT_LIBS_LD      = $(YPP_BASIC_LIBS_LD) real_time excitons post_bse
 YPPNL_LIBS         = $(YPPRT_LIBS)
 YPPNL_LIBS_LD      = $(YPPRT_LIBS_LD)
 #
