@@ -154,7 +154,7 @@ subroutine FL_bands_interpolation(en,k,q)
      endif
      !
      basename="interpolated_mode"//trim(intc(i_mode))//"_freq"//trim(intc(FL_freq_indx))
-     call plot_interpolated_values(k,en,0._SP,CIRCUIT_k,IDs(1:nqnt),BANDS_bands,nqnt,nfiles(1:nqnt),basename,"bands",i_mode)
+     call plot_interpolated_values(k,en,0._SP,CIRCUIT_k,IDs(1:nqnt),BANDS_bands,nqnt,nfiles(1:nqnt),basename,i_mode)
      !
    endif
    !

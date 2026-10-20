@@ -59,6 +59,8 @@ subroutine excitons_symmetries(iq,Xen,Xk,qpt,BS_E,Res)
  !
  ! Electrons part (pre-requisite)
  !
+ if(nsym==1) call error("Cannot compute symmetries if nsym=1")
+ !
  call k_build_up_BZ_tables(Xk)
  call k_ibz2bz(Xk,'iku',.true.)
  call k_small_group(Xk)
