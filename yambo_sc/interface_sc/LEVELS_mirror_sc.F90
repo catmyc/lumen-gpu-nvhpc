@@ -75,6 +75,9 @@ contains
 
   subroutine set_scatt_bands(i1)
     integer, intent(in) :: i1
+    if (i1 == idx_SCBands) then
+      SCATT_bands = SC_bands
+    endif
     if (i1 == idx_COLLBands) then
       SC_bands = COLL_bands
       SCATT_bands = COLL_bands
