@@ -3855,8 +3855,8 @@ ac_compiler_gnu=$ac_cv_c_compiler_gnu
 SVERSION="5"
 SSUBVERSION="4"
 SPATCHLEVEL="0"
-SREVISION="27456"
-SHASH="0fb752c576"
+SREVISION="27501"
+SHASH="3ebeceea34"
 
 
 
@@ -18393,6 +18393,7 @@ else case e in #(
 esac
 fi
 
+
         CHASE_INCS="${CHASE_INCS} -I$with_chase_includedir"
 
         if test "$have_chase_cuda" == "yes" ; then
@@ -18425,6 +18426,8 @@ fi
 { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: $chase_found" >&5
 printf "%s\n" "$chase_found" >&6; } ;
 
+#AC_SUBST(CHASE_LIBS)
+#AC_SUBST(CHASE_INCS)
 
 
 
