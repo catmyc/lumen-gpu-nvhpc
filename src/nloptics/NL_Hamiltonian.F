@@ -20,7 +20,7 @@ subroutine NL_Hamiltonian(E,k,q,X,Time,V_bands)
  use hamiltonian,    ONLY:rho_n,H_nl_sc,V_hartree_sc,V_xc_sc,H_ref_bands
  use QP_m,           ONLY:QP_nk
  use X_m,            ONLY:global_gauge,X_t
- use fields,         ONLY:A_ext,A_tot,Efield
+ use fields,         ONLY:A_ext,A_tot,A_ind,Efield
  use real_time,      ONLY:eval_DFT,eval_HARTREE,l_RT_induced_Field,rho_reference,&
 &                         Ho_plus_Sigma,RT_Vnl_xc,RT_nbands,dG_lesser
  use wave_func,      ONLY:WF
@@ -132,7 +132,10 @@ subroutine NL_Hamiltonian(E,k,q,X,Time,V_bands)
     !
     E_vec_pot=-A_ext%vecpot_vel/SPEED_OF_LIGHT
     !
-    if(l_RT_induced_Field) E_vec_pot=E_vec_pot - 4.0*pi*NL_P(1:3)
+    if(l_RT_induced_Field) then
+       E_vec_pot=E_vec_pot - 4.0*pi*NL_P(1:3)
+       A_ind%vecpot_vel = 4.0*pi*NL_P(1:3)*SPEED_OF_LIGHT
+    endif
     !
     E_tot=E_vec_pot
     !
