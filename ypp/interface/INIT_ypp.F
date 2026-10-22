@@ -35,6 +35,7 @@ subroutine INIT_ypp(E,instr,FINALIZE)
  use parser_m,       ONLY:PARSER_array
  use IO_int,         ONLY:io_control
  use IO_m,           ONLY:OP_RD_CL,DUMP,NONE
+ use YPP_post_bse,   ONLY:l_post_bse,l_exc_exc_trans,l_shift_current,l_exc_neq_arpes
 #if defined _YPP_SC
  use YPPm,           ONLY:l_mean_potential
  use SC,             ONLY:SC_bands
@@ -47,7 +48,7 @@ subroutine INIT_ypp(E,instr,FINALIZE)
  use YPP_real_time,  ONLY:l_RealTime,l_RT_dos,l_RT_abs,l_RT_bands,l_RT_DBs,l_RT_density,l_RT_G_two_times,&
 &                         l_RT_energy,l_RT_lifetimes,l_RT_occupations,l_RT_time,l_RT_X,l_RTpump_Fermi,&
 &                         l_RTpump_energy,Eh_pumped_pair_n_BZ_regions,Eh_pumped_pair_BZ_regions,&
-&                         RT_conf,l_RT_pol,l_RT_fields,l_RT_ARPES
+&                         RT_conf,l_RT_pol,l_RT_fields
  use fields,         ONLY:n_ext_fields
  use real_time,      ONLY:RT_bands
 #endif
@@ -346,7 +347,6 @@ subroutine INIT_ypp(E,instr,FINALIZE)
        l_RT_density     =STRING_match(rstr_piece(i1+1),'d')
        l_RT_G_two_times =STRING_match(rstr_piece(i1+1),'g')
        l_RT_abs         =STRING_match(rstr_piece(i1+1),'a')
-       l_RT_ARPES       =STRING_match(rstr_piece(i1+1),'s')
        l_RT_pol         =STRING_match(rstr_piece(i1+1),'p')
        l_RT_fields      =STRING_match(rstr_piece(i1+1),'f')
        !
@@ -387,7 +387,6 @@ subroutine INIT_ypp(E,instr,FINALIZE)
  !
  if (l_RT_X)           call initactivate(1,'RT_X')
  if (l_RT_abs)         call initactivate(1,'RTabs')
- if (l_RT_ARPES)       call initactivate(1,'RTARPES')
  if (l_RT_occupations) call initactivate(1,'RToccupations')
  if (l_RT_lifetimes)   call initactivate(1,'RTlifetimes')
  if (l_RT_density)     call initactivate(1,'RTdeltaRho')
@@ -453,6 +452,7 @@ subroutine INIT_ypp(E,instr,FINALIZE)
 #if defined _YPP_ELPH
  l_flag=.not.l_sort.and..not.l_atomic_amplitude
 #endif
+ !
  if (l_flag) call call_INIT_load('parser_input_file')
  !
  l_bz_grids  = runlevel_is_on('bzgrids')
@@ -465,6 +465,10 @@ subroutine INIT_ypp(E,instr,FINALIZE)
  l_dos       =runlevel_is_on('dos')
  l_bands     =runlevel_is_on('bnds')
  l_fix_syms  =runlevel_is_on('fixsyms')
+ l_post_bse  =runlevel_is_on('postbse')
+ l_exc_exc_trans  =runlevel_is_on('excexctrans')
+ l_shift_current  =runlevel_is_on('shiftcurrent')
+ l_exc_neq_arpes  =runlevel_is_on('exc_arpes')
 #if defined _YPP_SC
  l_mean_potential=runlevel_is_on('MeanPot')
  if (l_mean_potential) then
@@ -495,7 +499,6 @@ subroutine INIT_ypp(E,instr,FINALIZE)
  l_RT_pol           = runlevel_is_on('RTpol')
  l_RT_fields        = runlevel_is_on('RTfields')
  l_RT_abs           = runlevel_is_on('RTabs')
- l_RT_ARPES         = runlevel_is_on('RTARPES')
  l_RT_occupations   = runlevel_is_on('RToccupations')
  l_RT_lifetimes     = runlevel_is_on('RTlifetimes')
  l_RT_density       = runlevel_is_on('RTdeltaRho')
@@ -605,9 +608,10 @@ subroutine INIT_ypp(E,instr,FINALIZE)
  !
  ! Interpolation
  l_flag=(l_dipoles.and.trim(DIPs_kind)=="IP").or.(l_electrons.and.l_dos)&
- &      .or.l_bands.or.(l_excitons.and.l_interp).or.(l_magnons.and.l_interp)
+ & .or.l_bands.or.(l_excitons.and.l_interp).or.(l_magnons.and.l_interp).or.&
+ & l_exc_neq_arpes
 #if defined _YPP_RT
- l_flag=l_flag.or.(l_RealTime.and.(l_RT_bands.or.l_RT_dos.or.l_RT_G_two_times.or.l_RT_ARPES))
+ l_flag=l_flag.or.(l_RealTime.and.(l_RT_bands.or.l_RT_dos.or.l_RT_G_two_times))
 #endif
 #if defined _YPP_FL
  l_flag=l_flag.or.l_FL_bands
@@ -621,9 +625,9 @@ subroutine INIT_ypp(E,instr,FINALIZE)
  if (l_flag) call initactivate(1,"INTERP_Grid")
  !
  if ((l_excitons.or.l_magnons).and.l_interp) call initactivate(1,"BANDS_steps cooIn cooOut")
- l_flag=l_bands
+ l_flag=l_bands.or.l_exc_neq_arpes
 #if defined _YPP_RT
- l_flag=l_bands.or.l_RT_bands.or.l_RT_G_two_times.or.l_RT_ARPES
+ l_flag=l_bands.or.l_RT_bands.or.l_RT_G_two_times
 #endif
 #if defined _YPP_FL
  l_flag=l_bands.or.l_FL_bands
@@ -665,6 +669,16 @@ subroutine INIT_ypp(E,instr,FINALIZE)
      call initactivate(1,"PDOS_atoms PDOS_kinds PDOS_wfcs PDOS_l PDOS_j PDOS_m")
    endif
  endif
+ ! post_bse
+ if (l_post_bse) then
+   call CPU_activate("DIP")
+   call initactivate(1,"EnRngePB ETStpsPB DampFactorPB")
+   call initactivate(1,"Gauge States En_treshold BSQindex ExcRange")
+   call initactivate(1,"EXCTemp")
+   if (l_exc_exc_trans.or.l_shift_current) then
+     call initactivate(1,"DefDIPdir DIPplane SingleExcPol IniExccut FinExccut ConnectEcut")
+   endif
+ endif
 #if defined _YPP_RT
  if (l_RT_DBs)    then
    call initactivate(1,'RTpumpNel RTpumpSpin RTBands RTpumpBZWd cooIn BANDS_path')
@@ -685,7 +699,7 @@ subroutine INIT_ypp(E,instr,FINALIZE)
  !
  if (l_RealTime) then
    !
-   l_flag=l_RT_occupations.or.l_RT_abs.or.l_RT_pol.or.l_RT_ARPES
+   l_flag=l_RT_occupations.or.l_RT_abs.or.l_RT_pol
    if (l_flag)      call init_RT_ctl_switch('G')
    l_flag=l_RT_occupations.or.l_RT_density.or.l_RT_lifetimes.or.l_RT_abs.or.l_RT_pol.or.l_RT_G_two_times.or.l_RT_fields
    if (l_flag)      call initactivate(1,"TimeStep TimeRange")
@@ -710,15 +724,10 @@ subroutine INIT_ypp(E,instr,FINALIZE)
    endif
    if ((l_RT_dos.or.l_RT_time).and.n_spinor==2) call initactivate(1,'WFReference')
    !
-   if (l_RT_abs.or.l_RT_ARPES) then
+   if (l_RT_abs) then
      call CPU_activate("DIP")
      call initactivate(1,"EnRngeRt ETStpsRt DampFactor")
-     call initactivate(1,"Gauge States En_treshold BSQindex")
-     call initactivate(1,"TRabsExcPol TRabsExc EXCTemp")
-   endif
-   !
-   if (l_RT_abs) then
-     call initactivate(1,"BSQindex TRabsVelFullExpr TRabsGoldModes")
+     call initactivate(1,"BSQindex TRabsVelFullExpr TRabsGoldModes Gauge")
      call initactivate(1,"TRabsOBS TRabsDIPdir TRabsDIPplane TRabsMODE TRabsEtresh")
    endif
    if (l_RT_fields) then
@@ -835,7 +844,7 @@ subroutine INIT_ypp(E,instr,FINALIZE)
  l_flag=l_bands
  !
 #if defined _YPP_RT
- l_flag=l_flag.or.l_RT_bands.or.l_RT_G_two_times.or.l_RT_ARPES
+ l_flag=l_flag.or.l_RT_bands.or.l_RT_G_two_times
 #endif
 #if defined _YPP_FL
  l_flag=l_flag.or.l_FL_bands

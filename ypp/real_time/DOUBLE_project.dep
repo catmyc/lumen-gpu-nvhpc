@@ -12,7 +12,6 @@
  RT_OBSERVABLES_IO_path.o
  RT_OBSERVABLES_damp_and_write.o
  RT_Polarization.o
- RT_TR_ARPES.o
  RT_TRabs_driver.o
  RT_TRabs_output.o
  RT_TRabs_residuals.o

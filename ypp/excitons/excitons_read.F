@@ -26,6 +26,7 @@ subroutine excitons_read(k,Xk,en,Xen,iq,what,verbose,io_err)
  &                       BS_R_left_magn,BS_R_right_magn,BS_R_right_dich,&
  &                       BS_E,BS_E_SOC_corr,BS_R_PL,Xbsk,MAGNON_Res_threshold,&
  &                       l_magnons,EXCITONS_user_indexes,EXCITONS_n_user_states
+ use YPP_post_bse,  ONLY:l_exc_exc_trans
 #if defined _YPP_RT
  use YPP_real_time, ONLY:l_RT_abs
 #endif
@@ -140,7 +141,7 @@ subroutine excitons_read(k,Xk,en,Xen,iq,what,verbose,io_err)
    ! Loading tables and eigenvectors
    !
    exc_lims=(/1,BSS_n_eig/)
-   l_few_exc=(EXCITONS_n_user_states>1)
+   l_few_exc=(EXCITONS_n_user_states>1) .and. .not.l_exc_exc_trans
 #if defined _YPP_RT
    l_few_exc=l_few_exc .and. .not.l_RT_abs
 #endif

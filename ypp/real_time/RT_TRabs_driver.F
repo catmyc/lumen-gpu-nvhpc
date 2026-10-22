@@ -22,7 +22,7 @@ subroutine RT_transient_absorption(Xen,Xk,Xq)
  use RT_control,      ONLY:RT_apply,CARR_RT_IO_t
  use YPP_real_time,   ONLY:RT_conf,RT_time,TRabsDIP_dir,TRabsWHAT,TRabsDIP_plane,&
 &                          TRabs_RES_left,TRabs_RES_right,TRabsMODE,TRabs_E,Epsilon_ij,&
-&                          B_Hall,TRabs_lEPS,TRabs_EPS_label,TRabs_Exc_Pol,TRabs_Exc
+&                          B_Hall,TRabs_lEPS,TRabs_EPS_label,TRabs_Exc
  use YPPm,            ONLY:DIPs,EXCITONS_n_user_states
  use X_m,             ONLY:global_gauge
  use IO_m,            ONLY:LOG
@@ -30,7 +30,8 @@ subroutine RT_transient_absorption(Xen,Xk,Xq)
  use BS_solvers,      ONLY:BSS_n_eig
  use frequency,       ONLY:w_samp
  use parallel_int,    ONLY:PARALLEL_global_indexes,PP_redux_wait,PARALLEL_index
- use parallel_m,      ONLY:PAR_COM_DIPk_ibz_INDEX,PAR_COM_DIPk_ibz_A2A,PP_indexes,PP_indexes_reset
+ use parallel_m,      ONLY:PAR_COM_DIPk_ibz_INDEX,PAR_COM_DIPk_ibz_A2A,&
+ &                         par_dipk_bz_index,PP_indexes,PP_indexes_reset
  use real_time,       ONLY:RT_bands,l_TRabs_YPP
  use stderr,          ONLY:STRING_match,STRING_same,STRING_remove
  use com,             ONLY:msg
@@ -45,11 +46,13 @@ subroutine RT_transient_absorption(Xen,Xk,Xq)
  ! Work space
  !
  type(w_samp)            :: W_bss
- integer                 :: N_cv_trans,N_cc_trans,N_vv_trans,N_cc_vv_trans,N_trans,N_trans_real,i_T,io_err,i_trans,i_shift,&
-&                           nb(2),N_DIP_dirs,i_dir,j_dir,N_res,N_files,DIP_dir_table(3),ic,jc
+ integer                 :: N_cv_trans,N_cc_trans,N_vv_trans,N_cc_vv_trans,&
+ &                          N_trans,N_trans_real,i_T,io_err,i_trans,i_shift,&
+ &                          nb(2),N_DIP_dirs,i_dir,j_dir,N_res,N_files,DIP_dir_table(3),ic,jc
  real(SP)                :: DIP_dir(3,3),Co,Time
  complex(SP)             :: diam(3,3)
- logical                 :: l_BS,l_OFF,l_cv,l_cc,l_vv,l_ABS,l_EQ,l_KERR,l_TRANS,l_REFL,l_neq_exc,l_full_expression
+ logical                 :: l_BS,l_OFF,l_cv,l_cc,l_vv,l_ABS,l_EQ,l_KERR,l_TRANS,&
+ &                          l_REFL,l_full_expression,warn
  character(2)            :: label
  character(schlen)       :: ofile(20)
  type(PP_indexes)        :: PX_bs,PX_ip
@@ -61,11 +64,6 @@ subroutine RT_transient_absorption(Xen,Xk,Xq)
    return
  endif
  !
- l_TRabs_YPP=.TRUE.
- !
- ! Instead of imposing the conductivity sum rule by hand, it sums explicitly the 1/w2 term
- call parser("TRabsVelFullExpr",l_full_expression)
- !
  ! Dimensions, Constant, Logicals and allocs
  !
  ! ...logicals
@@ -75,8 +73,9 @@ subroutine RT_transient_absorption(Xen,Xk,Xq)
  l_KERR    = STRING_match(TRabsWHAT,"kerr")
  l_TRANS   = STRING_match(TRabsWHAT,"trans")
  l_REFL    = STRING_match(TRabsWHAT,"refl")
+ !
  if (any((/l_REFL,l_TRANS/))) then
-   call warning("Reflectivity and Trasnmission still not implemented")
+   call warning("Reflectivity and Transmission still not implemented")
    l_TRANS=.FALSE.
    l_REFL =.FALSE.
    TRabsWHAT=STRING_remove(TRabsWHAT,"trans")
@@ -85,31 +84,20 @@ subroutine RT_transient_absorption(Xen,Xk,Xq)
  !
  ! ...transitions
  !
- l_neq_exc = STRING_match(TRabsMODE,"inter-exc") .and. EXCITONS_n_user_states>0 .and. l_BS
- l_cv      = STRING_match(TRabsMODE,"cv") .or.       l_neq_exc
- l_cc      = STRING_match(TRabsMODE,"cc") .and. .not.l_neq_exc
- l_vv      = STRING_match(TRabsMODE,"vv") .and. .not.l_neq_exc
+ l_cv      = STRING_match(TRabsMODE,"cv")
+ l_cc      = STRING_match(TRabsMODE,"cc")
+ l_vv      = STRING_match(TRabsMODE,"vv")
  l_EQ      = STRING_match(TRabsMODE,"eq")
  !
  ! Pre-setup of carrier components and Time evolution parameters
  !
- if(.not.l_neq_exc) call RT_apply(DIPs%ib,Xen,Xk,IO_COM=LOG,TIMES_ONLY=.TRUE.)
+ call RT_apply(DIPs%ib,Xen,Xk,IO_COM=LOG,TIMES_ONLY=.TRUE.)
  !
- if(.not.(l_rt_carriers_in_use.or.l_neq_exc)) return
+ if(.not.l_rt_carriers_in_use) return
  !
  ! Setup of Time-range & Report
  !
- if (l_rt_carriers_in_use) call RT_time_configuration_setup("CARRIERS",CARR_RT_IO_t)
- !
- if (l_neq_exc) then
-   if(TRabs_Exc(1)<=0) TRabs_Exc(1)=1
-   if(TRabs_Exc(2)==0) TRabs_Exc(2)=BSS_n_eig
-   if(TRabs_Exc(2)> BSS_n_eig) then
-     TRabs_Exc(2)=BSS_n_eig
-     call warning(" Number of excitons in the sum reduced to"//trim(intc(BSS_n_eig)))
-   endif
-   RT_conf%T_n_steps=1
- endif
+ call RT_time_configuration_setup("CARRIERS",CARR_RT_IO_t)
  !
  !  |   | <- RT_bands(2)
  !  |   |
@@ -126,11 +114,7 @@ subroutine RT_transient_absorption(Xen,Xk,Xq)
  ! vv ( RT_bands(1) - nbf ) -> ( same )
  ! cc ( nbm+1 - RT_bands(2) ) -> ( same )
  !
- if (l_neq_exc) then
-   DIPs%ib =BS_bands
-   !DIPs%bands_ordered=.false.
-   N_cv_trans=TRabs_Exc(2)-TRabs_Exc(1)+1
- else if (l_BS) then
+ if (l_BS) then
    DIPs%ib   =BS_bands
    N_cv_trans=BSS_n_eig
  else
@@ -158,24 +142,21 @@ subroutine RT_transient_absorption(Xen,Xk,Xq)
    call PARALLEL_index(PX_ip,(/N_trans/))
  endif
  !
- if (l_cv) then
-    if (l_neq_exc) then
-      if (l_EQ) call msg('s','[TR-OBS] BSE (EQ) transitions :',N_cv_trans)
-                call msg('s','[TR-OBS] EXC-EXC  transitions :',N_cv_trans)
-    else
-           call msg('s','[TR-OBS] cv  (EQ) transitions :',N_cv_trans)
-    endif
- endif
+ if (l_cv) call msg('s','[TR-OBS] cv  (EQ) transitions :',N_cv_trans)
  if (l_cc) call msg('s','[TR-OBS] cc (NEQ) transitions :',N_cc_trans)
  if (l_vv) call msg('s','[TR-OBS] vv (NEQ) transitions :',N_vv_trans)
  call msg('s','[TR-OBS] Total    transitions :',N_trans)
  !
  Co=real(spin_occ)/(2._SP*pi)**3*d3k_factor*4._SP*pi
  !
+ ! for fullq when fullq and abs and inter-exc and EXCITONS_n_user_states > 0
+ !
  ! Par Setup
  !
- call PARALLEL_global_indexes(Xen,Xk,Xq," ",RESET=.TRUE.)
- call PARALLEL_global_indexes(Xen,Xk,Xq,"DIPOLES",Dip=DIPs)
+ if (.not. allocated(par_dipk_bz_index)) then
+   call PARALLEL_global_indexes(Xen,Xk,Xq," ",RESET=.TRUE.)
+   call PARALLEL_global_indexes(Xen,Xk,Xq,"DIPOLES",Dip=DIPs)
+ endif
  !
  ! Dipoles...
  !------------
@@ -210,7 +191,6 @@ subroutine RT_transient_absorption(Xen,Xk,Xq)
  DIP_dir=rZERO
  call msg('s','Creating '//trim(TRabsDIP_plane)//' related dipole directions')
  call msg('s','Dipole direction seed (defines `x` axis)',TRabsDIP_dir)
- if (l_neq_exc) call msg('s','Exciton polarization ',TRabs_Exc_Pol)
  !
  TRabsDIP_dir=TRabsDIP_dir/v_norm( TRabsDIP_dir )
  if (trim(global_gauge)=='length'  ) TRabsDIP_dir=TRabsDIP_dir !*q0_def_norm
@@ -223,22 +203,21 @@ subroutine RT_transient_absorption(Xen,Xk,Xq)
  !
  ! ... I/O
  call DIPOLE_IO(Xk,Xen,DIPs,'read',io_err,'DIP')
- if (io_err/=0) return
- !
- if (l_neq_exc.and.DIPs%bands_ordered) &
- &  call error(" Dipoles database must be generated with bands_ordered=.false. for inter-exciton transitions")
+ if (io_err/=0) then
+   call warning("TR-optical properties: DIPOLES_IO failed")
+   return
+ endif
  !
  ! Allocations
  !
  ! ... Residuals 
  N_res=1
- if (l_BS.and. ((.not.l_neq_exc).or.l_EQ) ) N_res=N_res+1
+ if (l_BS.and.l_EQ) N_res=N_res+1
  YAMBO_ALLOC(TRabs_RES_left ,(N_trans*N_res,N_DIP_dirs,2)) ! (BSE/IP or BSE/EXC, i_dir , Res/delta_Res)
  YAMBO_ALLOC(TRabs_RES_right,(N_trans*N_res,N_DIP_dirs,2))
  !
  ! ... Energies
  N_res=1
- if (l_neq_exc.and.l_EQ) N_res=N_res+1
  YAMBO_ALLOC(TRabs_E,(N_trans*N_res))
  !
  ! ... Observables 
@@ -261,10 +240,10 @@ subroutine RT_transient_absorption(Xen,Xk,Xq)
  ! Output (init)
  ofile=" "
  n_files=0
- call RT_Trabs_output("init",label,ofile,N_files,W_bss,0._SP)
+ call RT_Trabs_output("init",label,ofile,N_files,W_bss,0._SP,0,0)
  !
  ! Output (open)
- call RT_Trabs_output("open","all",ofile,N_files,W_bss,0._SP)
+ call RT_Trabs_output("open","all",ofile,N_files,W_bss,0._SP,0,0)
  !
  Time=0._SP
  !
@@ -277,7 +256,7 @@ subroutine RT_transient_absorption(Xen,Xk,Xq)
      Time=RT_time(i_T)
    endif
    !
-   if (i_T==1.and..not.l_neq_exc)  then
+   if (i_T==1)  then
      call live_timing('Transient '//trim(TRabsWHAT),RT_conf%T_n_steps)
      INTERPOLATE_is_quiet=.TRUE.
    endif
@@ -291,9 +270,7 @@ subroutine RT_transient_absorption(Xen,Xk,Xq)
    !
    N_trans_real=0
    if (l_BS) then
-     if((.not.l_neq_exc).or.l_EQ) call RT_TRabs_residuals("BSE",N_trans_real,N_DIP_dirs,DIP_dir,Xen,Xk,nb,l_EQ)
-     ! Inter and intra excitons transitions
-     if(      l_neq_exc         ) call RT_TRabs_residuals("EXC",N_trans_real,N_DIP_dirs,DIP_dir,Xen,Xk,nb,l_EQ)
+     call RT_TRabs_residuals("BSE",N_trans_real,N_DIP_dirs,DIP_dir,Xen,Xk,nb,l_EQ)
    else
      ! IP spectrum
      if (l_cv) call RT_TRabs_residuals("cv IP",N_trans_real,N_DIP_dirs,DIP_dir,Xen,Xk,nb,l_EQ)
@@ -311,11 +288,8 @@ subroutine RT_transient_absorption(Xen,Xk,Xq)
    !
    do ic=1,N_DIP_dirs
      do jc=1,N_DIP_dirs
-       if (l_ABS) then
-         if ((.not.l_neq_exc).or.l_EQ) call build_up_eps_ij("EPS-"//label,ic,jc)
-         if (l_neq_exc)                call build_up_eps_ij("EPS-EXC",ic,jc)
-       endif
-       if (l_KERR.and.ic/=jc)          call build_up_eps_ij("AH-"//label,ic,jc)
+       if (l_ABS)             call build_up_eps_ij("EPS-"//label,ic,jc)
+       if (l_KERR.and.ic/=jc) call build_up_eps_ij("AH-"//label,ic,jc)
      enddo
    enddo
    !
@@ -333,20 +307,16 @@ subroutine RT_transient_absorption(Xen,Xk,Xq)
    !
    ! Output (write)
    !
-   if (.not.l_neq_exc) then
-     call live_timing(steps=1)
-     call RT_Trabs_output("write",label,ofile,N_files,W_bss,Time)
-   else
-     call RT_Trabs_output("write",label,ofile,N_files,W_bss,0._SP)
-   endif
+   call live_timing(steps=1)
+   call RT_Trabs_output("write",label,ofile,N_files,W_bss,Time,0,0)
    !
  enddo
  !
- if (.not.l_neq_exc) call live_timing()
+ call live_timing()
  INTERPOLATE_is_quiet=.FALSE.
  !
  ! Output (close)
- call RT_Trabs_output("close",label,ofile,N_files,W_bss,0._SP)
+ call RT_Trabs_output("close",label,ofile,N_files,W_bss,0._SP,0,0)
  !
  ! Free...
  YAMBO_FREE(Epsilon_ij)
