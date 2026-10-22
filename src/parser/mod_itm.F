@@ -42,7 +42,7 @@ module it_m
  integer, parameter :: V_coul=13 
  integer, parameter :: V_all=99
  !
- integer, parameter :: maxrnlvls=60
+ integer, parameter :: maxrnlvls=70
  integer, parameter :: maxflags =70
  integer, parameter :: maxi1vars=100
  integer, parameter :: maxi2vars=50
