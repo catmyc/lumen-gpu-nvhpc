@@ -126,7 +126,7 @@ subroutine NL_Hamiltonian(E,k,q,X,Time,V_bands)
  E_tot=E_ext
  E_ks =E_ext
  !
- if( (Correlation==LRC.or.Correlation==JGM.or.l_RT_induced_Field.or.Correlation==LRCW) .and. .not.l_use_Hxc_collisions) then
+ if(( (Correlation==LRC.or.Correlation==JGM.or.Correlation==LRCW) .and.  .not.l_use_Hxc_collisions).or.l_RT_induced_Field) then
     !
     ! Evaluate the induced field and/or the LRC correction
     !
