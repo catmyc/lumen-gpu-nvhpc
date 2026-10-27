@@ -1,6 +1,12 @@
 cmake_minimum_required(VERSION 3.16)
 project(yambo LANGUAGES Fortran C)
 
+# The preprocessed sources (file.f90) are written in the build folder: in the source
+# folder they would clash with file.F90 on case-insensitive file systems (macOS)
+if("${CMAKE_BINARY_DIR}" STREQUAL "${CMAKE_SOURCE_DIR}")
+  message(FATAL_ERROR "In-source builds are not supported: use a separate build folder")
+endif()
+
 # === Compiler Flags ===
 #This should be removed and we should only use target_compile_defintions
 #set(CMAKE_Fortran_FLAGS "-O3 -g -mtune=native -fno-lto -fopenmp -cpp -ffixed-line-length-none -extend-source -Wno-error=line-truncation -fPIE")
@@ -259,3 +265,46 @@ foreach(_p ph sc rt nl fl)
     add_subdirectory(${CMAKE_SOURCE_DIR}/ypp_${_p} ${CMAKE_BINARY_DIR}/ypp_${_p})
   endif()
 endforeach()
+
+# === Groups of executables ===
+# As in the Makefile build: make core, make rt-project, ... (only the enabled executables)
+set(_group_interfaces p2y a2y e2y)
+set(_group_core       yambo ypp ${_group_interfaces})
+set(_group_ph-project yambo_ph ypp_ph)
+set(_group_sc-project yambo_sc ypp_sc)
+set(_group_rt-project yambo_rt ypp_rt)
+set(_group_nl-project yambo_nl ypp_nl)
+set(_group_fl-project yambo_fl ypp_fl)
+set(_group_main       ${_group_core} ${_group_ph-project} ${_group_sc-project}
+                      ${_group_rt-project} ${_group_nl-project} ${_group_fl-project})
+set(_groups interfaces core ph-project sc-project rt-project nl-project fl-project main)
+set(_enabled_groups "")
+foreach(_g ${_groups})
+  set(_members "")
+  foreach(_e ${_group_${_g}})
+    if(TARGET ${_e})
+      list(APPEND _members ${_e})
+    endif()
+  endforeach()
+  if(_members)
+    add_custom_target(${_g} DEPENDS ${_members})
+    string(REPLACE ";" "+" _members_str "${_members}")
+    list(APPEND _enabled_groups "${_g}:${_members_str}")
+  else()
+    add_custom_target(${_g}
+      COMMAND ${CMAKE_COMMAND} -E echo "make ${_g}: no executable of this group is enabled (see make info)"
+      VERBATIM)
+    set_property(TARGET ${_g} PROPERTY RULE_LAUNCH_CUSTOM "")
+  endif()
+endforeach()
+
+# === Info target ===
+# "make info" lists the executables (marking the ones already compiled) and the groups
+string(REPLACE ";" "," _info_exes "${EXECUTABLE_TARGETS}")
+string(REPLACE ";" "," _info_groups "${_enabled_groups}")
+add_custom_target(info
+  COMMAND ${CMAKE_COMMAND} -DBIN_DIR=${CMAKE_BINARY_DIR}/bin -DEXES=${_info_exes} -DGROUPS=${_info_groups}
+          -P ${CMAKE_SOURCE_DIR}/config/cmake/Info.cmake
+  VERBATIM)
+# the launcher of the quiet build would hide the list
+set_property(TARGET info PROPERTY RULE_LAUNCH_CUSTOM "")

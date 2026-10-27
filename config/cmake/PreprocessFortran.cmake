@@ -111,8 +111,11 @@ function(preprocess_fortran output_var)
     #set(out_file "${CMAKE_BINARY_DIR}/${src_name}.f90")
 
     string(REPLACE ${CMAKE_SOURCE_DIR} ${CMAKE_BINARY_DIR}  intermediate_file ${src_abs})
-    string(REPLACE "F90" "Fpp" fpp_file ${intermediate_file})
-    string(REPLACE "F90" "f90" out_file ${intermediate_file})
+    # only the extension is replaced (not any "F90" in the path)
+    get_filename_component(_int_dir ${intermediate_file} DIRECTORY)
+    get_filename_component(_int_name ${intermediate_file} NAME_WE)
+    set(fpp_file "${_int_dir}/${_int_name}.Fpp")
+    set(out_file "${_int_dir}/${_int_name}.f90")
 
     string(REPLACE ${CMAKE_SOURCE_DIR} ""  src_msg ${src_abs})
     string(REPLACE ${CMAKE_BINARY_DIR} ""  fpp_msg ${fpp_file})
