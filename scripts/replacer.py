@@ -37,7 +37,6 @@ def main(files):
         infile = Path(file)
         outfile = infile.parent / (infile.with_suffix('.f90'))
 
-        print(f"Processing {infile} → {outfile}")
         new_content = process_file(infile)
         outfile.write_text(new_content)
 

@@ -22,7 +22,6 @@ set(OBJS_MODULE
   Laplace_transform.F90
   CIntegrate.F90
   QPartilize.F90
-  Lorentzian_FT.F90
   OCCUPATIONS_Fermi.F90
   OCCUPATIONS_Extend.F90
   OCCUPATIONS_Gaps.F90

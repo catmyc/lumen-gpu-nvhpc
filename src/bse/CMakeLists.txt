@@ -55,6 +55,7 @@ endif()
 
 set(OBJS_MODULE
   K_compress.F90
+  K_output.F90
   mod_DICHROISM.F90
   mod_MAGNONS.F90
   K_blocks.F90

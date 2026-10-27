@@ -5,8 +5,7 @@ set(MODULE_NAME output)
 set(OBJS_MODULE
   OUTPUT_driver.F90
   X_OUTPUT_messages.F90
-  X_OUTPUT_driver.F90
-  K_OUTPUT.F90
+  OUTPUT_utilities.F90
   EPS_extend.F90
   EPS_2_trasmission_and_reflection.F90
   EPS_2_moke.F90

@@ -6,13 +6,27 @@ project(yambo LANGUAGES Fortran C)
 #set(CMAKE_Fortran_FLAGS "-O3 -g -mtune=native -fno-lto -fopenmp -cpp -ffixed-line-length-none -extend-source -Wno-error=line-truncation -fPIE")
 #set(CMAKE_Fortran_FLAGS "${CMAKE_Fortran_FLAGS} -O3 -g -mtune=native -fno-lto -fopenmp -cpp -ffixed-line-length-none -extend-source -Wno-error=line-truncation -fPIE")
 set(CMAKE_POSITION_INDEPENDENT_CODE OFF)
-set(CMAKE_VERBOSE_MAKEFILE ON)
+
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+
+# === Build verbosity ===
+option(YAMBO_VERBOSE_BUILD "Print full commands and compiler output during the build" OFF)
+if(YAMBO_VERBOSE_BUILD)
+  set(CMAKE_VERBOSE_MAKEFILE ON)
+else()
+  # Only the [ nn%] progress lines are shown; full output goes to <build>/log/compile_yambo.log
+  # (and is echoed on screen only if a command fails)
+  set(CMAKE_VERBOSE_MAKEFILE OFF)
+  file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/log")
+  file(WRITE "${CMAKE_BINARY_DIR}/log/compile_yambo.log" "")
+  set(YAMBO_QUIET_LAUNCHER "${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/quiet_launcher.py ${CMAKE_BINARY_DIR}/log/compile_yambo.log")
+  set_property(GLOBAL PROPERTY RULE_LAUNCH_COMPILE "${YAMBO_QUIET_LAUNCHER}")
+  set_property(GLOBAL PROPERTY RULE_LAUNCH_LINK "${YAMBO_QUIET_LAUNCHER}")
+  set_property(GLOBAL PROPERTY RULE_LAUNCH_CUSTOM "${YAMBO_QUIET_LAUNCHER}")
+endif()
 
 # === Module Search Path ===
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/config/cmake")
-
-# === Required Packages ===
-find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
 # === Global Includes ===
 set(YAMBO_INCLUDE_DIRS
