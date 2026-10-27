@@ -210,8 +210,8 @@ subroutine setup(en,q,Xen,Ken,k,Xk)
  call print_point_group('r',sp_nsym,nsym,dl_sop(:,:,:nsym),dl_tra(:,:sp_nsym),io_old_SYMMs==0)
  !
  if (non_symmorphic_syms) then
-   call warning("Non symmorphic syms detected. Only setup allowed.")
-   call warning("Before running simulations, remove non symmorphic operations with ypp -fixsym")
+   call warning("Non symmorphic syms detected. Only dipoles, chi, em1s, optics, bse and bss runlevels are allowed.")
+   call warning("For other runlevels remove non symmorphic operations with ypp -fixsym (RmNoSymmo)")
  endif
  !
  call section('=','Reciprocal space')

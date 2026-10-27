@@ -221,9 +221,11 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
  if (l_bs_corr) then
    O_ng_shift=qindx_B_max
    if ( non_symmorphic_syms .and. nsym>1) then
-     ! Default is direct algorithm, unless imposed from input
+     ! The direct algorithm is the only one supported with non-symmorphic symmetries
      call parser('ImposeStdAlg',l_std_alg)
-     l_dir_alg=.not.l_std_alg
+     if (l_std_alg) call error("ImposeStdAlg not supported with non-symmorphic symmetries")
+     l_dir_alg=.true.
+     l_std_alg=.false.
    else
      ! Default is standard algorithm, unless imposed from input
      call parser('ImposeDirAlg',l_dir_alg)
