@@ -427,6 +427,7 @@ define yambo_help
    $(ECHO) -n " [ph-project]    "; for target in $(PH_PROJ); do $(ECHO) -n " $$target" ; done;$(ECHO) ;\
    $(ECHO) -n " [rt-project]    "; for target in $(RT_PROJ); do $(ECHO) -n " $$target" ; done;$(ECHO) ;\
    $(ECHO) -n " [nl-project]    "; for target in $(NL_PROJ); do $(ECHO) -n " $$target" ; done;$(ECHO) ;\
+   $(ECHO) -n " [fl-project]    "; for target in $(FL_PROJ); do $(ECHO) -n " $$target" ; done;$(ECHO) ;\
    $(ECHO) "\n *** Libraries ***"; \
    $(ECHO) -n " [libs]           int-libs ext-libs download";$(ECHO) ;\
    $(ECHO) -n " [int-libs]      "; for target in $(INT_LIBS); do $(ECHO) -n " $$target" ; done;$(ECHO) ;\
@@ -606,6 +607,8 @@ define clean_config
  rm -fr $(prefix)/ypp_sc/ypp_sc;\
  rm -fr $(prefix)/ypp_rt/ypp_rt;\
  rm -fr $(prefix)/ypp_nl/ypp_nl;\
+ rm -fr $(prefix)/yambo_fl/yambo_fl;\
+ rm -fr $(prefix)/ypp_fl/ypp_fl;\
  rm -fr $(prefix)/p2y/p2y;\
  rm -fr $(prefix)/a2y/a2y;\
  rm -fr $(prefix)/*.log;\
