@@ -16,6 +16,21 @@ fi
 #
 compdir=`echo "$PWD"`
 #
+# In-source builds write file.f90 next to file.F90: on a case-insensitive file system
+# (macOS, Windows) the sources would be overwritten by the preprocessed files
+#
+yambo_srcdir_abs=`cd "$srcdir" && pwd`
+if test "$yambo_srcdir_abs" = "$compdir" ; then
+ yambo_case_lower="yambo_case_test_$$.tmp"
+ yambo_case_upper="YAMBO_CASE_TEST_$$.TMP"
+ touch "$yambo_case_lower"
+ if test -f "$yambo_case_upper" ; then
+  rm -f "$yambo_case_lower"
+  AC_MSG_ERROR([Compiling inside the source folder on a case-insensitive file system would overwrite the .F90 sources with the preprocessed .f90 files. Run configure from a separate folder (mkdir build; cd build; ../configure ...)])
+ fi
+ rm -f "$yambo_case_lower"
+fi
+#
 AC_PREFIX_DEFAULT($PWD)
 if test "$prefix" = "NONE" ;      then prefix="$PWD" ; fi
 if test "$exec_prefix" = "NONE" ; then exec_prefix="$prefix" ; fi
