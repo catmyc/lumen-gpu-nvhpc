@@ -45,8 +45,9 @@ function K_correlation_kernel_std(i_block,i_p,i_pmq,                            
  complex(SP)  :: K_correlation_kernel_std
  !
  integer      :: iO1,i_block_1,iO2,i_block_2,i_g1,i_g2,i_g3,i_g2p,i_g3p
- complex(SP)  :: PHASE_1,PHASE_2,gphase1,gphase2,GW_phase1,GW_phase2
+ complex(SP)  :: PHASE_1,PHASE_2,gphase1,gphase2,W_G_phase1,W_G_phase2
  integer      :: i_gW1,i_gW2
+ real(SP)     :: arg1,arg2
  real(SP)     :: L1(3),L2(3),pk(3),sgn_k,sgn_kmq
  complex(SP), pointer DEV_ATTR :: O_c1_p(:,:), O_c2_p(:,:)
  !
@@ -91,23 +92,10 @@ function K_correlation_kernel_std(i_block,i_p,i_pmq,                            
  call c2a(v_in=pk,mode='ki2c')
  PHASE_2=PHASE_2*cmplx(cos(dot_product(pk,L2)),sin(dot_product(pk,L2)))
  !
- ! The phases applied below contain a term exp(-i(t_q-t_k).G_W) that depends on the G-shift
- ! G_W of the oscillator. It is a constant for each oscillator, but O1 and O2 can have different
- ! G_W. It is removed here (it is 1 for symmorphic symmetries).
- !
- i_gW1=DEV_VAR(g_rot)(ig_W   ,i_k_s_m1)
- i_gW2=DEV_VAR(g_rot)(ig_W_mq,i_kmq_s_m1)
- GW_phase1=cmplx(cos(DEV_VAR(g_phs)(ig_W   ,iq_W_s)   +DEV_VAR(g_phs)(i_gW1,i_k_s_m1)  ),&
-&               -sin(DEV_VAR(g_phs)(ig_W   ,iq_W_s)   +DEV_VAR(g_phs)(i_gW1,i_k_s_m1)  ))
- GW_phase2=cmplx(cos(DEV_VAR(g_phs)(ig_W_mq,iq_W_s_mq)+DEV_VAR(g_phs)(i_gW2,i_kmq_s_m1)),&
-&               -sin(DEV_VAR(g_phs)(ig_W_mq,iq_W_s_mq)+DEV_VAR(g_phs)(i_gW2,i_kmq_s_m1)))
- PHASE_1=PHASE_1*GW_phase1
- PHASE_2=PHASE_2*GW_phase2
- !
  !DEV_ACC_DEBUG data present(O_c1_p,O_c2_p,G_m_G,g_rot,g_phs,O1,O2)
- !DEV_ACC parallel loop private(i_g2,i_g3,i_g2p,i_g3p,gphase1,gphase2)
+ !DEV_ACC parallel loop private(i_g2,i_g3,i_g2p,i_g3p,gphase1,gphase2,i_gW1,i_gW2,arg1,arg2,W_G_phase1,W_G_phase2)
  !DEV_CUF kernel do(1) <<<*,*>>>
- !DEV_OMP parallel do default(shared), private(i_g1,i_g2,i_g3,i_g2p,i_g3p,gphase1,gphase2)
+ !DEV_OMP parallel do default(shared), private(i_g1,i_g2,i_g3,i_g2p,i_g3p,gphase1,gphase2,i_gW1,i_gW2,arg1,arg2,W_G_phase1,W_G_phase2)
  do i_g1=1,BS_n_g_W
    i_g2=DEV_VAR(G_m_G)(DEV_VAR(g_rot)(i_g1,iq_W_s)   ,ig_W   )
    i_g3=DEV_VAR(G_m_G)(DEV_VAR(g_rot)(i_g1,iq_W_s_mq),ig_W_mq)
@@ -117,8 +105,19 @@ function K_correlation_kernel_std(i_block,i_p,i_pmq,                            
    i_g3p=DEV_VAR(g_rot)(i_g3,i_kmq_s_m1)
    gphase1=cmplx(cos(DEV_VAR(g_phs)(i_g2p,i_k_s_m1)  ),-sin(DEV_VAR(g_phs)(i_g2p,i_k_s_m1)  ))*gphase1
    gphase2=cmplx(cos(DEV_VAR(g_phs)(i_g3p,i_kmq_s_m1)),-sin(DEV_VAR(g_phs)(i_g3p,i_kmq_s_m1)))*gphase2
-   O1(i_g1)=O_c1_p(i_g2p,iO1)*PHASE_1*gphase1
-   O2(i_g1)=O_c2_p(i_g3p,iO2)*PHASE_2*gphase2
+   !
+   ! The phases above contain a term exp(-i(t_q-t_k).G_W) that depends on the shift G_W (ig_W) of the
+   ! oscillator. It is a constant for each oscillator, but O1 and O2 can have different G_W.
+   ! It is removed here (it is 1 for symmorphic symmetries).
+   ! It is evaluated inside the loop since the device arrays cannot be read from the host.
+   i_gW1=DEV_VAR(g_rot)(ig_W   ,i_k_s_m1)
+   i_gW2=DEV_VAR(g_rot)(ig_W_mq,i_kmq_s_m1)
+   arg1=DEV_VAR(g_phs)(ig_W   ,iq_W_s)   +DEV_VAR(g_phs)(i_gW1,i_k_s_m1)
+   arg2=DEV_VAR(g_phs)(ig_W_mq,iq_W_s_mq)+DEV_VAR(g_phs)(i_gW2,i_kmq_s_m1)
+   W_G_phase1=cmplx(cos(arg1),-sin(arg1))
+   W_G_phase2=cmplx(cos(arg2),-sin(arg2))
+   O1(i_g1)=O_c1_p(i_g2p,iO1)*PHASE_1*gphase1*W_G_phase1
+   O2(i_g1)=O_c2_p(i_g3p,iO2)*PHASE_2*gphase2*W_G_phase2
  enddo
  !DEV_OMP end parallel do
  !DEV_ACC_DEBUG end data
