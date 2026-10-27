@@ -91,16 +91,16 @@ function K_correlation_kernel_std(i_block,i_p,i_pmq,                            
  call c2a(v_in=pk,mode='ki2c')
  PHASE_2=PHASE_2*cmplx(cos(dot_product(pk,L2)),sin(dot_product(pk,L2)))
  !
- ! The phases applied below contain a term exp(i(t_q-t_k).G_W) that depends on the G-shift
+ ! The phases applied below contain a term exp(-i(t_q-t_k).G_W) that depends on the G-shift
  ! G_W of the oscillator. It is a constant for each oscillator, but O1 and O2 can have different
  ! G_W. It is removed here (it is 1 for symmorphic symmetries).
  !
  i_gW1=DEV_VAR(g_rot)(ig_W   ,i_k_s_m1)
  i_gW2=DEV_VAR(g_rot)(ig_W_mq,i_kmq_s_m1)
  GW_phase1=cmplx(cos(DEV_VAR(g_phs)(ig_W   ,iq_W_s)   +DEV_VAR(g_phs)(i_gW1,i_k_s_m1)  ),&
-&                sin(DEV_VAR(g_phs)(ig_W   ,iq_W_s)   +DEV_VAR(g_phs)(i_gW1,i_k_s_m1)  ))
+&               -sin(DEV_VAR(g_phs)(ig_W   ,iq_W_s)   +DEV_VAR(g_phs)(i_gW1,i_k_s_m1)  ))
  GW_phase2=cmplx(cos(DEV_VAR(g_phs)(ig_W_mq,iq_W_s_mq)+DEV_VAR(g_phs)(i_gW2,i_kmq_s_m1)),&
-&                sin(DEV_VAR(g_phs)(ig_W_mq,iq_W_s_mq)+DEV_VAR(g_phs)(i_gW2,i_kmq_s_m1)))
+&               -sin(DEV_VAR(g_phs)(ig_W_mq,iq_W_s_mq)+DEV_VAR(g_phs)(i_gW2,i_kmq_s_m1)))
  PHASE_1=PHASE_1*GW_phase1
  PHASE_2=PHASE_2*GW_phase2
  !
@@ -111,12 +111,12 @@ function K_correlation_kernel_std(i_block,i_p,i_pmq,                            
  do i_g1=1,BS_n_g_W
    i_g2=DEV_VAR(G_m_G)(DEV_VAR(g_rot)(i_g1,iq_W_s)   ,ig_W   )
    i_g3=DEV_VAR(G_m_G)(DEV_VAR(g_rot)(i_g1,iq_W_s_mq),ig_W_mq)
-   gphase1=cmplx(cos(DEV_VAR(g_phs)(i_g2,iq_W_s)   ),sin(DEV_VAR(g_phs)(i_g2,iq_W_s)   ))
-   gphase2=cmplx(cos(DEV_VAR(g_phs)(i_g3,iq_W_s_mq)),sin(DEV_VAR(g_phs)(i_g3,iq_W_s_mq)))
+   gphase1=cmplx(cos(DEV_VAR(g_phs)(i_g2,iq_W_s)   ),-sin(DEV_VAR(g_phs)(i_g2,iq_W_s)   ))
+   gphase2=cmplx(cos(DEV_VAR(g_phs)(i_g3,iq_W_s_mq)),-sin(DEV_VAR(g_phs)(i_g3,iq_W_s_mq)))
    i_g2p=DEV_VAR(g_rot)(i_g2,i_k_s_m1  )
    i_g3p=DEV_VAR(g_rot)(i_g3,i_kmq_s_m1)
-   gphase1=cmplx(cos(DEV_VAR(g_phs)(i_g2p,i_k_s_m1)  ),sin(DEV_VAR(g_phs)(i_g2p,i_k_s_m1)  ))*gphase1
-   gphase2=cmplx(cos(DEV_VAR(g_phs)(i_g3p,i_kmq_s_m1)),sin(DEV_VAR(g_phs)(i_g3p,i_kmq_s_m1)))*gphase2
+   gphase1=cmplx(cos(DEV_VAR(g_phs)(i_g2p,i_k_s_m1)  ),-sin(DEV_VAR(g_phs)(i_g2p,i_k_s_m1)  ))*gphase1
+   gphase2=cmplx(cos(DEV_VAR(g_phs)(i_g3p,i_kmq_s_m1)),-sin(DEV_VAR(g_phs)(i_g3p,i_kmq_s_m1)))*gphase2
    O1(i_g1)=O_c1_p(i_g2p,iO1)*PHASE_1*gphase1
    O2(i_g1)=O_c2_p(i_g3p,iO2)*PHASE_2*gphase2
  enddo

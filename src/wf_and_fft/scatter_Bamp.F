@@ -151,8 +151,9 @@ subroutine DEV_SUB(scatter_Bamp)(isc)
  qs =isc%qs(3)
  isc_ngrho=isc%ngrho
  !
- ! With non-symmorphic symmetries the rotation to the IBZ-q frame requires the phase exp(-i t.R G)
- ! (t is the fractional translation of qs), i.e. conjg(exp(i g_phs(G,qs^-1))).
+ ! With non-symmorphic symmetries the rotation to the IBZ-q frame requires the phase exp(+i t.R G)
+ ! (t is the fractional translation of qs), i.e. exp(i g_phs(G,qs^-1)). The sign was fixed
+ ! using a SAVE with the atoms shifted by a vector (fractional translations different from 1/2).
  ! It is indexed by G (and not by the shifted G-G0) since it depends on the total momentum
  ! of the oscillator. The same phase is used in K_correlation_kernel_dir.
  ! Without non-symmorphic symmetries g_phs=0 and the phase is 1 (not computed).
@@ -176,7 +177,7 @@ subroutine DEV_SUB(scatter_Bamp)(isc)
      igs=fft_g_table(igr,iGo)
      isc%rhotw(ig)= conjg(cmplx(isc%rho_tw_rs(igs),kind=SP))
      if (non_symmorphic_syms) then
-       gphase=cmplx(cos(g_phs(ig,qs_m1)),-sin(g_phs(ig,qs_m1)))
+       gphase=cmplx(cos(g_phs(ig,qs_m1)),sin(g_phs(ig,qs_m1)))
        isc%rhotw(ig)=isc%rhotw(ig)*gphase
      endif
    enddo
@@ -212,7 +213,7 @@ subroutine DEV_SUB(scatter_Bamp)(isc)
      igs=DEV_VAR(fft_g_table)(igr,iGo)
      rhotw_p(ig)= cmplx(rho_tw_rs_p(igs),kind=SP)
      if (l_phs) then
-       gphase=cmplx(cos(DEV_VAR(g_phs)(ig,qs_m1)),-sin(DEV_VAR(g_phs)(ig,qs_m1)))
+       gphase=cmplx(cos(DEV_VAR(g_phs)(ig,qs_m1)),sin(DEV_VAR(g_phs)(ig,qs_m1)))
        rhotw_p(ig)=rhotw_p(ig)*gphase
      endif
    enddo
