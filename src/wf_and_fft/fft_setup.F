@@ -15,7 +15,7 @@ subroutine fft_setup(iG_max_in,iGo_max,ONLY_SIZE)
  !
  use pars,           ONLY:SP,pi
  use electrons,      ONLY:n_spinor
- use D_lattice,      ONLY:a,nsym,dl_sop,dl_tra,sop_inv,S_contains_TR,alat
+ use D_lattice,      ONLY:a,nsym,dl_sop,dl_tra,sop_inv,S_contains_TR,alat,non_symmorphic_syms
  use R_lattice,      ONLY:b,g_vec,ng_closed
  use matrix_operate, ONLY:m3inv
  use FFT_m,          ONLY:fft_dim,fft_size,fft_rot_r,fft_rot_r_inv,&
@@ -212,6 +212,10 @@ subroutine fft_setup(iG_max_in,iGo_max,ONLY_SIZE)
    ln=ln*fft_multiplier
    call fft_best_size(ln)
    !
+   ! Fractional translations must be commensurate with the FFT grid,
+   ! otherwise the rotation of the real-space WFs (fft_rot_r) is wrong by a fraction of a grid point
+   call fft_commensurate_with_translations(ln)
+   !
    if (i4>0) then
       call timing("FFT_setup",opr="stop")
       YAMBO_FREE_GPU(DEV_VAR(g_vec_rot))
@@ -328,6 +332,71 @@ subroutine fft_setup(iG_max_in,iGo_max,ONLY_SIZE)
  call timing("FFT_setup",opr="stop")
  !
  contains
+   !
+   subroutine fft_commensurate_with_translations(test_fft_size)
+     !
+     implicit none
+     integer :: test_fft_size(3)
+     !
+     ! Work Space
+     !
+     integer  :: i_dir,i_s,i_d,m(3)
+     real(SP) :: x(3)
+     logical  :: l_found
+     !
+     if (.not.non_symmorphic_syms) return
+     !
+     m=1
+     do i_s=1,nsym
+       x=abs(matmul(mat,dl_tra(:,i_s)))
+       x=x-floor(x)
+       do i_dir=1,3
+         l_found=.false.
+         do i_d=1,12
+           if (abs(x(i_dir)*real(i_d,SP)-real(nint(x(i_dir)*real(i_d,SP)),SP))>1.E-3_SP) cycle
+           l_found=.true.
+           m(i_dir)=lcm_int(m(i_dir),i_d)
+           exit
+         enddo
+         if (.not.l_found) call warning(' Fractional translation not commensurate with the FFT grid')
+       enddo
+     enddo
+     !
+     do i_dir=1,3
+       do while (mod(test_fft_size(i_dir),m(i_dir))/=0.or..not.is_235_smooth(test_fft_size(i_dir)))
+         test_fft_size(i_dir)=test_fft_size(i_dir)+1
+       enddo
+     enddo
+     !
+   end subroutine
+   !
+   integer function lcm_int(i1,i2)
+     implicit none
+     integer :: i1,i2,j
+     do j=max(i1,i2),i1*i2
+       if (mod(j,i1)==0.and.mod(j,i2)==0) then
+         lcm_int=j
+         return
+       endif
+     enddo
+     lcm_int=i1*i2
+   end function
+   !
+   logical function is_235_smooth(n)
+     implicit none
+     integer :: n,j
+     j=n
+     do while (mod(j,2)==0)
+       j=j/2
+     enddo
+     do while (mod(j,3)==0)
+       j=j/3
+     enddo
+     do while (mod(j,5)==0)
+       j=j/5
+     enddo
+     is_235_smooth=(j==1)
+   end function
    !
    subroutine fft_best_size(test_fft_size)
      !
