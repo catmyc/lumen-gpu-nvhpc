@@ -1,0 +1,153 @@
+# config/cmake/Projects.cmake
+#
+# Helpers to build the former "projects" (ham-libs, yambo_ph/sc/rt/nl/fl and
+# ypp_ph/sc/rt/nl/fl). They are plain executables built on top of the yambo
+# (and ypp) object libraries, as in the Makefile build: no project-specific
+# preprocessor flag is used.
+
+# Library folders of each project, in compile order
+set(HAM_LIBS         hamiltonian common_sc_rt collisions)
+set(YAMBO_PH_LIBS    el-ph exc-ph interface_ph qp_ph)
+set(YAMBO_SC_LIBS    sc interface_sc)
+set(YAMBO_RT_LIBS    real_time_control real_time_hamiltonian real_time_propagation real_time_initialize interface_rt)
+set(YAMBO_NL_LIBS    nloptics interface_nl collisions_nl)
+set(YAMBO_FL_LIBS    floptics interface_fl)
+set(YPP_PH_LIBS      el-ph interface_ph)
+set(YPP_SC_LIBS      sc interface_sc)
+set(YPP_RT_LIBS      real_time interface_rt)
+set(YPP_NL_LIBS      nloptics interface_nl)
+set(YPP_FL_LIBS      floptics interface_fl)
+
+# Binary folders where the Fortran modules of the libraries are written
+set_property(GLOBAL PROPERTY YAMBO_PROJECT_MODULE_DIRS "")
+
+# All the folders with Fortran modules available to a target of the given kind (src|ypp)
+function(project_module_dirs out kind)
+  set(dirs "")
+  foreach(lib IN LISTS YAMBO_COMPILE_ORDER)
+    if(TARGET ${lib}_src)
+      list(APPEND dirs ${CMAKE_BINARY_DIR}/src/${lib})
+    endif()
+  endforeach()
+  if(kind STREQUAL "ypp")
+    foreach(lib IN LISTS YPP_COMPILE_ORDER)
+      if(TARGET ${lib}_ypp)
+        list(APPEND dirs ${CMAKE_BINARY_DIR}/ypp/${lib})
+      endif()
+    endforeach()
+  endif()
+  get_property(_proj GLOBAL PROPERTY YAMBO_PROJECT_MODULE_DIRS)
+  list(APPEND dirs ${_proj} ${CMAKE_BINARY_DIR}/lib/qe_pseudo)
+  set(${out} "${dirs}" PARENT_SCOPE)
+endfunction()
+
+# Include directories of the external libraries
+function(project_external_includes tgt)
+  target_include_directories(${tgt} PRIVATE
+    ${YAMBO_INCLUDE_DIRS}
+    ${HDF5_INCLUDE_DIRS}
+    ${NetCDF_INCLUDE_DIRS}
+    ${IOTK_INCLUDE_DIR}
+    ${LIBXC_INCLUDE_DIRS}
+    ${LIBXC_INCLUDE_DIR}
+    ${DEVXLIB_INCLUDE_DIR}
+  )
+endfunction()
+
+# add_project_lib(<name> <src|ypp> <sources...>)
+# Called from the CMakeLists.txt of each library folder. Creates the object
+# library <name>_<src|ypp>. The folders are chained by add_project_lib_chain.
+function(add_project_lib name kind)
+  preprocess_fortran(PROCESSED_SOURCES ${ARGN})
+  set(tgt ${name}_${kind})
+  add_library(${tgt} OBJECT ${PROCESSED_SOURCES})
+  project_module_dirs(_mod_dirs ${kind})
+  target_include_directories(${tgt} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${_mod_dirs})
+  project_external_includes(${tgt})
+  set_property(GLOBAL APPEND PROPERTY YAMBO_PROJECT_MODULE_DIRS ${CMAKE_CURRENT_BINARY_DIR})
+endfunction()
+
+# add_project_lib_chain(<folder> <src|ypp> "<targets to depend on>" <libs...>)
+# Adds <folder>/<lib> for each lib; each library depends on the previous one
+# (so that the Fortran modules it uses exist). The last target is returned in
+# <folder>_LAST (non alphanumeric characters replaced by _).
+function(add_project_lib_chain folder kind first_dep)
+  set(_prev "${first_dep}")
+  foreach(lib ${ARGN})
+    add_unique_subdir(${CMAKE_SOURCE_DIR}/${folder}/${lib} ${CMAKE_BINARY_DIR}/${folder}/${lib})
+    set(_t ${lib}_${kind})
+    if(TARGET ${_t})
+      if(_prev)
+        add_dependencies(${_t} ${_prev})
+      endif()
+      set(_prev ${_t})
+    endif()
+  endforeach()
+  string(MAKE_C_IDENTIFIER ${folder} _id)
+  set(${_id}_LAST ${_prev} PARENT_SCOPE)
+endfunction()
+
+# add_project_executable(<name> LIBS <object library targets...>)
+# <name> is yambo_xx or ypp_xx; the C driver and the main Fortran file are
+# <name>_driver.c, <name>_launcher.c, <name>_options_maker.c, options_<name>.c and <name>.F90
+function(add_project_executable name)
+  cmake_parse_arguments(P "" "" "LIBS" ${ARGN})
+  set(C_OBJS
+    ${name}_driver.c
+    ${name}_launcher.c
+    ${name}_options_maker.c
+    options_${name}.c
+  )
+  preprocess_fortran(PROCESSED_SOURCES ${name}.F90)
+  add_executable(${name} ${C_OBJS} ${PROCESSED_SOURCES})
+
+  set(_kind src)
+  set(_libs ${GLOBAL_SRC_OBJECT_LIBS})
+  if(name MATCHES "^ypp")
+    set(_kind ypp)
+    list(APPEND _libs ${GLOBAL_YPP_OBJECT_LIBS})
+  endif()
+  list(APPEND _libs ${P_LIBS})
+  foreach(objlib IN LISTS _libs)
+    target_sources(${name} PRIVATE $<TARGET_OBJECTS:${objlib}>)
+  endforeach()
+  # the Fortran modules of all the libraries must exist before compiling the main file
+  add_dependencies(${name} ${_libs})
+
+  project_module_dirs(_mod_dirs ${_kind})
+  target_include_directories(${name} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${_mod_dirs})
+  project_external_includes(${name})
+  target_compile_definitions(${name} PRIVATE ${PRECISION_DEFINITION} _C_US _FORTRAN_US)
+  # Some project libraries contain a routine that is also in a base library
+  # (e.g. check_qp_states in qp_ph, electrons_bands in ypp_sc/sc). With the static
+  # libraries of the Makefile build the first definition found is used and the
+  # unneeded object files are not pulled in: the same is obtained here keeping
+  # the first definition, which is the one of the base libraries.
+  set_target_properties(${name} PROPERTIES LINK_FLAGS "-no-pie -Wl,--allow-multiple-definition")
+
+  target_link_libraries(${name} PRIVATE
+    ${YAMBO_INTERNAL_LIBS}
+    ${YAMBO_EXTERNAL_LIBS}
+    blas
+    modules_src driver_src parser_src qe_pseudo slatec math77
+    SystemDeps
+  )
+  if(_kind STREQUAL "ypp")
+    target_link_libraries(${name} PRIVATE YPPmodules_ypp)
+  endif()
+  if(DevXlib_FOUND)
+    target_link_libraries(${name} PRIVATE DevXlib::DevXlib)
+  endif()
+  if(ENABLE_MPI)
+    target_link_libraries(${name} PRIVATE MPI::MPI_Fortran)
+  endif()
+endfunction()
+
+# project_targets(<out> <src|ypp> <libs...>): object library targets of library folders
+function(project_targets out kind)
+  set(_t "")
+  foreach(lib ${ARGN})
+    list(APPEND _t ${lib}_${kind})
+  endforeach()
+  set(${out} "${_t}" PARENT_SCOPE)
+endfunction()

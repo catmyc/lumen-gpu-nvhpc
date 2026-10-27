@@ -1,6 +1,8 @@
 # How to Compile and Test the lumen Executable with CMake
 This guide describes the steps to compile the `yambo`, `ypp`, `p2y`, `a2y` and `e2y` executables (select them with `-DBUILD_YPP=ON`, `-DBUILD_P2Y=ON`, `-DBUILD_A2Y=ON`, `-DBUILD_E2Y=ON`; `e2y` needs ETSF_IO) using the CMake-based build system for Lumen.
 
+The former projects are built with `-DBUILD_YAMBO_PH|SC|RT|NL|FL=ON` and `-DBUILD_YPP_PH|SC|RT|NL|FL=ON` (the libraries of the projects they are built on are compiled automatically). `NL` and `FL` need `-DENABLE_DOUBLE=ON`. The `CMakeLists.txt` of the project library folders are generated from the `.objects` files with `scripts/generate_project_cmakelists.py`.
+
 ✅ Step-by-Step Compilation Instructions
 0️⃣ Prepare the Source Directory
 

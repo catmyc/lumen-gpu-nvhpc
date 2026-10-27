@@ -27,7 +27,7 @@ objs= mod_COLL_interfaces.o mod_plasma.o \
       COLLISIONS_alloc_and_free.o COLLISIONS_load.o \
       COLLISIONS_linearize_and_IO.o COLLISIONS_map_to_QP_table.o \
       COLLISIONS_NEQ_GW_static.o COLLISIONS_HXC.o SCATTERING_GW_kinematics.o \
-      COLLISIONS_init.o COLLISIONS_eval.o COLLISIONS_from_bse.o $(COLL_objects) $(QED_objs)
+      COLLISIONS_init.o COLLISIONS_eval.o $(COLL_objects) $(QED_objs)
 F77_NOOPT_SRC="xerbla.o slamch.o"
 FC_LOCAL_SRC="sgfft.o"
 FC_NOOPT_SRC="mod_parser_m.o mod_logo.o"

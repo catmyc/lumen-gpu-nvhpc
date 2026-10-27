@@ -21,7 +21,7 @@ if(ENABLE_DOUBLE)
     erfin.f
     ermor.f
     ermsg.f
-    serv1.f
+    derv1.f
     zwofz.f
     dlaran.f
   )
