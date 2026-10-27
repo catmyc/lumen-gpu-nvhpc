@@ -22,7 +22,7 @@ subroutine DEV_SUB(scatter_Bamp)(isc)
  use pars,           ONLY:cZERO,cONE,DP,SP
  use electrons,      ONLY:n_spinor
  use collision_el,   ONLY:elemental_collision
- use D_lattice,      ONLY:idt_index,non_symmorphic_syms
+ use D_lattice,      ONLY:idt_index,non_symmorphic_syms,sop_inv
  use R_lattice,      ONLY:DEV_VAR(g_rot),DEV_VAR(g_phs)
  use pseudo,         ONLY:pp_is_uspp
  use FFT_m
@@ -35,7 +35,8 @@ subroutine DEV_SUB(scatter_Bamp)(isc)
  !
  type(elemental_collision), target::isc
 
- integer :: qs,iGo
+ integer :: qs,qs_m1,iGo
+ logical :: l_phs
  integer :: ig,igr,igs,ir,isc_ngrho,ib,ibp
  complex(SP) :: gphase
  complex(SP), pointer DEV_ATTR :: WF_symm_i_p(:,:), WF_symm_o_p(:,:)
@@ -150,8 +151,13 @@ subroutine DEV_SUB(scatter_Bamp)(isc)
  qs =isc%qs(3)
  isc_ngrho=isc%ngrho
  !
- if (qs/=idt_index .and. non_symmorphic_syms) &
- & call error(" Non symmorphic syms not coded with q-rotation in scatter bamp")
+ ! With non-symmorphic symmetries the rotation to the IBZ-q frame requires the phase exp(-i t.R G)
+ ! (t is the fractional translation of qs), i.e. conjg(exp(i g_phs(G,qs^-1))).
+ ! It is indexed by G (and not by the shifted G-G0) since it depends on the total momentum
+ ! of the oscillator. The same phase is used in K_correlation_kernel_dir.
+ ! Without non-symmorphic symmetries g_phs=0 and the phase is 1 (not computed).
+ qs_m1=sop_inv(qs)
+ l_phs=non_symmorphic_syms
  !
 #if defined _FFTQE && !defined _USE_3D_FFT && !defined _GPU_LOC
  !
@@ -168,9 +174,11 @@ subroutine DEV_SUB(scatter_Bamp)(isc)
    do ig = 1, isc%ngrho
      igr=g_rot(ig,qs)
      igs=fft_g_table(igr,iGo)
-     !To check what to do. gphase coding below might not be not correct
-     !gphase=cmplx(cos(g_phs(igr,qs)),sin(g_phs(igr,qs)))
-     isc%rhotw(ig)= conjg(cmplx(isc%rho_tw_rs(igs),kind=SP))!*gphase)
+     isc%rhotw(ig)= conjg(cmplx(isc%rho_tw_rs(igs),kind=SP))
+     if (non_symmorphic_syms) then
+       gphase=cmplx(cos(g_phs(ig,qs_m1)),-sin(g_phs(ig,qs_m1)))
+       isc%rhotw(ig)=isc%rhotw(ig)*gphase
+     endif
    enddo
  endif
  !
@@ -202,9 +210,11 @@ subroutine DEV_SUB(scatter_Bamp)(isc)
    do ig = 1, isc_ngrho
      igr=DEV_VAR(g_rot)(ig,qs)
      igs=DEV_VAR(fft_g_table)(igr,iGo)
-     !To check what to do. gphase coding below might not be not correct
-     !gphase=cmplx(cos(DEV_VAR(g_phs)(igr,qs)),sin(DEV_VAR(g_phs)(igr,qs)))
-     rhotw_p(ig)= cmplx(rho_tw_rs_p(igs),kind=SP)!*gphase
+     rhotw_p(ig)= cmplx(rho_tw_rs_p(igs),kind=SP)
+     if (l_phs) then
+       gphase=cmplx(cos(DEV_VAR(g_phs)(ig,qs_m1)),-sin(DEV_VAR(g_phs)(ig,qs_m1)))
+       rhotw_p(ig)=rhotw_p(ig)*gphase
+     endif
    enddo
    !DEV_ACC_DEBUG end data
    !DEV_OMPGPU end target
