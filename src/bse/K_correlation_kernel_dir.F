@@ -17,6 +17,10 @@ function K_correlation_kernel_dir(i_block,i_p,i_pmq,                            
  !
  ! Direct implementation. Can be activated in input with the flag ImposeDirAlg
  !
+ ! The fractional-translation phase depends on the total momentum R(q+G) of the oscillator,
+ ! which is the same for O1 and O2. It is therefore indexed by G (i_g1) and not by the G-G_W
+ ! shift used to address the oscillator table.
+ !
  ! Alternative implementation to K_correlation_kernel_std.
  ! Numerically less efficient but simpler.
  ! Useful for shifted grids BSE
@@ -65,7 +69,7 @@ function K_correlation_kernel_dir(i_block,i_p,i_pmq,                            
    i_g2=DEV_VAR(G_m_G)(i_g1,ig_W  )
    i_g3=DEV_VAR(g_rot)(i_g1,iq_W_s)
    i_g4=DEV_VAR(G_m_G)(i_g3,ig_W  )
-   gphase=cmplx(cos(DEV_VAR(g_phs)(i_g2,iq_W_s_m1)   ),sin(DEV_VAR(g_phs)(i_g2,iq_W_s_m1)   ))
+   gphase=cmplx(cos(DEV_VAR(g_phs)(i_g1,iq_W_s_m1)   ),sin(DEV_VAR(g_phs)(i_g1,iq_W_s_m1)   ))
    O1(i_g1)=O_c_d_iO1(i_g4)*conjg(gphase)
  enddo
  !DEV_OMP end parallel do
@@ -79,7 +83,7 @@ function K_correlation_kernel_dir(i_block,i_p,i_pmq,                            
    i_g2=DEV_VAR(G_m_G)(i_g1,ig_W_mq  )
    i_g3=DEV_VAR(g_rot)(i_g1,iq_W_s_mq)
    i_g4=DEV_VAR(G_m_G)(i_g3,ig_W_mq  )
-   gphase=cmplx(cos(DEV_VAR(g_phs)(i_g2,iq_W_s_mq_m1)),sin(DEV_VAR(g_phs)(i_g2,iq_W_s_mq_m1)))
+   gphase=cmplx(cos(DEV_VAR(g_phs)(i_g1,iq_W_s_mq_m1)),sin(DEV_VAR(g_phs)(i_g1,iq_W_s_mq_m1)))
    O2(i_g1)=O_c_d_iO2(i_g4)*conjg(gphase)
  enddo
  !DEV_OMP end parallel do
