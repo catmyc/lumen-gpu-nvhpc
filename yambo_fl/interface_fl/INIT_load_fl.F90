@@ -50,7 +50,7 @@ subroutine INIT_load_fl(defs,en,q,k,X,Xw,Dip)
  call INIT_load_rt(defs,en,q,k,X,Xw,Dip)
  !
  ! ... list of USER fields 
- call LEVELS_mirror_nl("USER_fields",en,X,Dip,l_USER_fields)
+ call LEVELS_get_user_fields(l_USER_fields)
  !
  !=======
  ! CPU's
@@ -94,8 +94,8 @@ subroutine INIT_load_fl(defs,en,q,k,X,Xw,Dip)
  !
  if (initmode==4) then
    call LEVELS_frozen_nl(en)
-   call LEVELS_mirror_nl("MIRROR_q",en,X,Dip,l_USER_fields)
-   call LEVELS_mirror_nl("MIRROR_bands",en,X,Dip,l_USER_fields)
+   call LEVELS_mirror_q(l_USER_fields,X,Dip)
+   call LEVELS_mirror_bands_nl(en,X,Dip,l_USER_fields)
  endif
  ! 
  contains 
