@@ -100,6 +100,7 @@ function(add_project_executable name)
   )
   preprocess_fortran(PROCESSED_SOURCES ${name}.F90)
   add_executable(${name} ${C_OBJS} ${PROCESSED_SOURCES})
+  link_executable_to_bin(${name})
 
   set(_kind src)
   set(_libs ${GLOBAL_SRC_OBJECT_LIBS})

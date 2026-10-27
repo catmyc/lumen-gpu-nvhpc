@@ -25,6 +25,7 @@ preprocess_fortran(PROCESSED_SOURCES ${F_OBJS})
 
 #add_driver_executable(yambo _yambo "${C_OBJS}" "${F_OBJS}")
 add_executable(yambo ${C_OBJS} ${PROCESSED_SOURCES})
+link_executable_to_bin(yambo)
 #add_executable(yambo yambo_driver.c)
 #add_executable(yambo ${CMAKE_SOURCE_DIR}/yambo/yambo_driver.c)
 

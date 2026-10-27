@@ -15,6 +15,7 @@ function(add_interface_executable name)
   )
   preprocess_fortran(PROCESSED_F ${ARGN})
   add_executable(${name} ${C_OBJS} ${PROCESSED_F})
+  link_executable_to_bin(${name})
 
   # Basic Yambo libraries (and int_modules) needed by the interfaces
   set(_2y_libs "")

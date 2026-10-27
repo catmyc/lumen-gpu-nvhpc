@@ -47,3 +47,14 @@ macro(link_optional_dependency TARGET DEP_NAME)
 
   endif()
 endmacro()
+
+# link_executable_to_bin(<target>)
+# As in the configure/Makefile build, <build>/bin contains links to the executables
+function(link_executable_to_bin name)
+  set(_bin ${CMAKE_BINARY_DIR}/bin)
+  file(RELATIVE_PATH _rel ${_bin} ${CMAKE_CURRENT_BINARY_DIR}/${name})
+  add_custom_command(TARGET ${name} POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${_bin}
+    COMMAND ${CMAKE_COMMAND} -E create_symlink ${_rel} ${_bin}/${name}
+    VERBATIM)
+endfunction()

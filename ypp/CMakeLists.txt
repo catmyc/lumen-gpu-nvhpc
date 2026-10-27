@@ -14,6 +14,7 @@ ypp.F90
 preprocess_fortran(PROCESSED_SOURCES ${F_OBJS})
 
 add_executable(ypp ${C_OBJS} ${PROCESSED_SOURCES})
+link_executable_to_bin(ypp)
 
 target_sources(ypp PRIVATE ${C_OBJS} ${PROCESSED_SOURCES})
 
