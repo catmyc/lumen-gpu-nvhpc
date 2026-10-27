@@ -6,6 +6,7 @@ set(OBJS_MODULE
   mod_YPP.F90
   mod_YPP_symm.F90
   mod_YPP_interfaces.F90
+  mod_YPP_post_bse.F90
   YPP_SET_defaults.F90
 )
 # CMakeLists.txt.in - Template for module folder

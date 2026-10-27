@@ -1,17 +1,60 @@
 # config/cmake/DriverShared.cmake
+#
+# Helper to build one of the *2y interface executables (a2y, e2y, p2y).
+# Each interface folder contains its own C driver (<name>_driver.c, launcher.c,
+# options_interfaces.c, options_maker.c) and its Fortran sources; the common
+# driver and the basic Yambo libraries are taken from the src/ object libraries.
+#
+#   add_interface_executable(<name> <fortran sources...>)
+function(add_interface_executable name)
+  set(C_OBJS
+    ${CMAKE_CURRENT_SOURCE_DIR}/${name}_driver.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/launcher.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/options_interfaces.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/options_maker.c
+  )
+  preprocess_fortran(PROCESSED_F ${ARGN})
+  add_executable(${name} ${C_OBJS} ${PROCESSED_F})
 
-function(add_driver_executable name macro c_sources f_sources)
-  preprocess_fortran(PROCESSED_F ${f_sources})
-  add_library(${name}_src OBJECT ${c_sources})
-  target_sources(${name}_src PRIVATE ${PROCESSED_F})
-  target_compile_definitions(${name}_src PRIVATE ${macro} ${PRECISION_DEFINITION} _C_US _FORTRAN_US)
-  target_include_directories(${name}_src PRIVATE ${CMAKE_SOURCE_DIR}/src/driver)
+  # Basic Yambo libraries (and int_modules) needed by the interfaces
+  set(_2y_libs "")
+  foreach(lib IN LISTS 2Y_COMPILE_ORDER)
+    list(APPEND _2y_libs ${lib}_src)
+    target_include_directories(${name} PRIVATE ${CMAKE_BINARY_DIR}/src/${lib})
+  endforeach()
+  list(APPEND _2y_libs int_modules_src qe_pseudo)
+  target_include_directories(${name} PRIVATE ${CMAKE_BINARY_DIR}/int_modules ${CMAKE_BINARY_DIR}/lib/qe_pseudo)
+  foreach(objlib IN LISTS _2y_libs)
+    if(objlib STREQUAL "qe_pseudo")
+      continue()
+    endif()
+    target_sources(${name} PRIVATE $<TARGET_OBJECTS:${objlib}>)
+  endforeach()
+  # the Fortran modules of these libraries must exist before compiling the interface
+  add_dependencies(${name} ${_2y_libs})
 
-  add_executable(${name} ${CMAKE_SOURCE_DIR}/src/driver/driver.c)
-  target_compile_definitions(${name} PRIVATE ${macro} ${PRECISION_DEFINITION})
-  target_include_directories(${name} PRIVATE ${YAMBO_INCLUDE_DIRS})
-  target_sources(${name} PRIVATE $<TARGET_OBJECTS:${name}_src>)
-  set_target_properties(${name} PROPERTIES 
-  LINKER_LANGUAGE C
-  LINK_FLAGS "-no-pie")
+  target_include_directories(${name} PRIVATE
+    ${YAMBO_INCLUDE_DIRS}
+    ${CMAKE_CURRENT_SOURCE_DIR}
+    ${HDF5_INCLUDE_DIRS}
+    ${NetCDF_INCLUDE_DIRS}
+    ${IOTK_INCLUDE_DIR}
+    ${LIBXC_INCLUDE_DIRS}
+    ${LIBXC_INCLUDE_DIR}
+  )
+  target_compile_definitions(${name} PRIVATE ${PRECISION_DEFINITION} _C_US _FORTRAN_US)
+  set_target_properties(${name} PROPERTIES LINK_FLAGS "-no-pie")
+
+  target_link_libraries(${name} PRIVATE
+    ${YAMBO_INTERNAL_LIBS}
+    ${YAMBO_EXTERNAL_LIBS}
+    ${IOTK_LIBRARY}
+    SystemDeps
+  )
+  if(DevXlib_FOUND)
+    target_link_libraries(${name} PRIVATE DevXlib::DevXlib)
+  endif()
+  if(ENABLE_MPI)
+    target_link_libraries(${name} PRIVATE MPI::MPI_Fortran)
+  endif()
 endfunction()

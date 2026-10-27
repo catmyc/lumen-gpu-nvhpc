@@ -1,67 +1,34 @@
-include(${CMAKE_SOURCE_DIR}/config/cmake/DriverShared.cmake)
+# p2y/CMakeLists.txt
 
-set(C_OBJS
-  ${CMAKE_SOURCE_DIR}/src/driver/command_line.c
-  ${CMAKE_SOURCE_DIR}/src/driver/get_libraries.c
-  ${CMAKE_SOURCE_DIR}/src/driver/get_runlevel.c
-  ${CMAKE_SOURCE_DIR}/src/driver/get_running_project.c
-  ${CMAKE_SOURCE_DIR}/src/driver/get_running_tool.c
-  ${CMAKE_SOURCE_DIR}/src/driver/get_version.c
-  ${CMAKE_SOURCE_DIR}/src/driver/input_file.c
-  ${CMAKE_SOURCE_DIR}/src/driver/launcher.c
-  ${CMAKE_SOURCE_DIR}/src/driver/load_environments.c
-  ${CMAKE_SOURCE_DIR}/src/driver/options_control.c
-  ${CMAKE_SOURCE_DIR}/src/driver/options_help.c
-  ${CMAKE_SOURCE_DIR}/src/driver/options_interfaces.c
-  ${CMAKE_SOURCE_DIR}/src/driver/options_maker.c
-  ${CMAKE_SOURCE_DIR}/src/driver/options_projects.c
-  ${CMAKE_SOURCE_DIR}/src/driver/options_yambo.c
-  ${CMAKE_SOURCE_DIR}/src/driver/options_ypp.c
-  ${CMAKE_SOURCE_DIR}/src/driver/title.c
-  ${CMAKE_SOURCE_DIR}/src/driver/tool_init.c
-  ${CMAKE_SOURCE_DIR}/src/driver/usage.c
-  ${CMAKE_SOURCE_DIR}/src/driver/use_me.c
+add_interface_executable(p2y
+  mod_pw_data.F90
+  qexml.F90
+  qexsd_p2y.F90
+  qeh5_module.F90
+  qexpt_p2y.F90
+  atmproj_tools.F90
+  pw_pseudo_read.F90
+  mod_p2y.F90
+  numrec_kinds.F90
+  mod_numerical.F90
+  numrec_module.F90
+  numrec_locate.F90
+  numrec_polint.F90
+  numrec_polcof.F90
+  numrec_ddpoly.F90
+  num_interpolation_module.F90
+  pw_struct_module.F90
+  pw_basis_module.F90
+  pw_wfc_module.F90
+  pw_pseudo_module.F90
+  pw_atoms_module.F90
+  pw_setqf.F90
+  qe_pseudo_init.F90
+  p2y_atmproj.F90
+  p2y_pseudo.F90
+  PP_PWscf_comp.F90
+  PP_PWscf_comp_nlcc.F90
+  p2y_db1.F90
+  p2y_wf.F90
+  p2y.F90
 )
-
-set(F_OBJS
-  ${CMAKE_SOURCE_DIR}/src/driver/mod_C_driver.F90
-  ${CMAKE_SOURCE_DIR}/src/driver/C_driver_transfer.F90
-)
-
-add_driver_executable(p2y _p2y "${C_OBJS}" "${F_OBJS}")
-
-target_link_libraries(p2y PRIVATE ${2Y_OBJECT_LIBS} ${2Y_EXTERNAL_LIBS} p2y_src interfaces_p2y_src)
-
-# Optional external libs
-find_package(OpenMP REQUIRED)
-target_link_libraries(p2y PRIVATE OpenMP::OpenMP_C)
-
-if(ENABLE_MPI)
-  target_link_libraries(p2y PRIVATE MPI::MPI_Fortran)
-endif()
-
-if(WITH_NETCDF)
-  target_include_directories(p2y PRIVATE ${NetCDF_INCLUDE_DIRS})
-  target_link_libraries(p2y PRIVATE ${NetCDF_LIBRARIES})
-  target_compile_definitions(p2y PRIVATE _NETCDF)
-endif()
-
-if(WITH_IOTK)
-  target_include_directories(p2y PRIVATE ${IOTK_INCLUDE_DIR})
-  target_link_libraries(p2y PRIVATE ${IOTK_LIBRARY})
-endif()
-
-if(WITH_HDF5)
-  target_include_directories(p2y PRIVATE ${HDF5_INCLUDE_DIRS})
-  target_link_libraries(p2y PRIVATE ${HDF5_LIBRARIES} ${HDF5_HL_LIBRARIES})
-endif()
-
-if(LIBXC_FOUND_BY_PACKAGE)
-  target_include_directories(p2y PRIVATE ${LIBXC_INCLUDE_DIR})
-  target_link_libraries(p2y PRIVATE Libxc::Libxc)
-else()
-  target_include_directories(p2y PRIVATE ${LIBXC_INCLUDE_DIR})
-  target_link_libraries(p2y PRIVATE ${LIBXC_LIBRARY})
-endif()
-
-target_compile_definitions(p2y PRIVATE ${PRECISION_DEFINITION})

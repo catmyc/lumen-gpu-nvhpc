@@ -16,7 +16,6 @@ set(OBJS_MODULE
   excitons_degeneracy_average.F90
   excitons_kinematics.F90
   excitons_symmetries.F90
-  excitons_lifetimes.F90
 )
 # CMakeLists.txt.in - Template for module folder
 

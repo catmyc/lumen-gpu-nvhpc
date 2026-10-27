@@ -1,5 +1,10 @@
 #=== Conditioanal flags program entry ===
 
+# The preprocessing step must only preprocess (no compiling/linking)
+if(NOT CMAKE_Fortran_PREPROCESSOR_FLAGS MATCHES "(^| )-E( |$)")
+  set(CMAKE_Fortran_PREPROCESSOR_FLAGS "-E -P ${CMAKE_Fortran_PREPROCESSOR_FLAGS}")
+endif()
+
 # Warning, if this action is done before calling find(MPI), cmake fails
 #string(APPEND CMAKE_C_FLAGS "${CMAKE_Fortran_PREPROCESSOR_FLAGS}")
 #string(APPEND CMAKE_C_FLAGS "-D_yambo ${CMAKE_Fortran_PREPROCESSOR_FLAGS}")
@@ -95,6 +100,10 @@ function(preprocess_fortran output_var)
   foreach(src ${ARGN})
     # Ensure full path to source file
     get_filename_component(src_abs ${src} ABSOLUTE)
+    if(NOT EXISTS ${src_abs})
+      message(STATUS "preprocess_fortran: skipping missing source ${src_abs}")
+      continue()
+    endif()
     get_filename_component(src_name ${src} NAME_WE)
     get_filename_component(src_path ${src} PATH)
 

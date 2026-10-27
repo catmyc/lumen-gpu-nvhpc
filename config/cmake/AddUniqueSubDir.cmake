@@ -1,10 +1,10 @@
-set(ADDED_SUBDIRS "")
-
+# Add a subdirectory only once per configure run.
+# A global property is used (and not a cache variable) so that re-running cmake
+# in an existing build directory adds the subdirectories again.
 function(add_unique_subdir src_dir bin_dir)
-  string(REPLACE "/" "_" src_key "${src_dir}") # normalize
-  #set(src_key "${src_dir}")
-  if(NOT DEFINED ADDED_${src_key})
+  get_property(_added GLOBAL PROPERTY YAMBO_ADDED_SUBDIRS)
+  if(NOT src_dir IN_LIST _added)
     add_subdirectory(${src_dir} ${bin_dir})
-    set(ADDED_${src_key} TRUE CACHE INTERNAL "subdir ${src_dir} added")
+    set_property(GLOBAL APPEND PROPERTY YAMBO_ADDED_SUBDIRS ${src_dir})
   endif()
 endfunction()
