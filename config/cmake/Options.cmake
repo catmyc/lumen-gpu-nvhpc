@@ -52,6 +52,9 @@ option(BUILD_YPP_RT    "COMPILE YPP_RT" OFF)
 option(BUILD_YAMBO_NL  "COMPILE YAMBO_NL" OFF)
 option(BUILD_YPP_NL    "COMPILE YPP_NL" OFF)
 
+option(BUILD_YAMBO_FL  "COMPILE YAMBO_FL" OFF)
+option(BUILD_YPP_FL    "COMPILE YPP_FL" OFF)
+
 # Automatically construct EXECUTABLE_TARGETS based on enabled components
 set(EXECUTABLE_TARGETS "")
 
@@ -91,6 +94,20 @@ if(BUILD_YAMBO_RT)
 endif()
 if(BUILD_YPP_RT)
   list(APPEND EXECUTABLE_TARGETS ypp_rt)
+endif()
+
+if(BUILD_YAMBO_NL)
+  list(APPEND EXECUTABLE_TARGETS yambo_nl)
+endif()
+if(BUILD_YPP_NL)
+  list(APPEND EXECUTABLE_TARGETS ypp_nl)
+endif()
+
+if(BUILD_YAMBO_FL)
+  list(APPEND EXECUTABLE_TARGETS yambo_fl)
+endif()
+if(BUILD_YPP_FL)
+  list(APPEND EXECUTABLE_TARGETS ypp_fl)
 endif()
 
 # Export it as a cached string for visibility
