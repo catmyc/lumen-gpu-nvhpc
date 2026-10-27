@@ -86,37 +86,25 @@ module interfaces
      !
    end subroutine
    !
-   subroutine LINEAR_ALGEBRA_driver(idriver,lib_in,M,M_slk,M_bse,B,B_slk,C,C_slk,V_left,V_right,E_real,&
-&                                   E_cmpl,SVD_digits,det)
-     !
-     use matrix,         ONLY:PAR_matrix
-     use pars,           ONLY:SP
-     use BS,             ONLY:BS_block
-     !
-     integer                    :: idriver
-     integer,          optional :: lib_in
-     complex(SP),      optional :: M(:,:)
-     type(PAR_matrix), optional :: M_slk
-     type(BS_block),   optional :: M_bse(:)
-     complex(SP),      optional :: B(:,:)
-     type(PAR_matrix), optional :: B_slk
-     complex(SP),      optional :: C(:,:)
-     type(PAR_matrix), optional :: C_slk
-     complex(SP),      optional :: V_left(:,:)
-     complex(SP),      optional :: V_right(:,:)
-     real(SP),         optional :: E_real(:)
-     complex(SP),      optional :: E_cmpl(:)
-     integer,          optional :: SVD_digits 
-     complex(SP),      optional :: det
-     !
-   end subroutine
+#if defined _LDIAGO
+   subroutine K_stored_in_a_blacs_matrix_ldiago(i_BS_mat, BS_mat_dim, diago_mat, mpicxt, blacs_blk_size )
+     use ldiago_interface, ONLY:YDIAGO_INT,c_ptr
+     integer,             intent(in)   :: i_BS_mat
+     integer,             intent(in)   :: BS_mat_dim
+     type(c_ptr),         intent(out)  :: mpicxt, diago_mat
+     integer(YDIAGO_INT), intent(out)  :: blacs_blk_size 
+   end subroutine K_stored_in_a_blacs_matrix_ldiago
    !
-  subroutine LDIAGO_driver(i_BS_mat, BS_energies, BS_VR, &
+   subroutine LDIAGO_driver(i_BS_mat, diago_mat, mpicxt, &
+    & blacs_blk_size, BS_energies, BS_VR, &
     & neigs_this_cpu, neig_shift, neigs_range, eigvals_range, &
     & BS_VL, BS_overlap, solver_type, elpasolver)
-    use pars,           ONLY:SP
+    use pars,             ONLY:SP
+    use ldiago_interface, ONLY:YDIAGO_INT,c_ptr
     implicit none
     integer, intent(in)      :: i_BS_mat
+    type(c_ptr), intent(in)  :: mpicxt, diago_mat
+    integer(YDIAGO_INT), intent(in) :: blacs_blk_size 
     complex(SP), allocatable :: BS_energies(:)
     complex(SP), allocatable, target :: BS_VR(:,:) 
     integer, intent(out)     :: neigs_this_cpu  
@@ -127,7 +115,38 @@ module interfaces
     character, optional                :: solver_type
     integer,  optional                 :: elpasolver
     complex(SP),pointer,optional       :: BS_overlap(:,:)
-  end subroutine LDIAGO_driver
+   end subroutine LDIAGO_driver
+#endif
+
+
+#if defined _CHASE
+   subroutine CHASE_driver(N,neig,M_slk,V_right,V_left,E_cmpl,E_real)
+     use pars,          ONLY:SP
+     use matrix,        ONLY:PAR_matrix
+     integer, intent(in)           :: N
+     integer, intent(in)           :: neig
+     type(PAR_matrix), intent(in)  :: M_slk
+     complex(SP),      intent(out) :: V_right(N,neig)
+     complex(SP),      intent(out), optional :: V_left(N,neig)
+     real(SP),         intent(out), optional :: E_real(neig)
+     complex(SP),      intent(out), optional :: E_cmpl(neig)
+   end subroutine CHASE_driver
+#endif
+
+
+   subroutine ODIAGO_driver(N,neig,ncpu_blacs,M_slk,V_right,V_left,E_cmpl,E_real)
+     use pars,          ONLY:SP
+     use matrix,        ONLY:PAR_matrix
+     integer, intent(in)           :: N
+     integer, intent(in)           :: neig
+     integer, intent(in)           :: ncpu_blacs
+     type(PAR_matrix), intent(in)  :: M_slk
+     complex(SP),      intent(out) :: V_right(N,neig)
+     complex(SP),      intent(out), optional :: V_left(N,neig)
+     real(SP),         intent(out), optional :: E_real(neig)
+     complex(SP),      intent(out), optional :: E_cmpl(neig)
+   end subroutine ODIAGO_driver
+
 
    subroutine el_density_and_current(E,k,rho,drho,J,bands,force_spatial_inversion)
      use pars,           ONLY:SP
@@ -155,10 +174,11 @@ module interfaces
      integer,  optional, intent(in) ::bands(2)
    end subroutine el_magnetization
    !
-   subroutine el_density_of_states(Xk,Xen,dos_E,DOS_broadening,DOS_bands,dos_value,&
-&                                  USE_the_DbGd,USE_Eo,USE_W,USE_occupations,WF_fac,PDOS_fac)
-     use pars,           ONLY:SP
+   subroutine el_density_of_states(Xk,Xen,dos_E,DOS_broadening,DOS_bands,dos_value,damp_type,&
+&                     USE_the_DbGd,USE_Eo,USE_W,USE_occupations,WF_fac,PDOS_fac)
+     use pars,           ONLY:SP,schlen
      use electrons,      ONLY:levels
+     use smearing,       ONLY:smear_r
      use R_lattice,      ONLY:bz_samp 
      use electrons,      ONLY:n_spin
      type(bz_samp), intent(in)  :: Xk
@@ -166,6 +186,7 @@ module interfaces
      real(SP),      intent(in)  :: dos_E,DOS_broadening
      integer,       intent(in)  :: DOS_bands(2)
      real(SP),      intent(out) :: dos_value(n_spin)
+     character(schlen), intent(in) :: damp_type
      logical,  optional, intent(in) :: USE_Eo,USE_W,USE_occupations,USE_the_DbGd
      real(SP), pointer, optional, intent(in) :: WF_fac(:,:,:)
      real(SP), pointer, optional, intent(in) :: PDOS_fac(:,:,:)
@@ -284,13 +305,6 @@ module interfaces
      complex(SP), target, allocatable, intent(in)  :: BS_V_left(:,:)
      complex(SP), pointer, optional,   intent(in)  :: BS_Overlap(:,:) 
    end subroutine K_diago_L_res
-   !
-   subroutine K_stored_in_a_big_matrix(i_BS_mat,BS_mat_dim,BS_mat,iq,what)
-    use pars,           ONLY:SP
-    integer,      intent(in) :: i_BS_mat,iq,BS_mat_dim
-    complex(SP), allocatable, target :: BS_mat(:,:) 
-    character(*), intent(in) :: what
-   end subroutine K_stored_in_a_big_matrix
    !
    subroutine K_diago_perturbative(pert_dim, what, i_BS_mat, &
     &           BS_corrections, BS_VR, neigs_this_cpu, neig_shift, BS_VL, BS_Overlap) 

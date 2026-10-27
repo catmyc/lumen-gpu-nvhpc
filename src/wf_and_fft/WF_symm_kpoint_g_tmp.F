@@ -58,6 +58,8 @@ subroutine WF_symm_kpoint_g_tmp(b_to_load,ik,i_sp_pol,isymm,ig0,WF,WF_k_out)
  !
  if(isymm==idt_index.and.ig0==1) then
    WF_k_out=cZERO
+   nullify(WF_p)
+   nullify(WF_p_out)
    do ib=b_to_load(1),b_to_load(2)
      i_wf=WF%index(ib,ik,i_sp_pol)
      WF_p => DEV_VAR(WF%c)(:,:,i_wf)
@@ -74,6 +76,8 @@ subroutine WF_symm_kpoint_g_tmp(b_to_load,ik,i_sp_pol,isymm,ig0,WF,WF_k_out)
          ig=DEV_VAR(wf_igk)(ic,ik)
          WF_p_out(ig,1)=WF_p(ig,1)
        enddo
+       !DEV_OMPGPU end target
+       !DEV_ACC_DEBUG end data
        !
      else
        !
@@ -87,6 +91,8 @@ subroutine WF_symm_kpoint_g_tmp(b_to_load,ik,i_sp_pol,isymm,ig0,WF,WF_k_out)
          WF_p_out(ig,1)=WF_p(ig,1)
          WF_p_out(ig,2)=WF_p(ig,2)
        enddo
+       !DEV_OMPGPU end target
+       !DEV_ACC_DEBUG end data
        !
      endif
      !
@@ -111,12 +117,6 @@ subroutine WF_symm_kpoint_g_tmp(b_to_load,ik,i_sp_pol,isymm,ig0,WF,WF_k_out)
  !
  kphase=kphase*gphase
  !
- !if(ik==13) then
- !  call c2a(v_in=krot,mode='kc2i')
- !  call c2a(v_in=G_cc,mode='kc2i')
- !  write(*,*) isymm,isymm_m1,ig0,kphase,gphase,dot_product(dl_tra(:,isymm),G_cc),G_cc,krot
- !endif
- !
  if (n_spinor==2) ssop_loc=DEV_VAR(spin_sop)(:,:,isymm)
  !
  do ic=1,ic_max
@@ -126,6 +126,9 @@ subroutine WF_symm_kpoint_g_tmp(b_to_load,ik,i_sp_pol,isymm,ig0,WF,WF_k_out)
    wf_tab_loc(ic,2)=igr
    wf_tab_loc(ic,3)=DEV_VAR(G_m_G)(igr,ig0)
  enddo
+ !
+ nullify(WF_p)
+ nullify(WF_p_out)
  !
  do ib=b_to_load(1),b_to_load(2)
    !
@@ -149,6 +152,8 @@ subroutine WF_symm_kpoint_g_tmp(b_to_load,ik,i_sp_pol,isymm,ig0,WF,WF_k_out)
        gphase=cmplx(cos(DEV_VAR(g_phs)(igr,isymm)),sin(DEV_VAR(g_phs)(igr,isymm)))
        WF_k_tmp(igs,1)=WF_p(ig,1)*conjg(gphase)*conjg(kphase)
      enddo
+     !DEV_OMPGPU end target
+     !DEV_ACC_DEBUG end data
      !
    else
      !
@@ -166,6 +171,8 @@ subroutine WF_symm_kpoint_g_tmp(b_to_load,ik,i_sp_pol,isymm,ig0,WF,WF_k_out)
        WF_k_tmp(igs,2)=ssop_loc(2,1)*WF_p(ig,1)+ssop_loc(2,2)*WF_p(ig,2)
        WF_k_tmp(igs,:)=WF_k_tmp(igs,:)*conjg(gphase)*conjg(kphase)
      enddo
+     !DEV_OMPGPU end target
+     !DEV_ACC_DEBUG end data
    endif
    !
    ! take care of time reversal if needed

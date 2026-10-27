@@ -66,6 +66,7 @@ module BS_solvers
  real(SP) :: BSS_trange_E(2)      ! find eigenvalues in this energy range. Ldiago
  real(SP) :: BSS_er(2)
  real(SP) :: BSS_dr(2)
+ character(schlen) :: BSS_damp_type="Lorentzian"
  real(SP) :: BSS_damp_reference
  real(SP) :: BSS_q0(3)
  real(SP) :: BSS_E_dir(3)         ! Electric field
@@ -86,12 +87,14 @@ module BS_solvers
  logical  :: run_inversion=.FALSE.
  logical  :: run_Diago=.FALSE.
  logical  :: load_Diago=.FALSE.
+ logical  :: run_Diagx=.FALSE.
+ logical  :: run_Chase=.FALSE.
  logical  :: run_Slepc=.FALSE.
  !
  ! Solvers (Diago)
  !=========
  logical  :: BSS_write_eig_2_db
- character(1) :: BSS_ldiago_solver     ! "s" for scalapack / "e" for elpa
+ character(2) :: BSS_ldiago_solver     ! "s" for scalapack / "e2" for elpa2 / "e1" for elpa1
  !
  ! Solvers (Haydock)
  !=========
@@ -174,7 +177,7 @@ module BS_solvers
    !
    integer function io_BSS_diago(iq,i_BS_mat,ID,X_static,bsE,bsRl,BsRr,BsE_corr,&
    &                        bsL_magn,bsR_magn,bsL_kerr,bsR_kerr,bsR_dich,&
-   &                        bsR_mespin,bsR_meorb,bsR_pl,BS_mat,write_ev)
+   &                        bsR_mespin,bsR_meorb,bsR_pl,BS_mat,write_ev,eig_range)
      use pars,          ONLY:SP
      use X_m,           ONLY:X_t
      implicit none
@@ -187,6 +190,7 @@ module BS_solvers
 &                                    bsR_magn(:,:),bsRl(:),bsRr(:)
      complex(SP)        ,optional :: BS_mat(:,:)
      logical, optional            :: write_ev
+     integer, optional            :: eig_range(2)
    end function
 
    subroutine write_bs_ev_par(iq, i_BS_mat, neigs_this_cpu, neig_shift, BS_VR, BS_VL)

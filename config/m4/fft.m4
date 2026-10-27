@@ -95,10 +95,10 @@ if test -d "${MKLROOT}" &&  test x"$try_fft_libs" = "x" ; then
    mkl_libdir="${MKLROOT}/lib/intel64"
    case "${FCKIND}" in
    *gfortran* )
-   	try_fft_libs="-L${mkl_libdir} -lmkl_gf_lp64 -lmkl_core -lmkl_sequential -lpthread -lm"
+   	try_fft_libs="-L${mkl_libdir} -Wl,-rpath,${mkl_libdir} -lmkl_gf_lp64 -lmkl_core -lmkl_sequential -lpthread -lm"
     ;;
     *intel* | *pgi* | *nvfortran* )
-   	try_fft_libs="-L${mkl_libdir} -lmkl_intel_lp64 -lmkl_intel_thread -lmkl_core -liomp5 -lpthread -lm"
+   	try_fft_libs="-L${mkl_libdir} -Wl,-rpath,${mkl_libdir} -lmkl_intel_lp64 -lmkl_intel_thread -lmkl_core -liomp5 -lpthread -lm"
     ;;
     esac 
 fi
@@ -296,7 +296,7 @@ if test "$HAVE_FFTW" = "yes" ; then HAVE_FFT=yes ; fi
 #
 if test x"$compile_fftqe" = "xyes" ; then 
     AC_F77_WRAPPERS
-    AC_DEFINE(_FFTQE)
+    AC_DEFINE([_FFTQE], [1], [Define if Quantum ESPRESSO FFT library is enabled.])
     AC_CONFIG_HEADERS([lib/fftqe/c_defs.h:lib/fftqe/c_defs.h.in])
     AC_CONFIG_FILES([lib/fftqe/fftqe_defs.h:lib/fftqe/fftqe_defs.h.in])
     #

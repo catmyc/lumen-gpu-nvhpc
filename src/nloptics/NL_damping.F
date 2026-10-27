@@ -22,7 +22,7 @@ subroutine NL_damping(E,ik,i_sp_pol,dG_lesser,I_relax)
  use pars,           ONLY:SP,cI,rZERO
  use zeros,          ONLY:zero_dfl
  use parallel_m,     ONLY:PAR_Xk_nibz,PAR_Xk_ibz_index
- use electrons,      ONLY:levels,n_sp_pol
+ use electrons,      ONLY:levels,n_sp_pol,spin_occ
  use real_time,      ONLY:Phase_LifeTime,RAD_LifeTime
  use nl_optics,      ONLY:NL_bands
  use QP_m,           ONLY:QP_nk
@@ -107,6 +107,10 @@ subroutine NL_damping(E,ik,i_sp_pol,dG_lesser,I_relax)
 !$omp end parallel do
    !
  endif
+ !
+ ! This factor make calculation with and without spin-orbit equivalent
+ !
+ I_relax(:,:,ik_mem,i_sp_pol)=I_relax(:,:,ik_mem,i_sp_pol)*2._SP/spin_occ
  !
 end subroutine NL_damping
 

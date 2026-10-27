@@ -17,7 +17,7 @@ subroutine YPP_SET_defaults()
 &                         BSiq,l_PROJECT_atom,PDOS_atoms,PDOS_kinds,PDOS_wfcs,PDOS_l,PDOS_j,PDOS_m,&
 &                         EXCITON_Res_treshold,EXCITON_E_treshold,l_PROJECT_line,l_PROJECT_plane,K_grid,&
 &                         MAGNON_Res_threshold,DIPs_C_bands,DIPs_V_bands,DIPs_E_range,&
-&                         symm_thresh,l_sp_symm,l_exc_symm
+&                         symm_thresh,mix_thresh,l_sp_symm,l_exc_symm,exc_kind
  use YPP_symm,       ONLY:wf_ng_cut
  use units,          ONLY:FS2AUT
  use interpolate,    ONLY:INTERP_shell_factor,interpls,max_interpls
@@ -26,6 +26,7 @@ subroutine YPP_SET_defaults()
  use stderr,         ONLY:write_to_log  
  use wave_func,      ONLY:wf_ng
  use LIVE_t,         ONLY:live_timing_is_on
+ use YPP_post_bse,   ONLY:l_exc_exc_trans,l_shift_current,l_exc_neq_arpes
 #if defined _YPP_SC
  use YPPm,           ONLY:l_mean_potential,B_field,B_psi,B_theta,l_angular_momentum,l_position
 #endif
@@ -34,7 +35,7 @@ subroutine YPP_SET_defaults()
 &                         Eh_pumped_pair_deltaE,Eh_pumped_pair_energy,Eh_pumped_pair_width,l_RealTime,l_RT_dos,&
 &                         l_RT_abs,l_RT_bands,l_RT_DBs,l_RT_density,l_RT_energy,l_RT_lifetimes,l_RT_occupations,&
 &                         l_RT_time,l_RT_X,Eh_pumped_pair_n_BZ_regions,Probe_Keyword ,Pump_Keyword,X_order,&
-&                         Eh_mu,Eh_temp,h_mu_autotune_thr,RT_p_format,l_RT_G_two_times,X_kind,Pump_path,l_RT_ARPES
+&                         Eh_mu,Eh_temp,h_mu_autotune_thr,RT_p_format,l_RT_G_two_times,X_kind,Pump_path
  use fields,         ONLY:n_ext_fields
 #endif
 #if defined _YPP_ELPH
@@ -91,7 +92,6 @@ subroutine YPP_SET_defaults()
  !
  l_RT_X           =.FALSE.
  l_RT_abs         =.FALSE.
- l_RT_ARPES       =.FALSE.
  l_RT_occupations =.FALSE.
  l_RT_lifetimes   =.FALSE.
  l_RT_density     =.FALSE.
@@ -167,10 +167,18 @@ subroutine YPP_SET_defaults()
  WF_multiplier=1._SP
  BSiq=1
  AVE_exc='h'
+ exc_kind="exciton"
  !
  ! EXC Symm analysis
  !
  symm_thresh=0.01_SP
+ mix_thresh=0.01_SP
+ !
+ ! Post BSE
+ !
+ l_exc_exc_trans=.false.
+ l_shift_current=.false.
+ l_exc_neq_arpes=.false.
  !
 #if defined _YPP_ELPH
  !

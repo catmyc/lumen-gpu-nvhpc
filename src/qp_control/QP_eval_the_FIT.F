@@ -7,7 +7,8 @@
 !
 complex(SP) function QP_eval_the_FIT(i_ACTION,i_sp_pol,Energy,E_ref_in,bands,E,k,what,is_valence)
  !
- use pars,          ONLY:SP,cZERO
+ use pars,          ONLY:SP,cZERO,schlen
+ use functions,     ONLY:Fermi_fnc_derivative
  use units,         ONLY:HA2EV
  use electrons,     ONLY:levels,n_spin,n_spinor
  use R_lattice,     ONLY:bz_samp
@@ -22,6 +23,7 @@ complex(SP) function QP_eval_the_FIT(i_ACTION,i_sp_pol,Energy,E_ref_in,bands,E,k
  real(SP)        ::Energy,E_ref_in(2)
  character(1), intent(in) ::what
  logical,      intent(in) ::is_valence
+ character(schlen) :: damp_type
  !
  ! Work Space
  !
@@ -67,10 +69,13 @@ complex(SP) function QP_eval_the_FIT(i_ACTION,i_sp_pol,Energy,E_ref_in,bands,E,k
    ! Constant correction 
    QP_eval_the_FIT=QP_action(i_ACTION)%CTL(i_sp_pol)%W(iref+1)
    !
+   damp_type="FermiDer"
+   !
    ! DOS proportional correction
    M_factor=QP_action(i_ACTION)%CTL(i_sp_pol)%W_dos(jref+1)
    if (abs(M_factor)>0.) then
-     call el_density_of_states(k,E,Energy,0.1_SP/HA2EV,bands,dos_factor,USE_the_DbGd=.FALSE.,USE_Eo=.TRUE.)
+     call el_density_of_states(k,E,Energy,0.1_SP/HA2EV,bands,dos_factor,damp_type, &
+&                              USE_the_DbGd=.FALSE.,USE_Eo=.TRUE.)
      QP_eval_the_FIT=QP_eval_the_FIT+M_factor*dos_factor(i_sp_pol)*real(n_spinor,SP)
    endif
    !

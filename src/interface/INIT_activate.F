@@ -29,9 +29,6 @@ subroutine INIT_activate()
 #if defined  _ELPH 
  use ELPH,           ONLY:elph_use_q_grid
 #endif
-#if defined _SCALAPACK
- use drivers,        ONLY:l_slk_test
-#endif
  use drivers,        ONLY:l_gpu_test
  !
  implicit none
@@ -40,12 +37,23 @@ subroutine INIT_activate()
  integer          :: i1
 #endif
  character(2)     :: X_kind
+ logical          :: use_x_cpu
+ logical          :: use_x_and_io_cpu
+ logical          :: use_bse_optics
+ logical          :: use_bse_solver
+ logical          :: use_gw_or_life
  !
- !Common
+ use_x_cpu = (l_optics.and..not.l_bse) .or. l_em1s .or. l_em1d .or. l_ppa .or. l_mpa .or. l_life .or. l_X
+ use_x_and_io_cpu = l_em1s .or. l_em1d .or. l_ppa .or. l_mpa .or. l_life .or. l_X
+ use_bse_optics = l_optics .and. l_bse
+ use_bse_solver = (l_optics .and. l_bse .and. l_bss) .or. (l_bse .and. l_rpa_IP)
+ use_gw_or_life = l_gw0 .or. l_life
+ !
+ ! Common controls
  !
  call initactivate(1,'StdoHash Nelectro NelCond ElecTemp BoseTemp OccTresh NLogCPUs DBsIOoff DBsFRAGpm EvalMagn MEM_tresh DegFix')
  !
- !FFT
+ ! FFT controls
  !
  if (any((/l_optics.and.l_chi,l_optics.and.l_bse,l_em1d,l_X,&
 &          l_em1s,l_acfdt,l_HF_and_locXC,l_col_cut/))) call initactivate(1,'FFTGvecs WFbuffIO')
@@ -59,13 +67,13 @@ subroutine INIT_activate()
  !
  ! CPU structure
  !
- if((l_optics.and..not.l_bse).or.l_em1s.or.l_em1d.or.l_ppa.or.l_mpa.or.l_life.or.l_X) then
-     if (l_em1s.or.l_em1d.or.l_ppa.or.l_mpa.or.l_life.or.l_X) then
-       call CPU_activate("X_and_IO")
-     else
-       call CPU_activate("X")
-     endif
-     call initactivate(1,'X_Threads')
+ if (use_x_cpu) then
+   if (use_x_and_io_cpu) then
+     call CPU_activate("X_and_IO")
+   else
+     call CPU_activate("X")
+   endif
+   call initactivate(1,'X_Threads')
    if (l_elel_corr.or.l_elphoton_corr) then
      call CPU_activate("DIP")
      call initactivate(1,'X_Threads DIP_Threads')
@@ -84,13 +92,6 @@ subroutine INIT_activate()
    call CPU_activate("SE")
    call initactivate(1,'SE_Threads')
  endif
- !
-#if defined _SCALAPACK
- if (l_slk_test) then
-   call initactivate(1,"SLKdim")
-   call CPU_activate("SLK")
- endif
-#endif
  !
  if (l_gpu_test) then
    call initactivate(1,"GPUdim")
@@ -123,7 +124,7 @@ subroutine INIT_activate()
    call initactivate(1,'DIP_Threads NL_Threads OSCLL_Threads')
  endif
 #endif
-!
+  !
 #if defined _FL
  if (l_fl_optics) then
    call CPU_activate("FL")
@@ -131,7 +132,7 @@ subroutine INIT_activate()
  endif
 #endif
  !
- if (l_bse) then
+ if (use_bse_optics) then
    call CPU_activate("BS")
    call CPU_activate("DIP")
    call initactivate(1,'X_Threads DIP_Threads K_Threads')
@@ -206,8 +207,8 @@ subroutine INIT_activate()
    if (.not.l_rpa_IP) call X_activate(X_kind,(/'NGsBlk'/))
    !
    call X_activate(X_kind,(/'QpntsR','BndsRn',&
-&                  'GrFnTp','EnRnge','DmRnge','DmERef','CGrdSp','ETStps','EMStps',&
-&                  'DrudeW','EhEngy','LongDr'/))
+&                  'GrFnTp','EnRnge','DmRnge','DmType','DmERef','DmType','CGrdSp','ETStps', &
+&                  'EMStps','DrudeW','EhEngy','LongDr'/))
    call initactivate(1,'DrClassic')
    if (.not.l_rpa_IP) call initactivate(1,'WriteXo')
    !
@@ -250,7 +251,7 @@ subroutine INIT_activate()
    ! Special case: The BSE equation is used to build up the BSE_Fxc kernel.
    if (l_bs_fxc) then
      call initactivate(1,'FxcGRLc FxcSVdig FxcRetarded FxcMEStps')
-     call initactivate(1,'BLongDir QPropDir BEnRange BDmRange BEnSteps')
+     call initactivate(1,'BLongDir QPropDir BEnRange BDmType BDmRange BEnSteps')
      !call initactivate(1,'EFieldDir QPropDir BEnRange BDmRange BEnSteps')
    endif
    !
@@ -287,9 +288,9 @@ subroutine INIT_activate()
  !
  ! BSE solver
  !
- if (l_optics.and.l_bse.and.l_bss.or.(l_bse.and.l_rpa_IP)) then
+ if (use_bse_solver) then
    !
-   call initactivate(1,'BEnRange BDmRange BDmERef BEnSteps BLongDir QPropDir')
+   call initactivate(1,'BEnRange BDmType BDmRange BDmERef BEnSteps BLongDir QPropDir')
    !call initactivate(1,'BEnRange BDmRange BDmERef BEnSteps EFieldDir QPropDir')
    call initactivate(1,'BSEprop BSEdips')
    !
@@ -307,6 +308,8 @@ subroutine INIT_activate()
      call initactivate(1,'BSSNEig BSSEnTarget BSSSlepcApproach BSSSlepcPrecondition BSSSlepcExtraction')
      call initactivate(1,'BSSSlepcMaxIt BSSSlepcNCV BSSSlepcMPD BSSSlepcTol BSSSlepcMatrixFormat')
    endif
+   !
+   if (index(BSS_mode,'c')/=0)  call initactivate(1,'WRbsWF BSSPertWidth BSSNEig')
    !
    ! Special project dependent variables
    !
@@ -326,7 +329,8 @@ subroutine INIT_activate()
 #endif
    !
    call initactivate(1,'ShiftedPaths')
-   call X_activate('Xs',(/'QpntsR','BndsRn','NGsBlk','GrFnTp','DmRnge','CGrdSp','EhEngy','LongDr','DrudeW'/))
+   call X_activate('Xs',(/'QpntsR','BndsRn','NGsBlk','GrFnTp','DmRnge','DmType','CGrdSp', &
+&                         'EhEngy','LongDr','DrudeW'/))
    call initactivate(1,'XTermKind')
    call initactivate(1,'XTermEn')
    call initactivate(1,'OptDipAverage')
@@ -349,7 +353,7 @@ subroutine INIT_activate()
    endif
    if (l_mpa) then
      call X_activate('Xm',(/'QpntsR','BndsRn','NGsBlk','CGrdSp',&
-&                           'EhEngy','LongDr','EnSamp','EnGrid','EnRnge','ImRnge','DmRnge','ETStps','IntSol'/))
+&                           'EhEngy','LongDr','EnSamp','EnGrid','EnRnge','ImRnge','DmRnge','DmType','ETStps','IntSol'/))
      call initactivate(1,'mpERdb')
    endif
    if (l_cohsex) then
@@ -376,7 +380,7 @@ subroutine INIT_activate()
  !
  ! GW/Life
  !
- if (l_gw0.or.l_life) then
+ if (use_gw_or_life) then
    !
    if (l_gw0.and..not.trim(QP_solver)=="g".and.(l_elel_corr.or.l_elph_corr)) call initactivate(1,'QPsymmtrz')
    !
@@ -419,7 +423,7 @@ subroutine INIT_activate()
        if (.not.l_elphoton_corr) then
          if (.not.l_ppa.and..not.l_mpa.and..not.l_cohsex) &
 &          call X_activate('Xd',(/'BndsRn','NGsBlk',&
-&                          'DmRnge','DmERef','CGrdSp','ETStps','EMStps',&
+&                          'DmRnge','DmERef','DmType','CGrdSp','ETStps','EMStps',&
 &                          'DrudeW','EhEngy','LongDr'/)) 
          if (.not.l_cohsex) call initactivate(1,'GTermKind GTermEn DysSolver')
          if (     l_cohsex) call initactivate(1,'UseEbands')
@@ -437,7 +441,7 @@ subroutine INIT_activate()
      !
      if (l_life.and..not.l_phel_corr) then
        call initactivate(1,'LifeTrCG')
-       if (l_elel_corr) call X_activate('Xd',(/'BndsRn','NGsBlk','DmRnge','CGrdSp','DrudeW','EhEngy','LongDr'/)) 
+       if (l_elel_corr) call X_activate('Xd',(/'BndsRn','NGsBlk','DmRnge','DmType','CGrdSp','DrudeW','EhEngy','LongDr'/)) 
      endif
    endif
    !
@@ -481,13 +485,13 @@ subroutine INIT_activate()
  !
  ! Exciton-phonon Self-energy
  !
- if (l_EXCPH_gkkp)     call initactivate(1,'ELPhExcStates ELPhExcSum LoutPath FANdEtresh EkpqShFact LDamping')
+ if (l_EXCPH_gkkp)     call initactivate(1,'ELPhExcStates ELPhExcSum LoutPath FANdEtresh EkpqShFact DmType LDamping')
  if (l_EXCPH_gkkp)     call initactivate(1,'ConstElph AbsElph AbsExc HoleContributionOnly ElectronContributionOnly MaxKShells')
  if (l_EXCPH_lifetime) call initactivate(1,'BoseTemp ElPhModes EXCTemp AlphaQ ExcPhOffDiago')
  if (l_EXCPH_lifetime) call initactivate(1,'InterpG2 NoMatrxEl KeepDeg ')
  if (l_EXCPH_optics)  then
-   call initactivate(1,'EXCTemp AlphaQ ElPhModes PLqres DbGdOnlyPh DbGdWEIGHTs NoMatrxEl EnRngeXd DmRngeXd ETStpsXd')
-   call initactivate(1,'EXCPHdEtresh DbGdOnlyPh DbGdWEIGHTs NoMatrxEl EnRngeXd DmRngeXd ETStpsXd')
+   call initactivate(1,'EXCTemp AlphaQ ElPhModes PLqres DbGdOnlyPh DbGdWEIGHTs NoMatrxEl')
+   call initactivate(1,'EXCPHdEtresh DbGdOnlyPh DbGdWEIGHTs NoMatrxEl EnRngeXd DmType DmRngeXd ETStpsXd')
  endif
  !
 #endif
@@ -590,10 +594,11 @@ subroutine INIT_activate()
  !
 #if defined _NL
  if (l_nl_optics) then
-   call initactivate(1,'FFTGvecs NLBands NLHoleBands NLElecBands NLverbosity NLstep NLtime NLintegrator NLCorrelation NLLrcAlpha')
+   call initactivate(1,'FFTGvecs NLBands NLHoleBands NLElecBands NLverbosity NLstep')
+   call initactivate(1,'NLtime NLintegrator NLCorrelation NLLrcAlpha')
    call initactivate(1,'TestOSCLL NoUseSymm VelGaugeNoDiam')
    if(.not.l_nl_p_and_p) call initactivate(1,'NLEnRange NLEnSteps NLrotaxis NLAngSteps NLMaxAng')
-   if(     l_nl_p_and_p) call initactivate(1,'IOtime IOCachetime SaveVbhistory FLOrder')
+   if(     l_nl_p_and_p) call initactivate(1,'NLStepDiv IOtime IOCachetime SaveVbhistory FLOrder')
    call initactivate(1,'NLDamping RADLifeTime UseDipoles FrSndOrd NoComprCOLL COLLCut EvalCurrent InducedField') 
    call initactivate(1,'TestOSCLL Gauge RADLifeTime HARRLvcs EXXRLvcs CORRLvcs') 
    call init_QP_ctl_switch('G')
@@ -661,9 +666,6 @@ subroutine CPU_activate(what)
  if (what=="X_and_IO".or.what=="X".or.what=="BS") call initactivate(1,what//"_nCPU_LinAlg_INV")
  if (what=="BS")                                  call initactivate(1,what//"_nCPU_LinAlg_DIAGO")
  if (what=="SE".and.l_sc_run)                     call initactivate(1,what//"_nCPU_LinAlg_DIAGO")
-#endif
-#if defined _SCALAPACK &&  defined _MPI
- if (what=="SLK")             call initactivate(1,what//"_nCPU_LinAlg_INV")
 #endif
  !
 end subroutine

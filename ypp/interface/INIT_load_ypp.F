@@ -26,14 +26,16 @@ subroutine INIT_ypp_load(defs)
 &                        SOC_bands_buffer,SOC_bands_to_map,SOC_split,state_ctl,AVE_exc,BSiq_via_command_line,&
 &                        WF_multiplier,WF_ref,what_to_write,BSiq,PROJECT_mode,PROJECT_N_perp,PROJECT_steps,PROJECT_threshold,&
 &                        DIPs_direction,DIPs_E_range,DIPs_C_bands,DIPs_V_bands,DIPs_kind,center_kind,MAGNON_Res_threshold,&
-&                        epsi0,symm_thresh,EXC_mass,EXC_Phi_Grid,EXC_shift,EXC_temp
+&                        epsi0,symm_thresh,mix_thresh,EXC_mass,EXC_Phi_Grid,EXC_shift,EXC_temp,BrdType
  use YPP_symm,      ONLY:wf_ng_cut
+ use YPP_post_bse,  ONLY:PB_conf,Def_DIP_dir,DIP_plane,Single_Exc_Pol,Exc_Range,&
+ &                       Ini_Exc_cut,Fin_Exc_cut,Zeroing_Disconnected_cut,Eeh_threshold
 #if defined _YPP_RT
  use YPPm,          ONLY:Nel_fac
  use YPP_real_time, ONLY:RT_conf,Eh_pumped_Nel,Eh_pumped_pair_deltaE,Rho_deph,ypp_chirp,&
 &                        Eh_pumped_pair_width,Probe_Keyword,Pump_Keyword,X_order,X_kind,Eh_pumped_pair_energy,&
 &                        Eh_pumped_pair_BZ_width,Eh_mu,Eh_temp,h_mu_autotune_thr,TRabsWHAT,TRabsDIP_plane,&
-&                        TRabsMODE,TRabsDIP_dir,TRabs_Eeh_treshold,TRabs_Exc_Pol,TRabs_exc,Pump_path,RT_pol_mode
+&                        TRabsMODE,TRabsDIP_dir,TRabs_Eeh_treshold,TRabs_Exc,Pump_path,RT_pol_mode 
  use real_time,     ONLY:RT_bands
  use fields,        ONLY:n_ext_fields
 #endif
@@ -63,7 +65,7 @@ subroutine INIT_ypp_load(defs)
  call INIT_C_driver_runlevels(defs)
  !
  !=======
- ! CPU's
+ ! CPU‘s
  !=======
  !
 #if defined _MPI 
@@ -89,6 +91,11 @@ subroutine INIT_ypp_load(defs)
  call it('r',defs,'wavefunction','[R] Wavefunction')
  call it('r',defs,'group_symm',  '[R] Symmetry analisis based on group theory')
  call it('r',defs,'interpolate', '[R] Interpolate')
+ ! post-bse
+ call it('r',defs,'postbse',     '[R] post bse')
+ call it('r',defs,'excexctrans', '[R] exc-exc transitions')
+ call it('r',defs,'shiftcurrent', '[R] shift current')
+ call it('r',defs,'exc_arpes',   '[R] exc-exc transitions')
 #if defined _YPP_ELPH
  call it('r',defs,'eliashberg', '[R] Eliashberg')
  call it('r',defs,'gkkp_db',    '[R] GKKP database')
@@ -163,6 +170,7 @@ subroutine INIT_ypp_load(defs)
  ! DOS
  !
  call it(defs,'DOS_broad', 'Broadening of the DOS',DOS_broadening,E_unit) 
+ call it(defs,'BrdType',   'Broqdening type (FermiDer | Lorentzian | Gaussian) + Adaptive', BrdType)
  call it(defs,'DOS_bands', 'DOS bands',DOS_bands) 
  call it(defs,'DOSERange', 'Energy range',DOS_E_range,unit=E_unit) 
  call it(defs,'DOSESteps', 'Energy steps',DOS_E_steps) 
@@ -214,14 +222,27 @@ subroutine INIT_ypp_load(defs)
  call it(defs,'TRabsDIPdir',   '[RT] Dipole reference direction. Defines the internal `x` axis',TRabsDIP_dir)
  call it(defs,'TRabsMODE',     '[RT] TRabs mode. It can be a combination of cv,vv,cc,ip,eq',TRabsMODE)
  call it(defs,'TRabsEtresh',   '[RT] Treshold imposed on the e/h pairs energy',TRabs_Eeh_treshold,unit=E_unit)
- call it(defs,'TRabsExcPol',   '[RT] Polarization of the exciton in the initial state',TRabs_Exc_Pol)
- call it(defs,'TRabsExc',      '[RT] Range of exciton considered as final state for inter/intra excitons transitions',TRabs_Exc)
- call it(defs,'EXCTemp'       ,'[EXCPH] Excitonic Temperature (for luminescence spectra)',Boltz_Temp,T_unit)
- call it(defs,'Gauge' ,        '[RT] Gauge (length|velocity)',global_gauge)
  call it('f',defs,'TRabsVelFullExpr','[RT] Use explicit expression with the terms 1/w2 and 1/w',verb_level=V_real_time)
  call it('f',defs,'TRabsGoldModes',  '[RT] Include transitions at zero energy',verb_level=V_real_time)
  !
 #endif
+ !
+ ! NEQ excitons: NEQ-ARPES & NEQ-Abs
+ !
+ call it(defs,'EnRngePB','Energy range',PB_conf%X_W_range,unit=E_unit)
+ call it(defs,'ETStpsPB','Total Energy steps',PB_conf%W_n_steps)
+ call it(defs,'DampModePB','Damping type ( NONE | LORENTZIAN | GAUSSIAN )',PB_conf%damping)
+ call it(defs,'DampFactorPB','Damping parameter',PB_conf%damp_factor,unit=E_unit) 
+ call it(defs,'DefDIPdir',   '[PB] Dipole reference direction. Defines the internal `x` axis',Def_DIP_dir)
+ call it(defs,'DIPplane', '[PB] Dipole rotation plane',DIP_plane)
+ call it(defs,'EtreshPB',   '[PB] Treshold imposed on the e/h pairs energy',Eeh_threshold,unit=E_unit)
+ call it(defs,'ExcRange', '[PB] Range of exciton considered as final state for inter/intra excitons transitions',Exc_Range)
+ call it(defs,'SingleExcPol',   '[PB] Polarization of the exciton in the initial state',Single_Exc_Pol,verb_level=V_real_time)
+ call it(defs,'IniExccut',&
+&             '[PB] cutoff for initial xcts only useful for finite temperature, especially high tem',Ini_Exc_cut,unit=E_unit)
+ call it(defs,'FinExccut',   '[PB] cutoff for final xcts same to ylimit you want to plot',Fin_Exc_cut,unit=E_unit)
+ call it(defs,'ConnectEcut',   '[PB] cutoff for SVD Q matrix',Zeroing_Disconnected_cut,unit=E_unit)
+ call it(defs,'Gauge' ,        '[PB] Gauge (length|velocity)',global_gauge)
  !
  ! BANDS
  !
@@ -310,6 +331,7 @@ subroutine INIT_ypp_load(defs)
  call it(defs,'FFTGvecs','[FFT] Plane-waves',wf_ng,G_unit)
  call it(defs,'Degen_Step', 'Maximum energy separation of two degenerate states',deg_energy,E_unit)
  call it(defs,'Symm_thresh', 'Threshold for accepting symmetry character',symm_thresh)
+ call it(defs,'Mix_thresh', 'Threshold for considering 2 states dependent',mix_thresh,verb_level=V_general)
  call it('f',defs,'MinimizeMem', 'Minimize memory use')
 #if defined _YPP_ELPH
  call it(defs,'ResTresh', '[o/o] Treshold on processed polaronic residuals',elph_residual_treshold)

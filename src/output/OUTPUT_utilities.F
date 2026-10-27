@@ -3,43 +3,38 @@
 !
 ! Copyright (C) 2021 The Yambo Team
 !
-! Authors (see AUTHORS file for details): AM
+! Authors (see AUTHORS file for details): AM DS
 !
-subroutine X_OUTPUT_driver(WHAT,keys,solver,IQ,IG,DESC,data,indexes)
+subroutine OUTPUT_init(solver)
  !
- use pars,          ONLY:schlen,SP
- use D_lattice,     ONLY:l_0D,l_1D,l_2D
- use X_m,           ONLY:X_obs,N_X_obs,alpha_dim,X_obs_onoff,X_do_obs
+ ! This subroutine defines X_obs elements
+ ! - First, it init the list of possible obs via ELEMENTAL_init
+ ! - Then, it defines as active some of them using global logicals
+ ! - Last, for every active obs it defines the headers
+ !
+ use pars,          ONLY:schlen
  use drivers,       ONLY:l_chi,l_optics,l_bs_fxc
- use electrons,     ONLY:n_spinor
- use PHOTOLUM,      ONLY:PL
+ use stderr,        ONLY:STRING_match,STRING_remove
+ use D_lattice,     ONLY:l_0D,l_1D,l_2D
+ use BS_solvers,    ONLY:l_abs_prop_chi_bse,l_eels_can_be_computed
  use BS,            ONLY:l_BS_kerr,l_BS_magnons,l_BS_dichroism,BS_K_coupling,&
 &                        l_BS_photolum,l_BS_abs,l_BS_jdos,l_BS_esort_indx,l_BS_esort,&
 &                        l_BS_mespin,l_BS_meorb
- use BS_solvers,    ONLY:l_abs_prop_chi_bse,l_eels_can_be_computed
- use stderr,         ONLY:STRING_match,STRING_split,intc,STRING_remove
- use OUTPUT,         ONLY:OUTPUT_driver
- use interfaces,     ONLY:DESC_write
- use descriptors,    ONLY:IO_desc
- use parser_m,       ONLY:parser
+ use electrons,     ONLY:n_spinor
+ use X_m,           ONLY:X_obs,N_X_obs,alpha_dim,X_do_obs
+ use parser_m,      ONLY:parser
  !
  implicit none
  !
- character(*)           :: WHAT
- character(*), optional :: keys
- character(*), optional :: solver
- integer,      optional :: IQ,IG
- type(IO_desc),optional :: DESC
- real(SP),     optional :: data(:)
- integer,      optional :: indexes(:)
+ character(*) :: solver
  !
- ! Work Space
- integer            ::it,itp,ik,ic
- character(schlen)  ::key(10),BASIC_col(7)
- character(5)       ::obs_with_res(7)
- logical            ::l_flag,l_print_res
+ ! Workspace
  !
- if (STRING_match(WHAT,"DEF")) then
+ logical            :: l_flag,l_print_res
+ integer            :: it,itp,ic
+ character(schlen)  :: BASIC_col(7)
+ character(5)       :: obs_with_res(7)
+   !
    call ELEMENTAL_init(1,"fxc","Exchange-Correlation Kernel","optics")
    call ELEMENTAL_init(2,"E_INDX_IP","Sorted IP Energies indexes","indexes")
    call ELEMENTAL_init(3,"E_IP","Sorted IP Energies","sort")
@@ -58,9 +53,6 @@ subroutine X_OUTPUT_driver(WHAT,keys,solver,IQ,IG,DESC,data,indexes)
    call ELEMENTAL_init(16,"Smp","Magnons (S-p)","magnons")
    call ELEMENTAL_init(17,"MEspin","Magnetoelectric (spin)",  "mespin")
    call ELEMENTAL_init(18,"MEorb" ,"Magnetoelectric (orbital)","meorb")
- endif
- !
- if (STRING_match(WHAT,"INIT")) then
    !
    ! Logicals activation...
    !------------------------
@@ -95,7 +87,7 @@ subroutine X_OUTPUT_driver(WHAT,keys,solver,IQ,IG,DESC,data,indexes)
    if (l_BS_meorb)  call X_obs_onoff("+ MEorb")
    !
    !...solvers specific
-   if (present(solver)) then
+   if (solver/="") then
      if (STRING_match(solver,"Slepc")) then
        if( l_abs_prop_chi_bse      .and. X_do_obs("eel") ) then
          call X_obs_onoff("- eel")
@@ -165,71 +157,17 @@ subroutine X_OUTPUT_driver(WHAT,keys,solver,IQ,IG,DESC,data,indexes)
      enddo
    enddo
    !
- endif
- !
- if (STRING_match(WHAT,"keys")) then
-   key=' '
-   if (present(keys)) call STRING_split(keys,key)
-   do it=1,N_X_obs
-     if (.not.IS_this_ok(it)) cycle
-     if (present(IQ)) then
-       X_obs(it)%prefix=trim(X_obs(it)%prefix)//"_q"//trim(intc(IQ))
-     endif
-     if (present(IG)) then
-       if (IG>1) X_obs(it)%prefix=trim(X_obs(it)%prefix)//"_G"//trim(intc(IG))
-     endif
-     do ik=1,10 
-       if (len_trim(key(ik))==0) cycle
-       X_obs(it)%prefix=trim(X_obs(it)%prefix)//"_"//trim(key(ik))
-     enddo
-   enddo
-   return
- endif
- !
- if (STRING_match(WHAT,"open").or.STRING_match(WHAT,"append").or.STRING_match(WHAT,"override")) then
-   do it=1,N_X_obs
-     if (.not.IS_this_ok(it)) cycle
-     if (STRING_match(WHAT,"open")) call OUTPUT_driver(trim(X_obs(it)%prefix),action="open")  
-     if (STRING_match(WHAT,"override")) call OUTPUT_driver(trim(X_obs(it)%prefix),action="override")  
-     if (STRING_match(WHAT,"append")) call OUTPUT_driver(trim(X_obs(it)%prefix),action="append")  
-   enddo
- endif
- !
- if ((STRING_match(WHAT,"DESC").and.present(DESC)).or.STRING_match(WHAT,"close").or.STRING_match(WHAT,"reset")) then
-   do it=1,N_X_obs
-     if (.not.IS_this_ok(it)) cycle
-     if (STRING_match(WHAT,"DESC" )) call DESC_write("o "//trim(X_obs(it)%prefix),'#',DESC)
-     if (STRING_match(WHAT,"close")) call OUTPUT_driver(trim(X_obs(it)%prefix),action="close")
-     if (STRING_match(WHAT,"reset")) call OUTPUT_driver(trim(X_obs(it)%prefix),action="reset")
-   enddo
- endif
- !
- if (STRING_match(WHAT,"WRITE")) then
-   do it=1,N_X_obs
-     if (.not.IS_this_ok(it)) cycle
-     call OUTPUT_driver(trim(X_obs(it)%prefix),R_VALUES=data(1:1),TITLES=X_obs(it)%COL_header(1:1),UNIT="eV")
-     do ic=2,size(data)
-       call OUTPUT_driver(trim(X_obs(it)%prefix),R_VALUES=data(ic:ic),TITLES=X_obs(it)%COL_header(ic:ic))
-     enddo
-     if (present(indexes)) then
-       do ic=1,size(indexes)
-         call OUTPUT_driver(trim(X_obs(it)%prefix),I_VALUES=indexes(ic:ic),TITLES=X_obs(it)%COL_header(ic+1:ic+1))
-       enddo
-     endif
-     call OUTPUT_driver(trim(X_obs(it)%prefix),action="write")
-   enddo
- endif
  !
  contains
    !
-   logical function IS_this_ok(it)
-     integer  :: it
-     IS_this_ok=X_obs(it)%active
-     if (.not.IS_this_ok) return
-     if (.not.STRING_match(WHAT,trim(X_obs(it)%what) )) IS_this_ok=.FALSE.
-     if (STRING_match(WHAT,trim(X_obs(it)%scattering))) IS_this_ok=.TRUE.
-     if (STRING_match(WHAT,"ALL")) IS_this_ok=.TRUE.
-   end function
+   subroutine X_obs_onoff(WHAT)
+     character(*)   :: WHAT
+     integer        :: it
+     do it=1,N_X_obs
+       if (STRING_match(WHAT,trim(X_obs(it)%what)).and.STRING_match(WHAT,"+" )) X_obs(it)%active=.TRUE.
+       if (STRING_match(WHAT,trim(X_obs(it)%what)).and.STRING_match(WHAT,"-")) X_obs(it)%active=.FALSE.
+     enddo
+   end subroutine
    !
    subroutine ELEMENTAL_init(it,short,long,scattering)
      integer      :: it
@@ -242,5 +180,186 @@ subroutine X_OUTPUT_driver(WHAT,keys,solver,IQ,IG,DESC,data,indexes)
      X_obs(it)%active=.FALSE.
      X_obs(it)%prefix=X_obs(it)%what
    end subroutine
+   !
+end subroutine OUTPUT_init
+!
+!
+subroutine OUTPUT_refine_filename(WHAT,keys,IQ,IG)
  !
-end subroutine
+ ! This subroutine refines the filename X_obs%prefix
+ !
+ use pars,          ONLY:schlen
+ use X_m,           ONLY:X_obs,N_X_obs,IS_X_obs_ok
+ use stderr,        ONLY:STRING_split,intc
+ !
+ implicit none
+ !
+ character(*),  intent(in) :: WHAT
+ character(*),  intent(in) :: keys
+ integer,       intent(in) :: IQ
+ integer,       intent(in) :: IG
+ !
+ ! Workspace
+ !
+ character(schlen) :: key(10)
+ integer           :: it,ik
+
+   key=' '
+   if (keys/="") call STRING_split(keys,key)
+   do it=1,N_X_obs
+     if (.not.IS_X_obs_ok(it,WHAT)) cycle
+     if (IQ>0) then
+       X_obs(it)%prefix=trim(X_obs(it)%prefix)//"_q"//trim(intc(IQ))
+     endif
+     if (IG>0) then
+       if (IG>1) X_obs(it)%prefix=trim(X_obs(it)%prefix)//"_G"//trim(intc(IG))
+     endif
+     do ik=1,10 
+       if (len_trim(key(ik))==0) cycle
+       X_obs(it)%prefix=trim(X_obs(it)%prefix)//"_"//trim(key(ik))
+     enddo
+   enddo
+ !
+end subroutine OUTPUT_refine_filename
+!
+!
+subroutine OUTPUT_open_or_close(mode,WHAT)
+ !
+ use X_m,            ONLY:X_obs,N_X_obs,IS_X_obs_ok
+ use stderr,         ONLY:STRING_match
+ use OUTPUT,         ONLY:OUTPUT_driver
+ !
+ implicit none
+ !
+ character(*)   :: mode
+ character(*)   :: WHAT
+ !
+ ! Work Space
+ !
+ integer            ::it
+ !
+ do it=1,N_X_obs
+   if (.not.IS_X_obs_ok(it,WHAT)) cycle
+   call OUTPUT_driver(trim(X_obs(it)%prefix),action=mode)
+ enddo
+ !
+ !
+end subroutine OUTPUT_open_or_close
+!
+!
+subroutine OUTPUT_write_desc(WHAT,DESC)
+ !
+ use X_m,            ONLY:X_obs,N_X_obs,IS_X_obs_ok
+ use interfaces,     ONLY:DESC_write
+ use descriptors,    ONLY:IO_desc
+ !
+ implicit none
+ !
+ character(*)   :: WHAT
+ type(IO_desc)  :: DESC
+ !
+ ! Work Space
+ !
+ integer            ::it
+ do it=1,N_X_obs
+   if (.not.IS_X_obs_ok(it,WHAT)) cycle
+   call DESC_write("o "//trim(X_obs(it)%prefix),'#',DESC)
+ enddo
+ !
+end subroutine OUTPUT_write_desc
+!
+!
+subroutine OUTPUT_write_data(WHAT,data,indexes)
+ !
+ ! This subroutine write the output to file via OUTPUT_driver
+ ! It can mix real numbers and integers.
+ ! Moreover, it also writes the headers.
+ ! However it is quite slow.
+ !
+ use pars,          ONLY:SP
+ use X_m,           ONLY:X_obs,N_X_obs,IS_X_obs_ok
+ use OUTPUT,        ONLY:OUTPUT_driver
+ !
+ implicit none
+ !
+ character(*),      intent(in)  :: WHAT
+ real(SP),          intent(in)  :: data(:)
+ integer, optional, intent(in)  :: indexes(:)
+ !
+ ! Workspace
+ !
+ integer            :: it,ic
+ !
+ do it=1,N_X_obs
+   if (.not.IS_X_obs_ok(it,WHAT)) cycle
+   call OUTPUT_driver(trim(X_obs(it)%prefix),R_VALUES=data(1:1),TITLES=X_obs(it)%COL_header(1:1),UNIT="eV")
+   do ic=2,size(data)
+     call OUTPUT_driver(trim(X_obs(it)%prefix),R_VALUES=data(ic:ic),TITLES=X_obs(it)%COL_header(ic:ic))
+   enddo
+   if (present(indexes)) then
+     do ic=1,size(indexes)
+       call OUTPUT_driver(trim(X_obs(it)%prefix),I_VALUES=indexes(ic:ic),TITLES=X_obs(it)%COL_header(ic+1:ic+1))
+     enddo
+   endif
+   call OUTPUT_driver(trim(X_obs(it)%prefix),action="write")
+ enddo
+ !
+end subroutine OUTPUT_write_data
+!
+!
+subroutine OUTPUT_write_data_simple(WHAT,data,n)
+ !
+ ! This subroutine write the output to file via msg interface
+ ! It cannot mix real numbers and integers.
+ ! It does not write headers.
+ ! However it is quite fast.
+ !
+ use pars,          ONLY:SP
+ use units,         ONLY:HA2EV
+ use com,           ONLY:msg
+ use X_m,           ONLY:X_obs,N_X_obs,IS_X_obs_ok
+ !
+ implicit none
+ !
+ character(*),  intent(in)  :: WHAT
+ real(SP),      intent(in)  :: data(n)
+ integer,       intent(in)  :: n
+ !
+ ! Workspace
+ !
+ integer            :: it
+ !
+ do it=1,N_X_obs
+   if (.not.IS_X_obs_ok(it,WHAT)) cycle
+   call msg("o "//trim(X_obs(it)%prefix),' ',(/data(1)*HA2EV,data(2:n)/),INDENT=-2,USE_TABS=.TRUE.)
+ enddo
+ !
+end subroutine OUTPUT_write_data_simple
+!
+!
+subroutine OUTPUT_write_titles(WHAT,n)
+ !
+ ! It does write headers.
+ ! To be used before OUTPUT_write_data_simple
+ !
+ use com,           ONLY:msg
+ use X_m,           ONLY:X_obs,N_X_obs,IS_X_obs_ok
+ !
+ implicit none
+ !
+ character(*),  intent(in)  :: WHAT
+ integer,       intent(in)  :: n
+ !
+ ! Workspace
+ !
+ integer            :: it
+ !
+ do it=1,N_X_obs
+   if (.not.IS_X_obs_ok(it,WHAT)) cycle
+   if (X_obs(it)%title=="E_INDX_IP")  cycle ! BSE exception ...
+   call msg("o "//trim(X_obs(it)%prefix),'#')
+   call msg("o "//trim(X_obs(it)%prefix),'#',X_obs(it)%COL_header(:n),INDENT=0,USE_TABS=.TRUE.)
+   call msg("o "//trim(X_obs(it)%prefix),'#')
+ enddo
+ !
+end subroutine OUTPUT_write_titles

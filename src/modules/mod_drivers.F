@@ -82,6 +82,7 @@ module drivers
  logical :: l_screen             =.FALSE.
  logical :: l_X                  =.FALSE.
  logical :: l_em1d               =.FALSE.
+ logical :: l_em1dx              =.FALSE.
  logical :: l_em1s               =.FALSE.
  !
  ! ... and the kernel
@@ -121,7 +122,6 @@ module drivers
  !
  ! TESTING
  !
- logical :: l_slk_test           =.FALSE.
  logical :: l_exc_rad_life       =.FALSE.
  logical :: l_gpu_test           =.FALSE.
  !

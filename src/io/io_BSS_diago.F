@@ -7,7 +7,7 @@
 !
 integer function io_BSS_diago(iq,i_BS_mat,ID,X_static,bsE,bsRl,bsRr,BsE_corr,&
 &                             bsL_magn,bsR_magn,bsL_kerr,bsR_kerr,bsR_dich,&
-&                             bsR_mespin,bsR_meorb,bsR_pl,BS_mat,write_ev)
+&                             bsR_mespin,bsR_meorb,bsR_pl,BS_mat,write_ev,eig_range)
  !
  use pars,          ONLY:SP,schlen,IP
  use stderr,        ONLY:intc
@@ -31,6 +31,7 @@ integer function io_BSS_diago(iq,i_BS_mat,ID,X_static,bsE,bsRl,bsRr,BsE_corr,&
 &                                  bsR_magn(:,:),bsRl(:),bsRr(:)
  complex(SP)        , optional  :: BS_mat(:,:)
  logical, optional              :: write_ev
+ integer, optional              :: eig_range(2)
  !
  ! Work Space
  !
@@ -186,7 +187,14 @@ integer function io_BSS_diago(iq,i_BS_mat,ID,X_static,bsE,bsRl,bsRr,BsE_corr,&
    if (read_is_on(ID) .or. dump_ev) then
      if (.not.present(BS_mat)) call error(" io_BSS_diago: io of BS_mat without providing it in input")
     call io_bulk(ID,'BS_EIGENSTATES',VAR_SZ=(/2,BS_H_dim,BSS_n_eig/))
-    call io_bulk(ID,C2=BS_mat,IPOS=(/1,1,1/))
+    if (     present(eig_range)) then
+      !
+      ! Hyperslab read of the eigenvector columns eig_range(1):eig_range(2) only.
+      ! BS_mat is expected to be sized (BS_H_dim,eig_range(2)-eig_range(1)+1)
+      !
+      call io_bulk(ID,C2=BS_mat(:,1:eig_range(2)-eig_range(1)+1),IPOS=(/1,1,eig_range(1)/))
+    endif
+    if (.not.present(eig_range)) call io_bulk(ID,C2=BS_mat(:,1:BSS_n_eig),IPOS=(/1,1,1/))
    endif
    !
  endif
@@ -204,9 +212,9 @@ subroutine write_bs_ev_par(iq, i_BS_mat, neigs_this_cpu, neig_shift, BS_VR, BS_V
   use BS_solvers,     ONLY:BSS_n_eig
   use IO_m,           ONLY:REP,OP_APP_CL,YAMBO_DEF_CHUNK
   use stderr,         ONLY:intc
-  use timing_m,      ONLY:timing
-  use IO_int,        ONLY:io_connect,io_disconnect,def_variable_bulk,&
-&                        io_variable_bulk,io_control
+  use timing_m,       ONLY:timing
+  use IO_int,         ONLY:io_connect,io_disconnect,def_variable_bulk,&
+&                          io_variable_bulk,io_control
   !
   implicit none
   !

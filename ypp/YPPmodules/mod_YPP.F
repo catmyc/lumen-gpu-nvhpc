@@ -50,6 +50,7 @@ module YPPm
  real(SP),          allocatable :: CIRCUIT_k_norm(:)
  character(schlen), allocatable :: CIRCUIT_k_label(:)
  character(schlen) :: SPECIAL_k_label(n_SPECIAL_k_MAX)=" "
+ character(schlen) :: BrdType="FermiDer"
  type(bz_samp):: USER_k
  type(bz_samp):: SPECIAL_k
  type(bz_samp):: CIRCUIT_k
@@ -267,6 +268,7 @@ module YPPm
  ! symmetry groups analysis
  ! 
  real(SP)          :: symm_thresh
+ real(SP)          :: mix_thresh
  !
  ! Transition Analysis
  !
