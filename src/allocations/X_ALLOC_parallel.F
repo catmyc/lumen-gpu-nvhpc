@@ -17,8 +17,6 @@ subroutine X_ALLOC_parallel(X_par,NG,NW,mode)
  use matrix,        ONLY:MATRIX_reset,PAR_matrix
  use X_m,           ONLY:X_rows,X_cols
  use parallel_int,  ONLY:PARALLEL_live_message
- use gpu_m,         ONLY:have_gpu
- use devxlib,       ONLY:devxlib_memset_d
  use y_memory_alloc
  !
  implicit none
@@ -29,12 +27,11 @@ subroutine X_ALLOC_parallel(X_par,NG,NW,mode)
  !
  ! Work Space
  !
- logical :: l_PAR,l_CPU_ONLY,l_INI_ONLY
+ logical :: l_PAR,l_INI_ONLY
  !
  ! Type of allocation....
  !
  l_PAR      = index(mode,"X")>0
- l_CPU_ONLY = index(mode,"CPU_ONLY")>0
  l_INI_ONLY = index(mode,"INIT_ONLY")>0
  !
  ! Initialization
@@ -52,10 +49,8 @@ subroutine X_ALLOC_parallel(X_par,NG,NW,mode)
  !
  YAMBO_ALLOC(X_par%blc,(X_par%rows(1):X_par%rows(2),X_par%cols(1):X_par%cols(2),NW))
  X_par%blc=cZERO
- if (have_gpu.and..not.l_CPU_ONLY) then
-   YAMBO_ALLOC_GPU(DEV_VAR(X_par%blc),(X_par%rows(1):X_par%rows(2),X_par%cols(1):X_par%cols(2),NW))
-   call devxlib_memset_d(DEV_VAR(X_par%blc),cZERO)
- endif
+ !
+ ! The device copy of X_par%blc is allocated (and freed) inside X_irredux
  !
  call PARALLEL_live_message("RL vectors(X)",LOADED=X_par%ncols*X_par%nrows,TOTAL=NG**2,NCPU=X_par%INTER_comm%n_CPU)
  !
