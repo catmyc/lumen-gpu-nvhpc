@@ -9,6 +9,10 @@
 !
 #include<y_memory.h>
 !
+#if defined _ELPA
+#include <elpa/elpa_version.h>
+#endif
+!
 #if defined _SLEPC && !defined _NL
 #include <petsc/finclude/petscsys.h>
 #include <petsc/finclude/petscvec.h>
@@ -738,12 +742,12 @@ subroutine K_diago_driver(iq,W,X_static)
 #if defined _ELPA
        else if ( index(BSS_ldiago_solver,"e")/=0) then
          ldiago_solver="e"
-#if !defined _GPU
+#if !defined _GPU || (ELPA_API_VERSION >= 20260202)
        if ( index(BSS_ldiago_solver,"1")/=0) then
 #endif
          BSS_ldiago_solver="e1"
          elpa_solver=1
-#if !defined _GPU
+#if !defined _GPU || (ELPA_API_VERSION >= 20260202)
        else
          BSS_ldiago_solver="e2"
          elpa_solver=2
