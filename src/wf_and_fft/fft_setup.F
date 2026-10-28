@@ -366,7 +366,7 @@ subroutine fft_setup(iG_max_in,iGo_max,ONLY_SIZE)
      !
      if (.not.non_symmorphic_syms) return
      !
-     ! m(i_dir): lcm of the denominators of the translations along i_dir
+     ! m(i_dir): least common multiple (lcm) of the denominators of the translations along i_dir
      !
      m=1
      do i_s=1,nsym
