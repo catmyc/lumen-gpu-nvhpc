@@ -5,12 +5,12 @@
 !
 ! Authors (see AUTHORS file for details): AG GS
 !
-! AF: This source needs cleanup
-!     - proper indentation
-!     - del of old/unused source code
-!     - ...
-!
 subroutine check_W_interpolation(q,Xw,f_coeff,delta_q,vX,idx_q,idx_is,idx_G)
+ !
+ ! AF: This source needs cleanup
+ !     - proper indentation
+ !     - del of old/unused source code
+ !     - ...
  !
  use pars,          ONLY:SP,pi,zero_dfl,schlen,DP
  use com,           ONLY:msg
@@ -698,8 +698,6 @@ end subroutine
 !
 subroutine trans_f_coeff(f_func,f_func_loc,symi)
  use pars,          ONLY:SP,zero_dfl,schlen,DP
- !
-#include<y_memory.h>
  !
  ! Routine to perform the computation of f_coeff in BZ from iBZ
  !
