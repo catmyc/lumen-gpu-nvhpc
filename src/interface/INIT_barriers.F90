@@ -12,7 +12,6 @@ subroutine INIT_barriers()
 &                     l_setup
  use D_lattice,  ONLY:i_time_rev,i_space_inv,non_symmorphic_syms
  use pars,       ONLY:lchlen
- use com,        ONLY:exp_user
  use R_lattice,  ONLY:Xk_grid_is_uniform
  use BS,         ONLY:BSK_mode
  use BS_solvers, ONLY:BSS_mode
@@ -166,9 +165,12 @@ subroutine INIT_barriers()
  !======
  if ( (l_ppa.and.trim(QP_solver)=='s').or.l_cohsex ) QP_solver='n'
  !
- if (non_symmorphic_syms .and. .not.exp_user .and. .not.l_setup) then
-   call warning("All runlevels are off with non-symmorphic symmetries")
-   call switch_off_runlevel('all',except=trim(always_on_runlevels))
+ ! Non-symmorphic symmetries are supported only for the linear-response/BSE and HF/COHSEX/PPA/MPA/real-axis GW runlevels
+ ! (the BSE correlation kernel uses the direct algorithm). The others are not yet coded.
+ if (non_symmorphic_syms) then
+   on_runlevels='optics chi bse bss em1s dipoles HF_and_locXC ppa mpa cohsex em1s gw0 em1d dyson el_el_corr'
+   call warning("Non-symmorphic symmetries: only "//trim(on_runlevels)//" runlevels are available.")
+   call switch_off_runlevel('all',except=trim(on_runlevels)//' '//trim(always_on_runlevels))
  endif 
  !
 end subroutine

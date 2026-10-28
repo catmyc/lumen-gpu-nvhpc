@@ -355,9 +355,12 @@ subroutine shift_current(Xen,Xk,Xq)
        &                          /den3b
        if (i_m==i_n) then
        sc_ijk(:,4)=sc_ijk(:,4) &
-       &                          +cI*eq_res(i_n,sc_dir1)*(RES_R_right(i_m,sc_dir2,1)+eq_res_gra(i_m,sc_dir2)/eq_res(i_m,sc_dir2))*conjg(eq_res(i_m,sc_dir3))&
+       &      +cI*eq_res(i_n,sc_dir1)*(RES_R_right(i_m,sc_dir2,1) &
+&                +eq_res_gra(i_m,sc_dir2)/eq_res(i_m,sc_dir2))*conjg(eq_res(i_m,sc_dir3))&
        &                          /(W_bss%p(:)-BS_E(i_m))
-       write(*,*) 's states=',i_m,'         Rss=',RES_R_right(i_m,sc_dir2,1),'        grad_dip=',eq_res_gra(i_m,sc_dir2)/eq_res(i_m,sc_dir2),'        eq_res_gra(i_m,sc_dir2)=',eq_res_gra(i_m,sc_dir2),'        eq_res(i_m,sc_dir2)=',eq_res(i_m,sc_dir2)
+       write(*,*) 's states=',i_m,'         Rss=',RES_R_right(i_m,sc_dir2,1),&
+&      '        grad_dip=',eq_res_gra(i_m,sc_dir2)/eq_res(i_m,sc_dir2),      &
+&      '        eq_res_gra(i_m,sc_dir2)=',eq_res_gra(i_m,sc_dir2),'        eq_res(i_m,sc_dir2)=',eq_res(i_m,sc_dir2)
        endif
      enddo
    end subroutine

@@ -15322,9 +15322,9 @@ else case e in #(
 esac
 fi
 
-{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking for deflate in -lsz" >&5
-printf %s "checking for deflate in -lsz... " >&6; }
-if test ${ac_cv_lib_sz_deflate+y}
+{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking for SZ_encoder_enabled in -lsz" >&5
+printf %s "checking for SZ_encoder_enabled in -lsz... " >&6; }
+if test ${ac_cv_lib_sz_SZ_encoder_enabled+y}
 then :
   printf %s "(cached) " >&6
 else case e in #(
@@ -15342,7 +15342,7 @@ cat confdefs.h - <<_ACEOF >conftest.$ac_ext
 #ifdef __cplusplus
 extern "C"
 #endif
-char deflate (void);
+char SZ_encoder_enabled (void);
 #ifdef F77_DUMMY_MAIN
 
 #  ifdef __cplusplus
@@ -15362,16 +15362,16 @@ char deflate (void);
 int
 main (void)
 {
-return deflate ();
+return SZ_encoder_enabled ();
   ;
   return 0;
 }
 _ACEOF
 if ac_fn_c_try_link "$LINENO"
 then :
-  ac_cv_lib_sz_deflate=yes
+  ac_cv_lib_sz_SZ_encoder_enabled=yes
 else case e in #(
-  e) ac_cv_lib_sz_deflate=no ;;
+  e) ac_cv_lib_sz_SZ_encoder_enabled=no ;;
 esac
 fi
 rm -f core conftest.err conftest.$ac_objext conftest.beam \
@@ -15379,9 +15379,9 @@ rm -f core conftest.err conftest.$ac_objext conftest.beam \
 LIBS=$ac_check_lib_save_LIBS ;;
 esac
 fi
-{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: $ac_cv_lib_sz_deflate" >&5
-printf "%s\n" "$ac_cv_lib_sz_deflate" >&6; }
-if test "x$ac_cv_lib_sz_deflate" = xyes
+{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: $ac_cv_lib_sz_SZ_encoder_enabled" >&5
+printf "%s\n" "$ac_cv_lib_sz_SZ_encoder_enabled" >&6; }
+if test "x$ac_cv_lib_sz_SZ_encoder_enabled" = xyes
 then :
   use_libsz="yes";
 else case e in #(
@@ -15647,6 +15647,7 @@ ac_compiler_gnu=$ac_cv_fc_compiler_gnu
   # Add zlib dependency if HDF5 libraries were set from library directory
   #
   if test "$use_libz" = "yes" && test x"$with_hdf5_libs" = "x" && test -d "$try_hdf5_libdir"; then try_HDF5_LIBS="$try_HDF5_LIBS -lz" ; fi
+  if test "$use_libsz" = "yes" && test x"$with_hdf5_libs" = "x" && test -d "$try_hdf5_libdir"; then try_HDF5_LIBS="$try_HDF5_LIBS -lsz" ; fi
   #
   if test -d "$try_hdf5_incdir" ; then try_HDF5_INCS="$IFLAG$try_hdf5_incdir" ; fi
   #
@@ -15737,6 +15738,7 @@ printf %s "checking for HDF5 using h5pfc/h5fc system compilers... " >&6; } ;
        try_HDF5_LIBS="-L$try_hdf5_libdir -lhdf5_hl_fortran -lhdf5_fortran -lhdf5_hl -lhdf5"
     fi
     if test "$use_libz" = "yes"; then try_HDF5_LIBS="$try_HDF5_LIBS -lz" ; fi
+    if test "$use_libsz" = "yes"; then try_HDF5_LIBS="$try_HDF5_LIBS -lsz" ; fi
     #
     try_HDF5_INCS="$IFLAG$try_hdf5_incdir" ;
     #
