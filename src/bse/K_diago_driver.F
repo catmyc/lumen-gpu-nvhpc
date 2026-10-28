@@ -846,7 +846,7 @@ subroutine K_diago_driver(iq,W,X_static)
        endif
      endif
      !
-     if (BS_K_coupling.and.ncpu_blacs>1) then
+     if (BS_K_coupling.and.ncpu_blacs>1.and..not.l_chase) then
         call warning('Parallel non-herm diag not yet implemented. Switching to serial LA')
         ncpu_blacs=1
       endif

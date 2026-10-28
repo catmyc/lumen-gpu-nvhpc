@@ -75,8 +75,9 @@ subroutine PARALLEL_PSEUDOHERM_chase(Mat, V_left, V_right, N, E, neig)
  comm  = SLK_ORTHO%COMM
  nex   = min(100,neig)
  !
- YAMBO_ALLOC(Vtemp,(nrows,neig+nex))
- YAMBO_ALLOC(Etemp,(neig+nex))
+ ! The pseudo-Hermitian solver works on the +/- pairs: ChASE needs 2*(nev+nex) columns/values
+ YAMBO_ALLOC(Vtemp,(nrows,2*(neig+nex)))
+ YAMBO_ALLOC(Etemp,(2*(neig+nex)))
  !
  Vtemp = cZERO
  Etemp = rZERO
@@ -122,12 +123,13 @@ subroutine PARALLEL_PSEUDOHERM_chase(Mat, V_left, V_right, N, E, neig)
  if (neig >= cols(1)) then
    nmax=min(neig,cols(2))
    !nelem=nmax-cols(1)+1
-   nleftA=N/2-rows(1)+1
-   nleftB=max(0,nleftA)
-   nleftC=rows(2)-N/2+1
    V_right(rows(1):rows(2),cols(1):nmax) = Vtemp(:nrows,cols(1):nmax)
-   if(nleftA>0) V_left( rows(1):N/2,cols(1):nmax) =  Vtemp(:nleftA,cols(1):nmax)
-   if(nleftC>0) V_left( N/2:rows(2),cols(1):nmax) = -Vtemp(nleftB:nleftC,cols(1):nmax)
+   V_left( rows(1):rows(2),cols(1):nmax) = Vtemp(:nrows,cols(1):nmax)
+   !
+   ! Rows of the lower half (global index > N/2) change sign. nleftA is the first
+   ! local row in the lower half (it can be before, inside or after the local rows)
+   nleftA=max(1,N/2-rows(1)+2)
+   if (nleftA<=nrows) V_left(rows(1)+nleftA-1:rows(2),cols(1):nmax) = -Vtemp(nleftA:nrows,cols(1):nmax)
    !
  endif
  ! 
