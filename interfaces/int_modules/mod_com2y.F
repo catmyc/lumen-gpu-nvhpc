@@ -89,7 +89,7 @@ module mod_com2y
      endif
      if(any(t_rev(:)==1)) mag_syms=.true.
      !
-     non_symmorphic_syms=any(trasl>1.E-5_SP)
+     non_symmorphic_syms=any(abs(trasl)>1.E-5_SP)
      !
      double_symmetries=.not.mag_syms
      if (mag_syms) i_time_rev=1
