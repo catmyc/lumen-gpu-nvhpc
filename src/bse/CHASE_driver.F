@@ -73,8 +73,8 @@ subroutine CHASE_driver(N,neig,M_slk,V_right,V_left,E_cmpl,E_real)
      !... non-Hermitian case
      call PARALLEL_PSEUDOHERM_chase( M_slk, V_left, V_right, N, E_raux, neig )
      !
-     call PP_redux_wait(V_left)
-     call PP_redux_wait(V_right)
+     ! V_left and V_right stay row-distributed (zero-padded): no reduction here,
+     ! the residuals (neig_shift<0) sum the partial dots.
      !
      if (ncpu>SLK_ORTHO%n_CPU) then
        call PP_redux_wait(E_raux)
@@ -86,7 +86,8 @@ subroutine CHASE_driver(N,neig,M_slk,V_right,V_left,E_cmpl,E_real)
      !... Hermitian case
      call PARALLEL_HERMITIAN_chase( M_slk, V_right, N, E_real, neig)
      !
-     call PP_redux_wait(V_right)
+     ! V_right stays row-distributed (zero-padded): no reduction here,
+     ! the residuals (neig_shift<0) sum the partial dots.
      !
      if (ncpu>SLK_ORTHO%n_CPU) then
        call PP_redux_wait(E_real)
