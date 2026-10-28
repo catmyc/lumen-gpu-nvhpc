@@ -212,8 +212,7 @@ subroutine fft_setup(iG_max_in,iGo_max,ONLY_SIZE)
    ln=ln*fft_multiplier
    call fft_best_size(ln)
    !
-   ! Fractional translations must be commensurate with the FFT grid,
-   ! otherwise the rotation of the real-space WFs (fft_rot_r) is wrong by a fraction of a grid point
+   ! The FFT grid must be commensurate with the fractional translations
    call fft_commensurate_with_translations(ln)
    !
    if (i4>0) then
@@ -333,10 +332,31 @@ subroutine fft_setup(iG_max_in,iGo_max,ONLY_SIZE)
  !
  contains
    !
+   !> @brief Make the FFT grid commensurate with the fractional translations of the space group
+   !!
+   !! A non-symmorphic operation acts on a point as \(r \rightarrow R r - t\).
+   !! The real-space rotation of the wave-functions (`fft_rot_r`) maps the grid
+   !! point \(n_i/N_i\) (\(i=1,2,3\) along the lattice vectors) on
+   !! \(\left(R n\right)_i/N_i - \tau_i\), where \(\tau_i\) are the components of \(t\)
+   !! in crystal coordinates. The rotated point belongs to the grid only if
+   !! \(N_i \tau_i\) is an integer. Otherwise the translation is rounded
+   !! to the closest grid point and the rotated wave-function is wrong by a fraction of the grid step.
+   !!
+   !! Writing each \(\tau_i = p/d\) as a rational number with \(d \le 12\)
+   !! (this covers all the fractional translations of the 230 space groups, i.e. 1/2, 1/3, 1/4, 1/6, 1/8, 1/12, ...),
+   !! the condition is fulfilled if \(N_i\) is a multiple of the least common multiple \(m_i\) of
+   !! the denominators found over all the symmetries. Each \(N_i\) is then increased
+   !! up to the first integer that is a multiple of \(m_i\) and
+   !! has only 2, 3 and 5 as prime factors, to keep the FFT efficient.
+   !! If \(\tau_i\) has no rational representation with \(d\le 12\) a warning is issued
+   !! and the grid is not modified along that direction.
+   !!
+   !! Nothing is done when all the translations are zero (`non_symmorphic_syms=.false.`).
    subroutine fft_commensurate_with_translations(test_fft_size)
      !
      implicit none
-     integer :: test_fft_size(3)
+     integer, intent(inout) :: test_fft_size(3)
+       !! FFT dimensions along the three lattice vectors. On output they are commensurate with the translations
      !
      ! Work Space
      !
@@ -346,11 +366,20 @@ subroutine fft_setup(iG_max_in,iGo_max,ONLY_SIZE)
      !
      if (.not.non_symmorphic_syms) return
      !
+     ! m(i_dir): lcm of the denominators of the translations along i_dir
+     !
      m=1
      do i_s=1,nsym
+       !
+       ! tau in crystal coordinates, reduced to [0,1)
+       !
        x=abs(matmul(mat,dl_tra(:,i_s)))
        x=x-floor(x)
+       !
        do i_dir=1,3
+         !
+         ! Smallest denominator i_d such that i_d*tau is an integer
+         !
          l_found=.false.
          do i_d=1,12
            if (abs(x(i_dir)*real(i_d,SP)-real(nint(x(i_dir)*real(i_d,SP)),SP))>1.E-3_SP) cycle
@@ -358,9 +387,13 @@ subroutine fft_setup(iG_max_in,iGo_max,ONLY_SIZE)
            m(i_dir)=lcm_int(m(i_dir),i_d)
            exit
          enddo
+         !
          if (.not.l_found) call warning(' Fractional translation not commensurate with the FFT grid')
+         !
        enddo
      enddo
+     !
+     ! First N_i >= test_fft_size(i) which is a multiple of m(i) and 2-3-5 smooth
      !
      do i_dir=1,3
        do while (mod(test_fft_size(i_dir),m(i_dir))/=0.or..not.is_235_smooth(test_fft_size(i_dir)))
@@ -370,9 +403,14 @@ subroutine fft_setup(iG_max_in,iGo_max,ONLY_SIZE)
      !
    end subroutine
    !
+   !> @brief Least common multiple of two positive integers
    integer function lcm_int(i1,i2)
      implicit none
-     integer :: i1,i2,j
+     integer, intent(in) :: i1
+       !! First integer
+     integer, intent(in) :: i2
+       !! Second integer
+     integer :: j
      do j=max(i1,i2),i1*i2
        if (mod(j,i1)==0.and.mod(j,i2)==0) then
          lcm_int=j
@@ -382,9 +420,12 @@ subroutine fft_setup(iG_max_in,iGo_max,ONLY_SIZE)
      lcm_int=i1*i2
    end function
    !
+   !> @brief True if the only prime factors of n are 2, 3 and 5
    logical function is_235_smooth(n)
      implicit none
-     integer :: n,j
+     integer, intent(in) :: n
+       !! Integer to be tested
+     integer :: j
      j=n
      do while (mod(j,2)==0)
        j=j/2
