@@ -87,13 +87,15 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
  !
  ! Work Space
  !
- integer    :: i1,i1min,i2,i2min,i2max,i3,iw,j,s1,s2
+ integer    :: i1,i1min,i2,i3,iw,j,s1,s2
  real(DP), allocatable :: vslab(:,:)
    !! \(\sqrt{v_G(\mathbf{q}+\mathbf{q}')}\) for each random point and \(G\). In the head and wings column 1 is reused for the \(G=0\) component
  real(DP), allocatable DEV_ATTR :: vslab_d(:,:)
  real(DP)   :: r1,rfac
  complex(DP):: RIM_acc,RIM_acc_anis,func
  real(SP)   :: slab_vz1,slab_vplane1,lcut,pre_factor,anis_fact,vslab2
+ logical    :: l_anis
+   !! .true. if the anisotropic head RIM_acc_anis has been accumulated for the current frequency
  !
  ! define pointers to enable CUF kernels
  ! when compiling using CUDA-Fortran
@@ -144,7 +146,9 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
  !
  ! Evaluate V (we take into account whether truncation applied or not)
  !
+ ! For q==0 (iq==1) the G=0 row and column (head and wings) are computed separately below
  i1min=1
+ if (iq==1) i1min=2
  YAMBO_ALLOC(vslab,(RIM_n_rand_pts,RIM_W_ng))
  !
  if (have_gpu) then
@@ -208,28 +212,73 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
  if (have_gpu) call devxlib_memcpy_h2d(DEV_VAR(vslab),vslab)
  !
  if (RIM_W_is_diagonal) then
-  i2max=i1
-  i2min=i1
- else
-  i2min=i1min
-  i2max=RIM_W_ng
- end if
- !
- !
- do iw=1,Xw%n_freqs
    !
-   !DEV_OMP parallel do default(shared), private(i1,i2,i3,func,RIM_acc), &
-   !DEV_OMP & collapse(2)
+   ! Diagonal case: only G=G' is computed, single loop on G
    !
-   do i1=i1min,RIM_W_ng
-     do i2=i2min,i2max
+   aux_RIM_W=cmplx(0._DP,0._DP,KIND=SP)
+   !
+   do iw=1,Xw%n_freqs
+     !
+     !DEV_OMP parallel do default(shared), private(i1,i3,func,RIM_acc)
+     !
+     do i1=i1min,RIM_W_ng
        !
        RIM_acc=0.0_DP
        !
        !DEV_CUF kernel do(1) <<<*,*>>>
        do i3=1,RIM_n_rand_pts
          !
-         func = f_coeff_p(1,i1,i2,iq,iw)                                                                 &
+         func = f_coeff_p(1,i1,i1,iq,iw)                                                                 &
+&             + DEV_VAR(qr)(1,i3)*(f_coeff_p(2,i1,i1,iq,iw)+DEV_VAR(qr)(1,i3)*f_coeff_p(5,i1,i1,iq,iw)   &
+&             + 2._DP*DEV_VAR(qr)(2,i3)*f_coeff_p(6,i1,i1,iq,iw))                                        &
+&             + DEV_VAR(qr)(2,i3)*(f_coeff_p(3,i1,i1,iq,iw)+DEV_VAR(qr)(2,i3)*f_coeff_p(8,i1,i1,iq,iw)   &
+&             + 2._DP*DEV_VAR(qr)(3,i3)*f_coeff_p(9,i1,i1,iq,iw))                                        &
+&             + DEV_VAR(qr)(3,i3)*(f_coeff_p(4,i1,i1,iq,iw)+DEV_VAR(qr)(3,i3)*f_coeff_p(10,i1,i1,iq,iw)  &
+&             + 2._DP*DEV_VAR(qr)(1,i3)*f_coeff_p(7,i1,i1,iq,iw))                                        &
+&             +DEV_VAR(qr)(1,i3)**2*(DEV_VAR(qr)(1,i3)*f_coeff_p(11,i1,i1,iq,iw)+3_DP*DEV_VAR(qr)(2,i3)* &
+&              f_coeff_p(12,i1,i1,iq,iw)+3_DP*DEV_VAR(qr)(3,i3)*f_coeff_p(13,i1,i1,iq,iw))               &
+&             +DEV_VAR(qr)(2,i3)**2*(DEV_VAR(qr)(2,i3)*f_coeff_p(15,i1,i1,iq,iw)+3_DP*DEV_VAR(qr)(3,i3)* &
+&              f_coeff_p(16,i1,i1,iq,iw)+3_DP*DEV_VAR(qr)(1,i3)*f_coeff_p(14,i1,i1,iq,iw))               &
+&             +DEV_VAR(qr)(3,i3)**2*(DEV_VAR(qr)(3,i3)*f_coeff_p(19,i1,i1,iq,iw)+3_DP*DEV_VAR(qr)(1,i3)* &
+&              f_coeff_p(17,i1,i1,iq,iw)+3_DP*DEV_VAR(qr)(2,i3)*f_coeff_p(18,i1,i1,iq,iw))               &
+&             +6*DEV_VAR(qr)(1,i3)*DEV_VAR(qr)(2,i3)*DEV_VAR(qr)(3,i3)*f_coeff_p(20,i1,i1,iq,iw) 
+         !
+         ! Accumulate Wc
+         !
+         ! This is eq. 16 + eq 14 in NPJ Mat 9, 44 (2023)
+         ! Accordingly here vslab=sqrt[v_G(q+q')]
+         RIM_acc = RIM_acc + &
+&                  rfac*DEV_VAR(vslab)(i3,i1)**2*func*DEV_VAR(vslab)(i3,i1)**2 / &
+&                  (1._DP- DEV_VAR(vslab)(i3,i1)*func*DEV_VAR(vslab)(i3,i1) )
+         !
+       enddo
+       !
+       aux_RIM_W(iw,i1,i1)=cmplx(RIM_acc,KIND=SP)
+       !
+     enddo
+     !
+     !DEV_OMP end parallel do
+     !
+   enddo
+   !
+ else
+   !
+   ! Full G,G' matrix, double loop
+   !
+   do iw=1,Xw%n_freqs
+     !
+     !DEV_OMP parallel do default(shared), private(i1,i2,i3,func,RIM_acc), &
+     !DEV_OMP & collapse(2)
+     !
+     do i1=i1min,RIM_W_ng
+       do i2=i1min,RIM_W_ng
+         !
+         RIM_acc=0.0_DP
+         !
+         !DEV_CUF kernel do(1) <<<*,*>>>
+         do i3=1,RIM_n_rand_pts
+           !
+           func = f_coeff_p(1,i1,i2,iq,iw)                                                                 &
 &             + DEV_VAR(qr)(1,i3)*(f_coeff_p(2,i1,i2,iq,iw)+DEV_VAR(qr)(1,i3)*f_coeff_p(5,i1,i2,iq,iw)   &
 &             + 2._DP*DEV_VAR(qr)(2,i3)*f_coeff_p(6,i1,i2,iq,iw))                                        &
 &             + DEV_VAR(qr)(2,i3)*(f_coeff_p(3,i1,i2,iq,iw)+DEV_VAR(qr)(2,i3)*f_coeff_p(8,i1,i2,iq,iw)   &
@@ -243,25 +292,27 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
 &             +DEV_VAR(qr)(3,i3)**2*(DEV_VAR(qr)(3,i3)*f_coeff_p(19,i1,i2,iq,iw)+3_DP*DEV_VAR(qr)(1,i3)* &
 &              f_coeff_p(17,i1,i2,iq,iw)+3_DP*DEV_VAR(qr)(2,i3)*f_coeff_p(18,i1,i2,iq,iw))               &
 &             +6*DEV_VAR(qr)(1,i3)*DEV_VAR(qr)(2,i3)*DEV_VAR(qr)(3,i3)*f_coeff_p(20,i1,i2,iq,iw) 
-         !
-         ! Accumulate Wc
-         !
-         ! This is eq. 16 + eq 14 in NPJ Mat 9, 44 (2023)
-         ! Accordingly here vslab=sqrt[v_G(q+q')]
-         RIM_acc = RIM_acc + &
+           !
+           ! Accumulate Wc
+           !
+           ! This is eq. 16 + eq 14 in NPJ Mat 9, 44 (2023)
+           ! Accordingly here vslab=sqrt[v_G(q+q')]
+           RIM_acc = RIM_acc + &
 &                  rfac*DEV_VAR(vslab)(i3,i1)**2*func*DEV_VAR(vslab)(i3,i2)**2 / &
 &                  (1._DP- DEV_VAR(vslab)(i3,i1)*func*DEV_VAR(vslab)(i3,i2) )
+           !
+         enddo
+         !
+         aux_RIM_W(iw,i1,i2)=cmplx(RIM_acc,KIND=SP)
          !
        enddo
-       !
-       aux_RIM_W(iw,i1,i2)=cmplx(RIM_acc,KIND=SP)
-       !
      enddo
+     !
+     !DEV_OMP end parallel do
+     !
    enddo
    !
-   !DEV_OMP end parallel do
-   !
- enddo
+ endif
  !
  !if (have_gpu) call devxlib_memcpy_d2h(aux_RIM_W,DEV_VAR(aux_RIM_W))
  !
@@ -279,6 +330,7 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
    !
    RIM_acc=0._DP
    RIM_acc_anis=0._DP
+   l_anis=.false.
    !
    if (iw==1) then
      select case (trim(rimw_type))
@@ -286,6 +338,7 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
      !~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
      !
      case("semiconductor")
+     l_anis=.true.
      do i1=1,RIM_n_rand_pts
        !
        call c2a(v_in=qr(:,i1),v_out=qr_rlu(:),mode='ki2a')
@@ -384,6 +437,7 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
          !
          if (cut_is_slab) vslab2 = vslab2*sqrt(1.-exp(-q0_def_norm*lcut))
          !
+         vslab(i1,1) = sqrt(vslab2)
          func = f_coeff(1,1,1,1,1)*q0_def_norm
          RIM_acc = RIM_acc + rfac*vslab(i1,1)**2*func*vslab(i1,1)**2    &
 &                            /(1._DP-vslab(i1,1)**2*func)
@@ -457,8 +511,9 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
      !~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
      !
      case("semiconductor","Dirac")
-       ! GS: Identical to static case except for anistropy here missing,
-       !     merge of the two cases?
+       ! GS: Identical to static case, merge of the two cases?
+       ! The anisotropic average is computed for the semiconductor only, as in the static case
+     l_anis=(trim(rimw_type)=="semiconductor")
      do i1=1,RIM_n_rand_pts
        !
        call c2a(v_in=qr(:,i1),v_out=qr_rlu(:),mode='ki2a')
@@ -477,6 +532,8 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
            !
            vslab(i1,1) = sqrt(4._DP*pi*(1.-exp(-q0_def_norm*lcut))/q0_def_norm**2)
            RIM_acc = RIM_acc + rfac*f_coeff(1,1,1,1,iw)*(4*pi*lcut)**2
+           RIM_acc_anis = RIM_acc_anis + rfac*f_coeff(1,1,1,1,iw)*(4.0_DP*pi*lcut)**2 &
+&                        *0.5_DP*(em1_anis(idir(2))+em1_anis(idir(3)))
            !
          else
            !
@@ -485,6 +542,9 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
            vslab(i1,1) = sqrt(4._DP*pi/q0_def_norm**2)
            RIM_acc = RIM_acc + rfac*f_coeff(1,1,1,1,iw)/(1.0-(4._DP*pi)* &
 &                  f_coeff(1,1,1,1,iw))*(4*pi)**2/q0_def_norm**2
+           RIM_acc_anis = RIM_acc_anis + rfac*f_coeff(1,1,1,1,iw)/(1.0_DP-(4._DP*pi) &
+&                         *f_coeff(1,1,1,1,iw))*(4._DP*pi)**2/q0_def_norm**2        &
+&                        *(em1_anis(1)+em1_anis(2)+em1_anis(3))/3.0_SP
            !
          endif
          !
@@ -512,6 +572,10 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
        !
        !Evaluate W
        RIM_acc = RIM_acc + rfac*vslab2*func*vslab2/(1-vslab2*func)/r1**2
+       !
+       !Anisotropy contribution
+       anis_fact=dot_product(em1_anis,(2._SP*pi*qr(:,i1)/(alat(:)*r1))**2)
+       RIM_acc_anis = RIM_acc_anis + rfac*vslab2*func*anis_fact*vslab2/(r1**2*(1-vslab2*func*anis_fact))
        !
        !Store the square root of vslab
        vslab(i1,1) = sqrt(vslab2)/r1
@@ -585,7 +649,12 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
      !
    endif
    !
-   if (RIM_id_epsm1_reference == 0) then
+   ! The anisotropic average is available for the semiconductor head only
+   ! (the isotropic one is used otherwise, instead of a zero)
+   if (RIM_id_epsm1_reference /= 0 .and. .not.l_anis .and. iw==1) &
+&    call warning('RIM-W head: anisotropic average not available for rimw_type='//trim(rimw_type)//', using the isotropic one')
+   !
+   if (RIM_id_epsm1_reference == 0 .or. .not.l_anis) then
      RIM_W(iw,1,1,1)=RIM_acc
    else
      RIM_W(iw,1,1,1)=RIM_acc_anis
@@ -730,10 +799,10 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
             func = real(f_coeff(2,s1,s2,iq,iw))*abs(qr_rlu(1)) + real(f_coeff(3,s1,s2,iq,iw))*abs(qr_rlu(2)) &
 &                + real(f_coeff(4,s1,s2,iq,iw))*abs(qr_rlu(3)) + aimag(f_coeff(2,s1,s2,iq,iw))*qr_rlu(1)     &
 &                + aimag(f_coeff(3,s1,s2,iq,iw))*qr_rlu(2) + aimag(f_coeff(4,s1,s2,iq,iw))*qr_rlu(3)         &
-&                + f_coeff(5,i2,1,iq,iw)*(qr_rlu(1))**2 + f_coeff(6,i2,1,iq,iw)*(qr_rlu(2))**2               &
-&                + f_coeff(7,i2,1,iq,iw)*(qr_rlu(3))**2 + f_coeff(8,i2,1,iq,iw)                              &
-&                * sign(qr_rlu(1)**2,qr_rlu(1)) + f_coeff(9,i2,1,iq,iw)*sign(qr_rlu(2)**2,qr_rlu(2))         &
-&                + f_coeff(10,i2,1,iq,iw)*sign(qr_rlu(3)**2,qr_rlu(3))
+&                + f_coeff(5,s1,s2,iq,iw)*(qr_rlu(1))**2 + f_coeff(6,s1,s2,iq,iw)*(qr_rlu(2))**2               &
+&                + f_coeff(7,s1,s2,iq,iw)*(qr_rlu(3))**2 + f_coeff(8,s1,s2,iq,iw)                              &
+&                * sign(qr_rlu(1)**2,qr_rlu(1)) + f_coeff(9,s1,s2,iq,iw)*sign(qr_rlu(2)**2,qr_rlu(2))         &
+&                + f_coeff(10,s1,s2,iq,iw)*sign(qr_rlu(3)**2,qr_rlu(3))
           else
             !
             if ( (g_vec(i2,idir(2))==g_vec(i2,idir(3))) .and. (g_vec(i2,idir(2))==0)) then
