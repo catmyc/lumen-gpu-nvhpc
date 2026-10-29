@@ -869,7 +869,7 @@ call it(defs,'ElPhRndNq',  '[ELPH] Read random Q-points',elph_nQ_used,verb_level
      des(6) ='Damping range'
      des(7) ='[o/o] Coarse grid controller'
      des(8) ='Total Energy steps'
-     des(9) ='MPA interpolation solver ("LA" linear algebra, "PT" Pade-Thiele, "PR" Pade-Thiele + pole refinement)'
+     des(9) ='MPA interpolation solver ("LA" linear algebra, "PT" Pade-Thiele, "PR" PT + pole refinement)'
      des(10)='[o/o] Memory Energy steps'
      des(11)='Drude plasmon'
      des(12)='[cc] Electric Field'
