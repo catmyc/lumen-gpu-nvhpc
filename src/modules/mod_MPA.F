@@ -37,6 +37,31 @@
 !    change of parallism with Padé in SP leads to QP differences in meV range or larger
 !    with Padé in DP, QP differences are within the SP error
 !
+!> @brief Multipole approximation (MPA) of the polarizability
+!!
+!! X(w) is fitted, for each matrix element, with a sum of \(n\) poles
+!! \[ X(\omega)=\sum_{i=1}^{n} \frac{2 E_i R_i}{\omega^2-E_i^2} \]
+!! sampled on two frequency lines (\(n\) frequencies per line). The pole positions \(E_i\) are obtained by one of
+!! the solvers selected by `mpa_sol` in `mpa_RE_solver`:
+!!
+!! - `LA`: linear algebra solution of the system for the denominator polynomial
+!! - `PT`: Pade-Thiele continued fraction (default)
+!! - `PR`: Pade-Thiele on `MPA_n_refine` poles followed by a least squares refinement of the poles (see `mpa_E_solver_PadeRefine`)
+!!
+!! The residues \(R_i\) are then obtained by a linear least squares fit (`mpa_R_fit`).
+!! Poles that are outside the frequency range or that coincide are discarded (`mpa_cond`).
+!! All the fits are done in double precision, also when the code is compiled in single precision.
+!!
+!! In the notation of Sesti et al. (Eq. 8) the model is
+!! \[ \chi_{GG'}(\mathbf{q},\omega)=\sum_{p=1}^{n_p}\frac{2R_{p,GG'}(\mathbf{q})\,\Omega_{p,GG'}(\mathbf{q})}{\omega^2-\left[\Omega_{p,GG'}(\mathbf{q})\right]^2} \]
+!! where \(\Omega_p\) and \(R_p\) are the poles and the residues (`E` and `R` in this module), determined for each
+!! \(\mathbf{q}\) and \(GG'\) from points sampled in the complex plane \(z=\omega+i\bar\omega\).
+!! The MPA reduces to the plasmon-pole approximation for \(n_p=1\) and approaches the full-frequency result for increasing \(n_p\).
+!!
+!! Refs.:
+!!
+!! - D.A. Leon et al, PRB 104, 115157 (2021), [arXiv:2109.01532](https://arxiv.org/abs/2109.01532)
+!! - G. Sesti et al, npj Comput. Mater. (2026), [doi:10.1038/s41524-026-02268-7](https://doi.org/10.1038/s41524-026-02268-7), [arXiv:2508.06930](https://arxiv.org/abs/2508.06930)
 module mpa_m
  !
  use pars,            ONLY:SP,DP,cZERO,cONE,cI
@@ -48,38 +73,55 @@ module mpa_m
  implicit none
 
  complex(SP),      allocatable, target :: MPA_freqs(:)
+   !! Frequencies at which X is sampled
  type(PAR_matrix), allocatable, target :: MPA_E_par(:)
+   !! Parallel matrix of the pole positions \(E_i\)
  type(PAR_matrix), allocatable, target :: MPA_R_par(:)
+   !! Parallel matrix of the residues \(R_i\)
  complex(SP), allocatable DEV_ATTR, target :: MPA_E_par_d(:,:,:)
+   !! Device copy of the pole positions
  complex(SP), allocatable DEV_ATTR, target :: MPA_R_par_d(:,:,:)
+   !! Device copy of the residues
  !
  ! Number of poles used by the "PR" solver (Pade-Thiele on a subset of the
  ! frequencies followed by a least-squares refinement of the pole positions)
  integer :: MPA_n_refine=4
+   !! Number of poles of the `PR` solver (the solver is used only if the number of poles is larger)
  integer :: MPA_refine_maxit=30
+   !! Maximum number of Levenberg-Marquardt iterations of the `PR` solver
  !
  public :: mpa_RE_solver,err_func_X
  public :: MPA_alloc,MPA_free
  !
 contains
  !
+ !> @brief Allocate the MPA frequencies
  subroutine MPA_alloc(d)
    implicit none
    integer :: d(4)
+     !! Dimensions, `d(4)` is the number of frequencies
    !
    call MPA_free()
    YAMBO_ALLOC(MPA_freqs,(d(4)))
  end subroutine
 
+ !> @brief Deallocate the MPA frequencies
  subroutine MPA_free()
    YAMBO_FREE(MPA_freqs)
  end subroutine
  !
+ !> @brief Condition the pole of the one-pole solution
+ !!
+ !! Converts \(E^2\) into \(E\) enforcing positive real part and negative imaginary part (time ordering).
+ !! Unphysical poles are replaced and flagged in `PPcond_rate`.
  subroutine mpa_cond1(z, E, PPcond_rate)
    !
    complex(DP), intent(in)     :: z(2)
+     !! Squared frequencies
    complex(DP), intent(inout)  :: E
+     !! On input \(E^2\), on output the conditioned pole \(E\)
    real(DP),    intent(out)    :: PPcond_rate
+     !! 1 if the pole was replaced, 0 otherwise
    !
    PPcond_rate=0._DP
    !
@@ -101,12 +143,19 @@ contains
    !
  end subroutine mpa_cond1
  !
+ !> @brief Check whether the pole `i` must be discarded
+ !!
+ !! A pole is discarded if its real part exceeds `wmax` or if it is closer than `thr` to a previous pole `j<i`.
+ !! In the second case the previous pole is replaced by the average of the two.
  function pole_is_out(i, wmax, thr, E)
    implicit none
    !
    integer ,    intent(in)     :: i
+     !! Index of the pole to check
    real(DP),    intent(in)     :: wmax, thr
+     !! `wmax`: Maximum allowed real part; `thr`: Minimum separation between poles
    complex(DP), intent(inout)  :: E(:)
+     !! Pole positions (the pole `j<i` can be modified)
    !
    integer     :: j
    logical     :: pole_is_out
@@ -136,13 +185,22 @@ contains
    !
  endfunction pole_is_out
  !
+ !> @brief Condition the poles obtained from a solver
+ !!
+ !! Takes the roots \(E_i^2\) of the denominator polynomial, discards the poles outside
+ !! `1.5*max(w)` or coincident with other poles (see `pole_is_out`), and moves the discarded ones to the end of the list.
  subroutine mpa_cond(np, npr, z, E, PPcond)
    !
    integer,     intent(in)     :: np
+     !! Number of poles
    integer,     intent(out)    :: npr
+     !! Number of poles kept
    logical,     intent(out)    :: PPcond(np)
+     !! `.true.` if the pole has been discarded/modified
    complex(DP), intent(in)     :: z(2*np)
+     !! Squared frequencies
    complex(DP), intent(inout)  :: E(np)
+     !! On input \(E^2\), on output the poles; the discarded ones are set to \(1-i\epsilon\)
    !
    integer     :: i, j
    complex(DP) :: Eaux(np)
@@ -180,6 +238,7 @@ contains
    !
  end subroutine mpa_cond
  !
+ !> @brief Analytical pole position for the 1-pole fit
  subroutine mpa_E_1p_solver(z, x, E, PPcond_rate) 
    !
    ! DALV: analytical form of the E position of the 1 pole solution
@@ -187,21 +246,33 @@ contains
    implicit none
    !
    complex(DP), intent(in)   :: z(2)
+     !! Squared frequencies
    complex(DP), intent(in)   :: x(2)
+     !! X at the two frequencies
    complex(DP), intent(out)  :: E
+     !! Pole position
    real(DP),    intent(out)  :: PPcond_rate
+     !! 1 if the pole was replaced by `mpa_cond1`
    !
    E = (x(1)*z(1)**2 -x(2)*z(2)**2 )/(x(1)-x(2))
    call mpa_cond1(z, E, PPcond_rate)
    !
  end subroutine mpa_E_1p_solver
  !
+ !> @brief Residues by linear least squares
+ !!
+ !! Solves (with `zgelsd`) the overdetermined system \(X(\omega_k)=\sum_i 2E_iR_i/(\omega_k^2-E_i^2)\) over all the `2*np` frequencies
+ !! for the first `npr` poles. The remaining residues are set to zero.
  subroutine mpa_R_fit(np,npr, w, xq, R, E)
    implicit none
    integer,     intent(in)   :: np, npr
+     !! `np`: Number of poles of the model; `npr`: Number of poles kept
    complex(DP), intent(in)   :: w(2*np)
+     !! Frequencies
    complex(DP), intent(in)   :: xq(2*np), E(np)
+     !! `xq`: X at the frequencies; `E`: Pole positions
    complex(DP), intent(out)  :: R(np)
+     !! Residues
    !
    complex(DP)               :: A(2*np,npr), B(2*np)
    integer                   :: i, k, info, rank, lwork, lwmax 
@@ -235,13 +306,21 @@ contains
    !
  end subroutine mpa_R_fit
  !
+ !> @brief Residues by direct solution of the `np x np` system
+ !!
+ !! Not used by the current solvers (`mpa_R_fit` is used instead).
  subroutine mpa_R_solver(np, w, xq, R, E, rcond)
    implicit none
    integer,     intent(in)   :: np
+     !! Number of poles
    complex(DP), intent(in)   :: w(2*np)
+     !! Frequencies (only the first `np` are used)
    complex(DP), intent(in)   :: xq(2*np), E(np)
+     !! `xq`: X at the frequencies; `E`: Pole positions
    complex(DP), intent(out)  :: R(np)
+     !! Residues
    real(DP),    intent(out)  :: rcond
+     !! Reciprocal condition number of the system
    !
    complex(DP) :: A(np,np)
    real(DP)    :: anorm
@@ -268,15 +347,26 @@ contains
    !
  end subroutine mpa_R_solver
  !
+ !> @brief Pole positions by the linear algebra (`LA`) solver
+ !!
+ !! Builds the polynomial that has the poles as roots from the two sets of `np` frequencies, by solving
+ !! two linear systems. The poles are the eigenvalues of the companion matrix and are then conditioned with `mpa_cond`.
  subroutine mpa_E_solver(np, npr, z, xq, E, PPcond, econd)
    implicit none
    integer,     intent(in)   :: np
+     !! Number of poles
    integer,     intent(out)  :: npr
+     !! Number of poles kept
    complex(DP), intent(in)   :: z(2*np)
+     !! Squared frequencies
    complex(DP), intent(in)   :: xq(2*np)
+     !! X at the frequencies
    complex(DP), intent(out)  :: E(np)
+     !! Pole positions
    logical,     intent(out)  :: PPcond(np)
+     !! `.true.` if the pole has been discarded/modified
    real(DP),    intent(out)  :: econd(2)
+     !! Reciprocal condition numbers of the two linear systems
    !
    complex(DP) :: Z1(np,np), Z2(np,np), M1(np,np), M2(np,np), v1(np)
    complex(DP) :: M(np,np), b(np), Companion(np,np)
@@ -371,14 +461,24 @@ contains
    !
  end subroutine mpa_E_solver
  !
+ !> @brief Pole positions by the Pade-Thiele (`PT`) solver
+ !!
+ !! Builds the Pade-Thiele continued fraction interpolating all the `2*np` points. The poles are the roots of the
+ !! denominator (eigenvalues of the companion matrix) and are then conditioned with `mpa_cond`.
  subroutine mpa_E_solver_Pade(np, npr, z, X, E, PPcond)
    implicit none
    integer,     intent(in)   :: np
+     !! Number of poles
    integer,     intent(out)  :: npr
+     !! Number of poles kept
    complex(DP), intent(in)   :: z(2*np)
+     !! Squared frequencies
    complex(DP), intent(in)   :: X(2*np)
+     !! X at the frequencies
    complex(DP), intent(out)  :: E(np)
+     !! Pole positions
    logical,     intent(out)  :: PPcond(np)
+     !! `.true.` if the pole has been discarded/modified
    !
    complex(DP) :: c(2*np), b(np+1), Companion(np,np)
    complex(DP) :: c_m1(2*np), b_m1(np+1), b_m2(np+1)
@@ -441,6 +541,10 @@ contains
    !
  end subroutine mpa_E_solver_Pade
  !
+ !> @brief Residual of the fit with `n` poles
+ !!
+ !! The residues are eliminated with a linear least squares fit (`mpa_R_fit`, variable projection).
+ !! The residual is normalized to `xmax` and returned as real and imaginary parts.
  subroutine mpa_pole_residual(np, n, w, x, xmax, E, r, cost)
    !
    ! Residual of the fit of x(w) with n poles E. The residues are eliminated
@@ -448,9 +552,13 @@ contains
    !
    implicit none
    integer,     intent(in)   :: np, n
+     !! `np`: Half of the number of frequencies; `n`: Number of poles
    complex(DP), intent(in)   :: w(2*np), x(2*np), E(np)
+     !! `w`: Frequencies; `E`: Pole positions
    real(DP),    intent(in)   :: xmax
+     !! Normalization of the residual
    real(DP),    intent(out)  :: r(4*np), cost
+     !! `r`: Residual (real parts followed by imaginary parts); `cost`: Sum of the squared residuals
    !
    integer     :: i, k
    complex(DP) :: R_fit(np), res(2*np)
@@ -471,6 +579,14 @@ contains
    !
  end subroutine mpa_pole_residual
  !
+ !> @brief Pole positions by the `PR` solver: Pade-Thiele plus pole refinement
+ !!
+ !! A Pade-Thiele fit interpolating all the `2*np` frequencies uses `np` poles to describe data that contain fewer of them,
+ !! and the spurious poles depend on the numerical noise of X (e.g. on the order of the MPI sums).
+ !! Here the Pade-Thiele is built on `nfit<np` poles using a subset of `2*nfit` frequencies (evenly spaced on each line),
+ !! and the poles are then refined by a Levenberg-Marquardt minimization of the misfit (`mpa_pole_residual`)
+ !! over all the `2*np` frequencies. The Jacobian is computed by forward finite differences. The real part of the poles is
+ !! bound to \([10^{-3},1.5\,\omega_{max}]\) and the imaginary part to be negative. The number of iterations is limited by `MPA_refine_maxit`.
  subroutine mpa_E_solver_PadeRefine(np, nfit, npr, w, x, E, PPcond)
    !
    ! A Pade-Thiele fit interpolating all the 2*np frequencies uses np poles
@@ -483,10 +599,15 @@ contains
    !
    implicit none
    integer,     intent(in)   :: np, nfit
+     !! `np`: Half of the number of frequencies; `nfit`: Number of poles of the fit
    integer,     intent(out)  :: npr
+     !! Number of poles kept (equal to the poles found by the Pade-Thiele)
    complex(DP), intent(in)   :: w(2*np), x(2*np)
+     !! `w`: Frequencies; `x`: X at the frequencies
    complex(DP), intent(out)  :: E(np)
+     !! Pole positions
    logical,     intent(out)  :: PPcond(np)
+     !! Set to `.true.`
    !
    integer     :: j, l, n, it, irej, ip, info, idx(2*nfit), ipiv(2*nfit)
    complex(DP) :: w_sub(2*nfit), x_sub(2*nfit), E_sub(nfit), E_try(np)
@@ -579,19 +700,30 @@ contains
    !
  end subroutine mpa_E_solver_PadeRefine
  !
+ !> @brief Poles and residues of the MPA fit of X
+ !!
+ !! Entry point of the module. The fit is done in double precision. For `np=1` the analytical solution is used,
+ !! otherwise the solver is selected by `mpa_sol`; the residues are then obtained with `mpa_R_fit`.
  subroutine mpa_RE_solver(np, w, x, R, E,mpa_sol,MPred,PPcond_rate,MP_err,cond_num)
    implicit none
    !
    integer,      intent(in)   :: np
+     !! Number of poles
    complex(SP),  intent(in)   :: w(2*np), x(2*np)
+     !! Frequencies
    complex(SP),  intent(out)  :: R(np), E(np)
+     !! Residues
    character(2), intent(in)   :: mpa_sol
+     !! Solver: `LA`, `PT` (default) or `PR`
    logical,      intent(out)  :: MPred
+     !! Set to `.true.` if the number of poles was reduced
    real(SP),     intent(out)  :: PPcond_rate,MP_err
+     !! `PPcond_rate`: Weight of the poles that were modified; `MP_err`: Relative error of the fit (`err_func_X`)
    !
    integer  :: i,npr
    logical  :: PPcond(np)
    real(SP) :: cond_num(2)
+     !! log10 of the inverse condition numbers (`LA` solver only)
    complex( DP) :: w_dummy(2*np), x_dummy(2*np),R_dummy(np), E_dummy(np)
    real(DP) :: PPcond_rate_dummy,MP_err_dummy,cond_num_dummy(2) 
    !
@@ -660,12 +792,18 @@ contains
  end subroutine mpa_RE_solver
  !
  !
+ !> @brief Error of the MPA fit
+ !!
+ !! Standard deviation of the fit over the `2*np` frequencies, relative to the maximum of |X| (coefficient of variation).
  function err_func_X(np, R, E, w, x)
    implicit none
    !
    integer ,    intent(in)  :: np
+     !! Number of poles
    complex(DP), intent(in)  :: x(2*np), w(2*np)
+     !! X at the frequencies
    complex(DP), intent(in)  :: R(np), E(np)
+     !! `R`: Residues; `E`: Pole positions
    !
    complex(DP) :: aux
    real(DP)    :: err_func_X
