@@ -53,6 +53,11 @@ module mpa_m
  complex(SP), allocatable DEV_ATTR, target :: MPA_E_par_d(:,:,:)
  complex(SP), allocatable DEV_ATTR, target :: MPA_R_par_d(:,:,:)
  !
+ ! Number of poles used by the "PR" solver (Pade-Thiele on a subset of the
+ ! frequencies followed by a least-squares refinement of the pole positions)
+ integer :: MPA_n_refine=4
+ integer :: MPA_refine_maxit=30
+ !
  public :: mpa_RE_solver,err_func_X
  public :: MPA_alloc,MPA_free
  !
@@ -436,6 +441,144 @@ contains
    !
  end subroutine mpa_E_solver_Pade
  !
+ subroutine mpa_pole_residual(np, n, w, x, xmax, E, r, cost)
+   !
+   ! Residual of the fit of x(w) with n poles E. The residues are eliminated
+   ! by a linear least squares fit (variable projection).
+   !
+   implicit none
+   integer,     intent(in)   :: np, n
+   complex(DP), intent(in)   :: w(2*np), x(2*np), E(np)
+   real(DP),    intent(in)   :: xmax
+   real(DP),    intent(out)  :: r(4*np), cost
+   !
+   integer     :: i, k
+   complex(DP) :: R_fit(np), res(2*np)
+   !
+   call mpa_R_fit(np, n, w, x, R_fit, E)
+   !
+   do k = 1, 2*np
+     res(k) = -x(k)
+     do i = 1, n
+       res(k) = res(k) + 2._DP*E(i)*R_fit(i)/(w(k)**2 -E(i)**2)
+     enddo
+   enddo
+   res = res/xmax
+   !
+   r(1:2*np)      = real(res,DP)
+   r(2*np+1:4*np) = aimag(res)
+   cost = sum(r**2)
+   !
+ end subroutine mpa_pole_residual
+ !
+ subroutine mpa_E_solver_PadeRefine(np, nfit, npr, w, x, E, PPcond)
+   !
+   ! A Pade-Thiele fit interpolating all the 2*np frequencies uses np poles
+   ! to describe data that contain fewer of them, and the spurious poles
+   ! depend on the numerical noise of x (e.g. on the order of the MPI sums).
+   ! Here the Pade-Thiele is built on nfit<np poles using a subset of 2*nfit
+   ! frequencies (evenly spaced on each of the two lines), and the poles are
+   ! then refined by a Levenberg-Marquardt minimization of the misfit over
+   ! all the 2*np frequencies.
+   !
+   implicit none
+   integer,     intent(in)   :: np, nfit
+   integer,     intent(out)  :: npr
+   complex(DP), intent(in)   :: w(2*np), x(2*np)
+   complex(DP), intent(out)  :: E(np)
+   logical,     intent(out)  :: PPcond(np)
+   !
+   integer     :: j, l, n, it, irej, ip, info, idx(2*nfit), ipiv(2*nfit)
+   complex(DP) :: w_sub(2*nfit), x_sub(2*nfit), E_sub(nfit), E_try(np)
+   logical     :: PPcond_sub(nfit), accepted
+   real(DP)    :: xmax, wmax, lambda, cost, cost_try, step_fd
+   real(DP)    :: p(2*nfit), p_try(2*nfit), g(2*nfit), dp_step(2*nfit)
+   real(DP)    :: H(2*nfit,2*nfit), Hl(2*nfit,2*nfit)
+   real(DP)    :: Jac(4*np,2*nfit), r0(4*np), r1(4*np)
+   !
+   do l = 0, 1
+     do j = 1, nfit
+       idx(j+l*nfit) = 1 + l*np + nint(real(j-1,DP)*real(np-1,DP)/real(nfit-1,DP))
+     enddo
+   enddo
+   w_sub = w(idx)
+   x_sub = x(idx)
+   !
+   call mpa_E_solver_Pade(nfit, n, w_sub**2, x_sub, E_sub, PPcond_sub)
+   !
+   xmax = maxval(abs(x))
+   wmax = 1.5_DP*maxval(abs(real(w,DP)))
+   !
+   E = 1._DP-cI*epsilon(1._DP)
+   E(1:n) = E_sub(1:n)
+   !
+   if (n>0 .and. xmax>0._DP) then
+     !
+     p(1:n)     = real(E(1:n),DP)
+     p(n+1:2*n) = aimag(E(1:n))
+     lambda = 1.E-3_DP
+     call mpa_pole_residual(np, n, w, x, xmax, E, r0, cost)
+     !
+     do it = 1, MPA_refine_maxit
+       !
+       ! Jacobian of the residual by forward differences
+       do ip = 1, 2*n
+         p_try = p
+         step_fd = 1.E-6_DP*max(1._DP,abs(p(ip)))
+         p_try(ip) = p(ip)+step_fd
+         E_try = E
+         E_try(1:n) = cmplx(p_try(1:n),p_try(n+1:2*n),kind=DP)
+         call mpa_pole_residual(np, n, w, x, xmax, E_try, r1, cost_try)
+         Jac(1:4*np,ip) = (r1-r0)/step_fd
+       enddo
+       !
+       g = 0._DP
+       H = 0._DP
+       g(1:2*n)       = matmul(transpose(Jac(1:4*np,1:2*n)),r0)
+       H(1:2*n,1:2*n) = matmul(transpose(Jac(1:4*np,1:2*n)),Jac(1:4*np,1:2*n))
+       !
+       accepted = .false.
+       do irej = 1, 8
+         Hl = H
+         do ip = 1, 2*n
+           Hl(ip,ip) = H(ip,ip)*(1._DP+lambda)+tiny(1._DP)
+         enddo
+         dp_step = -g
+         call dgesv(2*n, 1, Hl, 2*nfit, ipiv, dp_step, 2*nfit, info)
+         if (info==0) then
+           p_try = p+dp_step
+           p_try(1:n)     = min(max(p_try(1:n),1.E-3_DP),wmax)
+           p_try(n+1:2*n) = min(max(p_try(n+1:2*n),-wmax),-epsilon(1._DP))
+           E_try = E
+           E_try(1:n) = cmplx(p_try(1:n),p_try(n+1:2*n),kind=DP)
+           call mpa_pole_residual(np, n, w, x, xmax, E_try, r1, cost_try)
+           if (cost_try<cost) accepted = .true.
+         endif
+         if (accepted) exit
+         lambda = lambda*4._DP
+       enddo
+       !
+       if (.not.accepted) exit
+       !
+       lambda = max(lambda/3._DP,1.E-10_DP)
+       p = p_try
+       E = E_try
+       r0 = r1
+       if (abs(cost-cost_try)<1.E-9_DP*cost) then
+         cost = cost_try
+         exit
+       endif
+       cost = cost_try
+       !
+     enddo
+     !
+   endif
+   !
+   npr = n
+   PPcond(:) = .true.
+   !
+ end subroutine mpa_E_solver_PadeRefine
+ !
  subroutine mpa_RE_solver(np, w, x, R, E,mpa_sol,MPred,PPcond_rate,MP_err,cond_num)
    implicit none
    !
@@ -476,12 +619,16 @@ contains
      if(mpa_sol=='LA') then
        call mpa_E_solver(np, npr, w_dummy**2, x_dummy, E_dummy, PPcond, cond_num_dummy)
        cond_num_dummy=log10(1._DP/cond_num_dummy)
+     else if(mpa_sol=='PR' .and. np>MPA_n_refine .and. MPA_n_refine>1) then
+       ! Pade-Thiele on MPA_n_refine poles + least squares refinement of the poles
+       cond_num_dummy=0._DP
+       call mpa_E_solver_PadeRefine(np, MPA_n_refine, npr, w_dummy, x_dummy, E_dummy, PPcond)
      else ! DALV: we use Pade-Thiele instead (mpa_sol='PT')
        cond_num_dummy=0._DP
        call mpa_E_solver_Pade(np, npr, w_dummy**2, x_dummy, E_dummy, PPcond)
      endif
      !
-     if(npr<np) MPred=.true.
+     if(npr<np .and. .not.(mpa_sol=='PR' .and. np>MPA_n_refine)) MPred=.true.
      !
      call mpa_R_fit(np, npr, w_dummy, x_dummy, R_dummy, E_dummy)
      !
