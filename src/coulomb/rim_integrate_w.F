@@ -20,6 +20,40 @@
 #include<dev_defs.h>
 #include<y_memory.h>
 !
+!> @brief Random Integration Method (RIM) average of the screened interaction W around \(\mathbf{q}=0\) (RIM-W)
+!!
+!! For each q-point `iq` and frequency of `Xw` the screened interaction \(W_{GG'}(\mathbf{q},\omega)\) is averaged over the
+!! cell of the q-grid centred on \(\mathbf{q}\), by a Monte Carlo sum over the `RIM_n_rand_pts` random points `qr`
+!! \(\mathbf{q}'\) (generated in `rim`). The result is stored in `RIM_W(iw,iq,G,G')`.
+!! The method is the W-av scheme of G. Sesti et al ([arXiv:2508.06930](https://arxiv.org/abs/2508.06930)), see also
+!! the equations quoted below from NPJ Comput. Mater. 9, 44 (2023) (slab truncation).
+!!
+!! The function \(f_{GG'}(\mathbf{q},\omega)\), computed on the q-grid, is interpolated in the cell by a Taylor expansion
+!! around the cell centre with coefficients `f_coeff`
+!! \[ f_{GG'}(\mathbf{q}+\mathbf{q}') \simeq f_{GG'}(\mathbf{q})+\bar f_{GG'}(\mathbf{q})\cdot\mathbf{q}'+\mathbf{q}'\cdot\bar{\bar f}_{GG'}(\mathbf{q})\cdot\mathbf{q}' + \dots \]
+!! (Sesti et al, Eq. 12). In the code the polynomial is cubic and has 20 coefficients:
+!! `f_coeff(1)` is the constant term, `2:4` the linear, `5:10` the quadratic and `11:20` the cubic terms.
+!! The accumulated quantity is
+!! \[ \frac{8\,\Omega_{uc}}{N_{out}(2\pi)^4}\sum_{\mathbf{q}'}\frac{v_G(\mathbf{q}+\mathbf{q}')\,f_{GG'}\,v_{G'}(\mathbf{q}+\mathbf{q}')}{1-\sqrt{v_G(\mathbf{q}+\mathbf{q}')}\,f_{GG'}\sqrt{v_{G'}(\mathbf{q}+\mathbf{q}')}} \]
+!! where `vslab` stores \(\sqrt{v_G}\). \(v_G\) is the bare Coulomb potential \(4\pi/|\mathbf{q}+\mathbf{G}|^2\),
+!! or its slab truncated version \(4\pi\left[1-e^{-q_\parallel L}\cos(q_z L)\right]/|\mathbf{q}+\mathbf{G}|^2\)
+!! with \(L=\)`alat(idir(1))/2` when `cut_is_slab` (eq. 7 of NPJ Comput. Mater. 9, 44 (2023)).
+!!
+!! The routine is organized in three parts:
+!!
+!! 1. Body (all \(\mathbf{q}\) points): the \(G,G'\) blocks are integrated with the full polynomial; if `RIM_W_is_diagonal`
+!!    only \(G=G'\) is computed. The loop on the random points can be offloaded to GPU.
+!! 2. Head (\(G=G'=0\)) for `iq==1` only. The \(\mathbf{q}'\to 0\) singularity of \(v\) is integrated analytically
+!!    with the regularization `q0_def_norm`; the model for \(f\) depends on `rimw_type`:
+!!    `semiconductor`, `Dirac` or `metal`. The static (`iw==1`) and finite frequency cases are treated separately.
+!!    `RIM_id_epsm1_reference` selects whether the isotropic result or the one weighted
+!!    with the anisotropy `em1_anis` is stored; the latter is accumulated in the static case (`iw==1`) only.
+!! 3. Wings (\(G=0,G'\ne 0\) and \(G\ne 0,G'=0\)) for `iq==1` only. Both wings are computed (`s1`,`s2` select the
+!!    element); for `metal` the \(\mathbf{q}'\to 0\) limit is treated separately, using the non-analytic behaviour of \(f\) along the
+!!    directions of the q-grid basis (`q_grid_b_iku`).
+!!
+!! @note The file needs a cleanup, see the comment at the top. Quantities named `rlu` are in reduced (lattice) units,
+!! quantities named `iku` in internal Cartesian units (\(2\pi/\)`alat`).
 subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
  !
  use pars,          ONLY:SP,DP,pi,zero_dfl
@@ -36,17 +70,26 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
  !
  implicit none
  !
- integer      :: iq,N_out
- real(SP)     :: em1_anis(3),qtmp(3),qr_rlu(3)
+ integer      :: iq
+   !! Index of the q-point
+ integer      :: N_out
+   !! Total number of random points generated in `rim` (inside and outside the cell), used for the normalization
+ real(SP)     :: em1_anis(3)
+   !! Anisotropy of \(\epsilon^{-1}-1\) along the three directions (set to zero if `RIM_id_epsm1_reference==0`)
+ real(SP)     :: qtmp(3),qr_rlu(3)
  real(SP)     :: qr(3,RIM_n_rand_pts)
+   !! Random points in the cell of the q-grid around \(\mathbf{q}=0\), in internal Cartesian units; for slabs the out-of-plane component is zero
  real(SP) DEV_ATTR :: qr_d(3,RIM_n_rand_pts)
+   !! Copy of `qr` on the device
  real(SP)     :: v1(3),q_grid_b_rlu(3,3),q_grid_b_iku(3,3)
  type(w_samp) :: Xw
+   !! Frequency sampling, `Xw%n_freqs` frequencies are computed
  !
  ! Work Space
  !
  integer    :: i1,i1min,i2,i2min,i2max,i3,iw,j,s1,s2
  real(DP), allocatable :: vslab(:,:)
+   !! \(\sqrt{v_G(\mathbf{q}+\mathbf{q}')}\) for each random point and \(G\). In the head and wings column 1 is reused for the \(G=0\) component
  real(DP), allocatable DEV_ATTR :: vslab_d(:,:)
  real(DP)   :: r1,rfac
  complex(DP):: RIM_acc,RIM_acc_anis,func
