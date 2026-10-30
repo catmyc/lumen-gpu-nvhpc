@@ -30,6 +30,8 @@ subroutine Berry_polarization_EQ(P_Berry_Red,All_S_det,en,Xk,k_map)
  use R_lattice,      ONLY:bz_samp,bz_map
  use D_lattice,      ONLY:a
  use vec_operate,    ONLY:get_id_perpendicular
+ use electric,       ONLY:l_no_periodic_P
+ 
  !
  implicit none           
  !
@@ -79,8 +81,8 @@ subroutine Berry_polarization_EQ(P_Berry_Red,All_S_det,en,Xk,k_map)
        ! Do we miss a factor 2?
        !
        imag_zeta=aimag(log(zeta))
-!       Removed feature: force periodicity is a wrong idea
-!       if(l_P_periodic) imag_zeta=imag_zeta-1._DP*pi*nint(imag_zeta/(1._DP*pi))
+!      Periodicity should not enforced for strong fields, HHG, etc..
+       if(.not.l_no_periodic_P) imag_zeta=imag_zeta-1._DP*pi*dble(nint(imag_zeta/(1._DP*pi)))
        !
        P_Berry_RED(id_in)=P_Berry_RED(id_in)+imag_zeta
        !
@@ -93,7 +95,8 @@ subroutine Berry_polarization_EQ(P_Berry_Red,All_S_det,en,Xk,k_map)
  !
  P_Berry_RED=P_Berry_RED/(2._SP*pi)*spin_occ
  !
-!       Removed feature: force periodicity is a wrong idea
-! if(l_P_periodic) P_Berry_RED=real(P_Berry_RED,SP)-spin_occ*NINT(real(P_Berry_RED,SP)/spin_occ)
+ ! Periodicity should not enforced for strong fields, HHG, etc..
+ ! but it is important for particular systems, antiferro etc..
+ if(.not.l_no_periodic_P) P_Berry_RED=real(P_Berry_RED,SP)-spin_occ*dble(NINT(real(P_Berry_RED,SP)/spin_occ))
  !
 end subroutine Berry_polarization_EQ

@@ -599,7 +599,7 @@ subroutine INIT_activate()
    call initactivate(1,'TestOSCLL NoUseSymm VelGaugeNoDiam')
    if(.not.l_nl_p_and_p) call initactivate(1,'NLEnRange NLEnSteps NLrotaxis NLAngSteps NLMaxAng')
    if(     l_nl_p_and_p) call initactivate(1,'NLStepDiv IOtime IOCachetime SaveVbhistory FLOrder')
-   call initactivate(1,'NLDamping RADLifeTime UseDipoles FrSndOrd NoComprCOLL COLLCut EvalCurrent InducedField') 
+   call initactivate(1,'NLDamping RADLifeTime UseDipoles FrSndOrd FrNoPerP NoComprCOLL COLLCut EvalCurrent InducedField') 
    call initactivate(1,'TestOSCLL Gauge RADLifeTime HARRLvcs EXXRLvcs CORRLvcs') 
    call init_QP_ctl_switch('G')
    !
@@ -612,7 +612,7 @@ subroutine INIT_activate()
  !
 #if defined _FL
  if (l_fl_optics) then
-   call initactivate(1,'NLBands NLEnRange NLEnSteps NLDamping NLCorrelation NoUseSymm')
+   call initactivate(1,'NLBands NLEnRange NLEnSteps NLDamping NLCorrelation NoUseSymm FrNoPerP')
    call initactivate(1,'FFTGvecs HARRLvcs EXXRLvcs Dephase FL_2D_ild')
    call initactivate(1,'Field1_Dir Field1_Int Field1_Phase')
    call initactivate(1,'Xorder Xadd_mode Xthresh_1 Xthresh_2 Xthresh_3 FL_solver')
@@ -634,7 +634,7 @@ subroutine INIT_activate()
  ! Electric
  !
  if (l_sc_electric) then
-   call initactivate(1,'EvPolarization ExtF_Dir ExtF_Int FrSndOrd')
+   call initactivate(1,'EvPolarization FrNoPerP ExtF_Dir ExtF_Int FrSndOrd')
  endif
  !
 #endif

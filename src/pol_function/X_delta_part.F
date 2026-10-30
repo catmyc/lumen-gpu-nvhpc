@@ -39,7 +39,7 @@ subroutine X_delta_part(NG,NW,X,Gamp)
  !                   =  0                                                  w<0
  !
  use pars,          ONLY:SP
- use D_lattice,     ONLY:i_space_inv
+ use D_lattice,     ONLY:i_space_inv,inv_index,dl_tra
  implicit none
  !
  integer      :: NG,NW
@@ -50,8 +50,15 @@ subroutine X_delta_part(NG,NW,X,Gamp)
  !
  integer    :: i1,i2,i3
  complex(SP):: Xt(NG,NG)
+ logical    :: l_real_R
  !
- if (i_space_inv==1) then
+ ! The residues are real in the presence of inversion only if the inversion center is the
+ ! origin. With a fractional translation in the inversion operation they are real only after
+ ! a G-dependent phase and the general expression must be used.
+ l_real_R=i_space_inv==1
+ if (l_real_R.and.inv_index>0) l_real_R=all(abs(dl_tra(:,inv_index))<1.E-5)
+ !
+ if (l_real_R) then
    forall(i1=1:NG,i2=1:NG,i3=1:NW) 
      X(i1,i2,i3)=aimag(X(i1,i2,i3))*Gamp(i1,i2)
    end forall

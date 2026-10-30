@@ -59,7 +59,7 @@ subroutine X_irredux(iq,what,X_par,Xen,Xk,Xw,X,Dip)
 #endif
  use stderr,        ONLY:STRING_match
  use gpu_m,         ONLY:have_gpu
- use devxlib,       ONLY:devxlib_memcpy_d2d,devxlib_memcpy_d2h,devxlib_memcpy_h2d
+ use devxlib,       ONLY:devxlib_memcpy_d2d,devxlib_memcpy_d2h,devxlib_memcpy_h2d,devxlib_memset_d
  use timing_m,      ONLY:timing
  use y_memory_alloc
  !
@@ -227,6 +227,15 @@ subroutine X_irredux(iq,what,X_par,Xen,Xk,Xw,X,Dip)
 #endif
  !
  if (coarse_grid_N>=n_out_threads) call live_timing(trim(live_t_string),coarse_grid_N/n_out_threads)
+ !
+ ! The device copy of X_par%blc lives only for the duration of this call
+ ! (it is freed at the end), so that X_irredux can be called repeatedly
+ ! on the same X_par (e.g. in X_average_q0)
+ !
+ if (have_gpu) then
+   YAMBO_ALLOC_GPU(DEV_VAR(X_par%blc),(X_par%rows(1):X_par%rows(2),X_par%cols(1):X_par%cols(2),size(X_par%blc,3)))
+   call devxlib_memset_d(DEV_VAR(X_par%blc),cZERO)
+ endif
  !
  X_par_p => DEV_VAR(X_par%blc)
 

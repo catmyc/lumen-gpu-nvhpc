@@ -221,7 +221,7 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
  if (l_bs_corr) then
    O_ng_shift=qindx_B_max
    if ( non_symmorphic_syms .and. nsym>1) then
-     ! Default is direct algorithm, unless imposed from input
+     ! Default is direct algorithm. The standard one can be imposed from input
      call parser('ImposeStdAlg',l_std_alg)
      l_dir_alg=.not.l_std_alg
    else
@@ -838,7 +838,7 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
 &                                   i_k_s,i_kp_s,i_c_k,i_c_p,i_kmq_s,i_kp_mq_s,i_v_k,i_v_p,     &
 &                                   i_kmq_t,i_pmq_t,i_k_sp_pol_c,i_p_sp_pol_c,i_k_sp_pol_v,i_p_sp_pol_v,  &
 &                                   iq_W,iq_W_s,ig_W,i_k_s_m1,iq_W_s_mq,ig_W_mq,i_kmq_s_m1,&
-&                                   BS_n_g_W,O1,O2,O_times_W)
+&                                   BS_n_g_W,O1,O2,O_times_W,i_p_s,i_pmq_s)
            if (l_dir_alg)       H_c=K_correlation_kernel_dir(i_block,i_p,i_pmq, &
 &                                   i_k_s,i_p_s, i_c_k,i_c_p,i_kmq_s,i_pmq_s  ,i_v_k,i_v_p,     &
 &                                   i_kmq_t,i_pmq_t,i_k_sp_pol_c,i_p_sp_pol_c,i_k_sp_pol_v,i_p_sp_pol_v,  &
@@ -877,7 +877,7 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
 &                                 i_k_s,i_kp_s,i_c_k,i_v_p,i_kmq_s,i_kp_mq_s,i_v_k,i_c_p,    &
 &                                 i_kmq_t,i_pmq_t,i_k_sp_pol_c,i_p_sp_pol_v,i_k_sp_pol_v,i_p_sp_pol_c,  &
 &                                 iq_W,iq_W_s,ig_W,i_k_s_m1,iq_W_s_mq,ig_W_mq,i_kmq_s_m1,&
-&                                 BS_n_g_W,O1,O2,O_times_W)
+&                                 BS_n_g_W,O1,O2,O_times_W,i_p_s,i_pmq_s)
            if (l_dir_alg)       H_c=K_correlation_kernel_dir(i_block,i_p,i_pmq, &
 &                                 i_k_s,i_p_s ,i_c_k,i_v_p,i_kmq_s,i_pmq_s  ,i_v_k,i_c_p,    &
 &                                 i_kmq_t,i_pmq_t,i_k_sp_pol_c,i_p_sp_pol_v,i_k_sp_pol_v,i_p_sp_pol_c,  &
