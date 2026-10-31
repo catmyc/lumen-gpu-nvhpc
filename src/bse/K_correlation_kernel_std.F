@@ -24,7 +24,7 @@ function K_correlation_kernel_std(i_block,i_p,i_pmq,                            
  ! although more complex than the direct implementation
  !
  use pars,         ONLY:SP,cZERO,cONE,pi
- use BS,           ONLY:BS_blk,BS_W,BS_W_is_diagonal,WF_phase,WF_phase_mat,WF_phase_grp
+ use BS,           ONLY:BS_blk,BS_W,BS_W_is_diagonal,WF_phase,WF_phase_mat,WF_phase_grp,WF_phase_idG,DEV_VAR(WF_phase_dG_map)
  use D_lattice,    ONLY:nsym,S_contains_TR,dl_tra,dl_sop
  use R_lattice,    ONLY:rl_sop,k_pt
  use vec_operate,  ONLY:c2a
@@ -45,7 +45,7 @@ function K_correlation_kernel_std(i_block,i_p,i_pmq,                            
  complex(SP)  :: K_correlation_kernel_std
  !
  integer      :: iO1,i_block_1,iO2,i_block_2,i_g1,i_g2,i_g3,i_g2p,i_g3p
- integer      :: i_m,i_f1,i_l1,i_f2,i_l2
+ integer      :: i_m,i_f1,i_l1,i_f2,i_l2,idG1,idG2,i_g2s,i_g3s
  logical      :: l_dir1,l_dir2
  complex(SP)  :: coef
  complex(SP)  :: PHASE_1,PHASE_2,PHASE_1m,PHASE_2m,gphase1,gphase2,W_G_phase1,W_G_phase2
@@ -68,6 +68,8 @@ function K_correlation_kernel_std(i_block,i_p,i_pmq,                            
  !
  l_dir1=WF_phase(i_p,i_kp_s,i_n_p,i_p_sp_pol_n)==-99._SP .or. WF_phase(i_p,i_kp_s,i_n_p,i_p_sp_pol_n)==cZERO
  i_f1=i_n_p ; i_l1=i_n_p
+ idG1=1
+ if (.not.l_dir1) idG1=max(WF_phase_idG(i_p,i_kp_s),1)
  if (.not.l_dir1) then
    i_f1=WF_phase_grp(1,i_n_p,i_p,i_p_sp_pol_n)
    i_l1=WF_phase_grp(2,i_n_p,i_p,i_p_sp_pol_n)
@@ -75,6 +77,8 @@ function K_correlation_kernel_std(i_block,i_p,i_pmq,                            
  !
  l_dir2=WF_phase(i_pmq,i_kp_mq_s,i_m_p,i_p_sp_pol_m)==-99._SP .or. WF_phase(i_pmq,i_kp_mq_s,i_m_p,i_p_sp_pol_m)==cZERO
  i_f2=i_m_p ; i_l2=i_m_p
+ idG2=1
+ if (.not.l_dir2) idG2=max(WF_phase_idG(i_pmq,i_kp_mq_s),1)
  if (.not.l_dir2) then
    i_f2=WF_phase_grp(1,i_m_p,i_pmq,i_p_sp_pol_m)
    i_l2=WF_phase_grp(2,i_m_p,i_pmq,i_p_sp_pol_m)
@@ -115,9 +119,9 @@ function K_correlation_kernel_std(i_block,i_p,i_pmq,                            
    PHASE_1m=PHASE_1*coef
    !
    !DEV_ACC_DEBUG data present(O_c1_p,G_m_G,g_rot,g_phs,O1)
-   !DEV_ACC parallel loop private(i_g2,i_g2p,gphase1,i_gW1,arg1,W_G_phase1)
+   !DEV_ACC parallel loop private(i_g2,i_g2p,i_g2s,gphase1,i_gW1,arg1,W_G_phase1)
    !DEV_CUF kernel do(1) <<<*,*>>>
-   !DEV_OMP parallel do default(shared), private(i_g1,i_g2,i_g2p,gphase1,i_gW1,arg1,W_G_phase1)
+   !DEV_OMP parallel do default(shared), private(i_g1,i_g2,i_g2p,i_g2s,gphase1,i_gW1,arg1,W_G_phase1)
    do i_g1=1,BS_n_g_W
      i_g2=DEV_VAR(G_m_G)(DEV_VAR(g_rot)(i_g1,iq_W_s)   ,ig_W   )
      gphase1=cmplx(cos(DEV_VAR(g_phs)(i_g2,iq_W_s)   ),-sin(DEV_VAR(g_phs)(i_g2,iq_W_s)   ))
@@ -131,7 +135,9 @@ function K_correlation_kernel_std(i_block,i_p,i_pmq,                            
      i_gW1=DEV_VAR(g_rot)(ig_W   ,i_k_s_m1)
      arg1=DEV_VAR(g_phs)(ig_W   ,iq_W_s)   +DEV_VAR(g_phs)(i_gW1,i_k_s_m1)
      W_G_phase1=cmplx(cos(arg1),-sin(arg1))
-     O1(i_g1)=O1(i_g1)+O_c1_p(i_g2p,iO1)*PHASE_1m*gphase1*W_G_phase1
+     ! O_{S'}(G) = O_{S_star}(G-dG), see K_WF_phases_dG
+     i_g2s=DEV_VAR(WF_phase_dG_map)(i_g2p,idG1)
+     if (i_g2s>0) O1(i_g1)=O1(i_g1)+O_c1_p(i_g2s,iO1)*PHASE_1m*gphase1*W_G_phase1
    enddo
    !DEV_OMP end parallel do
    !DEV_ACC_DEBUG end data
@@ -150,9 +156,9 @@ function K_correlation_kernel_std(i_block,i_p,i_pmq,                            
    PHASE_2m=PHASE_2*coef
    !
    !DEV_ACC_DEBUG data present(O_c2_p,G_m_G,g_rot,g_phs,O2)
-   !DEV_ACC parallel loop private(i_g3,i_g3p,gphase2,i_gW2,arg2,W_G_phase2)
+   !DEV_ACC parallel loop private(i_g3,i_g3p,i_g3s,gphase2,i_gW2,arg2,W_G_phase2)
    !DEV_CUF kernel do(1) <<<*,*>>>
-   !DEV_OMP parallel do default(shared), private(i_g1,i_g3,i_g3p,gphase2,i_gW2,arg2,W_G_phase2)
+   !DEV_OMP parallel do default(shared), private(i_g1,i_g3,i_g3p,i_g3s,gphase2,i_gW2,arg2,W_G_phase2)
    do i_g1=1,BS_n_g_W
      i_g3=DEV_VAR(G_m_G)(DEV_VAR(g_rot)(i_g1,iq_W_s_mq),ig_W_mq)
      gphase2=cmplx(cos(DEV_VAR(g_phs)(i_g3,iq_W_s_mq)),-sin(DEV_VAR(g_phs)(i_g3,iq_W_s_mq)))
@@ -161,7 +167,8 @@ function K_correlation_kernel_std(i_block,i_p,i_pmq,                            
      i_gW2=DEV_VAR(g_rot)(ig_W_mq,i_kmq_s_m1)
      arg2=DEV_VAR(g_phs)(ig_W_mq,iq_W_s_mq)+DEV_VAR(g_phs)(i_gW2,i_kmq_s_m1)
      W_G_phase2=cmplx(cos(arg2),-sin(arg2))
-     O2(i_g1)=O2(i_g1)+O_c2_p(i_g3p,iO2)*PHASE_2m*gphase2*W_G_phase2
+     i_g3s=DEV_VAR(WF_phase_dG_map)(i_g3p,idG2)
+     if (i_g3s>0) O2(i_g1)=O2(i_g1)+O_c2_p(i_g3s,iO2)*PHASE_2m*gphase2*W_G_phase2
    enddo
    !DEV_OMP end parallel do
    !DEV_ACC_DEBUG end data

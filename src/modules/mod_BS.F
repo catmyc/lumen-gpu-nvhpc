@@ -295,6 +295,16 @@ module BS
  !                               truncated=1 if the group is cut by BS_bands
  !   WF_phase_mat(im,ik,is,ib,isp) = <first+im-1,S_star k | ib,S_is k>
  integer,    allocatable :: WF_phase_grp(:,:,:,:)
+ !
+ ! Reciprocal lattice shift between the WFs rotated with S' and S_star=s_table(S'):
+ !   S' k = S_star k + dG
+ !   WF_phase_idG(ik,is)  = index in WF_phase_dG_list of dG, 0 if it cannot be used
+ !   WF_phase_dG_list     = list of the (iku) dG vectors, the first one is 0
+ !   WF_phase_dG_map(i,j) = index of g_vec(i)-dG_list(j) (0 if beyond O_ng)
+ integer,    allocatable :: WF_phase_idG(:,:)
+ real(SP),   allocatable :: WF_phase_dG_list(:,:)
+ integer,    allocatable :: WF_phase_dG_map(:,:)
+ integer,    allocatable DEV_ATTR :: WF_phase_dG_map_d(:,:)
  complex(SP),allocatable :: WF_phase_mat(:,:,:,:,:)
  !
  ! Screened interaction

@@ -38,7 +38,7 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
 &                        O_ng,BS_n_g_exch,BS_n_g_fxc,BS_identifier,BS_LiveTiming_steps,&
 &                        BS_K_dim,BS_K_is_ALDA,BS_K_coupling,BS_cpl_K_exchange,&
 &                        BS_cpl_K_corr,K_EXCH_collision,K_CORR_collision,&
-&                        WF_phase,WF_phase_mat,WF_phase_grp,n_BS_blks,BS_blk,BS_T_grp,BSK_IO_mode,BSK_IO_sum_value,&
+&                        WF_phase,WF_phase_mat,WF_phase_grp,WF_phase_idG,WF_phase_dG_list,WF_phase_dG_map,DEV_VAR(WF_phase_dG_map),n_BS_blks,BS_blk,BS_T_grp,BSK_IO_mode,BSK_IO_sum_value,&
 &                        BS_nT_grps,BS_n_eh_spaces,BS_K_has_been_calculated_loaded,&
 &                        l_BSE_minimize_memory,l_BSE_restart,l_BSE_kernel_complete,&
 &                        BS_perturbative_SOC,BS_K_cutoff,BS_max_val,l_BS_magnons,&
@@ -1017,6 +1017,10 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
    if (l_std_alg) then
      YAMBO_FREE(WF_phase)
      YAMBO_FREE(WF_phase_mat)
+     YAMBO_FREE(WF_phase_idG)
+     YAMBO_FREE(WF_phase_dG_list)
+     YAMBO_FREE_GPU(DEV_VAR(WF_phase_dG_map))
+     YAMBO_FREE(WF_phase_dG_map)
    endif
    YAMBO_FREE(WF_phase_grp)
    !

@@ -7,6 +7,7 @@
 !
 ! headers
 !
+#include<dev_defs.h>
 #include<y_memory.h>
 !
 subroutine K_WF_phases_groups(En,Xk)
@@ -65,6 +66,90 @@ subroutine K_WF_phases_groups(En,Xk)
 end subroutine K_WF_phases_groups
 !
 !
+subroutine K_WF_phases_dG(Xk)
+ !
+ ! Reciprocal lattice shift between the k-points reached with S' and with
+ ! S_star=s_table(S'):  S' k = S_star k + dG.
+ ! The WFs (periodic parts) rotated with S' and S_star differ by exp(i dG.r).
+ !
+ use pars,          ONLY:SP
+ use D_lattice,     ONLY:nsym
+ use R_lattice,     ONLY:bz_samp,rl_sop,k_pt,g_vec
+ use BS,            ONLY:O_ng,WF_phase_idG,WF_phase_dG_list,WF_phase_dG_map,DEV_VAR(WF_phase_dG_map)
+ use electrons,     ONLY:n_spinor
+ use vec_operate,   ONLY:c2a
+ use gpu_m,         ONLY:have_gpu
+ use devxlib,       ONLY:devxlib_memcpy_h2d
+ use y_memory_alloc
+ !
+ implicit none
+ !
+ type(bz_samp), intent(in) :: Xk
+ !
+ ! Work Space
+ !
+ integer, external :: G_index
+ integer  :: i_k,i_s,i_s_star,i_j,i_g,n_dG,ig
+ real(SP) :: k1(3),k2(3),dG(3),dGa(3)
+ real(SP) :: dG_tmp(3,Xk%nibz*nsym*n_spinor+1)
+ !
+ YAMBO_FREE(WF_phase_idG)
+ YAMBO_FREE(WF_phase_dG_list)
+ YAMBO_FREE_GPU(DEV_VAR(WF_phase_dG_map))
+ YAMBO_FREE(WF_phase_dG_map)
+ YAMBO_ALLOC(WF_phase_idG,(Xk%nibz,nsym*n_spinor))
+ WF_phase_idG=0
+ !
+ n_dG=1
+ dG_tmp(:,1)=0._SP
+ !
+ do i_k=1,Xk%nibz
+   do i_s=1,nsym*n_spinor
+     !
+     i_s_star=Xk%s_table(i_k,i_s)
+     !
+     ! rl_sop contains the time reversal sign for the TR-derived symmetries
+     k1=matmul(rl_sop(:,:,i_s     ),k_pt(i_k,:))
+     k2=matmul(rl_sop(:,:,i_s_star),k_pt(i_k,:))
+     dG=k1-k2
+     !
+     dGa=dG
+     call c2a(v_in=dGa,mode='ki2a')
+     if (maxval(abs(dGa-nint(dGa)))>1.E-3_SP) cycle
+     !
+     do i_j=1,n_dG
+       if (maxval(abs(dG-dG_tmp(:,i_j)))<1.E-4_SP) exit
+     enddo
+     if (i_j>n_dG) then
+       n_dG=n_dG+1
+       dG_tmp(:,n_dG)=dG
+       i_j=n_dG
+     endif
+     WF_phase_idG(i_k,i_s)=i_j
+     !
+   enddo
+ enddo
+ !
+ YAMBO_ALLOC(WF_phase_dG_list,(3,n_dG))
+ WF_phase_dG_list=dG_tmp(:,1:n_dG)
+ !
+ YAMBO_ALLOC(WF_phase_dG_map,(O_ng,n_dG))
+ WF_phase_dG_map=0
+ do i_j=1,n_dG
+   do i_g=1,O_ng
+     ig=G_index(g_vec(i_g,:)-WF_phase_dG_list(:,i_j),.true.)
+     if (ig>=1.and.ig<=O_ng) WF_phase_dG_map(i_g,i_j)=ig
+   enddo
+ enddo
+ !
+ if (have_gpu) then
+   YAMBO_ALLOC_GPU(DEV_VAR(WF_phase_dG_map),(O_ng,n_dG))
+   call devxlib_memcpy_h2d(DEV_VAR(WF_phase_dG_map),WF_phase_dG_map)
+ endif
+ !
+end subroutine K_WF_phases_dG
+!
+!
 subroutine K_WF_phases(Xk,En)
  !
  ! This routine evaluates the WF phases needed to evaluate the correlation
@@ -95,7 +180,11 @@ subroutine K_WF_phases(Xk,En)
  use FFT_m,         ONLY:fft_size
  use D_lattice,     ONLY:nsym
  use R_lattice,     ONLY:bz_samp
- use BS,            ONLY:WF_phase,WF_phase_mat,WF_phase_grp,BS_res_K_corr,BS_bands
+ use BS,            ONLY:WF_phase,WF_phase_mat,WF_phase_grp,WF_phase_idG,WF_phase_dG_list,BS_res_K_corr,BS_bands
+ use FFT_m,         ONLY:fft_dim
+ use pars,          ONLY:pi
+ use vec_operate,   ONLY:c2a
+ use parser_m,      ONLY:parser
  use com,           ONLY:msg
  use parallel_m,    ONLY:PAR_IND_WF_linear
  use parallel_int,  ONLY:PP_redux_wait
@@ -115,7 +204,10 @@ subroutine K_WF_phases(Xk,En)
  complex(SP), allocatable :: WF_symm2(:,:,:)
  real(SP)    :: norm
  integer     :: i_k,i_s,i_s_star,i_b,i_b2,i_sp_pol,i_m,n_m,i_f,i_l,i_f_cache,n_phases(1),n_max_grp
- logical     :: l_ok
+ logical     :: l_ok,l_shift
+ complex(SP), allocatable :: phase_r(:)
+ real(SP)    :: dGa(3),arg
+ integer     :: i1,i2,i3,ifft
  
  if (.not.BS_res_K_corr) return 
  !
@@ -123,6 +215,8 @@ subroutine K_WF_phases(Xk,En)
  call section('=','Wave-Function Phases')
  !
  call K_WF_phases_groups(En,Xk)
+ call K_WF_phases_dG(Xk)
+ allocate(phase_r(fft_size))
  !
  n_max_grp=maxval(WF_phase_grp(2,:,:,:)-WF_phase_grp(1,:,:,:))+1
  !
@@ -147,6 +241,21 @@ subroutine K_WF_phases(Xk,En)
        !
        i_f_cache=0
        !
+       l_shift=WF_phase_idG(i_k,i_s)>1
+       if (l_shift) then
+         dGa=WF_phase_dG_list(:,WF_phase_idG(i_k,i_s))
+         call c2a(v_in=dGa,mode='ki2a')
+         dGa=nint(dGa)
+         do ifft=1,fft_size
+           i3=(ifft-1)/(fft_dim(1)*fft_dim(2))
+           i2=((ifft-1)-i3*fft_dim(1)*fft_dim(2))/fft_dim(1)
+           i1=(ifft-1)-i3*fft_dim(1)*fft_dim(2)-i2*fft_dim(1)
+           arg=2._SP*pi*(dGa(1)*real(i1,SP)/real(fft_dim(1),SP)+dGa(2)*real(i2,SP)/real(fft_dim(2),SP)&
+&                       +dGa(3)*real(i3,SP)/real(fft_dim(3),SP))
+           phase_r(ifft)=cmplx(cos(arg),sin(arg),SP)
+         enddo
+       endif
+       !
        do i_b=BS_bands(1),BS_bands(2)
          !
          if (.not.PAR_IND_WF_linear%element_2D(i_b,i_k)) cycle
@@ -163,7 +272,7 @@ subroutine K_WF_phases(Xk,En)
            WF_phase(i_k,i_s,i_b,i_sp_pol)=1._SP
            WF_phase_mat(i_b-i_f+1,i_k,i_s,i_b,i_sp_pol)=cONE
            !
-         else if (WF_phase_grp(3,i_b,i_k,i_sp_pol)==1) then
+         else if (WF_phase_grp(3,i_b,i_k,i_sp_pol)==1.or.WF_phase_idG(i_k,i_s)==0) then
            !
            WF_phase(i_k,i_s,i_b,i_sp_pol)=-99._SP
            !
@@ -179,6 +288,11 @@ subroutine K_WF_phases(Xk,En)
            endif
            !
            call WF_apply_symm((/i_b,i_k,i_s,i_sp_pol/),WF_symm1)
+           if (l_shift) then
+             do i_m=1,n_spinor
+               WF_symm1(:,i_m)=WF_symm1(:,i_m)*phase_r(:)
+             enddo
+           endif
            !
            norm=0._SP
            do i_m=1,n_m
@@ -208,6 +322,7 @@ subroutine K_WF_phases(Xk,En)
  enddo
  !
  deallocate(WF_symm2)
+ deallocate(phase_r)
  !
  call PP_redux_wait(WF_phase)
  call PP_redux_wait(WF_phase_mat)
