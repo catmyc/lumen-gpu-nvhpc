@@ -290,6 +290,13 @@ module BS
  !===========
  complex(SP),allocatable :: WF_phase(:,:,:,:)
  !
+ ! Degenerate sub-spaces and phase matrices (see K_WF_phases)
+ !   WF_phase_grp(:,ib,ik,isp) = (/first band, last band, truncated/) of the degenerate group of ib
+ !                               truncated=1 if the group is cut by BS_bands
+ !   WF_phase_mat(im,ik,is,ib,isp) = <first+im-1,S_star k | ib,S_is k>
+ integer,    allocatable :: WF_phase_grp(:,:,:,:)
+ complex(SP),allocatable :: WF_phase_mat(:,:,:,:,:)
+ !
  ! Screened interaction
  !======================
  complex(SP),allocatable DEV_ATTR :: BS_W(:,:,:)

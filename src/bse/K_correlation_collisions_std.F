@@ -192,12 +192,12 @@ subroutine K_correlation_collisions_std(iq,i_block,win1_ID,win2_ID,Xk,q)
        ! v->v', i.e. k-q -> p-q=k-q_W-q transitions
        !
        i_s_collision=collision_star(i_pmq,i_kp_mq_s,i_v_p,i_p_sp_pol_v,i_s_mq_star,i_kp_mq_s)
-       call EVAL_table(i_block,i_kmq_t,i_pmq_t,i_v_k,i_v_p,i_k_sp_pol_v,i_kp_mq_s,i_s_collision)
+       call EVAL_table_deg(i_block,i_kmq_t,i_pmq_t,i_v_k,i_v_p,i_k_sp_pol_v,i_kp_mq_s,i_s_collision,i_pmq)
        !
        ! c->c', i.e. k -> p=k-q_w transitions
        !
        i_s_collision=collision_star(i_p,i_kp_s,i_c_p,i_p_sp_pol_c,i_s_star,i_kp_s)
-       call EVAL_table(i_block,1,1,i_c_k,i_c_p,i_k_sp_pol_c,i_kp_s,i_s_collision)
+       call EVAL_table_deg(i_block,1,1,i_c_k,i_c_p,i_k_sp_pol_c,i_kp_s,i_s_collision,i_p)
        !
      enddo
    enddo
@@ -225,12 +225,12 @@ subroutine K_correlation_collisions_std(iq,i_block,win1_ID,win2_ID,Xk,q)
        ! v->c', i.e. k-q -> p-q=k-q_W-q transitions
        !
        i_s_collision=collision_star(i_pmq,i_kp_mq_s,i_c_p,i_p_sp_pol_c,i_s_mq_star,i_kp_mq_s)
-       call EVAL_table(i_block,i_kmq_t,i_pmq_t,i_v_k,i_c_p,i_k_sp_pol_v,i_kp_mq_s,i_s_collision)
+       call EVAL_table_deg(i_block,i_kmq_t,i_pmq_t,i_v_k,i_c_p,i_k_sp_pol_v,i_kp_mq_s,i_s_collision,i_pmq)
        !
        ! c->v', i.e. k -> p=k-q_W transitions
        !
        i_s_collision=collision_star(i_p,i_kp_s,i_v_p,i_p_sp_pol_v,i_s_star,i_kp_s)
-       call EVAL_table(i_block,1,1,i_c_k,i_v_p,i_k_sp_pol_c,i_kp_s,i_s_collision)
+       call EVAL_table_deg(i_block,1,1,i_c_k,i_v_p,i_k_sp_pol_c,i_kp_s,i_s_collision,i_p)
        !
      enddo
    enddo
@@ -277,14 +277,14 @@ subroutine K_correlation_collisions_std(iq,i_block,win1_ID,win2_ID,Xk,q)
        ! v->v', i.e. k-q -> p-q=k-q_W-q transitions
        !
        i_s_collision=collision_star(i_pmq,i_kp_mq_s,i_v_p,i_p_sp_pol_v,i_s_mq_star,i_kp_mq_s)
-       call EVAL_collision(i_block,i_kmq,i_pmq,i_kmq_t,i_pmq_t,i_k_sp_pol_v,i_p_sp_pol_v,&
-       &                                   i_v_k,i_v_p,iq_W,i_s_collision,K_CORR_collision)
+       call EVAL_collision_deg(i_block,i_kmq,i_pmq,i_kmq_t,i_pmq_t,i_k_sp_pol_v,i_p_sp_pol_v,&
+       &                                   i_v_k,i_v_p,iq_W,i_s_collision,K_CORR_collision,i_pmq,i_kp_mq_s)
        !
        ! c->c', i.e. k -> p=k-q_w transitions
        !
        i_s_collision=collision_star(i_p,i_kp_s,i_c_p,i_p_sp_pol_c,i_s_star,i_kp_s)
-       call EVAL_collision(i_block,i_k,i_p,1,1,i_k_sp_pol_c,i_p_sp_pol_c,&
-       &                        i_c_k,i_c_p,iq_W,i_s_collision,K_CORR_collision)
+       call EVAL_collision_deg(i_block,i_k,i_p,1,1,i_k_sp_pol_c,i_p_sp_pol_c,&
+       &                        i_c_k,i_c_p,iq_W,i_s_collision,K_CORR_collision,i_p,i_kp_s)
        !
      enddo
    enddo
@@ -313,14 +313,14 @@ subroutine K_correlation_collisions_std(iq,i_block,win1_ID,win2_ID,Xk,q)
        ! v->c', i.e. k-q -> p-q=k-q_W-q transitions
        !
        i_s_collision=collision_star(i_pmq,i_kp_mq_s,i_c_p,i_p_sp_pol_c,i_s_mq_star,i_kp_mq_s)
-       call EVAL_collision(i_block,i_kmq,i_pmq,i_kmq_t,i_pmq_t,i_k_sp_pol_v,&
-       &                        i_p_sp_pol_c,i_v_k,i_c_p,iq_W,i_s_collision,K_CORR_collision)
+       call EVAL_collision_deg(i_block,i_kmq,i_pmq,i_kmq_t,i_pmq_t,i_k_sp_pol_v,&
+       &                        i_p_sp_pol_c,i_v_k,i_c_p,iq_W,i_s_collision,K_CORR_collision,i_pmq,i_kp_mq_s)
        !
        ! c->v', i.e. k -> p=k-q_W transitions
        !
        i_s_collision=collision_star(i_p,i_kp_s,i_v_p,i_p_sp_pol_v,i_s_star,i_kp_s)
-       call EVAL_collision(i_block,i_k,i_p,1,1,i_k_sp_pol_c,i_p_sp_pol_v,&
-       &                        i_c_k,i_v_p,iq_W,i_s_collision,K_CORR_collision)
+       call EVAL_collision_deg(i_block,i_k,i_p,1,1,i_k_sp_pol_c,i_p_sp_pol_v,&
+       &                        i_c_k,i_v_p,iq_W,i_s_collision,K_CORR_collision,i_p,i_kp_s)
        !
      enddo
    enddo
@@ -451,6 +451,49 @@ subroutine K_correlation_collisions_std(iq,i_block,win1_ID,win2_ID,Xk,q)
 !       j_p = 0
        !
    end subroutine fill_indexes
+   !
+   subroutine EVAL_table_deg(iB,iki,iko,ibi,ibo,i_sp_pol,i_s_ki_ko,i_s_collision,ik_o)
+     !
+     ! In the degenerate sub-spaces the state (ibo,S') at ik_o is a combination of the states
+     ! (m,S_collision), m in deg(ibo), via the phase matrix (see K_WF_phases).
+     ! All the oscillators needed by K_correlation_kernel_std are registered.
+     !
+     use BS,            ONLY:WF_phase,WF_phase_mat,WF_phase_grp
+     use pars,          ONLY:cZERO
+     implicit none
+     integer, intent(in) :: iB,iki,iko,ibi,ibo,i_sp_pol,i_s_ki_ko,i_s_collision,ik_o
+     integer :: i_f,i_l,i_m
+     if (WF_phase(ik_o,i_s_ki_ko,ibo,i_sp_pol)==-99._SP) then
+       call EVAL_table(iB,iki,iko,ibi,ibo,i_sp_pol,i_s_ki_ko,i_s_collision)
+       return
+     endif
+     i_f=WF_phase_grp(1,ibo,ik_o,i_sp_pol)
+     i_l=WF_phase_grp(2,ibo,ik_o,i_sp_pol)
+     do i_m=i_f,i_l
+       if (WF_phase_mat(i_m-i_f+1,ik_o,i_s_ki_ko,ibo,i_sp_pol)==cZERO) cycle
+       call EVAL_table(iB,iki,iko,ibi,i_m,i_sp_pol,i_s_ki_ko,i_s_collision)
+     enddo
+   end subroutine
+   !
+   subroutine EVAL_collision_deg(iB,iki,iko,ikit,ikot,i_sp_pol_i,i_sp_pol_o,ibi,ibo,iq_W_in,i_s_collision,isc,ik_o,i_s_ki_ko)
+     use collision_el,  ONLY:elemental_collision
+     use BS,            ONLY:WF_phase,WF_phase_mat,WF_phase_grp
+     use pars,          ONLY:cZERO
+     implicit none
+     integer,intent(in) :: iB,iki,iko,ikit,ikot,ibi,ibo,i_sp_pol_i,i_sp_pol_o,iq_W_in,i_s_collision,ik_o,i_s_ki_ko
+     type(elemental_collision),intent(inout) :: isc
+     integer :: i_f,i_l,i_m
+     if (WF_phase(ik_o,i_s_ki_ko,ibo,i_sp_pol_o)==-99._SP) then
+       call EVAL_collision(iB,iki,iko,ikit,ikot,i_sp_pol_i,i_sp_pol_o,ibi,ibo,iq_W_in,i_s_collision,isc)
+       return
+     endif
+     i_f=WF_phase_grp(1,ibo,ik_o,i_sp_pol_o)
+     i_l=WF_phase_grp(2,ibo,ik_o,i_sp_pol_o)
+     do i_m=i_f,i_l
+       if (WF_phase_mat(i_m-i_f+1,ik_o,i_s_ki_ko,ibo,i_sp_pol_o)==cZERO) cycle
+       call EVAL_collision(iB,iki,iko,ikit,ikot,i_sp_pol_i,i_sp_pol_o,ibi,i_m,iq_W_in,i_s_collision,isc)
+     enddo
+   end subroutine
    !
    subroutine EVAL_table(iB,iki,iko,ibi,ibo,i_sp_pol,i_s_ki_ko,i_s_collision)
      implicit none
