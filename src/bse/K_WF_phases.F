@@ -15,6 +15,11 @@ subroutine K_WF_phases_groups(En,Xk)
  ! Degenerate sub-spaces of the bands in BS_bands, at each k (IBZ) and spin.
  ! The phases/phase matrices are defined inside each of these groups.
  !
+ ! The groups must contain complete symmetry multiplets. The splitting of a multiplet
+ ! coming from the DFT can be larger than deg_threshold (e.g. the 4-fold degeneracy on the
+ ! BZ boundary planes with non-symmorphic symmetries): groups are built with a larger
+ ! threshold. Merging unrelated bands is harmless (the matrices are block diagonal).
+ !
  use pars,          ONLY:SP
  use R_lattice,     ONLY:bz_samp
  use electrons,     ONLY:levels,n_sp_pol,deg_threshold
@@ -30,9 +35,12 @@ subroutine K_WF_phases_groups(En,Xk)
  ! Work Space
  !
  integer :: nb,i_sp_pol,i_k,i_grp,n_deg_grp,i_f,i_l,i_trunc
+ real(SP), parameter :: dE_grp_min=1.E-3_SP
+ real(SP) :: dE_grp
  integer :: first_el(BS_bands(2)-BS_bands(1)+1),n_of_el(BS_bands(2)-BS_bands(1)+1)
  !
  nb=BS_bands(2)-BS_bands(1)+1
+ dE_grp=max(deg_threshold,dE_grp_min)
  !
  YAMBO_FREE(WF_phase_grp)
  YAMBO_ALLOC(WF_phase_grp,(3,BS_bands(1):BS_bands(2),Xk%nibz,n_sp_pol))
@@ -42,7 +50,7 @@ subroutine K_WF_phases_groups(En,Xk)
    do i_k=1,Xk%nibz
      !
      call degeneration_finder(nb,first_el,n_of_el,n_deg_grp,Er=En%E(BS_bands(1):BS_bands(2),i_k,i_sp_pol),&
-     &                        deg_accuracy=deg_threshold,Include_single_values=.true.)
+     &                        deg_accuracy=dE_grp,Include_single_values=.true.)
      !
      do i_grp=1,n_deg_grp
        i_f=first_el(i_grp)+BS_bands(1)-1
@@ -50,10 +58,10 @@ subroutine K_WF_phases_groups(En,Xk)
        i_trunc=0
        ! the group is cut by the bands range
        if (i_f==BS_bands(1).and.i_f>1) then
-         if (abs(En%E(i_f-1,i_k,i_sp_pol)-En%E(i_f,i_k,i_sp_pol))<=deg_threshold) i_trunc=1
+         if (abs(En%E(i_f-1,i_k,i_sp_pol)-En%E(i_f,i_k,i_sp_pol))<=dE_grp) i_trunc=1
        endif
        if (i_l==BS_bands(2).and.i_l<En%nb) then
-         if (abs(En%E(i_l+1,i_k,i_sp_pol)-En%E(i_l,i_k,i_sp_pol))<=deg_threshold) i_trunc=1
+         if (abs(En%E(i_l+1,i_k,i_sp_pol)-En%E(i_l,i_k,i_sp_pol))<=dE_grp) i_trunc=1
        endif
        WF_phase_grp(1,i_f:i_l,i_k,i_sp_pol)=i_f
        WF_phase_grp(2,i_f:i_l,i_k,i_sp_pol)=i_l
