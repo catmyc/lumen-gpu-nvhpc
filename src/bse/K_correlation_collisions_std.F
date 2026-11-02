@@ -10,18 +10,16 @@
 #include<dev_defs.h>
 #include<y_memory.h>
 !
-!************************* WARNING **************************
-!* This subroutine is not correct in presence of            *
-!* non symmorphyc symmetri operations                       * 
-!* An alternative subroutine that applies symmetries in a   *
-!* different way exist: K_correlation_collisions_dir.F      *
-!* This second subroutine is automatically called in the    *
-!* such case                                                *
+!************************* NOTE *****************************
+!* NOTE: validated against K_correlation_collisions_dir.F   *
+!* for non-symmorphic LiF only (fcc, 8 symmetries). For     *
+!* non-symmorphic groups the direct algorithm is still the  *
+!* default; this one can be imposed with ImposeStdAlg.      *
 !************************************************************
 !
 subroutine K_correlation_collisions_std(iq,i_block,win1_ID,win2_ID,Xk,q)
  !
- ! Standard implementation. This is the default algorithm.
+ ! Standard implementation. Default algorithm for symmorphic groups.
  !
  ! This routine evaluates the correlation collisions:
  !   <n k1_bz | exp iG.r | m k2_bz> 
