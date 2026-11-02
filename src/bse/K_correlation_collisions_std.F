@@ -10,7 +10,6 @@
 #include<dev_defs.h>
 #include<y_memory.h>
 !
-!
 subroutine K_correlation_collisions_std(iq,i_block,win1_ID,win2_ID,Xk,q)
  !
  ! Standard implementation. This is the default algorithm.
