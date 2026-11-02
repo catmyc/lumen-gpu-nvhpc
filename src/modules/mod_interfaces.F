@@ -147,6 +147,12 @@ module interfaces
      complex(SP),      intent(out), optional :: E_cmpl(neig)
    end subroutine ODIAGO_driver
 
+   subroutine K_stored_in_a_blacs_matrix_yambo(M_blacs,ncpu_blacs,i_BS_mat,BS_mat_dim,iq)
+     use matrix,        ONLY:PAR_matrix
+     implicit none
+     integer,          intent(in)  :: ncpu_blacs,i_BS_mat,BS_mat_dim,iq
+     type(PAR_matrix), intent(out) :: M_blacs
+   end subroutine K_stored_in_a_blacs_matrix_yambo
 
    subroutine el_density_and_current(E,k,rho,drho,J,bands,force_spatial_inversion)
      use pars,           ONLY:SP
