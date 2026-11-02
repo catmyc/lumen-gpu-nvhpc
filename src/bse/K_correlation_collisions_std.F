@@ -11,7 +11,7 @@
 #include<y_memory.h>
 !
 !************************* NOTE *****************************
-!* NOTE: validated against K_correlation_collisions_dir.F   *
+!* Validated against K_correlation_collisions_dir.F         *
 !* for non-symmorphic LiF only (fcc, 8 symmetries). For     *
 !* non-symmorphic groups the direct algorithm is still the  *
 !* default; this one can be imposed with ImposeStdAlg.      *
