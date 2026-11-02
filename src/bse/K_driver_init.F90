@@ -58,7 +58,19 @@ subroutine K_driver_init(what,iq,Ken,Xk,BSE_occ_mode,l_neq_carriers_in_use)
  BS_res_ares_n_mat=1
  !
  ! default mode
- if(STRING_match(BSE_L_kind,"default")) BSE_L_kind="default-bar"
+ if (iq==1) then
+   ! Default is Lbar for optical absorption. Consequences:
+   ! 1. No LT splitting in 3D (use 'Lkind= full' for that)
+   ! 2. BSE Hamiltonian fully symmetric (no nonanalytic term)
+   if(STRING_match(BSE_L_kind,"default")) BSE_L_kind="default-bar"
+ endif
+ !
+ if (iq/=1) then
+   ! Default is Lfull as eps^-1(w,q) is more commonly measured at finite q
+   ! BSE Hamiltonian is fully symmetric with Lfull
+   if(STRING_match(BSE_L_kind,"default")) BSE_L_kind="default-full"
+   if(STRING_match(BSE_L_kind,"bar")) call warning("Using lbar at q/=0")
+endif
  !
  if (l_col_cut.and.what=="init") then
    ! We are here in 0D, 1D or 2D
@@ -81,7 +93,7 @@ subroutine K_driver_init(what,iq,Ken,Xk,BSE_occ_mode,l_neq_carriers_in_use)
      ! Here we assume it would be better to include it, to be double checked
      call warning('Coulomb cutoff at q>0. Default/Suggested Lkind= full')
      if (STRING_match(BSE_L_kind,"default")) BSE_L_kind="default-full"
-     ! N.B.: One could compute the calculation without L-T slitting,
+     ! N.B.: One could perform a calculation without L-T slitting,
      ! by removing such full line (2D) / plane (1D). Not coded at the moment.
      ! I would define it as L="transverse"
    endif
@@ -186,15 +198,17 @@ subroutine K_driver_init(what,iq,Ken,Xk,BSE_occ_mode,l_neq_carriers_in_use)
  !
  ! BSE_L_kind check
  !==============
- if (.not.STRING_match(BSE_L_kind,"bar").and..not.STRING_match(BSE_L_kind,"full").and..not.STRING_match(BSE_L_kind,"tilde")) &
- &   call error('set Lkind = DEFAULT or BAR or FULL or TILDE')
+ if    (.not.STRING_match(BSE_L_kind,"bar") & 
+ & .and..not.STRING_match(BSE_L_kind,"full") &
+ & .and..not.STRING_match(BSE_L_kind,"tilde")) &
+ & call error('set Lkind = DEFAULT or BAR or FULL or TILDE')
  !
  BS_K_is_ALDA=l_alda_fxc
  if (l_alda_fxc) then
    call parser('FxcLibxc',l_Fxc_Libxc)
    l_Fxc_from_Vxc=(n_spin==1).and..not.l_Fxc_Libxc
  endif
-#if defined _CUDA
+#if defined _GPU
  if ( BS_K_is_alda.and. index(FXC_mode,"G-")>0 ) then
    call warning(" Tddft with G-integrals is not GPU ported. Fallback to R-integrals")
    FXC_mode="R-def"

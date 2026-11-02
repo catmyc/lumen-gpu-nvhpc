@@ -2,14 +2,11 @@ ELPH_acoustic_phonon_properties.o : mod_ELPH.o
 ELPH_alloc.o : mod_ELPH.o
 ELPH_databases_check.o : mod_ELPH.o
 ELPH_databases_grids_map.o : mod_ELPH.o
-ELPH_databases_load.o : mod_ELPH_intfcs.o
 ELPH_databases_load.o : mod_ELPH.o
 ELPH_databases_symmetrize.o : mod_ELPH.o
 ELPH_gsqF_to_Sigma.o : mod_ELPH.o
-ELPH_Hamiltonian.o : mod_ELPH_intfcs.o
 ELPH_Hamiltonian.o : mod_ELPH.o
 ELPH_Sigma_c_engine.o : mod_ELPH.o
-ELPH_Sigma_c.o : mod_ELPH_intfcs.o
 ELPH_Sigma_c.o : mod_ELPH.o
 ELPH_simmetrize_and_distribute_gsqF.o : mod_ELPH.o
 En_k_plus_q_interpolate.o : mod_ELPH.o
@@ -18,12 +15,9 @@ External_corrections_ph.o : mod_ELPH.o
 FREQUENCIES_Green_Function_spectral.o : mod_ELPH.o
 get_ph_E_DbGd.o : mod_ELPH.o
 INIT_q_points_ph.o : mod_ELPH.o
-io_ELPH.o : mod_ELPH_intfcs.o
 io_ELPH.o : mod_ELPH.o
 io_gFsq.o : mod_ELPH.o
 io_QP_and_GF_ph.o : mod_ELPH.o
-mod_ELPH_intfcs.o : mod_ELPH.o
 PARALLEL_global_dimensions_elph.o : mod_ELPH.o
 PARALLEL_global_indexes_ph.o : mod_ELPH.o
-variables_ELPH.o : mod_ELPH_intfcs.o
 variables_ELPH.o : mod_ELPH.o

@@ -54,6 +54,7 @@ then
         AS_IF([test -r "${with_chase_libdir}/libchase_f.a"], [have_chase_cuda=yes], [chase_missing="libchase_f.a"] )
         AS_IF([test -r "${with_chase_libdir}/libchase_cuda_kernels.a"], [have_chase_cuda=yes], [have_chase_cuda=no] )
 
+
         AC_SUBST([CHASE_INCS],["${CHASE_INCS} -I$with_chase_includedir"])
         if test "$have_chase_cuda" == "yes" ; then
           AC_SUBST([CHASE_LIBS],["${CHASE_LIBS} -L$with_chase_libdir -lchase_c -lchase_f -lchase_cuda_kernels "])
@@ -80,6 +81,8 @@ fi
 
 AC_MSG_RESULT([$chase_found]) ;
 
+#AC_SUBST(CHASE_LIBS)
+#AC_SUBST(CHASE_INCS)
 AC_SUBST(def_chase)
 
 dnl Process Makefile.in to create Makefile

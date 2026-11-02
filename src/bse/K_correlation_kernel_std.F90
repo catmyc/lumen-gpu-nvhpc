@@ -15,7 +15,7 @@ function K_correlation_kernel_std(i_block,i_p,i_pmq,                            
 &                                 i_k_s,i_kp_s,i_n_k,i_n_p,i_kmq_s,i_kp_mq_s,i_m_k,i_m_p,  &
 &                                 i_kmq_t,i_pmq_t,i_k_sp_pol_n,i_p_sp_pol_n,i_k_sp_pol_m,i_p_sp_pol_m, &
 &                                 iq_W,iq_W_s,ig_W,i_k_s_m1,iq_W_s_mq,ig_W_mq,i_kmq_s_m1,&
-&                                 BS_n_g_W,O1,O2,O_times_W,i_p_s,i_pmq_s)
+&                                 BS_n_g_W,O1,O2,O_times_W,i_p_s,i_pmq_s,q_W_rot)
  !
  ! Standard implementation. This is the default algorithm.
  !
@@ -40,6 +40,7 @@ function K_correlation_kernel_std(i_block,i_p,i_pmq,                            
 &                                 i_kmq_t,i_pmq_t,i_k_sp_pol_n,i_p_sp_pol_n,i_k_sp_pol_m,i_p_sp_pol_m, &
 &                                 iq_W,iq_W_s,ig_W,i_k_s_m1,iq_W_s_mq,ig_W_mq,i_kmq_s_m1
  integer,     intent(in) :: BS_n_g_W,i_p_s,i_pmq_s
+ real(SP),    intent(in) :: q_W_rot(3)
  complex(SP), intent(inout) DEV_ATTR  :: O1(BS_n_g_W),O2(BS_n_g_W),O_times_W(BS_n_g_W)
  !
  complex(SP)  :: K_correlation_kernel_std
@@ -48,7 +49,7 @@ function K_correlation_kernel_std(i_block,i_p,i_pmq,                            
  complex(SP)  :: PHASE_1,PHASE_2,gphase1,gphase2,W_G_phase1,W_G_phase2
  integer      :: i_gW1,i_gW2
  real(SP)     :: arg1,arg2
- real(SP)     :: L1(3),L2(3),pk(3),sgn_k,sgn_kmq
+ real(SP)     :: L1(3),L2(3),pk(3),sgn_k,sgn_kmq,arg_q
  complex(SP), pointer DEV_ATTR :: O_c1_p(:,:), O_c2_p(:,:)
  !
  if (i_k_sp_pol_n/=i_p_sp_pol_n .or. i_k_sp_pol_m/=i_p_sp_pol_m) then
@@ -91,6 +92,17 @@ function K_correlation_kernel_std(i_block,i_p,i_pmq,                            
  pk=matmul(rl_sop(:,:,i_kp_mq_s),k_pt(i_pmq,:))
  call c2a(v_in=pk,mode='ki2c')
  PHASE_2=PHASE_2*cmplx(cos(dot_product(pk,L2)),sin(dot_product(pk,L2)))
+ !
+ ! The oscillators are obtained from the IBZ collisions by rotating them with S_k (S_{k-q} for the
+ ! valence pair). A rotation with a fractional translation t acts on the total momentum (q_W+G) of the
+ ! oscillator, i.e. on the density, as exp(-i t.(q_W+G)). The G-dependent part is in g_phs (gphase1/2).
+ ! The part depending on q_W, exp(-i t.R_W q_W), is the same for O1 and O2 when S_k=S_{k-q} (it cancels in the
+ ! kernel, in particular at q=0) but not otherwise.
+ !
+ arg_q=-sgn_k*dot_product(q_W_rot,dl_tra(:,i_k_s))
+ PHASE_1=PHASE_1*cmplx(cos(arg_q),sin(arg_q),SP)
+ arg_q=-sgn_kmq*dot_product(q_W_rot,dl_tra(:,i_kmq_s))
+ PHASE_2=PHASE_2*cmplx(cos(arg_q),sin(arg_q),SP)
  !
  !DEV_ACC_DEBUG data present(O_c1_p,O_c2_p,G_m_G,g_rot,g_phs,O1,O2)
  !DEV_ACC parallel loop private(i_g2,i_g3,i_g2p,i_g3p,gphase1,gphase2,i_gW1,i_gW2,arg1,arg2,W_G_phase1,W_G_phase2)

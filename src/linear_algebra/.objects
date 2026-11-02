@@ -23,7 +23,7 @@ ifeq ($(chase),-D_CHASE)
   SERIAL_HERMITIAN_chase.o \
   SERIAL_PSEUDOHERM_chase.o
   ifeq ($(scalapack),-D_SCALAPACK)
-    CHASE_objs += PARALLEL_HERMITIAN_chase.o
+    CHASE_objs += PARALLEL_HERMITIAN_chase.o PARALLEL_PSEUDOHERM_chase.o
   endif
 endif
 

@@ -23,9 +23,10 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
  use interfaces,    ONLY:WF_load,WF_free,eval_G_minus_G,TDDFT_ALDA_eh_space_R_kernel
  use D_lattice,     ONLY:nsym,DL_vol,S_contains_TR,i_space_inv,sop_inv,sop_tab,&
 &                        non_symmorphic_syms
- use R_lattice,     ONLY:qindx_X,bz_samp,&
+ use R_lattice,     ONLY:qindx_X,bz_samp,rl_sop,&
 &                        qindx_B,qindx_B_max,RIM_W,RIM_W_d,&
 &                        RIM_ng,RIM_W_is_diagonal,RIM_W_ng
+ use vec_operate,   ONLY:c2a
  use com,           ONLY:msg
  use stderr,        ONLY:intc
  use LIVE_t,        ONLY:live_timing
@@ -84,6 +85,7 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
  !
  ! DEFINE BSK COMMON INDEXES
  !
+ real(SP) :: q_W_rot(3)
  integer ::     i_k_s,i_k_s_m1,i_p_s,i_k_bz,i_p_bz,i_k,i_p,i_kp_s,& 
 &               i_kmq_s,i_kmq_s_m1,i_pmq_s,i_kmq_bz,i_pmq_bz,i_kmq,i_pmq,i_kp_mq_s,& 
 &               i_Tk,i_Tp,i_Tgrp_k,i_Tgrp_p,I_Tgrp_k_st,I_Tgrp_p_st,H_pos(2),H_pos_start(2),& 
@@ -641,7 +643,7 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
    !------------------
    !
    !DEV_OMP parallel default(shared), &
-   !DEV_OMP private(i_Tk,i_Tp, O1,O2,O_times_W,H_pos, &
+   !DEV_OMP private(i_Tk,i_Tp, O1,O2,O_times_W,H_pos,q_W_rot, &
    !DEV_OMP &       sqrt_f_itk,i_k_bz,i_v_k,i_c_k,i_k_sp_pol_c,i_k_sp_pol_v,i_k_s,is_k,os_k,i_k_s_m1,&
    !DEV_OMP &       sqrt_f_itp,i_p_bz,i_v_p,i_c_p,i_p_sp_pol_c,i_p_sp_pol_v,i_p_s,is_p,os_p,i_kp_s, &
    !DEV_OMP &       i_kmq_bz,ig_kmq,i_kmq,i_kmq_s,i_kmq_t,i_kmq_s_m1,i_kp_mq_s, &
@@ -653,8 +655,7 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
    !
    call OPENMP_update(master_thread) 
    !
-   !
-   ! Allocate variables tddft_wf variables neeeded within the OMP loop
+   ! Allocate tddft_wf variables neeeded within the OMP loop
    if (l_tddft_rsum.and.iHxc==2) then
      YAMBO_ALLOC(tddft_wf%WF_symm1,(rho_map_size,n_spinor))
      YAMBO_ALLOC(tddft_wf%WF_symm2,(rho_map_size,n_spinor))
@@ -680,7 +681,6 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
    do i_Tp=1,BS_T_grp(i_Tgrp_p)%size
      do i_Tk=1,BS_T_grp(i_Tgrp_k)%size
        !
-       ! skip this block if already done
        !
        if (BS_blk(i_block)%done(i_Tk,i_Tp)=="t".and.l_BSE_restart) cycle
        !
@@ -803,11 +803,14 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
        !
        if (iHxc==3) then 
          !
-         if (iq_W_bz/=iq_W_bz_mq.or.iq_W/=iq_W_mq.or.iq_W_s/=iq_W_s_mq) call error("Wrong transferred momentum")
+         if (iq_W_bz/=iq_W_bz_mq.or.iq_W/=iq_W_mq.or.iq_W_s/=iq_W_s_mq) &
+&           call error("Wrong transferred momentum")
          !
-         !if ( G_m_G(ig_W,ig_W_mq) /= G_m_G(ig_kmq,ig_pmq) )             call error("Wrong gvector shifts")
+         !if ( G_m_G(ig_W,ig_W_mq) /= G_m_G(ig_kmq,ig_pmq) ) &
+!&          call error("Wrong gvector shifts")
          !
-         if ( (.not.BS_W_is_diagonal) .and. S_contains_TR(iq_W_s) .and. i_space_inv == 0 ) iq_W=q%nibz+iq_W
+         if ( (.not.BS_W_is_diagonal) .and. S_contains_TR(iq_W_s) &
+         &                .and. i_space_inv == 0 ) iq_W=q%nibz+iq_W
          !
        endif
        !
@@ -834,11 +837,14 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
          !
          ! Correlations
          if (iHxc==3) then
+           ! q of the screened interaction in the BZ frame of the oscillators, R_W q_W (Cartesian)
+           q_W_rot=matmul(rl_sop(:,:,iq_W_s),q%pt(iq_W,:))
+           call c2a(v_in=q_W_rot,mode='ki2c')
            if (l_std_alg)       H_c=K_correlation_kernel_std(i_block,i_p,i_pmq, &
 &                                   i_k_s,i_kp_s,i_c_k,i_c_p,i_kmq_s,i_kp_mq_s,i_v_k,i_v_p,     &
 &                                   i_kmq_t,i_pmq_t,i_k_sp_pol_c,i_p_sp_pol_c,i_k_sp_pol_v,i_p_sp_pol_v,  &
 &                                   iq_W,iq_W_s,ig_W,i_k_s_m1,iq_W_s_mq,ig_W_mq,i_kmq_s_m1,&
-&                                   BS_n_g_W,O1,O2,O_times_W,i_p_s,i_pmq_s)
+&                                   BS_n_g_W,O1,O2,O_times_W,i_p_s,i_pmq_s,q_W_rot)
            if (l_dir_alg)       H_c=K_correlation_kernel_dir(i_block,i_p,i_pmq, &
 &                                   i_k_s,i_p_s, i_c_k,i_c_p,i_kmq_s,i_pmq_s  ,i_v_k,i_v_p,     &
 &                                   i_kmq_t,i_pmq_t,i_k_sp_pol_c,i_p_sp_pol_c,i_k_sp_pol_v,i_p_sp_pol_v,  &
@@ -873,11 +879,14 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
            ! To check for magnons
            ! When doing correlation i invert i_c_p and i_v_p
            ! Here also i_p_sp_pol_c and i_p_sp_pol_v are inverted ...
+           ! q of the screened interaction in the BZ frame of the oscillators, R_W q_W (Cartesian)
+           q_W_rot=matmul(rl_sop(:,:,iq_W_s),q%pt(iq_W,:))
+           call c2a(v_in=q_W_rot,mode='ki2c')
            if (l_std_alg)       H_c=K_correlation_kernel_std(i_block,i_p,i_pmq, &
 &                                 i_k_s,i_kp_s,i_c_k,i_v_p,i_kmq_s,i_kp_mq_s,i_v_k,i_c_p,    &
 &                                 i_kmq_t,i_pmq_t,i_k_sp_pol_c,i_p_sp_pol_v,i_k_sp_pol_v,i_p_sp_pol_c,  &
 &                                 iq_W,iq_W_s,ig_W,i_k_s_m1,iq_W_s_mq,ig_W_mq,i_kmq_s_m1,&
-&                                 BS_n_g_W,O1,O2,O_times_W,i_p_s,i_pmq_s)
+&                                 BS_n_g_W,O1,O2,O_times_W,i_p_s,i_pmq_s,q_W_rot)
            if (l_dir_alg)       H_c=K_correlation_kernel_dir(i_block,i_p,i_pmq, &
 &                                 i_k_s,i_p_s ,i_c_k,i_v_p,i_kmq_s,i_pmq_s  ,i_v_k,i_c_p,    &
 &                                 i_kmq_t,i_pmq_t,i_k_sp_pol_c,i_p_sp_pol_v,i_k_sp_pol_v,i_p_sp_pol_c,  &

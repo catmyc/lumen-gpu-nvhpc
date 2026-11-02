@@ -181,7 +181,6 @@ mod_xc_functionals.o : mod_FFT.o
 mod_xc_functionals.o : mod_pars.o
 mod_xc_functionals.o : mod_R_lattice.o
 mod_X.o : mod_descriptors.o
-mod_X.o : mod_frequency.o
 mod_X.o : mod_gpu.o
 mod_X.o : mod_matrix.o
 mod_X.o : mod_memory.o

@@ -35,6 +35,7 @@ subroutine K_diago_driver(iq,W,X_static)
 &                         l_BS_mespin,l_BS_meorb
  use BS_solvers,     ONLY:io_BSS_diago,BSS_perturbative_width,BSS_mode,BSS_resize_only,BSS_resize_and_save,BSS_n_eig_Input, &
 &                         BSS_write_eig_2_db,BSS_eh_W,BSS_n_eig,BS_E,BSS_slepc_pseudo_herm,write_bs_ev_par,&
+&                         write_bs_ev_row_par,&
 &                         BSS_ldiago_solver,BSS_first_eig,BSS_target_E,BSS_trange_E,BSS_er,BSS_slepc_precondition,&
 &                         load_Diago
  use X_m,            ONLY:X_t
@@ -45,7 +46,7 @@ subroutine K_diago_driver(iq,W,X_static)
  use linear_algebra, ONLY:DIAGO
  use interfaces,     ONLY:K_diago_response_functions,ODIAGO_driver,&
  &                        PL_diago_residual,K_diago_L_res,K_diago_R_res,&
- &                        K_diago_perturbative
+ &                        K_diago_perturbative,K_stored_in_a_blacs_matrix_yambo
  use matrix,         ONLY:PAR_matrix
 #if defined _LDIAGO
  use interfaces,       ONLY:LDIAGO_driver,K_stored_in_a_blacs_matrix_ldiago
@@ -60,6 +61,7 @@ subroutine K_diago_driver(iq,W,X_static)
  use timing_m,       ONLY:timing
  use parallel_m,     ONLY:CPU_structure,ncpu
  use parallel_int,   ONLY:PP_wait
+ use matrix,         ONLY:MATRIX_reset
 #if defined _SLEPC
  use petscsys
  use slepceps,       ONLY:SlepcInitialize
@@ -292,12 +294,15 @@ subroutine K_diago_driver(iq,W,X_static)
        !
        if (l_odiago) then
          call ODIAGO_driver(BS_H_dim,BSS_n_eig,ncpu_blacs,M_blacs,BS_V_right,V_left=BS_V_left,E_cmpl=BS_E)
+         call MATRIX_reset(M_blacs)
        endif
        !
 #if defined _CHASE
        if (l_chase) then
          call CHASE_driver(BS_H_dim,BSS_n_eig,M_blacs,BS_V_right,V_left=BS_V_left,E_cmpl=BS_E)
          neigs_this_cpu = BSS_n_eig
+         neig_shift = -1
+         call MATRIX_reset(M_blacs)
        endif
 #endif
        !
@@ -323,6 +328,7 @@ subroutine K_diago_driver(iq,W,X_static)
          call ODIAGO_driver(BS_K_dim(i_BS_mat),BSS_n_eig,ncpu_blacs,M_blacs,BS_V_right,E_real=BS_E_real)
          BS_E=cmplx(BS_E_real,0._SP,kind=SP)
          neigs_this_cpu = BSS_n_eig
+         call MATRIX_reset(M_blacs)
        endif
        !
 #if defined _CHASE
@@ -330,6 +336,8 @@ subroutine K_diago_driver(iq,W,X_static)
          call CHASE_driver(BS_K_dim(i_BS_mat),BSS_n_eig,M_blacs,BS_V_right,E_real=BS_E_real)
          BS_E=cmplx(BS_E_real,0._SP,kind=SP)
          neigs_this_cpu = BSS_n_eig
+         neig_shift = -1
+         call MATRIX_reset(M_blacs)
        endif
 #endif
        !
@@ -413,7 +421,7 @@ subroutine K_diago_driver(iq,W,X_static)
      if (K_is_not_hermitian) then
        !
        ! In the ldiago solver, the BS_overlap is an identity matrix.
-       if (.not.l_ldiago) call K_diago_overlap_matrix(BS_V_left,BS_V_right,BS_overlap)
+       if (.not.l_ldiago) call K_diago_overlap_matrix(BS_V_left,BS_V_right,BS_overlap,neig_shift<0)
        !
        ! Left residuals
        if(l_abs_res) then
@@ -444,6 +452,7 @@ subroutine K_diago_driver(iq,W,X_static)
      ! DS: this also should be changed according to the general structure
      if(l_BS_photolum) then
        if (l_ldiago) call error("PL not implemented in Ldiago solver")
+       if (neig_shift<0) call error("PL not implemented for row-distributed ChASE eigenvectors")
        if (K_is_not_hermitian) then
          call PL_diago_non_herm_residual(BS_V_left,BS_V_right,BS_R_PL,BS_overlap)
        else
@@ -480,13 +489,24 @@ subroutine K_diago_driver(iq,W,X_static)
      call io_control(ACTION=OP_WR_CL,COM=REP,MODE=VERIFY,SEC=(/1,2,3/),ID=ID)
      io_err=io_BSS_diago(iq,i_BS_mat,ID,X_static,BS_E,BS_R_left_abs,BS_R_right_abs,BS_E_SOC_corr,&
      &     BS_R_left_magn,BS_R_right_magn,BS_R_left_kerr,BS_R_right_kerr,BS_R_right_dich,&
-     &                                                   BS_R_right_mespin,BS_R_right_meorb,BS_R_PL,&
-     &                                                   BS_mat=BS_V_right,write_ev=.not.l_ldiago)
+     &                                        BS_R_right_mespin,BS_R_right_meorb,BS_R_PL,&
+     &                      BS_mat=BS_V_right,write_ev=(.not.l_ldiago).and.(.not.l_chase))
      !
      call PP_wait()
 #if defined _LDIAGO
      if (l_ldiago .and. BSS_write_eig_2_db) call write_bs_ev_par(iq, i_BS_mat, &
 &                             neigs_this_cpu, neig_shift, BS_V_right, BS_V_left)
+#endif
+#if defined _CHASE
+     ! Row-distributed ChASE evecs: parallel NetCDF dump along kcv (no gather)
+     if (l_chase .and. BSS_write_eig_2_db) then
+       if (K_is_not_hermitian) then
+         call write_bs_ev_row_par(iq,i_BS_mat,BS_V_right,BS_V_left)
+       else
+         call write_bs_ev_row_par(iq,i_BS_mat,BS_V_right)
+       endif
+       call PP_wait()
+     endif
 #endif
    endif
    !
@@ -648,7 +668,6 @@ subroutine K_diago_driver(iq,W,X_static)
    subroutine K_local_init()
      ! 
      BSS_n_eig=BSS_n_eig_Input
-     !
      !
      K_is_not_hermitian=BS_K_coupling.or.(allocated(BSS_eh_W).and..not.BSS_perturbative_width)
      !
@@ -815,7 +834,7 @@ subroutine K_diago_driver(iq,W,X_static)
        endif
      endif
      !
-     if (BS_K_coupling.and.ncpu_blacs>1) then
+     if (BS_K_coupling.and.ncpu_blacs>1.and..not.l_chase) then
         call warning('Parallel non-herm diag not yet implemented. Switching to serial LA')
         ncpu_blacs=1
       endif

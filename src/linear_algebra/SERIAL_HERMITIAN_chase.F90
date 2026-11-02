@@ -39,9 +39,14 @@ subroutine SERIAL_HERMITIAN_chase(n,M,E,Vout,neig)
  !
  E=0._SP
  !
- nex = min(n-neig,neig)
+ nex = min(100,neig)
  !
+#ifdef _DOUBLE
  deg = 20
+#else
+ deg = 10
+#endif
+ !
  mode = 'R'
  opt = 'S'
  qr = 'C'
@@ -54,9 +59,9 @@ subroutine SERIAL_HERMITIAN_chase(n,M,E,Vout,neig)
  call timing('ChASE_INIT',OPR='start')
  !
 #if defined _DOUBLE
- call zchase_init(n, neig, nex, M, n, Vtemp, Etemp, ierr)
+ call zchase_init(n, neig, nex, M, n, Vtemp, Etemp, init=ierr)
 #else
- call cchase_init(n, neig, nex, M, n, Vtemp, Etemp, ierr)
+ call cchase_init(n, neig, nex, M, n, Vtemp, Etemp, init=ierr)
 #endif
  !
  call timing('ChASE_INIT',OPR='stop')

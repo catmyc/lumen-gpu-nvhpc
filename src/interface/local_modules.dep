@@ -1,0 +1,2 @@
+INIT_load.o : LEVELS_mirror.o
+LEVELS_respect_degenerations.o : LEVELS_mirror.o

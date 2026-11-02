@@ -351,6 +351,12 @@ subroutine fft_setup(iG_max_in,iGo_max,ONLY_SIZE)
    !! If \(\tau_i\) has no rational representation with \(d\le 12\) a warning is issued
    !! and the grid is not modified along that direction.
    !!
+   !!
+   !! Also the rotations alone must map grid points on grid points: the lattice directions
+   !! mixed by a symmetry (e.g. the three directions of the fcc lattice) get the same
+   !! number of points. Otherwise `fft_rot_r` is rounded to the wrong point
+   !! (e.g. 20x18x20 instead of 20x20x20) and the rotated wave-functions are wrong.
+   !!
    !! Nothing is done when all the translations are zero (`non_symmorphic_syms=.false.`).
    subroutine fft_commensurate_with_translations(test_fft_size)
      !
@@ -360,9 +366,9 @@ subroutine fft_setup(iG_max_in,iGo_max,ONLY_SIZE)
      !
      ! Work Space
      !
-     integer  :: i_dir,i_s,i_d,m(3)
-     real(SP) :: x(3)
-     logical  :: l_found
+     integer  :: i_dir,i_s,i_d,m(3),m_old(3)
+     real(SP) :: x(3),Mc(3,3)
+     logical  :: l_found,l_mix(3,3)
      !
      if (.not.non_symmorphic_syms) return
      !
@@ -390,6 +396,41 @@ subroutine fft_setup(iG_max_in,iGo_max,ONLY_SIZE)
          !
          if (.not.l_found) call warning(' Fractional translation not commensurate with the FFT grid')
          !
+       enddo
+     enddo
+     !
+     ! The rotated grid points must also be grid points: the lattice directions that are
+     ! mixed by a symmetry (non-zero off-diagonal elements of R in crystal coordinates)
+     ! must have the same number of points, otherwise fft_rot_r is rounded to the wrong point.
+     ! Here the directions are grouped (l_mix) and each group gets a common size and m.
+     !
+     l_mix=.false.
+     do i_dir=1,3
+       l_mix(i_dir,i_dir)=.true.
+     enddo
+     do i_s=1,nsym
+       Mc=matmul(b,matmul(dl_sop(:,:,i_s),transpose(a)))/2.0_SP/pi
+       do i_dir=1,3
+         do i_d=1,3
+           if (abs(Mc(i_dir,i_d))>1.E-3_SP) l_mix(i_dir,i_d)=.true.
+         enddo
+       enddo
+     enddo
+     do i_s=1,2
+       do i_dir=1,3
+         do i_d=1,3
+           if (.not.l_mix(i_dir,i_d)) cycle
+           l_mix(i_dir,:)=l_mix(i_dir,:).or.l_mix(i_d,:)
+         enddo
+       enddo
+     enddo
+     m_old=m
+     do i_dir=1,3
+       do i_d=1,3
+         if (l_mix(i_dir,i_d)) then
+           m(i_dir)=lcm_int(m(i_dir),m_old(i_d))
+           test_fft_size(i_dir)=max(test_fft_size(i_dir),test_fft_size(i_d))
+         endif
        enddo
      enddo
      !

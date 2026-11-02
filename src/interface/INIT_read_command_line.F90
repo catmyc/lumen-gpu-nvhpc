@@ -19,8 +19,8 @@ subroutine INIT_read_command_line(rstr,init_)
  use LIVE_t,         ONLY:USER_wall_time_string,GET_user_WALL_time
  use stderr,         ONLY:STRING_split,STRING_match,STRING_same
  use it_tools,       ONLY:runlevel_is_on,switch_off_runlevel
- use it_m,           ONLY:V_RL,V_kpt,V_sc,V_qp,V_io,V_general,V_resp,      &
-&                         V_real_time,V_nl_optics,V_all,V_parallel,V_ph,   &
+ use it_m,           ONLY:V_RL,V_kpt,V_sc,V_qp,V_coul,V_io,V_general,V_resp, &
+&                         V_real_time,V_nl_optics,V_all,V_parallel,V_ph,     &
 &                         infile_verbosity,nrnlvls,rnlvls
  !
  implicit none
@@ -127,6 +127,7 @@ subroutine INIT_read_command_line(rstr,init_)
        if (STRING_same(next_arg , "resp").or.STRING_same(next_arg , "x")) infile_verbosity=V_resp
        if (STRING_same(next_arg , "par")) infile_verbosity=V_parallel
        if (STRING_same(next_arg , "all")) infile_verbosity=V_all
+     ! V_coul=13
      endif
      !
      if (current_arg == 'dipoles') then
@@ -142,6 +143,7 @@ subroutine INIT_read_command_line(rstr,init_)
        l_X   = (STRING_match(next_arg,'X') )
        if (l_X)   call initactivate(1,'Xx')
        if (l_em1s) call initactivate(1,'em1s')
+       if (STRING_same(next_arg , "coul")) infile_verbosity=V_coul
        if (l_em1d) call initactivate(1,'em1d')
        if (l_ppa)  call initactivate(1,'ppa')
        if (l_mpa)  call initactivate(1,'mpa')

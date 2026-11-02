@@ -5,6 +5,7 @@ PARALLEL_HERMITIAN_chase.o : mod_linear_algebra.o
 PARALLEL_inversion.o : mod_linear_algebra.o
 PARALLEL_lin_system.o : mod_linear_algebra.o
 PARALLEL_M_by_V.o : mod_wrapper_omp.o
+PARALLEL_PSEUDOHERM_chase.o : mod_linear_algebra.o
 SERIAL_diago.o : mod_linear_algebra.o
 SERIAL_HERMITIAN_chase.o : mod_linear_algebra.o
 SERIAL_HERMITIAN_diago.o : mod_linear_algebra.o
