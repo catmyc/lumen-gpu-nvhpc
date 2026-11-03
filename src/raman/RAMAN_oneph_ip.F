@@ -34,6 +34,8 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
  !!\left(\hbar \omega_L - \Delta E_{\mathbf{k}c,\mathbf{k}v} + i\gamma\right)}.
  !!   + anti-resonant terms
  !! Eq (D2) from the referenced paper
+ !! NOTE: the code uses the opposite overall sign (electron -, hole +) to match
+ !! the EXCPH g_SS' convention, see the comment at the electron-scattering loop.
  !! Dipoles are in the paper convention
  !!
  !! where Delta_E_cv = E_c(k) - E_v(k) and d_a are the electronic dipoles,
@@ -249,6 +251,15 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
          !
          ! Electron scattering: sum over c'
          !
+         ! SIGN CONVENTION (TO BE FIXED/DECIDED): Eq. (D2) has + for electron and
+         ! - for hole scattering. Here the signs are flipped (electron -, hole +)
+         ! to match EXCPH_gkkp_eval.F, which builds g_SS' as hole(+) minus
+         ! electron(-) (see the FIX ME there). With the opposite signs the
+         ! kernel-free excitonic tensor is -R_IP, and the subtractive embedding of
+         ! RAMAN_oneph_ipexc gives R_IP(full)-2*R_IP(window) instead of R_IP(full).
+         ! The overall sign drops out of |M|^2, so standalone intensities are
+         ! unaffected. If the EXCPH convention is changed, restore the D2 signs here.
+         !
          do icp=RAMAN_bands(1),RAMAN_bands(2)
            if (E%f(icp,ik_ibz,1) > 0.5_SP) cycle  ! icp must be conduction
            !
@@ -272,8 +283,8 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
                do iw=1,RAMAN_n_omega
                  RAMAN_tensor_1ph_vs_omega(iw,il_idx,i_pol_in,i_pol_out) = &
 &                  RAMAN_tensor_1ph_vs_omega(iw,il_idx,i_pol_in,i_pol_out) &
-&                  + res_prod  * outer_res_w(iw) * inner_res_ph_w(iw) &
-&                  + ares_prod * outer_ares_w(iw) * inner_ares_ph_w(iw)
+&                  - res_prod  * outer_res_w(iw) * inner_res_ph_w(iw) &
+&                  - ares_prod * outer_ares_w(iw) * inner_ares_ph_w(iw)   ! sign flipped, see above
                enddo
              enddo
            enddo
@@ -305,8 +316,8 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
                do iw=1,RAMAN_n_omega
                  RAMAN_tensor_1ph_vs_omega(iw,il_idx,i_pol_in,i_pol_out) = &
 &                  RAMAN_tensor_1ph_vs_omega(iw,il_idx,i_pol_in,i_pol_out) &
-&                  - res_prod  * outer_res_w(iw) * inner_res_ph_w(iw) &
-&                  - ares_prod * outer_ares_w(iw) * inner_ares_ph_w(iw)
+&                  + res_prod  * outer_res_w(iw) * inner_res_ph_w(iw) &
+&                  + ares_prod * outer_ares_w(iw) * inner_ares_ph_w(iw)   ! sign flipped, see electron term
                enddo
              enddo
            enddo
