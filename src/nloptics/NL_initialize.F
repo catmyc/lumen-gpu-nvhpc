@@ -52,7 +52,7 @@ subroutine NL_initialize(E,k)
  ! Working space
  !
  real(SP) :: Time,W_0,T_0,sigma,E_dot_rot_axis,dt,T_period 
- integer  :: i1,i2,ik,i_sp_pol,n_active_fields,Integr_steps
+ integer  :: i1,i2,ik,i_sp_pol,n_active_fields,Integr_steps,FL_period_steps,FL_phase_count
  logical  :: l_velocity_gauge_tmp
  real(SP) :: Sampling_Time,Gamma_ij,min_Gamma_ij,max_Gamma_ij
  logical  :: l_no_compress_COLL,l_tstep_divisor
@@ -137,9 +137,23 @@ subroutine NL_initialize(E,k)
 &    call error("Tstep divisor compatible only with SIN or SOFTSIN ")
    if(.not.l_pump_and_probe)  call error("Tstep divisor works only in p&p mode: yambo -u p")
    call msg("rs","Original time step : ",(RT_step/FS2AUT),'fs')
+   ! LUMEN_EXACT_FLOQUET_CHECKPOINTS_BEGIN
+   ! Exact Floquet checkpoint grid: T/(2*FLOrder+1), T and FLOrder*T
+   call msg("rs","Floquet checkpoint order   : ",Floquet_order,' ')
    T_period=2._SP*pi/Efield(1)%frequency
-   dt=T_period/RT_step       
-   RT_step=T_period/dble(nint(dt))
+   dt=T_period/RT_step
+   FL_period_steps=max(1,nint(dt))
+   FL_phase_count=1
+   if(Floquet_order>0) then
+     FL_phase_count=2*Floquet_order+1
+     FL_period_steps=FL_phase_count*ceiling(real(FL_period_steps,SP)/real(FL_phase_count,SP))
+   endif
+   RT_step=T_period/real(FL_period_steps,SP)
+   call msg("rs","Floquet phase samples     : ",FL_phase_count,' samples ')
+   call msg("rs","Floquet period steps      : ",FL_period_steps,' steps ')
+   call msg("rs","Exact Floquet checkpoint T : ",T_period/FS2AUT,'fs')
+   call msg("rs","Exact Floquet checkpoint 4T: ",4._SP*T_period/FS2AUT,'fs')
+   ! LUMEN_EXACT_FLOQUET_CHECKPOINTS_END
    MSG_lch="New step changed to:"//trim(real2ch(RT_step/FS2AUT))//' fs'//trim(real2ch(RT_step))//' a.u.'
    call msg("rs",MSG_lch)
    MSG_lch="Period             :"//trim(real2ch(T_period/FS2AUT))//' fs'//trim(real2ch(T_period))//' a.u.' 
@@ -374,6 +388,15 @@ subroutine NL_initialize(E,k)
        Vbands_IO_time(2) = int((NE_tot_time+2._SP*pi/W_0)/RT_step) 
      endif
      !
+     ! LUMEN_EXACT_FLOQUET_WINDOW_BEGIN
+     ! The NL time loop is endpoint-inclusive.  Subtract one RT_step here
+     ! so the ACTUALLY STORED final V_bands point is exactly t0+FLOrder*T.
+     if(l_tstep_divisor.and.l_pump_and_probe.and.Floquet_order>0) then
+       Sampling_Time=real(Floquet_order,SP)*T_period-RT_step
+       call msg('sr','Floquet requested interval   ',Sampling_Time*AUT2FS,'[fs]')
+       call msg('sr','Floquet stored final span   ',(Sampling_Time+RT_step)*AUT2FS,'[fs]')
+     endif
+     ! LUMEN_EXACT_FLOQUET_WINDOW_END
      NE_tot_time=NE_tot_time+Sampling_Time
      !
      call msg('sr','Dephasing Time              ',DephMult*Phase_LifeTime*AUT2FS,"[fs]")
