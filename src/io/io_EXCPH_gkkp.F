@@ -92,11 +92,12 @@ integer function io_EXCPH_gkkp(ID)
    call io_elemental(ID,&
 &       VAR=" Number of qpoints (BZ)   :",I0=nqbz,CHECK=.true.,OP=(/"=="/))
    !
+   ! The DB ranges must contain the input ones (input >= db(1), input <= db(2))
    call io_elemental(ID,&
-&       VAR=" Exciton states           :",I1=EXCPH_states,CHECK=.true.,OP=(/"==","=="/))
+&       VAR=" Exciton states           :",I1=EXCPH_states,CHECK=.true.,OP=(/">=","<="/))
    !
    call io_elemental(ID,&
-&       VAR=" Exciton sum (scattered)  :",I1=EXCPH_sum,CHECK=.true.,OP=(/"==","=="/))
+&       VAR=" Exciton sum (scattered)  :",I1=EXCPH_sum,CHECK=.true.,OP=(/">=","<="/))
    !
    call io_elemental(ID,&
 &       VAR=" Phonon modes            :",I0=ph_modes,CHECK=.true.,OP=(/"=="/))
@@ -106,11 +107,14 @@ integer function io_EXCPH_gkkp(ID)
    io_EXCPH_gkkp=io_status(ID)
    if (io_EXCPH_gkkp/=0) goto 1
    !
-   call io_bulk(ID,VAR="EXCITON_STATES",VAR_SZ=(/2/))
-   call io_bulk(ID,I1=EXCPH_states)
-   !
-   call io_bulk(ID,VAR="EXCITON_SUM",VAR_SZ=(/2/))
-   call io_bulk(ID,I1=EXCPH_sum)
+   ! Write only: on read these would overwrite the input ranges with the DB ones
+   if (write_is_on(ID)) then
+     call io_bulk(ID,VAR="EXCITON_STATES",VAR_SZ=(/2/))
+     call io_bulk(ID,I1=EXCPH_states)
+     !
+     call io_bulk(ID,VAR="EXCITON_SUM",VAR_SZ=(/2/))
+     call io_bulk(ID,I1=EXCPH_sum)
+   endif
    !
    call io_bulk(ID,VAR="PHONON_MODES",VAR_SZ=(/1/))
    call io_bulk(ID,I0=ph_modes)
@@ -178,7 +182,9 @@ integer function io_EXCPH_gkkp(ID)
    call io_variable_bulk(ID_frag,1,C3=EXCPH_gkkp,&
 &                        IPOS=(/1,1,lbound(EXCPH_Gkkp,2)-EXCPH_sum(1)+1,1/))
  endif
- if (read_is_on(ID)) call io_variable_bulk(ID_frag,1,C3=EXCPH_gkkp)
+ ! On read only the requested (S',S) window is taken from the (possibly larger) DB
+ if (read_is_on(ID)) call io_variable_bulk(ID_frag,1,C3=EXCPH_gkkp,&
+&                                          IPOS=(/1,1,EXCPH_sum(1),EXCPH_states(1)/))
  !
  io_EXCPH_gkkp=io_status(ID)
  !
