@@ -19,7 +19,7 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
  !! **RAMAN_oneph_ip - 1-Phonon IP Raman Tensor**
  !!
  !! Computes the 1-phonon Stokes Raman tensor at the independent-particle
- !! level. Uses electronic dipoles <c|v|v>(<v|v|c> in Lumen) and electron-phonon matrix
+ !! level. Uses electronic dipoles <c|iR|v>(<v|iR|c> in Lumen) and electron-phonon matrix
  !! elements g_{cc'}(k,q=0) and g_{vv'}(k,q=0).
  !!
  !! The Raman tensor for mode nu is:
@@ -36,16 +36,18 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
  !! Eq (D2) from the referenced paper
  !! Dipoles are in the paper convention
  !!
- !! where Delta_E_cv = E_c(k) - E_v(k) and d_a = <c|v_a|v> are
- !! electronic velocity matrix elements (dipoles).
+ !! where Delta_E_cv = E_c(k) - E_v(k) and d_a are the electronic dipoles,
+ !! built from DIP_iR as in RAMAN_oneph_exc:
+ !!   length   gauge: d_a = <c|iR_a|v>
+ !!   velocity gauge: d_a = -i Delta_E_cv <c|iR_a|v>  (PRB 95, 155203, Eqs. 57-58)
  !!
- use pars,           ONLY:SP,cZERO,rZERO
+ use pars,           ONLY:SP,cZERO,rZERO,cI
  use units,          ONLY:HA2EV
  use electrons,      ONLY:levels,n_sp_pol
  use R_lattice,      ONLY:bz_samp
  use D_lattice,      ONLY:DL_vol
- use X_m,            ONLY:X_t
- use DIPOLES,        ONLY:DIP_v
+ use X_m,            ONLY:X_t,global_gauge
+ use DIPOLES,        ONLY:DIP_iR
  use ALLOC,          ONLY:ELPH_alloc
  use ELPH,           ONLY:ph_freqs_sq,elph_branches,GKKP,Q_io_map,K_io_map,elph_bands
  use RAMAN,          ONLY:RAMAN_omega_grid,RAMAN_n_omega,RAMAN_broadening, &
@@ -93,10 +95,10 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
  call section('=','1-phonon IP Raman')
  !
  ! We need dipoles at all k-points in BZ
- ! DIP_v has shape: (3, ic, iv, ik, i_sp_pol)
- ! Note: DIP_v stores <v|p|c> so DIP_v(a,ic,iv,ik) = <v_k|v_a|c_k>
- ! For absorption we use conjg(DIP_v)
- ! In this subroutine the dipoles will be converted to the absorption dipoles (conjg(DIP_v))
+ ! DIP_iR has shape: (3, ic, iv, ik, i_sp_pol)
+ ! Note: DIP_iR stores <v|iR|c> so DIP_iR(a,ic,iv,ik) = <v_k|iR_a|c_k>
+ ! For absorption we use conjg(DIP_iR)
+ ! In this subroutine the dipoles will be converted to the absorption dipoles (conjg(DIP_iR))
  !
  ! We also need gkkp at q=0 (Gamma point)
  !
@@ -156,8 +158,13 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
  !
  ! Precompute symmetry-rotated dipoles for all (ic_cond, iv_val, ik_bz)
  ! This avoids calling DIPOLE_rotate millions of times inside the hot loops.
- ! dip_rot(:, ic, iv, ik_bz) = <iv, k_bz | v | ic, k_bz> (rotated)
+ ! dip_rot(:, ic, iv, ik_bz) = <iv, k_bz | iR | ic, k_bz> (rotated)
  ! Only valid entries are filled (ic=conduction, iv=valence).
+ !
+ ! PHYSICAL REVIEW B 95, 155203 (2017), as in RAMAN_oneph_exc
+ ! Velocity gauge dipoles: -i x Delta_E_cv (Eqs. 57-58)
+ ! IP denominators use the constant RAMAN_broadening, hence the
+ ! constant damping form (real Delta_E_cv) of RAMAN_oneph_exc is used.
  !
  YAMBO_ALLOC(dip_rot,(3,RAMAN_bands(1):RAMAN_bands(2),RAMAN_bands(1):RAMAN_bands(2),nk))
  dip_rot=cZERO
@@ -168,7 +175,10 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
      if (E%f(ic,ik_ibz,1) > 0.5_SP) cycle  ! skip valence
      do iv=RAMAN_bands(1),RAMAN_bands(2)
        if (E%f(iv,ik_ibz,1) < 0.5_SP) cycle  ! skip conduction
-       call DIPOLE_rotate(ic,iv,ik_bz,1,'DIP_v',k,dip_rot(:,ic,iv,ik_bz))
+       call DIPOLE_rotate(ic,iv,ik_bz,1,'DIP_iR',k,dip_rot(:,ic,iv,ik_bz))
+       if (trim(global_gauge)=='velocity') then
+         dip_rot(:,ic,iv,ik_bz) = -cI* dip_rot(:,ic,iv,ik_bz) * (E%E(ic,ik_ibz,1)-E%E(iv,ik_ibz,1))
+       endif
      enddo
    enddo
    call live_timing(steps=1)
@@ -312,11 +322,22 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
    !
    ! Apply Stokes factor and prefactor (per mode, sweep omega)
    !
+   if (trim(global_gauge)=='length') then
    do iw=1,RAMAN_n_omega
      RAMAN_tensor_1ph_vs_omega(iw,il_idx,:,:) = &
 &      RAMAN_tensor_1ph_vs_omega(iw,il_idx,:,:) &
-&      * sqrt(abs(RAMAN_omega_grid(iw) - ph_E)/RAMAN_omega_grid(iw)) * ram_fac
+&      * sqrt(abs(RAMAN_omega_grid(iw) - ph_E)*RAMAN_omega_grid(iw)) * abs(RAMAN_omega_grid(iw) - ph_E)  * ram_fac
+   !\omega_D*\omega_L^3 of Yang Hao (length)
    enddo
+   else if (trim(global_gauge)=='velocity') then
+   do iw=1,RAMAN_n_omega
+     RAMAN_tensor_1ph_vs_omega(iw,il_idx,:,:) = &
+&      RAMAN_tensor_1ph_vs_omega(iw,il_idx,:,:) &
+&      * sqrt(abs(cmplx(RAMAN_omega_grid(iw) - ph_E,broading_Ha,SP)) &
+&            /abs(cmplx(RAMAN_omega_grid(iw)       ,broading_Ha,SP))) * ram_fac
+   !frac{|\omega_D+i\eta|}{|\omega_L+i\eta|}, constant damping
+   enddo
+   endif
    !
    call msg('sr','[RAMAN DBG] mode, n_cv_pairs:',(/il,n_cv_pairs/))
    !
