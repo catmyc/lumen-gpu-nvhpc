@@ -32,7 +32,7 @@ subroutine RAMAN_driver(E,k,q,X, Dip)
  use D_lattice,      ONLY:DL_vol
  use parser_m,       ONLY:parser
  use X_m,            ONLY:X_t
- use DIPOLES,         ONLY:DIPOLE_t,DIP_v
+ use DIPOLES,         ONLY:DIPOLE_t,DIP_iR,DIP_v
  use ALLOC,           ONLY:DIPOLE_ALLOC_elemental
  use drivers,        ONLY:l_raman_1ph,l_raman_2ph,l_raman_exc,l_raman_ipexc
  use ELPH,           ONLY:elph_branches,l_GKKP_expanded_DB_exists
@@ -147,11 +147,8 @@ subroutine RAMAN_driver(E,k,q,X, Dip)
    call RAMAN_omega_grid_free()
    return
  endif
- call msg('sr','[RAMAN] DIP_v loaded  :',allocated(DIP_v))
- if (allocated(DIP_v)) then
-   call msg('sr','[RAMAN] DIP_v shape   :',shape(DIP_v))
-   call msg('sr','[RAMAN] max|DIP_v|    :',maxval(abs(DIP_v)))
- endif
+ call msg('sr','[RAMAN] Dipoles loaded :',allocated(DIP_iR).and.allocated(DIP_v))
+ if (allocated(DIP_iR)) call msg('sr','[RAMAN] Dipoles shape  :',shape(DIP_iR))
  !
  ! Route to appropriate calculation
  !
