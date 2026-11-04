@@ -157,6 +157,8 @@ end subroutine K_diagonal
 !
 subroutine K_add_E_diagonal_slk(M_blacs)
  !
+ ! Add eh energies on the diagonal of a distributed SLK BSE matrix.
+ !
  use pars,           ONLY:SP,cI
  use BS_solvers,     ONLY:BSS_eh_E,BSS_eh_W
  use BS,             ONLY:BS_K_dim,BSE_mode
@@ -173,7 +175,7 @@ subroutine K_add_E_diagonal_slk(M_blacs)
  complex(SP)      :: E_plus_W
  !
  rows=(/max(M_blacs%rows(1),M_blacs%cols(1)),min(M_blacs%rows(2),M_blacs%cols(2))/)
- l_cpl=index(BSE_mode,'coupling')
+ l_cpl=index(BSE_mode,'coupling')>0
  !
  do i_r=rows(1),rows(2)
    !
