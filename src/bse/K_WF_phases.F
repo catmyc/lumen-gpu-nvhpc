@@ -10,15 +10,24 @@
 #include<dev_defs.h>
 #include<y_memory.h>
 !
+!> @brief Candidate degenerate groups of the BSE bands
+!>
+!> For each k-point of the IBZ and each spin the bands in `BS_bands` are clustered in energy.
+!> Two bands are put in the same group when their energy difference is below
+!> `max(deg_threshold, 1e-3 Ha)`. Bands that are alone in their cluster form a group of one element.
+!>
+!> The energy window is wider than `deg_threshold` because the DFT can split a symmetry multiplet
+!> by more than that (e.g. the 4-fold degeneracy on the BZ boundary planes of non-symmorphic space groups).
+!> A cluster is therefore only a *candidate* group: it gives the bands whose wave-functions are
+!> loaded together (see `K_Transitions_setup`) and inside which the phase matrices of
+!> `K_WF_phases` are looked for. The groups finally used are defined there.
+!>
+!> @param[in] En  band energies
+!> @param[in] Xk  k-points
+!>
+!> Output (module `BS`): `WF_phase_grp(1:3,ib,ik,isp)` = first band and last band of the group of
+!> `ib`, and a flag that is 0.
 subroutine K_WF_phases_groups(En,Xk)
- !
- ! Degenerate sub-spaces of the bands in BS_bands, at each k (IBZ) and spin.
- ! The phases/phase matrices are defined inside each of these groups.
- !
- ! The groups must contain complete symmetry multiplets. The splitting of a multiplet
- ! coming from the DFT can be larger than deg_threshold (e.g. the 4-fold degeneracy on the
- ! BZ boundary planes with non-symmorphic symmetries): groups are built with a larger
- ! threshold. Merging unrelated bands is harmless (the matrices are block diagonal).
  !
  use pars,          ONLY:SP
  use R_lattice,     ONLY:bz_samp
@@ -34,7 +43,7 @@ subroutine K_WF_phases_groups(En,Xk)
  !
  ! Work Space
  !
- integer :: nb,i_sp_pol,i_k,i_grp,n_deg_grp,i_f,i_l,i_trunc
+ integer :: nb,i_sp_pol,i_k,i_grp,n_deg_grp,i_f,i_l
  real(SP), parameter :: dE_grp_min=1.E-3_SP
  real(SP) :: dE_grp
  integer :: first_el(BS_bands(2)-BS_bands(1)+1),n_of_el(BS_bands(2)-BS_bands(1)+1)
@@ -55,17 +64,9 @@ subroutine K_WF_phases_groups(En,Xk)
      do i_grp=1,n_deg_grp
        i_f=first_el(i_grp)+BS_bands(1)-1
        i_l=i_f+n_of_el(i_grp)-1
-       i_trunc=0
-       ! the group is cut by the bands range
-       if (i_f==BS_bands(1).and.i_f>1) then
-         if (abs(En%E(i_f-1,i_k,i_sp_pol)-En%E(i_f,i_k,i_sp_pol))<=dE_grp) i_trunc=1
-       endif
-       if (i_l==BS_bands(2).and.i_l<En%nb) then
-         if (abs(En%E(i_l+1,i_k,i_sp_pol)-En%E(i_l,i_k,i_sp_pol))<=dE_grp) i_trunc=1
-       endif
        WF_phase_grp(1,i_f:i_l,i_k,i_sp_pol)=i_f
        WF_phase_grp(2,i_f:i_l,i_k,i_sp_pol)=i_l
-       WF_phase_grp(3,i_f:i_l,i_k,i_sp_pol)=i_trunc
+       WF_phase_grp(3,i_f:i_l,i_k,i_sp_pol)=0
      enddo
      !
    enddo
@@ -74,11 +75,28 @@ subroutine K_WF_phases_groups(En,Xk)
 end subroutine K_WF_phases_groups
 !
 !
+!> @brief Reciprocal lattice shift between the k-points reached with S' and S_star
+!>
+!> For a symmetry S' and the symmetry S_star=`Xk%s_table(ik,S')`, that is the one used to define the
+!> wave-functions at the k-point of the BZ, the two k-points are equal up to a reciprocal lattice
+!> vector dG:
+!>
+!>   S' k = S_star k + dG
+!>
+!> The periodic parts of the wave-functions rotated with S' and with S_star differ by the
+!> phase \f$ e^{i\,dG\cdot r} \f$, i.e. the Fourier components are shifted by dG.
+!> The set of the different dG is built and each (k,S') is assigned the index of its dG.
+!>
+!> @param[in] Xk  k-points
+!>
+!> Output (module `BS`):
+!>
+!> - `WF_phase_idG(ik,S')`: index in `WF_phase_dG_list` of dG, 0 if dG is not a lattice vector
+!>   (the pair cannot be used);
+!> - `WF_phase_dG_list(:,j)`: the vectors dG;
+!> - `WF_phase_dG_map(ig,j)`: index of the G-vector `g_vec(ig)-dG_list(j)`, 0 if outside the
+!>   `O_ng` oscillator components (copied on the device when a GPU is used).
 subroutine K_WF_phases_dG(Xk)
- !
- ! Reciprocal lattice shift between the k-points reached with S' and with
- ! S_star=s_table(S'):  S' k = S_star k + dG.
- ! The WFs (periodic parts) rotated with S' and S_star differ by exp(i dG.r).
  !
  use pars,          ONLY:SP
  use D_lattice,     ONLY:nsym
@@ -158,31 +176,61 @@ subroutine K_WF_phases_dG(Xk)
 end subroutine K_WF_phases_dG
 !
 !
+!> @brief Phase matrices relating the wave-functions rotated with S' and with S_star
+!>
+!> The correlation collisions at a k-point of the BZ are obtained from those at the k-point of the IBZ
+!> by rotating the wave-functions. For a given k of the IBZ the symmetries S' and S_star lead to the
+!> same k-point of the BZ,
+!>
+!>   S_star k = S' k  (up to a reciprocal lattice vector, see `K_WF_phases_dG`),
+!>
+!> but the wave-functions are defined by S_star. For a non degenerate band n the two rotated states
+!> differ by the phase
+!>
+!>   \f$ \langle n\,S_\star k | n\,S' k \rangle \f$.
+!>
+!> Inside a degenerate sub-space the two sets of states are related by a unitary matrix
+!>
+!>   \f$ |n\,S' k\rangle = \sum_m M_{m,n}\,|m\,S_\star k\rangle , \qquad
+!>   M_{m,n} = \langle m\,S_\star k | n\,S' k \rangle \f$
+!>
+!> where m runs on the bands of the group of n. The overlaps are evaluated in real space.
+!>
+!> Degenerate groups
+!>
+!> Starting from the candidate groups of `K_WF_phases_groups`, two bands are put in the same group
+!> when, for at least one S', the overlap \f$ |M_{m,n}|^2 \f$ is larger than `1e-3`, i.e. when the
+!> symmetries mix them. A group is the interval of bands spanned by the bands connected in this way.
+!> Bands that are not mixed by any symmetry form groups of one element, so that M is just a phase.
+!>
+!> Validity of M
+!>
+!> M is accepted when it is unitary in the group, i.e. when for each n the norm
+!> \f$ \sum_m |M_{m,n}|^2 \f$ differs from 1 by less than 5e-3 (the accuracy of the real-space
+!> overlaps). Then the columns are normalised. The test fails when the group is not closed under the
+!> symmetries, for example when it is cut by the range `BS_bands`. In this case, and when no dG is
+!> available for the pair (k,S'), the whole group is flagged with `WF_phase=-99` for that S' and
+!> the correlation collisions use S' directly.
+!>
+!> For S'=S_star M is the identity.
+!>
+!> @param[in] Xk  k-points
+!> @param[in] En  band energies
+!>
+!> Output (module `BS`), with ik in the IBZ, S' running on the symmetries (including the spinor ones)
+!> and ib on `BS_bands`:
+!>
+!> - `WF_phase_grp(1:3,ib,ik,isp)`: first and last band of the group of `ib`, and a flag that is 0;
+!> - `WF_phase_mat(m,ik,S',ib,isp)`: the matrix element \f$ M_{m,ib} \f$, with m = 1...(size of
+!>   the group), counting from the first band of the group;
+!> - `WF_phase(ik,S',ib,isp)`: the diagonal element \f$ M_{ib,ib} \f$ (the phase for a non degenerate
+!>   band), or -99 when M cannot be used.
+!>
+!> The fraction of the (ik,S',ib,isp) with a valid M is reported in the log.
+!> The work is distributed on the bands and k-points of the wave-functions
+!> (`PAR_IND_WF_linear`) and the results are reduced on all the tasks.
+!> Nothing is done if the correlation kernel is not requested (`BS_res_K_corr`).
 subroutine K_WF_phases(Xk,En)
- !
- ! This routine evaluates the WF phases needed to evaluate the correlation
- ! collisions in the standard algorithm:
- !   PHASE_{m,k_i^ibz}(S_l,S') = <m S_l k_i^ibz | m S' k_i^ibz >      (1)
- !
- ! under the condition:
- !   S_l * k_i^ibz = S' * k_i^ibz = k_i^bz,                           (2)
- !
- ! i.e. the two symmetries S_l and S' lead to the same k-point in the BZ.
- !
- ! However, S_l is the default one used by lumen to define the WFs(:,k_i^bz)
- !
- ! In a degenerate sub-space S' and S_l are related by a matrix
- !   |n S' k> = sum_m  M_{m,n} |m S_l k>,   M_{m,n}=<m S_l k|n S' k>   (3)
- ! (see also WF_phase_matrices). M is stored in WF_phase_mat(m,k,S',n),
- ! with m running on the degenerate group of n (WF_phase_grp).
- ! For non degenerate states M is the simple phase of eq. (1).
- !
- ! WF_phase(k,S',n) is set to -99 when the matrix cannot be used,
- ! i.e. when the degenerate group is cut by BS_bands or when M is not unitary.
- ! The collisions are then evaluated using directly S'.
- !
- ! The WFs of all the bands of a degenerate group are loaded together
- ! (see K_Transitions_setup).
  !
  use pars,          ONLY:SP,cZERO,cONE
  use FFT_m,         ONLY:fft_size
@@ -216,6 +264,10 @@ subroutine K_WF_phases(Xk,En)
  complex(SP), allocatable :: phase_r(:)
  real(SP)    :: dGa(3),arg
  integer     :: i1,i2,i3,ifft
+ integer     :: i_c,i_g,g_f,g_l,n_g
+ integer, allocatable :: lab(:)
+ complex(SP), allocatable :: Mtmp(:,:)
+ real(SP), parameter :: tol_couple=1.E-3_SP
  
  if (.not.BS_res_K_corr) return 
  !
@@ -236,8 +288,11 @@ subroutine K_WF_phases(Xk,En)
  WF_phase_mat=cZERO
  !
  allocate(WF_symm2(fft_size,n_spinor,n_max_grp))
+ allocate(lab(n_max_grp),Mtmp(n_max_grp,n_max_grp))
  !
  n_phases=0
+ !
+ ! Pass 1: overlaps M_{m,n}=<m S_star k|n S' k> between all the bands of the candidate groups
  !
  do i_sp_pol=1,n_sp_pol
    !
@@ -276,17 +331,16 @@ subroutine K_WF_phases(Xk,En)
            !
            ! Same symmetry, M is the identity
            !
-           n_phases=n_phases+1
            WF_phase(i_k,i_s,i_b,i_sp_pol)=1._SP
            WF_phase_mat(i_b-i_f+1,i_k,i_s,i_b,i_sp_pol)=cONE
            !
-         else if (WF_phase_grp(3,i_b,i_k,i_sp_pol)==1.or.WF_phase_idG(i_k,i_s)==0) then
+         else if (WF_phase_idG(i_k,i_s)==0) then
            !
            WF_phase(i_k,i_s,i_b,i_sp_pol)=-99._SP
            !
          else
            !
-           ! S_star rotated WFs of the degenerate group (computed once per group)
+           ! S_star rotated WFs of the candidate group (computed once per group)
            !
            if (i_f_cache/=i_f) then
              do i_m=1,n_m
@@ -302,25 +356,9 @@ subroutine K_WF_phases(Xk,En)
              enddo
            endif
            !
-           norm=0._SP
            do i_m=1,n_m
-             wf_cmp=dot_product((/WF_symm2(:,:,i_m)/),(/WF_symm1(:,:)/))
-             WF_phase_mat(i_m,i_k,i_s,i_b,i_sp_pol)=wf_cmp
-             norm=norm+abs(wf_cmp)**2
+             WF_phase_mat(i_m,i_k,i_s,i_b,i_sp_pol)=dot_product((/WF_symm2(:,:,i_m)/),(/WF_symm1(:,:)/))
            enddo
-           !
-           ! The rotated WFs are compared in real space: the overlaps are accurate to a few 1.E-3
-           l_ok=abs(sqrt(norm)-1._SP)<=5.E-3_SP
-           !
-           if (l_ok) then
-             n_phases=n_phases+1
-             ! M is unitary up to the accuracy of the real-space overlaps
-             WF_phase_mat(1:n_m,i_k,i_s,i_b,i_sp_pol)=WF_phase_mat(1:n_m,i_k,i_s,i_b,i_sp_pol)/sqrt(norm)
-             WF_phase(i_k,i_s,i_b,i_sp_pol)=WF_phase_mat(i_b-i_f+1,i_k,i_s,i_b,i_sp_pol)
-           else
-             WF_phase(i_k,i_s,i_b,i_sp_pol)=-99._SP
-             WF_phase_mat(:,i_k,i_s,i_b,i_sp_pol)=cZERO
-           endif
            !
          endif
          !
@@ -334,25 +372,109 @@ subroutine K_WF_phases(Xk,En)
  !
  call PP_redux_wait(WF_phase)
  call PP_redux_wait(WF_phase_mat)
- call PP_redux_wait(n_phases)
  !
- ! If the matrix of one state fails the whole group is treated directly
+ ! Pass 2: the groups. The symmetries mix only the bands of a multiplet: two bands of a candidate group
+ ! are in the same group if some S' has a non negligible overlap between them. The group is then
+ ! the interval of bands spanned (the bands in between are harmless, M is block diagonal).
+ ! M must be unitary inside the group, otherwise the group is not closed (e.g. it is cut by BS_bands, 
+ ! or the real-space overlaps are not accurate) and S' is used directly for all its states.
  !
  do i_sp_pol=1,n_sp_pol
    do i_k=1,Xk%nibz
-     do i_s=1,nsym*n_spinor
-       do i_b=BS_bands(1),BS_bands(2)
-         if (WF_phase(i_k,i_s,i_b,i_sp_pol)/=-99._SP) cycle
-         i_f=WF_phase_grp(1,i_b,i_k,i_sp_pol)
-         i_l=WF_phase_grp(2,i_b,i_k,i_sp_pol)
-         do i_b2=i_f,i_l
-           WF_phase(i_k,i_s,i_b2,i_sp_pol)=-99._SP
-           WF_phase_mat(:,i_k,i_s,i_b2,i_sp_pol)=cZERO
+     !
+     i_b=BS_bands(1)
+     do while (i_b<=BS_bands(2))
+       !
+       i_f=WF_phase_grp(1,i_b,i_k,i_sp_pol)
+       i_l=WF_phase_grp(2,i_b,i_k,i_sp_pol)
+       n_m=i_l-i_f+1
+       i_b=i_l+1
+       !
+       lab(1:n_m)=(/(i_m,i_m=1,n_m)/)
+       do i_s=1,nsym*n_spinor
+         if (i_s==Xk%s_table(i_k,i_s).or.WF_phase_idG(i_k,i_s)==0) cycle
+         do i_b2=1,n_m
+           do i_m=1,n_m
+             if (i_m==i_b2) cycle
+             if (abs(WF_phase_mat(i_m,i_k,i_s,i_f+i_b2-1,i_sp_pol))**2<=tol_couple) cycle
+             lab(1:n_m)=merge(min(lab(i_m),lab(i_b2)),lab(1:n_m),lab(1:n_m)==max(lab(i_m),lab(i_b2)))
+           enddo
          enddo
        enddo
+       l_ok=.true.
+       do while (l_ok)
+         l_ok=.false.
+         do i_b2=1,n_m
+           i_m=minval(pack((/(i_c,i_c=1,n_m)/),lab(1:n_m)==lab(i_b2)))
+           i_g=maxval(pack((/(i_c,i_c=1,n_m)/),lab(1:n_m)==lab(i_b2)))
+           do i_c=i_m,i_g
+             if (lab(i_c)==lab(i_b2)) cycle
+             lab(1:n_m)=merge(min(lab(i_c),lab(i_b2)),lab(1:n_m),lab(1:n_m)==max(lab(i_c),lab(i_b2)))
+             l_ok=.true.
+           enddo
+         enddo
+       enddo
+       !
+       ! Groups inside the candidate group
+       !
+       i_b2=1
+       do while (i_b2<=n_m)
+         i_m=i_b2
+         i_g=i_b2
+         do while (i_g<n_m)
+           if (lab(i_g+1)/=lab(i_b2)) exit
+           i_g=i_g+1
+         enddo
+         i_b2=i_g+1
+         !
+         ! group [g_f,g_l] (absolute band indexes), relative indexes i_m:i_g in the candidate group
+         !
+         g_f=i_f+i_m-1
+         g_l=i_f+i_g-1
+         n_g=g_l-g_f+1
+         WF_phase_grp(1,g_f:g_l,i_k,i_sp_pol)=g_f
+         WF_phase_grp(2,g_f:g_l,i_k,i_sp_pol)=g_l
+         WF_phase_grp(3,g_f:g_l,i_k,i_sp_pol)=0
+         !
+         do i_s=1,nsym*n_spinor
+           !
+           i_s_star=Xk%s_table(i_k,i_s)
+           !
+           if (i_s==i_s_star) then
+             WF_phase_mat(:,i_k,i_s,g_f:g_l,i_sp_pol)=cZERO
+             do i_c=g_f,g_l
+               WF_phase_mat(i_c-g_f+1,i_k,i_s,i_c,i_sp_pol)=cONE
+             enddo
+             cycle
+           endif
+           !
+           if (WF_phase_idG(i_k,i_s)==0) cycle
+           !
+           Mtmp(1:n_g,1:n_g)=WF_phase_mat(i_m:i_g,i_k,i_s,g_f:g_l,i_sp_pol)
+           l_ok=.true.
+           do i_c=1,n_g
+             if (abs(sqrt(sum(abs(Mtmp(1:n_g,i_c))**2))-1._SP)>5.E-3_SP) l_ok=.false.
+           enddo
+           WF_phase_mat(:,i_k,i_s,g_f:g_l,i_sp_pol)=cZERO
+           if (l_ok) then
+             do i_c=1,n_g
+               WF_phase_mat(1:n_g,i_k,i_s,g_f+i_c-1,i_sp_pol)=Mtmp(1:n_g,i_c)/sqrt(sum(abs(Mtmp(1:n_g,i_c))**2))
+               WF_phase(i_k,i_s,g_f+i_c-1,i_sp_pol)=WF_phase_mat(i_c,i_k,i_s,g_f+i_c-1,i_sp_pol)
+             enddo
+           else
+             WF_phase(i_k,i_s,g_f:g_l,i_sp_pol)=-99._SP
+           endif
+           !
+         enddo
+         !
+       enddo
+       !
      enddo
    enddo
  enddo
+ !
+ deallocate(lab,Mtmp)
+ n_phases(1)=count(WF_phase/=-99._SP)
  !
  call msg('r','[BSE] WF phases found       ',real(n_phases(1),SP)/real(size(WF_phase),SP)*100._SP,"[o/o]")
  !
