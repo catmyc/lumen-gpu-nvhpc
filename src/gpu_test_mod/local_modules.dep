@@ -1,1 +1,6 @@
 mod_data.o : mod_dev_memory.o
+mod_data.o : $(realpath $(includedir)/pars.mod)
+mod_dev_linalg.o : $(realpath $(includedir)/gpu_m.mod)
+mod_dev_linalg.o : $(realpath $(includedir)/pars.mod)
+mod_dev_memory.o : $(realpath $(includedir)/pars.mod)
+mod_gpu_loc.o : $(realpath $(includedir)/cusolverdn_y.mod)

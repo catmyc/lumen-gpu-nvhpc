@@ -191,3 +191,7 @@ mod_X.o : mod_stderr.o
 mod_X.o : mod_units.o
 mod_zeros.o : mod_pars.o
 mod_zeros.o : mod_vec_operate.o
+mod_collision_el.o : $(realpath $(includedir)/qe_pseudo_m.mod)
+mod_IO.o : $(realpath $(includedir)/c_driver.mod)
+mod_LIVE_t.o : $(realpath $(includedir)/c_driver.mod)
+mod_pseudo.o : $(realpath $(includedir)/qe_pseudo_m.mod)

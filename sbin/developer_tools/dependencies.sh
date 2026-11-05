@@ -60,6 +60,7 @@ do
   cd $BASE
   continue 
  fi
+ rm -f local_modules.dep   # start from scratch (not to append to a previous run)
  # Modules. Step II: create a local list of modules dependencies 
  #===============================================================
  # replace module names with file names
@@ -76,6 +77,22 @@ do
   sed 's/@.*@//' |                      # replace moldule name
   awk '{if (length($3) != 0) print}'  > local_modules.dep   # remove empty lines
  fi
+ #
+ # Modules. Step III: dependencies on the modules defined in other folders
+ #=========================================================================
+ # The objects depend on the .mod files (found in $(includedir) once the folder defining
+ # the module has been compiled): a change of the interface of a module recompiles the
+ # objects using it, whatever the folder. The .mod is considered only if it exists (realpath: a dangling link is ignored too)
+ # (first compilation: the order of the folders guarantees it is created before)
+ sed -n 's/^s\/@\(.*\)@\/.*$/\1/p' $BASE/config/stamps_and_lists/modules.rules | sort -u > modules.global
+ touch modules.list
+ awk '
+  FILENAME=="modules.global" {g[$1]=1; next}
+  FILENAME=="modules.list"   {l[$1]=1; next}
+  { m=$3; gsub(/@/,"",m); if ((m in g) && !(m in l)) print $1 " : $(realpath $(includedir)/" m ".mod)" }
+ ' modules.global modules.list modulesdep.list | sort | uniq > modules.external
+ if [ -s modules.external ]; then cat modules.external >> local_modules.dep ; fi
+ rm -f modules.global modules.external
  #
  # Here I remove files which are produced by the script, but are not to be used during the compilation
  rm modulesdep.list
