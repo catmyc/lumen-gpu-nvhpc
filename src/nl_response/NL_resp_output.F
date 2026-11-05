@@ -10,7 +10,7 @@ subroutine NL_resp_output(Xw, xhi1_out, xhi2_out)
  ! Output of the linear (xhi1) and second-order DC responses:
  !   NRfunc = "sc"  -> shift_current_<a>     sigma^{abc}(0;w,-w)  [a.u., 1 a.u. = 8.9453 muA/V^2]
  !   NRfunc = "ic"  -> injection_current_<a> eta^{abc}(0;w,-w)    [a.u., 1 a.u. = 3.6981E+11 A/(V^2 s)]
- !   NRfunc = "shg" -> shg_<a>               (not implemented yet)
+ !   NRfunc = "shg" -> shg_<a>               chi^{abc}(-2w;w,w)   [a.u., 1 a.u. = 24.438 pm/V]
  ! One file for each current direction a = x,y,z; columns are the 6 (b,c) components
  ! xx,yy,zz,yz,xz,xy (real and imaginary parts). For the injection current
  ! Im eta^{abc} (b/=c) is the circular, Re eta^{abc} the linear injection.
@@ -48,13 +48,13 @@ subroutine NL_resp_output(Xw, xhi1_out, xhi2_out)
  nl_file(4)='injection_current'
  !
  title(2)    ='Shift current conductivity sigma^{abc}(0;w,-w)'
- title(3)    ='Second harmonic generation'
+ title(3)    ='Second harmonic susceptibility chi^{abc}(-2w;w,w) (Berry-phase polarization)'
  title(4)    ='Injection current rate eta^{abc}(0;w,-w), dJ^a/dt = eta^{abc} E^b(w) E^c(-w)'
  units_str(2)='Atomic units: 1 a.u. = 8.9453 muA/V^2'
- units_str(3)='Atomic units'
+ units_str(3)='Atomic units (P = chi E E): 1 a.u. = 24.438 pm/V'
  units_str(4)='Atomic units: 1 a.u. = 3.6981E+11 A/(V^2 s)'
  tag(2)='SC'
- tag(3)='SHG'
+ tag(3)='X2'
  tag(4)='IC'
  !
  headings(1)  ="E[eV]"

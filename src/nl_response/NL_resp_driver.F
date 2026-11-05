@@ -70,7 +70,7 @@ subroutine NL_resp_driver(E,k,q,Dip)
  elseif(trim(NR_resp_func)=='ic') then
    call Injection_Current(E,k,Xw,xhi2_out)
  elseif(trim(NR_resp_func)=='shg') then
-   call error("SHG not implemented yet")
+   call SHG(E,k,Xw,xhi2_out)
  else
    call error("Unknown response function "//trim(NR_resp_func)//" (use sc, ic or shg)")
  endif
