@@ -343,9 +343,9 @@ yambo_fl: yambo_nl yambo_sc
 int_modules:
 	@+LIBS="int_modules";BASE="./";$(mk_lib_nohelper)
 
-a2y_deps=yambo int_modules
+a2y_deps=yambo-libs int_modules
 ifeq ($(do_a2y_gkkp),yes)
-a2y_deps=yambo int_modules yambo_ph
+a2y_deps=yambo-libs int_modules yambo_ph
 endif
 ifeq ($(do_a2y),yes)
 a2y: $(a2y_deps)
