@@ -44,12 +44,22 @@ lf90libinclude=$(iiotk) $(inetcdff) $(inetcdf) $(ipetsc) $(islepc) $(imagma) $(i
 #
 # OPERATIONS
 #
-exe: $(objs)
+ifeq ($(suffix $(target)),.a)
+# library folder: the archive is the file target, rebuilt only if some object is newer
+$(target): $(objs)
+	$(mk_lib)
+else
+# executable folder: relinked only if an object or one of the yambo libraries is newer
+yambo_lib_files=$(patsubst -l%,$(libdir)/lib%.a,$(filter -l_Y_% -l_YPP_%,$(yambo_libs)))
+$(target): $(objs) $(yambo_lib_files)
 	$(mk_exe)
+endif
 #
-lib: $(objs) 
-	$(mk_lib) 
-	$(modmove) 
+exe: $(target)
+#
+lib: $(target)
+	$(mk_lib_links)
+	$(modmove)
 
 #
 # Sources that do not want optimization
@@ -84,12 +94,11 @@ $(FC_LOCAL_SRC):
 # Linking
 #---------
 define mk_exe
- $(PREFIX)(echo "$(fc) $(fcflags) $(lf90include) $(lf90libinclude) -o $(target) $(objs) $(yambo_libs) $(ext_libs)" >> $(STDLOG) )
- eval $(fc) $(fcflags) $(lf90include) $(lf90libinclude) -o $(target) $(objs) $(yambo_libs) $(ext_libs)
- $(PREFIX)(if test ! -d $(exec_prefix); then mkdir $(exec_prefix); fi; \
- if test ! -L $(exec_prefix)/$(target); then ln -sr $(target) $(exec_prefix); fi; \
- $(ECHO) "\t[$(wdir)] $(target) (link)"; \
- )
+ $(PREFIX)(echo "$(fc) $(fcflags) $(lf90include) $(lf90libinclude) -o $(target) $(objs) $(yambo_libs) $(ext_libs)" >> $(STDLOG); \
+  eval $(fc) $(fcflags) $(lf90include) $(lf90libinclude) -o $(target) $(objs) $(yambo_libs) $(ext_libs) || exit 1; \
+  if test ! -d $(exec_prefix); then mkdir $(exec_prefix); fi; \
+  if test ! -L $(exec_prefix)/$(target); then ln -sr $(target) $(exec_prefix); fi; \
+  $(ECHO) "\t[$(wdir)] $(target) (link)" )
 endef
 
 #
@@ -151,17 +160,19 @@ define modmove
 endef
 
 define mk_lib
- $(PREFIX)(for object in $(objs); do if test -f $$object; then \
-  echo "$(ar) $(arflags) $(target) $$object" >> $(STDLOG); \
-  eval $(ar) $(arflags) $(target) $$object; \
- fi; done)
+ $(PREFIX)(rm -f $(target); for object in $(objs); do if test -f $$object; then \
+   echo "$(ar) -c $(arflags) $(target) $$object" >> $(STDLOG); \
+   eval $(ar) -c $(arflags) $(target) $$object; \
+  fi; done; \
+  $(ECHO) "\t[$(wdir)] $(target) (lib)" )
+endef
+
+define mk_lib_links
  $(PREFIX)(if test -f $(target) && test ! -L $(libdir)/$(target); then \
-  echo "ln -sr $(target) $(libdir)" >> $(STDLOG); \
-  ln -sr $(target) $(libdir); \
-  chmod u+x $(target); \
-  fi; \
-  $(ECHO) "\t[$(wdir)] $(target) (lib)"; \
- )
+   echo "ln -sr $(target) $(libdir)" >> $(STDLOG); \
+   ln -sr $(target) $(libdir); \
+   chmod u+x $(target); \
+  fi )
 endef
 
 #
