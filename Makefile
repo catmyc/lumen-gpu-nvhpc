@@ -148,29 +148,29 @@ nothing:
 help:           
 	@$(call yambo_help)
 interfaces:
-	@for target in $(INTERFCS) ; do $(MAKE) $(MAKEFLAGS) $$target; if test ! -f "$(bindir)/$$target"; then echo "$$target build failed"; exit 1;fi ; done
+	@for target in $(INTERFCS) ; do $(MAKE) $$target; if test ! -f "$(bindir)/$$target"; then echo "$$target build failed"; exit 1;fi ; done
 core:
-	@for target in $(CORE)     ; do $(MAKE) $(MAKEFLAGS) $$target; if test ! -f "$(bindir)/$$target"; then echo "$$target build failed"; exit 1;fi ; done
+	@for target in $(CORE)     ; do $(MAKE) $$target; if test ! -f "$(bindir)/$$target"; then echo "$$target build failed"; exit 1;fi ; done
 ph-project:
-	@for target in $(PH_PROJ)  ; do $(MAKE) $(MAKEFLAGS) $$target; if test ! -f "$(bindir)/$$target"; then echo "$$target build failed"; exit 1;fi ; done
+	@for target in $(PH_PROJ)  ; do $(MAKE) $$target; if test ! -f "$(bindir)/$$target"; then echo "$$target build failed"; exit 1;fi ; done
 sc-project:
-	@for target in $(SC_PROJ)  ; do $(MAKE) $(MAKEFLAGS) $$target; if test ! -f "$(bindir)/$$target"; then echo "$$target build failed"; exit 1;fi ; done
+	@for target in $(SC_PROJ)  ; do $(MAKE) $$target; if test ! -f "$(bindir)/$$target"; then echo "$$target build failed"; exit 1;fi ; done
 mag-project: 
-	@for target in $(MAG_PROJ) ; do $(MAKE) $(MAKEFLAGS) $$target; if test ! -f "$(bindir)/$$target"; then echo "$$target build failed"; exit 1;fi ; done
+	@for target in $(MAG_PROJ) ; do $(MAKE) $$target; if test ! -f "$(bindir)/$$target"; then echo "$$target build failed"; exit 1;fi ; done
 rt-project:
-	@for target in $(RT_PROJ)  ; do $(MAKE) $(MAKEFLAGS) $$target; if test ! -f "$(bindir)/$$target"; then echo "$$target build failed"; exit 1;fi ; done
+	@for target in $(RT_PROJ)  ; do $(MAKE) $$target; if test ! -f "$(bindir)/$$target"; then echo "$$target build failed"; exit 1;fi ; done
 nl-project: 
-	@for target in $(NL_PROJ)  ; do $(MAKE) $(MAKEFLAGS) $$target; if test ! -f "$(bindir)/$$target"; then echo "$$target build failed"; exit 1;fi ; done
+	@for target in $(NL_PROJ)  ; do $(MAKE) $$target; if test ! -f "$(bindir)/$$target"; then echo "$$target build failed"; exit 1;fi ; done
 fl-project: 
-	@for target in $(FL_PROJ)  ; do $(MAKE) $(MAKEFLAGS) $$target; if test ! -f "$(bindir)/$$target"; then echo "$$target build failed"; exit 1;fi ; done
+	@for target in $(FL_PROJ)  ; do $(MAKE) $$target; if test ! -f "$(bindir)/$$target"; then echo "$$target build failed"; exit 1;fi ; done
 main:
-	@for target in $(MAIN)     ; do $(MAKE) $(MAKEFLAGS) $$target; if test ! -f "$(bindir)/$$target"; then echo "$$target build failed"; exit 1;fi ; done
+	@for target in $(MAIN)     ; do $(MAKE) $$target; if test ! -f "$(bindir)/$$target"; then echo "$$target build failed"; exit 1;fi ; done
 all:
-	@for target in $(ALL)      ; do $(MAKE) $(MAKEFLAGS) $$target; if test ! -f "$(bindir)/$$target"; then echo "$$target build failed"; exit 1;fi ; done
+	@for target in $(ALL)      ; do $(MAKE) $$target; if test ! -f "$(bindir)/$$target"; then echo "$$target build failed"; exit 1;fi ; done
 ext-libs:
-	@for target in $(EXT_LIBS) ; do $(MAKE) $(MAKEFLAGS) $$target; done
+	@for target in $(EXT_LIBS) ; do $(MAKE) $$target; done
 int-libs:
-	@for target in $(INT_LIBS) ; do $(MAKE) $(MAKEFLAGS) $$target; \
+	@for target in $(INT_LIBS) ; do $(MAKE) $$target; \
 	if test ! -f "lib/lib$$target."*; then echo "$$target build failed"; exit 1; fi done
 #
 #==============
@@ -230,43 +230,43 @@ ldiago-dl:
 # Thus for these libraries the instruction to build in parallel (@+if) is not used
 #
 libxc: 
-	@+if test "$(do_libxc)" = yes ; then LIBS="libxc" ; BASE="lib" ; $(MAKE) $(MAKEFLAGS) libxc-dl; $(mk_external_lib); fi
+	@+if test "$(do_libxc)" = yes ; then LIBS="libxc" ; BASE="lib" ; $(MAKE) libxc-dl; $(mk_external_lib); fi
 lapack: 
-	@+if test "$(do_lapack)" = yes ; then LIBS="lapack" ; BASE="lib" ; $(MAKE) $(MAKEFLAGS) lapack-dl; $(mk_external_lib); fi
+	@+if test "$(do_lapack)" = yes ; then LIBS="lapack" ; BASE="lib" ; $(MAKE) lapack-dl; $(mk_external_lib); fi
 devxlib: 
-	@if test "$(do_devxlib)" = yes ; then LIBS="devxlib" ; BASE="lib" ; $(MAKE) $(MAKEFLAGS) devxlib-dl; $(mk_external_lib); fi
+	@if test "$(do_devxlib)" = yes ; then LIBS="devxlib" ; BASE="lib" ; $(MAKE) devxlib-dl; $(mk_external_lib); fi
 fftw: 
-	@+if test "$(do_fftw)" = yes ; then LIBS="fftw" ; BASE="lib" ; $(MAKE) $(MAKEFLAGS) fftw-dl; $(mk_external_lib); fi
+	@+if test "$(do_fftw)" = yes ; then LIBS="fftw" ; BASE="lib" ; $(MAKE) fftw-dl; $(mk_external_lib); fi
 fftqe: 
-	@+if test "$(do_fftqe)" = yes ; then LIBS="fftqe" ; BASE="lib"; $(MAKE) $(MAKEFLAGS) fftqe-dl; $(mk_external_lib); $(mk_lib_nohelper); fi
+	@+if test "$(do_fftqe)" = yes ; then LIBS="fftqe" ; BASE="lib"; $(MAKE) fftqe-dl; $(mk_external_lib); $(mk_lib_nohelper); fi
 yaml: 
-	@+if test "$(do_yaml)" = yes ; then LIBS="yaml" ; BASE="lib"; $(MAKE) $(MAKEFLAGS) yaml-dl; $(mk_external_lib); fi
+	@+if test "$(do_yaml)" = yes ; then LIBS="yaml" ; BASE="lib"; $(MAKE) yaml-dl; $(mk_external_lib); fi
 futile: 
-	@+if test "$(do_futile)" = yes ; then LIBS="futile" ; BASE="lib"; $(MAKE) $(MAKEFLAGS) futile-dl ; $(mk_external_lib); fi
+	@+if test "$(do_futile)" = yes ; then LIBS="futile" ; BASE="lib"; $(MAKE) futile-dl ; $(mk_external_lib); fi
 iotk: 
-	@+if test "$(do_iotk)" = yes ; then LIBS="iotk" ; BASE="lib"; $(MAKE) $(MAKEFLAGS) iotk-dl; $(mk_external_lib); fi
+	@+if test "$(do_iotk)" = yes ; then LIBS="iotk" ; BASE="lib"; $(MAKE) iotk-dl; $(mk_external_lib); fi
 hdf5: 
-	@+if test "$(do_hdf5)" = yes ; then LIBS="hdf5" ; BASE="lib"; $(MAKE) $(MAKEFLAGS) hdf5-dl; $(mk_external_lib); fi
+	@+if test "$(do_hdf5)" = yes ; then LIBS="hdf5" ; BASE="lib"; $(MAKE) hdf5-dl; $(mk_external_lib); fi
 netcdf: hdf5
-	@+if test "$(do_netcdf)" = yes ; then LIBS="netcdf"; BASE="lib"; $(MAKE) $(MAKEFLAGS) netcdf-dl ; $(mk_external_lib); fi
+	@+if test "$(do_netcdf)" = yes ; then LIBS="netcdf"; BASE="lib"; $(MAKE) netcdf-dl ; $(mk_external_lib); fi
 netcdff: netcdf
-	@+if test "$(do_netcdf)" = yes ; then LIBS="netcdff" ; BASE="lib"; $(MAKE) $(MAKEFLAGS) netcdff-dl ; $(mk_external_lib); fi
+	@+if test "$(do_netcdf)" = yes ; then LIBS="netcdff" ; BASE="lib"; $(MAKE) netcdff-dl ; $(mk_external_lib); fi
 etsf_io: 
-	@+if test "$(do_etsf)" = yes ; then LIBS="etsf_io" ; BASE="lib"; $(MAKE) $(MAKEFLAGS) etsf_io-dl ; $(mk_external_lib); fi
+	@+if test "$(do_etsf)" = yes ; then LIBS="etsf_io" ; BASE="lib"; $(MAKE) etsf_io-dl ; $(mk_external_lib); fi
 chase: scalapack
-	@if test "$(do_chase)" = yes ; then LIBS="chase" ; BASE="lib"; $(MAKE) $(MAKEFLAGS) chase-dl; $(mk_external_lib); fi
+	@if test "$(do_chase)" = yes ; then LIBS="chase" ; BASE="lib"; $(MAKE) chase-dl; $(mk_external_lib); fi
 scalapack: lapack
-	@if test "$(do_slk)" = yes ; then LIBS="scalapack" ; BASE="lib"; $(MAKE) $(MAKEFLAGS) scalapack-dl ; $(mk_external_lib); fi
+	@if test "$(do_slk)" = yes ; then LIBS="scalapack" ; BASE="lib"; $(MAKE) scalapack-dl ; $(mk_external_lib); fi
 elpa: scalapack
-	@if test "$(do_elpa)" = yes ; then LIBS="elpa" ; BASE="lib"; $(MAKE) $(MAKEFLAGS) elpa-dl ; $(mk_external_lib); fi
+	@if test "$(do_elpa)" = yes ; then LIBS="elpa" ; BASE="lib"; $(MAKE) elpa-dl ; $(mk_external_lib); fi
 magma: lapack
-	@if test "$(do_magma)" = yes ; then LIBS="magma" ; BASE="lib"; $(MAKE) $(MAKEFLAGS) magma-dl ; $(mk_external_lib); fi
+	@if test "$(do_magma)" = yes ; then LIBS="magma" ; BASE="lib"; $(MAKE) magma-dl ; $(mk_external_lib); fi
 petsc:
-	@if test "$(do_petsc)" = yes ; then LIBS="petsc" ; BASE="lib"; $(MAKE) $(MAKEFLAGS) petsc-dl; $(mk_external_lib); fi
+	@if test "$(do_petsc)" = yes ; then LIBS="petsc" ; BASE="lib"; $(MAKE) petsc-dl; $(mk_external_lib); fi
 slepc: petsc
-	@if test "$(do_slepc)" = yes ; then LIBS="slepc" ; BASE="lib"; $(MAKE) $(MAKEFLAGS) slepc-dl; $(mk_external_lib); fi
+	@if test "$(do_slepc)" = yes ; then LIBS="slepc" ; BASE="lib"; $(MAKE) slepc-dl; $(mk_external_lib); fi
 ldiago: scalapack elpa
-	@if test "$(do_ldiago)" = yes ; then LIBS="ldiago" ; BASE="lib"; $(MAKE) $(MAKEFLAGS) ldiago-dl; $(mk_external_lib); fi
+	@if test "$(do_ldiago)" = yes ; then LIBS="ldiago" ; BASE="lib"; $(MAKE) ldiago-dl; $(mk_external_lib); fi
 
 #
 # Internal libraries
@@ -291,8 +291,8 @@ libs: ext-libs int-libs
 # yambo-libs: external and internal libraries needed by yambo and by all the other executables
 # (no linking of the yambo executable, which is done only for the yambo target)
 yambo-libs:
-	@$(MAKE) $(MAKEFLAGS) ext-libs
-	@$(MAKE) $(MAKEFLAGS) int-libs
+	@$(MAKE) ext-libs
+	@$(MAKE) int-libs
 	@+LIBS="$(MAIN_LIBS)";BASE="src";$(mk_lib_nohelper)
 
 yambo: yambo-libs
@@ -300,17 +300,17 @@ yambo: yambo-libs
 
 
 #yambo_nofunc:
-#	@$(MAKE) $(MAKEFLAGS) ext-libs
-#	@$(MAKE) $(MAKEFLAGS) int-libs
+#	@$(MAKE) ext-libs
+#	@$(MAKE) int-libs
 #	@+for target in $(MAIN_LIBS) ; do \
 #		cd yambo/$$target; \
-#		$(MAKE) $(MAKEFLAGS) lib; \
+#		$(MAKE) lib; \
 #		cd ../../; \
 #		if test ! -f "lib/lib_Y_$$target.a"; then echo "$$target build failed"; exit 1;fi ; \
 #	done
 #	@+X2DO="yambo";BASE=yambo;$(mk_driver_nohelper)
 #	@cd yambo/; \
-#	$(MAKE) $(MAKEFLAGS) VPATH=$(srcdir)/yambo yambo_libs="-L$(libdir) $(MAIN_LIBS_LD)" exe ; \
+#	$(MAKE) VPATH=$(srcdir)/yambo yambo_libs="-L$(libdir) $(MAIN_LIBS_LD)" exe ; \
 #	cd ../
 
 yambo_ph: yambo-libs
@@ -410,9 +410,9 @@ define get_external_libraries
  mkdir -p lib/archive; \
  cd lib/archive; \
  if [ "$$LIB2DO" = "all" ] ; then \
-  $(MAKE) -f Makefile.loc all $(MAKEFLAGS) ; \
+  $(MAKE) -f Makefile.loc all ; \
  else \
-  $(MAKE) -f Makefile.loc $$LIB2DO $(MAKEFLAGS) ; \
+  $(MAKE) -f Makefile.loc $$LIB2DO ; \
  fi
 endef
 
@@ -470,7 +470,7 @@ endef
 define mk_lib_nohelper
  for lib in $$LIBS; do \
    if test ! -d "$$BASE/$$lib" ; then mkdir -p "$$BASE/$$lib" ; fi ; \
-   cd $$BASE/$$lib ; $(MAKE) $(MAKEFLAGS) VPATH=$(srcdir)/$$BASE/$$lib lib || { grep Error $(compdir)/log/compile_$@.log ; \
+   cd $$BASE/$$lib ; $(MAKE) VPATH=$(srcdir)/$$BASE/$$lib lib || { grep Error $(compdir)/log/compile_$@.log ; \
     exit 1; } ; cd $(compdir); \
  done
 endef
@@ -482,7 +482,7 @@ define mk_external_lib
   if test ! -f "$(libdir)/lib$$lib.a" ; then \
    cd $$BASE/$$lib ; \
    cp $(srcdir)/$$BASE/$$lib/Makefile.loc Makefile ; \
-   $(MAKE) $(MAKEFLAGS) VPATH=$(srcdir)/$$BASE/$$lib || { grep Error $(compdir)/log/compile_$@*.log ; exit 1; } ; \
+   $(MAKE) VPATH=$(srcdir)/$$BASE/$$lib || { grep Error $(compdir)/log/compile_$@*.log ; exit 1; } ; \
    cd ../../ ; \
   fi \
  done
@@ -494,7 +494,7 @@ define mk_exe_nohelper
  LLIBS=" ";for lib in $$XLIBS; do if test -f $(compdir)/lib/lib_Y_$$lib.a; then LLIBS=" -l_Y_$$lib$$LLIBS" ; fi; done ; \
  for lib in $$X_ypp_LIBS; do if test -f $(compdir)/lib/lib_YPP_$$lib.a; then LLIBS=" -l_YPP_$$lib$$LLIBS" ; fi ; done ; \
  for exe in $$X2DO; do \
-   cd $$BASE ; $(MAKE) $(MAKEFLAGS) VPATH=$(srcdir)/$$BASE yambo_libs="-L$(libdir) $$LLIBS" $$exe || exit 1 ; cd $(compdir); \
+   cd $$BASE ; $(MAKE) VPATH=$(srcdir)/$$BASE yambo_libs="-L$(libdir) $$LLIBS" $$exe || exit 1 ; cd $(compdir); \
  done
 endef
 
