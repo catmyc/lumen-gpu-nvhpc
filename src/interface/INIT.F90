@@ -9,19 +9,150 @@
 !
 #include<y_memory.h>
 !
+module INIT_hook_m
+ !
+ ! Project dependent part of the INIT functions.
+ !
+ ! The common flow lives in INIT_driver (below). Yambo and each of its
+ ! projects (INIT, INIT_ph, INIT_sc, INIT_rt, INIT_nl, INIT_fl) call it passing
+ ! a hook, a subroutine called at the following stages:
+ !
+ !  preset                  : before anything is done (reset the project work variables)
+ !  read_command_line       : call INIT_read_command_line*
+ !  check_databases         : call INIT_check_databases*
+ !  activate                : call INIT_activate*
+ !  q_points                : call INIT_q_points*
+ !  load                    : call INIT_load* (the work space w%defs must be passed)
+ !  dipole_bands            : extra settings of the dipoles
+ !  setup_before_input_IO   : extra settings before the input file is written
+ !  scatt_and_correlation   : extra scattering/correlation runlevels logic
+ !
+ ! The hook of yambo is INIT_hook.
+ !
+ use electrons,      ONLY:levels
+ use R_lattice,      ONLY:bz_samp
+ use X_m,            ONLY:X_t
+ use frequency,      ONLY:w_samp
+ use DIPOLES,        ONLY:DIPOLE_t
+ use QP_m,           ONLY:QP_t
+ use it_m,           ONLY:initdefs
+ !
+ implicit none
+ !
+ ! Variables of INIT_driver that the hooks need
+ !
+ type INIT_work_t
+   type(initdefs) :: defs
+   type(X_t)      :: Xbsk
+   type(QP_t)     :: qp
+   type(w_samp)   :: Xxcw
+   type(levels)   :: en_sc
+   integer        :: io_X_err(5)
+   integer        :: io_BS_err
+   integer        :: io_BS_Fxc_err
+   integer        :: io_QINDX_err
+ end type INIT_work_t
+ !
+ abstract interface
+   subroutine INIT_hook_i(stage,w,en,q,k,X,Xw,Dip,instr,lnstr,INIT_status)
+     import INIT_work_t,levels,bz_samp,X_t,w_samp,DIPOLE_t
+     character(*)     ::stage
+     type(INIT_work_t)::w
+     type(levels)     ::en
+     type(bz_samp)    ::q,k
+     type(X_t)        ::X(5)
+     type(w_samp)     ::Xw(5)
+     type(DIPOLE_t)   ::Dip
+     integer          ::lnstr
+     character(lnstr) ::instr
+     integer          ::INIT_status
+   end subroutine INIT_hook_i
+ end interface
+ !
+end module INIT_hook_m
+!
 integer function INIT(en,q,k,X,Xw,Dip,instr,lnstr,CLOSE_Gs,FINALIZE)
+ !
+ use electrons,      ONLY:levels
+ use R_lattice,      ONLY:bz_samp
+ use X_m,            ONLY:X_t
+ use frequency,      ONLY:w_samp
+ use DIPOLES,        ONLY:DIPOLE_t
+ !
+ implicit none
+ !
+ type(levels)    ::en
+ type(bz_samp)   ::q,k
+ type(X_t)       ::X(5)
+ type(DIPOLE_t)  ::Dip
+ type(w_samp)    ::Xw(5)
+ integer         ::lnstr
+ character(lnstr)::instr
+ logical         ::CLOSE_Gs,FINALIZE
+ !
+ integer, external :: INIT_driver
+ external          :: INIT_hook
+ !
+ INIT=INIT_driver(en,q,k,X,Xw,Dip,instr,lnstr,CLOSE_Gs,FINALIZE,INIT_hook)
+ !
+end function
+!
+subroutine INIT_hook(stage,w,en,q,k,X,Xw,Dip,instr,lnstr,INIT_status)
+ !
+ ! Hook of yambo (no project): only the standard routines are called
+ !
+ use electrons,      ONLY:levels
+ use R_lattice,      ONLY:bz_samp
+ use X_m,            ONLY:X_t
+ use frequency,      ONLY:w_samp
+ use DIPOLES,        ONLY:DIPOLE_t
+ use INIT_hook_m,    ONLY:INIT_work_t
+ !
+ implicit none
+ !
+ character(*)     ::stage
+ type(INIT_work_t)::w
+ type(levels)     ::en
+ type(bz_samp)    ::q,k
+ type(X_t)        ::X(5)
+ type(w_samp)     ::Xw(5)
+ type(DIPOLE_t)   ::Dip
+ integer          ::lnstr
+ character(lnstr) ::instr
+ integer          ::INIT_status
+ !
+ select case(stage)
+   case('read_command_line')
+     call INIT_read_command_line(instr,INIT_status)
+   case('check_databases')
+     call INIT_check_databases(X,w%Xbsk,w%qp,w%Xxcw,Xw,q,k,en,w%en_sc,Dip,lnstr,instr,INIT_status,&
+&                              w%io_X_err,w%io_BS_err,w%io_BS_Fxc_err,w%io_QINDX_err)
+   case('activate')
+     call INIT_activate()
+   case('q_points')
+     call INIT_q_points()
+   case('load')
+     call INIT_load(w%defs,en,q,k,X,Xw,Dip)
+ end select
+ !
+end subroutine
+!
+integer function INIT_driver(en,q,k,X,Xw,Dip,instr,lnstr,CLOSE_Gs,FINALIZE,hook)
+ !
+ ! Common driver of the INIT functions of yambo and of all its projects (see INIT_hook_m).
  !
  ! INIT =-2  : Unsupported Runlevel(s) combination
  ! INIT =-1  : Missing CORE DBs
- ! INIT = 0  : everything is OK. Job continues.
- ! INIT = 1  : input file editing mode
- ! INIT = 2  : DB listing mode
+ ! INIT_driver = 0  : everything is OK. Job continues.
+ ! INIT_driver = 1  : input file editing mode
+ ! INIT_driver = 2  : DB listing mode
  !
  use drivers,        ONLY:infile_editing,l_em1s,l_acfdt,l_HF_and_locXC,l_col_cut,l_alda_fxc,l_bs_fxc,l_optics,l_bse,l_bss,&
 &                         l_chi,l_cohsex,l_life,l_rpa_IP,l_td_hartree,l_tddft,list_dbs,l_td_hf,l_setup,l_sc_run,l_rim,l_rim_w,&
 &                         l_real_time,l_ppa,l_lrc_fxc,l_gw0,l_elel_corr,l_elel_scatt,l_elph_corr,l_td_sex,&
 &                         l_elph_Hamiltonian,l_elph_scatt,l_elphoton_corr,l_elphoton_scatt,l_em1d,l_eval_collisions,&
-&                         l_sc_magnetic,l_sc_electric,l_dipoles,l_pf_fxc,l_nl_optics,l_mpa,l_X,l_screen
+&                         l_sc_magnetic,l_sc_electric,l_dipoles,l_pf_fxc,l_nl_optics,l_fl_optics,l_mpa,l_X,l_screen,&
+&                         l_EXCPH_optics,l_EXCPH_lifetime,l_EXCPH_gkkp
  use drivers,        ONLY:l_gpu_test
  use pars,           ONLY:SP
  use parser_m,       ONLY:parser
@@ -29,12 +160,12 @@ integer function INIT(en,q,k,X,Xw,Dip,instr,lnstr,CLOSE_Gs,FINALIZE)
  use electrons,      ONLY:levels,E_reset
  use frequency,      ONLY:w_samp,W_duplicate,W_reset
  use it_tools,       ONLY:it,infile_dump,ofiles_append,switch_off_runlevel,check_verbosity,runlevel_is_on
- use it_m,           ONLY:initdefs,rstatus,initmode,infile,nrnlvls,rnlvls
+ use it_m,           ONLY:rstatus,initmode,infile,nrnlvls,rnlvls
  use parallel_int,   ONLY:PP_wait
  use com,            ONLY:msg,repfile_unit,inpfile_unit,com_path,write_to_report
  use vec_operate,    ONLY:v_norm
  use LIVE_t,         ONLY:live_timing_is_on
- use QP_m,           ONLY:QP_t,QP_state,QP_reset,QP_table,COHSEX_use_empties,QP_G_er
+ use QP_m,           ONLY:QP_state,QP_reset,QP_table,COHSEX_use_empties,QP_G_er
  use X_m,            ONLY:X_t,X_duplicate,X_reset,Chi_mode,i_X_kind_existing_DB
  use DIPOLES,        ONLY:DIPOLE_t,DIPOLES_reset
  use stderr,         ONLY:write_to_log,log_as_a_file,logfile,logfile_unit,STRING_same
@@ -43,7 +174,7 @@ integer function INIT(en,q,k,X,Xw,Dip,instr,lnstr,CLOSE_Gs,FINALIZE)
 &                         BS_W_is_diagonal,BS_cpl_K_corr,BS_cpl_K_exchange
  use BS_solvers,     ONLY:BSS_mode,BSS_q0
 #if defined _OPENMP
- use openmp,         ONLY:n_threads_X,n_threads_DIP,n_threads_SE,n_threads_K,n_threads_NL
+ use openmp,         ONLY:n_threads_X,n_threads_DIP,n_threads_SE,n_threads_SX,n_threads_RT,n_threads_K,n_threads_NL,n_threads_FL
 #endif
 #if defined _YAML_OUTPUT
  use pars,           ONLY:logfile_index,repfile_index
@@ -51,6 +182,7 @@ integer function INIT(en,q,k,X,Xw,Dip,instr,lnstr,CLOSE_Gs,FINALIZE)
  use yaml_output,    ONLY:yaml_close_stream
 #endif
  use y_memory_alloc
+ use INIT_hook_m
  !
  implicit none
  !
@@ -62,29 +194,28 @@ integer function INIT(en,q,k,X,Xw,Dip,instr,lnstr,CLOSE_Gs,FINALIZE)
  integer         ::lnstr
  character(lnstr)::instr
  logical         ::CLOSE_Gs,FINALIZE,QP_field
+ procedure(INIT_hook_i)::hook
  !
  ! Work Space
  !
- type(initdefs)   ::defs
  logical          ::dummy_logical
  !
- ! I/O related
+ ! I/O related (shared with the project hooks)
  !
- type(X_t)        ::Xbsk
- type(QP_t)       ::qp
- type(w_samp)     ::Xxcw
- type(levels)     ::en_sc
- integer          ::io_X_err(5),io_BS_err,io_BS_Fxc_err,io_QINDX_err,i_r
+ type(INIT_work_t)::w
+ integer          ::i_r
  !
  logical, external:: file_exists
  !
  ! Presets
  !
- INIT = 0
- io_X_err     =-1
- io_BS_err    =-1
- io_BS_Fxc_err=-1
- io_QINDX_err =-1
+ INIT_driver = 0
+ w%io_X_err     =-1
+ w%io_BS_err    =-1
+ w%io_BS_Fxc_err=-1
+ w%io_QINDX_err =-1
+ !
+ call call_hook('preset')
  !
  if (.not.FINALIZE.and..not.CLOSE_Gs) then
    !
@@ -93,6 +224,7 @@ integer function INIT(en,q,k,X,Xw,Dip,instr,lnstr,CLOSE_Gs,FINALIZE)
    call SET_logicals()
    !
    call E_reset(en)
+   call E_reset(w%en_sc)
    call bz_samp_reset(k)
    call bz_samp_reset(q)
    call W_reset(Xw(1),damping=0.001_SP)
@@ -112,14 +244,14 @@ integer function INIT(en,q,k,X,Xw,Dip,instr,lnstr,CLOSE_Gs,FINALIZE)
  !
  ! Presets (local)
  !
- call QP_reset(qp)
- call W_reset(Xxcw)
- call X_reset(Xbsk)
+ call QP_reset(w%qp)
+ call W_reset(w%Xxcw)
+ call X_reset(w%Xbsk)
  !
  if (FINALIZE) then
    call call_INIT_load('Game_Over')
-   call initinfio(defs,repfile_unit)
-   call ofiles_append(defs=defs)
+   call initinfio(w%defs,repfile_unit)
+   call ofiles_append(defs=w%defs)
    close(unit=repfile_unit)
    if(log_as_a_file) close(unit=logfile_unit)
 #if defined _YAML_OUTPUT
@@ -142,13 +274,13 @@ integer function INIT(en,q,k,X,Xw,Dip,instr,lnstr,CLOSE_Gs,FINALIZE)
  !
  ! Command line reading
  !
- call INIT_read_command_line(instr,INIT)
+ call call_hook('read_command_line')
  !
  ! DB props listing mode ?
  !
  if (index(instr,'dbpr')>0) then
    list_dbs=.true.
-   INIT = 2
+   INIT_driver = 2
    if (log_as_a_file) write (logfile,'(2a)') trim(com_path),'/l_dbs'
    live_timing_is_on=.false.
    write_to_report=.false.
@@ -167,8 +299,7 @@ integer function INIT(en,q,k,X,Xw,Dip,instr,lnstr,CLOSE_Gs,FINALIZE)
    infile='(none)'
  endif
  !
- call INIT_check_databases(X,Xbsk,qp,Xxcw,Xw,q,k,en,en_sc,Dip,lnstr,instr,INIT,&
-&                          io_X_err,io_BS_err,io_BS_Fxc_err,io_QINDX_err)
+ call call_hook('check_databases')
  !
  if (list_dbs) then
    call msg('s','')
@@ -211,11 +342,11 @@ integer function INIT(en,q,k,X,Xw,Dip,instr,lnstr,CLOSE_Gs,FINALIZE)
  call LOCAL_after_input_IO()
  call LOCAL_from_runlevels_to_logicals()
  !
- call INIT_activate()
+ call call_hook('activate')
  !
  ! Q-points (from input)
  !
- if (l_setup.and.io_QINDX_err/=0) call INIT_q_points( )
+ if (l_setup.and.w%io_QINDX_err/=0) call call_hook('q_points')
  !
  !If qp limits are requested they are added at the end of the input file
  !
@@ -247,7 +378,7 @@ integer function INIT(en,q,k,X,Xw,Dip,instr,lnstr,CLOSE_Gs,FINALIZE)
  if (infile_editing) then
    inpfile_unit=12
    open(unit=inpfile_unit,file=trim(infile))
-   call initinfio(defs,inpfile_unit)
+   call initinfio(w%defs,inpfile_unit)
    close(inpfile_unit)
    call PP_wait()
    return
@@ -269,6 +400,11 @@ integer function INIT(en,q,k,X,Xw,Dip,instr,lnstr,CLOSE_Gs,FINALIZE)
  !
  contains
    !
+   subroutine call_hook(stage)
+     character(*)::stage
+     call hook(stage,w,en,q,k,X,Xw,Dip,instr,lnstr,INIT_driver)
+   end subroutine
+   !
    subroutine call_INIT_load(mode)
      character(*)::mode
      if (mode=='create_shadow_vars') initmode=0
@@ -276,7 +412,7 @@ integer function INIT(en,q,k,X,Xw,Dip,instr,lnstr,CLOSE_Gs,FINALIZE)
      if (mode=='Close_G_vectors') initmode=2
      if (mode=='Game_Over') initmode=3
      if (mode=='parser_input_file') initmode=4
-     call INIT_load(defs,en,q,k,X,Xw,Dip)
+     call call_hook('load')
    end subroutine
    !
    subroutine LOCAL_from_runlevels_to_logicals()
@@ -308,6 +444,27 @@ integer function INIT(en,q,k,X,Xw,Dip,instr,lnstr,CLOSE_Gs,FINALIZE)
        l_gpu_test =runlevel_is_on('gputest')
        l_elel_corr    =runlevel_is_on('el_el_corr')
        !
+       ! Runlevels of the projects (off when not registered by the project INIT_load)
+       !
+       l_elph_corr         =runlevel_is_on('el_ph_corr')
+       l_elph_Hamiltonian  =runlevel_is_on('ElPhHam')
+       l_EXCPH_optics      =runlevel_is_on('ExcPhOptics')
+       l_EXCPH_lifetime    =runlevel_is_on('ExcPhLifeT')
+       l_EXCPH_gkkp        =runlevel_is_on('ExcGkkp')
+       l_sc_run            =runlevel_is_on('scrun')
+       l_sc_magnetic       =runlevel_is_on('magnetic')
+       l_sc_electric       =runlevel_is_on('electric')
+       l_real_time         =runlevel_is_on('negf')
+       l_elel_scatt        =runlevel_is_on('el_el_scatt')
+       l_elph_scatt        =runlevel_is_on('el_ph_scatt')
+       l_elphoton_scatt    =runlevel_is_on('el_photon_scatt')
+       l_eval_collisions   =runlevel_is_on('collisions')
+#if defined _QED
+       l_elphoton_corr     =runlevel_is_on('el_photon_corr')
+#endif
+       l_nl_optics         =runlevel_is_on('nloptics')
+       l_fl_optics         =runlevel_is_on('floptics')
+       !
        ! Check if this runlevel is allowed in the
        ! present configuration
        !
@@ -337,8 +494,10 @@ integer function INIT(en,q,k,X,Xw,Dip,instr,lnstr,CLOSE_Gs,FINALIZE)
      call parser('DipBandsALL',all_bands)
      !
      Dip%bands_ordered=.not.all_bands
-     l_local=l_sc_run.or.l_real_time.or.l_nl_optics 
+     l_local=l_sc_run.or.l_real_time.or.l_nl_optics.or.l_fl_optics
      if (l_local)         Dip%bands_ordered=.false.
+     !
+     call call_hook('dipole_bands')
      !
    end subroutine LOCAL_dipole_bands_ordering
    !
@@ -348,12 +507,12 @@ integer function INIT(en,q,k,X,Xw,Dip,instr,lnstr,CLOSE_Gs,FINALIZE)
      !
      ! If optics with BS FXC I need to dump on X(3) the F_xc specs
      !
-     if (all((/l_bs_fxc,l_optics,l_chi.or.l_bse,io_BS_Fxc_err==0/))) then
+     if (all((/l_bs_fxc,l_optics,l_chi.or.l_bse,w%io_BS_Fxc_err==0/))) then
        X(3)%ib= BS_bands
        X(3)%ehe=BS_eh_en
        X(3)%q0= BSS_q0
        X(3)%iq= 1
-       call W_duplicate(Xxcw,Xw(3))
+       call W_duplicate(w%Xxcw,Xw(3))
        call initactivate(2,'XfnQP_E')
      endif
      if (l_gw0.and.l_elel_corr) call initactivate(1,'HF_and_locXC')
@@ -376,10 +535,10 @@ integer function INIT(en,q,k,X,Xw,Dip,instr,lnstr,CLOSE_Gs,FINALIZE)
        !
        if (l_alda_fxc) BS_res_K_exchange=.TRUE.
        !
-       if (io_X_err(2)==0) then
-         if (io_BS_err/=0) BS_n_g_W=X(2)%ng
-       else if (io_X_err(4)==0) then
-         if (io_BS_err/=0) BS_n_g_W=X(4)%ng
+       if (w%io_X_err(2)==0) then
+         if (w%io_BS_err/=0) BS_n_g_W=X(2)%ng
+       else if (w%io_X_err(4)==0) then
+         if (w%io_BS_err/=0) BS_n_g_W=X(4)%ng
          call initactivate(1,'em1d dipoles ppa')
        endif
        !
@@ -396,9 +555,14 @@ integer function INIT(en,q,k,X,Xw,Dip,instr,lnstr,CLOSE_Gs,FINALIZE)
        n_threads_X=0
        n_threads_DIP=0
      endif
-     if (l_HF_and_locXC.or.l_gw0.or.l_cohsex.or.l_sc_run&
-&                               .or.l_ppa.or.l_mpa)       n_threads_SE=0
+     if (l_gw0.or.l_cohsex.or.l_sc_run.or.l_ppa.or.l_mpa) n_threads_SE=0
+     if (l_HF_and_locXC)                                  n_threads_SX=0
+     if (l_real_time)                                     n_threads_RT=0
+     if (l_nl_optics)                                     n_threads_NL=0
+     if (l_fl_optics)                                     n_threads_FL=0
 #endif
+     !
+     call call_hook('setup_before_input_IO')
      !
    end subroutine LOCAL_setup_before_input_IO
    !
@@ -427,18 +591,18 @@ integer function INIT(en,q,k,X,Xw,Dip,instr,lnstr,CLOSE_Gs,FINALIZE)
        ! When running BSE from input file l_bse is FALSE in before_infile_write_setup.
        ! In any case I have to overwrite X(2) with PP X(4) only if em1s=F
        !
-       if (io_X_err(2)==0) then
+       if (w%io_X_err(2)==0) then
          i_X_kind_existing_DB=2
-       else if (io_X_err(2)<0.and.io_X_err(4)==0.and..not.l_em1s) then
+       else if (w%io_X_err(2)<0.and.w%io_X_err(4)==0.and..not.l_em1s) then
          i_X_kind_existing_DB=4
          call X_duplicate(X(4),X(2))
          call W_duplicate(Xw(4),Xw(2))
        endif
        !
-       if (io_BS_err==0) then
-         if (     l_ppa) call X_duplicate(Xbsk,X(4))
-         if (     l_mpa) call X_duplicate(Xbsk,X(5))
-         if (.not.l_ppa.and..not.l_mpa) call X_duplicate(Xbsk,X(2))
+       if (w%io_BS_err==0) then
+         if (     l_ppa) call X_duplicate(w%Xbsk,X(4))
+         if (     l_mpa) call X_duplicate(w%Xbsk,X(5))
+         if (.not.l_ppa.and..not.l_mpa) call X_duplicate(w%Xbsk,X(2))
        endif
        !
      endif
@@ -452,6 +616,8 @@ integer function INIT(en,q,k,X,Xw,Dip,instr,lnstr,CLOSE_Gs,FINALIZE)
      !
      if (l_cohsex) call initactivate(1,'el_el_corr')
      if (l_life) call initactivate(1,'el_el_corr')
+     !
+     call call_hook('scatt_and_correlation')
      !
    end subroutine LOCAL_scatt_and_correlation_logicals
    !
