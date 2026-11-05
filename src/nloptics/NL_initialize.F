@@ -11,7 +11,7 @@
 !
 subroutine NL_initialize(E,k)
  ! 
- use pars,           ONLY:SP,DP,pi,n_fields_defs_max,schlen
+ use pars,           ONLY:SP,DP,pi,n_fields_defs_max,schlen,lchlen
  use drivers,        ONLY:l_sc_fock,l_sc_coh,l_sc_sex,l_sc_hartree
  use vec_operate,    ONLY:normalize_v,v_norm,cross_product
  use collision_ext,  ONLY:COLLISIONS_CV_only,COLL_bands_frozen,COLLISIONS_load_SP,COLLISIONS_compr
@@ -57,6 +57,7 @@ subroutine NL_initialize(E,k)
  real(SP) :: Sampling_Time,Gamma_ij,min_Gamma_ij,max_Gamma_ij
  logical  :: l_no_compress_COLL,l_tstep_divisor
  character(schlen)  :: field_defs(n_fields_defs_max),MSG_ch
+ character(lchlen)  :: MSG_lch
  !
  ! Parser
  ! ============
@@ -139,8 +140,10 @@ subroutine NL_initialize(E,k)
    T_period=2._SP*pi/Efield(1)%frequency
    dt=T_period/RT_step       
    RT_step=T_period/dble(nint(dt))
-   call msg("rs","New step changed to: ",(RT_step/FS2AUT),'fs')
-   call msg("rs","Period             : ",T_period/FS2AUT ,'fs')  
+   MSG_lch="New step changed to:"//trim(real2ch(RT_step/FS2AUT))//' fs'//trim(real2ch(RT_step))//' a.u.'
+   call msg("rs",MSG_lch)
+   MSG_lch="Period             :"//trim(real2ch(T_period/FS2AUT))//' fs'//trim(real2ch(T_period))//' a.u.' 
+   call msg("rs",MSG_lch) 
    call msg("rs","Integer period     : ",T_period/RT_step,' steps ')  
  endif
  !

@@ -3,7 +3,11 @@
 !
 ! Copyright (C) 2024 The Yambo Team
 !
-! Authors (see AUTHORS file for details): NM
+! Authors (see AUTHORS file for details): NM DS
+!
+! headers
+!
+#include <elpa/elpa_version.h>
 !
 subroutine LDIAGO_driver(i_BS_mat, diago_mat, mpicxt, blacs_blk_size, BS_energies, BS_VR, &
     & neigs_this_cpu, neig_shift, neigs_range, eigvals_range, &
@@ -144,14 +148,12 @@ if (run_gpu) then
   call set_elpa_gpu_str(gpu_device_elpa)
   if (gpu_device_elpa(1:3) /= c_char_"not") then 
     gpu_str = c_loc(gpu_device_elpa)
-    ! NM: ELPA GPU for now does not support solver type =2, 
-    ! in this case we force the solver to be type=1 (i.e standard QR)
-    ! In future, if it works, we need to remove this.
-    ! See https://github.com/marekandreas/elpa/blob/master/src/elpa2/elpa2_template.F90#L1742
+#if ELPA_API_VERSION < 20260202
     if (elpa_solver_aux .eq. 2) then 
       call msg("s", 'Warning : ELPA Solver 2 is not GPU Ported. Switching to QR Solver.') 
       elpa_solver_aux = 1
     endif
+#endif
   else 
     call msg("s", 'Warning : Ydiago not compiled with GPU. using CPU version')
     gpu_str = c_null_ptr

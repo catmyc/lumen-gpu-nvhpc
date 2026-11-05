@@ -14,7 +14,7 @@ subroutine K_Haydock(iq,W,OBS,Xk)
  use pars,           ONLY:SP,schlen,cI,cZERO,cONE
  use functions,      ONLY:NAN
  use R_lattice,      ONLY:q0_def_norm
- use X_m,            ONLY:global_gauge,X_OUTPUT_driver
+ use X_m,            ONLY:global_gauge
  use wrapper_omp,    ONLY:V_plus_alpha_V_omp
  use frequency,      ONLY:w_samp
  use com,            ONLY:msg,isec
@@ -69,8 +69,9 @@ subroutine K_Haydock(iq,W,OBS,Xk)
  !
  ! Initialize & write the output file 
  !====================================
- call X_OUTPUT_driver("DEF INIT",solver="Haydock") 
- call K_OUTPUT(iq,W,"open Haydock close ",trim(OBS))
+ call OUTPUT_init("Haydock")
+ call K_output_init(iq,"open","Haydock",trim(OBS))
+ call K_output_fins("close",trim(OBS))
  !
  call PARALLEL_Haydock_VEC_COMMs('assign')
  !
@@ -544,7 +545,11 @@ subroutine K_Haydock(iq,W,OBS,Xk)
    if(     tmp_converged) Haydock_n_converged=Haydock_n_converged+1
    if(.not.tmp_converged) Haydock_n_converged=0
    !
-   if ( mod(it,max(1,Haydock_iterIO/10))==0) call K_OUTPUT(iq,W,"override dump Haydock close",OBS)
+   if ( mod(it,max(1,Haydock_iterIO/10))==0) then
+     call K_output_init(iq,"override","Haydock",OBS)
+     call K_output_dump(iq,W,"Haydock",OBS)
+     call K_output_fins("close",OBS)
+   endif
    !
    if ( mod(it,Haydock_iterIO)==0 .or. Haydock_n_converged==Haydock_required_converged) then
      !
@@ -576,7 +581,9 @@ subroutine K_Haydock(iq,W,OBS,Xk)
    !
    if (Haydock_n_converged==Haydock_required_converged) then
      !
-     call K_OUTPUT(iq,W,"override dump Haydock close ",OBS)
+     call K_output_init(iq,"override","Haydock",OBS)
+     call K_output_dump(iq,W,"Haydock",OBS)
+     call K_output_fins("close",OBS)
      !
      call msg('r','Accuracy (reached)        ',reached_threshold,"[o/o]")
      call msg('r','Iterations                ',it)

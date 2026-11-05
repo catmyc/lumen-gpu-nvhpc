@@ -3,7 +3,7 @@
 !
 ! Copyright (C) 2014 The Yambo Team
 !
-! Authors (see AUTHORS file for details): DALV AF
+! Authors (see AUTHORS file for details): DALV AF GS
 !
 ! headers
 !
@@ -68,7 +68,7 @@ integer function io_MPA(X,Xw,ID)
    !
    ! Header
    !
-   io_MPA=io_header(ID,QPTS=.true.,R_LATT=.true.,WF=.false.,FRAG=frag_MULTIPOLE)
+   io_MPA=io_header(ID,QPTS=.true.,R_LATT=.true.,WF=.false.,CUTOFF=.true.,FRAG=frag_MULTIPOLE)
    if (io_MPA/=0) goto 1
    !
    ! Global Descriptions

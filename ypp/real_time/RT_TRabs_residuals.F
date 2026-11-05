@@ -3,7 +3,7 @@
 !
 ! Copyright (C) 2021 The Yambo Team
 !
-! Authors (see AUTHORS file for details): DS AM
+! Authors (see AUTHORS file for details): DS AM QT
 !
 ! headers
 !
@@ -16,6 +16,7 @@ subroutine RT_TRabs_residuals(what,N_trans,N_dirs,DIP_dir,Xen,Xk,nb,l_EQ)
  use units,           ONLY:HA2EV
  use com,             ONLY:msg,of_open_close
  use drivers,         ONLY:l_rt_carriers_in_use
+ use stderr,          ONLY:intc
  use R_lattice,       ONLY:bz_samp,q0_def_norm
  use electrons,       ONLY:levels,n_sp_pol,spin,spin_occ
  use X_m,             ONLY:global_gauge
@@ -120,202 +121,6 @@ subroutine RT_TRabs_residuals(what,N_trans,N_dirs,DIP_dir,Xen,Xk,nb,l_EQ)
    N_trans=BSS_n_eig
    !
    return
-   !
- endif
- !
- ! EXC-EXC residuals
- ! -------------
- if (index(what,"EXC")>0) then
-   !
-   call RT_TRabs_rotate_exciton(DIP_kind,DIP_dir,DIP_f,Xen,Xk)
-   !
-   call parser("TRabsGoldModes",l_gold_modes)
-   call parser("TRabsNoIntra",  l_skip_intra)
-   !
-   i_l_ref=EXCITONS_user_indexes(1)
-   !
-   call live_timing("Computing inter/intra exciton dipoles",TRabs_Exc(2)-TRabs_Exc(1)+1)
-   !
-   fileroot="YPP-TR_EE_res_"
-   !
-   do i_dir=1,N_dirs
-     do j_dir=1,N_dirs
-       if (.not.TRabs_lEPS(i_dir,j_dir)) cycle
-       filename(i_dir,j_dir)=trim(fileroot)//TRabs_EPS_label(i_dir,j_dir)//"_BS"
-     enddo
-   enddo
-   !
-   headers(1)="E [eV]"
-   headers(2)="E-Eo [eV]"
-   headers(3)="Res cc'"
-   headers(4)="Res vv'"
-   headers(5)="Res intra"
-   headers(6)="Res nn"
-   headers(7)="Res all [Re]"
-   headers(8)="Res all [Im]"
-   headers(9)="il index"
-   !
-   !
-   do i_dir=1,N_dirs
-     do j_dir=1,N_dirs
-       if (.not.TRabs_lEPS(i_dir,j_dir)) cycle
-       call of_open_close(filename(i_dir,j_dir),'ot')
-       call msg("o "//trim(filename(i_dir,j_dir)),'#')
-       call msg("o "//trim(filename(i_dir,j_dir)),'# Warning. The components do not sum up to the last column')
-       call msg("o "//trim(filename(i_dir,j_dir)),'#')
-       call msg("o "//trim(filename(i_dir,j_dir)),'#',headers,INDENT=0,USE_TABS=.TRUE.)
-       call msg("o "//trim(filename(i_dir,j_dir)),'#')
-     enddo
-   enddo
-   !
-   if (trim(global_gauge)=="velocity") then
-     !
-     if (PAR_IND_CON_BANDS_DIP%element_1D(BSS_eh_table(1,3))) then
-       DIP_nn=cZERO
-       do i_spin=1,n_sp_pol
-         do i_kbz=1,Xk%nbz
-           i_kibz  = Xk%sstar(i_kbz,1)
-           if (.not. PAR_IND_DIPk_ibz%element_1D(i_kibz)) cycle
-           do i_v=BS_bands(1),Xen%nbf(i_spin)
-             if (.not. PAR_IND_VAL_BANDS_DIP%element_1D(i_v)) cycle
-             call DIPOLE_rotate(i_v,i_v,i_kbz,i_spin,DIP_kind,Xk,DIP_bare)
-             DIP_nn=DIP_nn+conjg(DIP_f*DIP_bare)
-           enddo
-         enddo
-       enddo
-     endif
-     !
-   endif
-   !
-   do i_l=TRabs_Exc(1),TRabs_Exc(2)
-     !
-     N_trans=N_trans+1
-     TRabs_E(N_trans) = real(BS_E(i_l)-BS_E(i_l_ref),SP)
-     !
-     if ( (i_l>=EXCITONS_user_indexes(1) .and. i_l<=EXCITONS_user_indexes(1)+EXCITONS_n_user_states) & 
-     &    .or. (abs(TRabs_E(N_trans))<0.001_SP .and. .not.l_gold_modes )  ) then
-       call live_timing(steps=1)
-       cycle
-     endif
-     !
-     dip_tmp=cZERO
-     !
-     do i_cv = 1,BS_K_dim(1)
-       !
-       i_kbz   = BSS_eh_table(i_cv,1)
-       i_v     = BSS_eh_table(i_cv,2)
-       i_c     = BSS_eh_table(i_cv,3)
-       i_spin  = spin(BSS_eh_table(i_cv,:))
-       !
-       i_kibz  = Xk%sstar(i_kbz,1)
-       !
-       if (.not. PAR_IND_CON_BANDS_DIP%element_1D(i_c)) cycle
-       if (.not. PAR_IND_VAL_BANDS_DIP%element_1D(i_v)) cycle
-       if (.not. PAR_IND_DIPk_ibz%element_1D(i_kibz)) cycle
-       !
-       ! c--> c' term
-       !
-       do i_cv_p = 1,BS_K_dim(1)
-         !
-         i_kbz_p   = BSS_eh_table(i_cv_p,1)
-         i_v_p     = BSS_eh_table(i_cv_p,2)
-         i_c_p     = BSS_eh_table(i_cv_p,3)
-         i_spin_p  = spin(BSS_eh_table(i_cv_p,:))
-         !
-         if (i_spin_p/=i_spin ) cycle
-         if (i_kbz_p /=i_kbz  ) cycle
-         if (i_v    /=i_v_p   ) cycle
-         !
-         E_eh=Xen%E(i_c,i_kibz,i_spin)-Xen%E(i_c_p,i_kibz,i_spin)
-         if (abs(E_eh) < TRabs_Eeh_treshold .and. l_skip_intra) cycle
-         if (abs(E_eh) <  TRabs_Eeh_treshold ) i_dip=3
-         if (abs(E_eh) >= TRabs_Eeh_treshold ) i_dip=1
-         !
-         call DIPOLE_rotate(i_c,i_c_p,i_kbz,i_spin,DIP_kind,Xk,DIP_bare)
-         DIP_rot=conjg(DIP_f*DIP_bare)
-         !
-         do i_dir=1,N_dirs
-           DIP_dot=dot_product(DIP_dir(i_dir,:),DIP_rot)
-           dip_tmp(i_dip,i_dir)=dip_tmp(i_dip,i_dir)+conjg(BS_mat(i_cv,i_l_ref))*conjg(DIP_dot)*BS_mat(i_cv_p,i_l)
-         enddo
-         !
-       enddo
-       !
-       ! v --> v' term
-       !
-       do i_cv_p = 1,BS_K_dim(1)
-         !
-         i_kbz_p   = BSS_eh_table(i_cv_p,1)
-         i_v_p     = BSS_eh_table(i_cv_p,2)
-         i_c_p     = BSS_eh_table(i_cv_p,3)
-         i_spin_p  = spin(BSS_eh_table(i_cv_p,:))
-         !
-         if (i_spin_p/=i_spin ) cycle
-         if (i_kbz_p /=i_kbz  ) cycle
-         if (i_c    /=i_c_p   ) cycle
-         !
-         E_eh=Xen%E(i_v,i_kibz,i_spin)-Xen%E(i_v_p,i_kibz,i_spin)
-         if (abs(E_eh) < TRabs_Eeh_treshold .and. l_skip_intra) cycle
-         if (abs(E_eh) <  TRabs_Eeh_treshold ) i_dip=3
-         if (abs(E_eh) >= TRabs_Eeh_treshold ) i_dip=2
-         !
-         call DIPOLE_rotate(i_v_p,i_v,i_kbz,i_spin,DIP_kind,Xk,DIP_bare)
-         DIP_rot=conjg(DIP_f*DIP_bare)
-         !
-         do i_dir=1,N_dirs
-           DIP_dot=dot_product(DIP_dir(i_dir,:),DIP_rot)
-           dip_tmp(i_dip,i_dir)=dip_tmp(i_dip,i_dir)-conjg(BS_mat(i_cv,i_l_ref))*conjg(DIP_dot)*BS_mat(i_cv_p,i_l)
-         enddo
-         !
-       enddo
-       !
-       ! Intraband term
-       !
-       if (trim(global_gauge)=="velocity") then
-         !
-         do i_dir=1,N_dirs
-           DIP_dot=dot_product(DIP_dir(i_dir,:),DIP_nn)
-           dip_tmp(4,i_dir)=dip_tmp(4,i_dir)+conjg(BS_mat(i_cv,i_l_ref))*conjg(DIP_dot)*BS_mat(i_cv,i_l)
-         enddo
-         !
-       endif
-       !
-     enddo
-     !
-     call live_timing(steps=1)
-     !
-     do i_dir=1,N_dirs
-       dip_tmp(5,i_dir)=sum(dip_tmp(1:4,i_dir))
-       TRabs_RES_right(N_trans,i_dir,1)= TRabs_RES_right(N_trans,i_dir,1)+      dip_tmp(5,i_dir)
-       TRabs_RES_left(N_trans,i_dir,1) = TRabs_RES_left(N_trans,i_dir,1) +conjg(dip_tmp(5,i_dir))
-     enddo
-     !
-     call PP_redux_wait(dip_tmp)
-     !
-     if (trim(global_gauge)=="velocity" ) fac=1._SP / TRabs_E(N_trans)**2
-     if (trim(global_gauge)=="length"   ) fac=1._SP !/ q0_def_norm**2
-     values(1)=(TRabs_E(N_trans)+real(BS_E(i_l_ref),SP))*HA2EV
-     values(2)=TRabs_E(N_trans)*HA2EV
-     values(9)=real(i_l,SP)
-     do i_dir=1,N_dirs
-       do j_dir=1,N_dirs
-         if (.not.TRabs_lEPS(i_dir,j_dir)) cycle
-         values(3:7)=real(dip_tmp(:,i_dir)*conjg(dip_tmp(:,j_dir)),SP)*fac
-         values(8)  =aimag(dip_tmp(5,i_dir)*conjg(dip_tmp(5,j_dir)))*fac
-         call msg("o "//trim(filename(i_dir,j_dir)),'',values,INDENT=-2,USE_TABS=.TRUE.)
-       enddo
-     enddo
-     !
-   enddo
-   !
-   do i_dir=1,N_dirs
-     do j_dir=1,N_dirs
-       if (.not.TRabs_lEPS(i_dir,j_dir)) cycle
-       call of_open_close(filename(i_dir,j_dir))
-     enddo
-   enddo
-   !
-   call live_timing()
    !
  endif
  !

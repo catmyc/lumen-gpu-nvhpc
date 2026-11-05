@@ -19,8 +19,8 @@ subroutine INIT_read_command_line(rstr,init_)
  use LIVE_t,         ONLY:USER_wall_time_string,GET_user_WALL_time
  use stderr,         ONLY:STRING_split,STRING_match,STRING_same
  use it_tools,       ONLY:runlevel_is_on,switch_off_runlevel
- use it_m,           ONLY:V_RL,V_kpt,V_sc,V_qp,V_io,V_general,V_resp,      &
-&                         V_real_time,V_nl_optics,V_all,V_parallel,V_ph,   &
+ use it_m,           ONLY:V_RL,V_kpt,V_sc,V_qp,V_coul,V_io,V_general,V_resp, &
+&                         V_real_time,V_nl_optics,V_all,V_parallel,V_ph,     &
 &                         infile_verbosity,nrnlvls,rnlvls,V_fl_optics
 #if defined _SC || defined _RT
  use hamiltonian,    ONLY:H_potential
@@ -127,6 +127,7 @@ subroutine INIT_read_command_line(rstr,init_)
      ! V_nl_optics=10
      ! V_ph=11
      ! V_fl_optics=12
+     ! V_coul=13
      ! V_all=99
      !
      if (current_arg == 'infver') then
@@ -142,6 +143,7 @@ subroutine INIT_read_command_line(rstr,init_)
        if (STRING_same(next_arg , "fl")) infile_verbosity=V_fl_optics
        if (STRING_same(next_arg , "ph")) infile_verbosity=V_ph
        if (STRING_same(next_arg , "par")) infile_verbosity=V_parallel
+       if (STRING_same(next_arg , "coul")) infile_verbosity=V_coul
        if (STRING_same(next_arg , "all")) infile_verbosity=V_all
      endif
      !
