@@ -140,7 +140,8 @@ YPPFL_MAIN_LIBS_LD = $(PJ_FLLIBS_LD)
 
 
 #.PHONY: interfaces ham-libs ypp_sc
-.PHONY: ypp yambo a2y p2y ham-libs int_modules
+.PHONY: ypp yambo yambo-libs a2y p2y e2y c2y ham-libs int_modules \
+        yambo_ph yambo_sc yambo_rt yambo_nl yambo_fl ypp_ph ypp_sc ypp_rt ypp_nl ypp_fl
 
 nothing: 
 	@$(call yambo_help)
@@ -287,10 +288,14 @@ libs: ext-libs int-libs
 #
 # Yambo 
 #
-yambo:
+# yambo-libs: external and internal libraries needed by yambo and by all the other executables
+# (no linking of the yambo executable, which is done only for the yambo target)
+yambo-libs:
 	@$(MAKE) $(MAKEFLAGS) ext-libs
 	@$(MAKE) $(MAKEFLAGS) int-libs
 	@+LIBS="$(MAIN_LIBS)";BASE="src";$(mk_lib_nohelper)
+
+yambo: yambo-libs
 	@+X2DO="yambo";BASE=src;XLIBS="$(MAIN_LIBS_LD)";$(mk_exe_nohelper)
 
 
@@ -308,11 +313,11 @@ yambo:
 #	$(MAKE) $(MAKEFLAGS) VPATH=$(srcdir)/yambo yambo_libs="-L$(libdir) $(MAIN_LIBS_LD)" exe ; \
 #	cd ../
 
-yambo_ph: yambo
+yambo_ph: yambo-libs
 	@+LIBS="$(PJ_PHLIBS)";BASE="yambo_ph";$(mk_lib_nohelper)
 	@+X2DO="yambo_ph";BASE=yambo_ph;XLIBS="$(PJ_PHLIBS_LD)";$(mk_exe_nohelper)
 
-ham-libs: yambo
+ham-libs: yambo-libs
 	@+LIBS="$(HAM_LIBS)";BASE="ham-libs";$(mk_lib_nohelper)
 
 yambo_sc: ham-libs
@@ -348,12 +353,12 @@ a2y: $(a2y_deps)
 endif
 
 ifeq ($(do_p2y),yes)
-p2y: yambo int_modules
+p2y: yambo-libs int_modules
 	@+X2DO="p2y";BASE="p2y";XLIBS="$(2Y_LIBS_LD)";$(mk_exe_nohelper)
 endif
 
 ifeq ($(do_e2y),yes)
-e2y: yambo int_modules
+e2y: yambo-libs int_modules
 	@+X2DO="e2y";BASE="e2y";XLIBS="$(2Y_LIBS_LD)";$(mk_exe_nohelper)
 endif
 
@@ -361,7 +366,7 @@ endif
 #
 # YPP 
 #
-ypp: yambo
+ypp: yambo-libs
 	@+LIBS="$(YPP_LIBS)";BASE="ypp";$(mk_lib_nohelper)
 	@+X2DO="ypp";BASE=ypp;XLIBS="$(YPP_MAIN_LIBS_LD)";X_ypp_LIBS="$(YPP_LIBS_LD)";$(mk_exe_nohelper)
 
@@ -466,7 +471,7 @@ define mk_lib_nohelper
  for lib in $$LIBS; do \
    if test ! -d "$$BASE/$$lib" ; then mkdir -p "$$BASE/$$lib" ; fi ; \
    cd $$BASE/$$lib ; $(MAKE) $(MAKEFLAGS) VPATH=$(srcdir)/$$BASE/$$lib lib || { grep Error $(compdir)/log/compile_$@.log ; \
-    exit "$$?"; } ; cd $(compdir); \
+    exit 1; } ; cd $(compdir); \
  done
 endef
 
@@ -477,7 +482,7 @@ define mk_external_lib
   if test ! -f "$(libdir)/lib$$lib.a" ; then \
    cd $$BASE/$$lib ; \
    cp $(srcdir)/$$BASE/$$lib/Makefile.loc Makefile ; \
-   $(MAKE) $(MAKEFLAGS) VPATH=$(srcdir)/$$BASE/$$lib || { grep Error $(compdir)/log/compile_$@*.log ; exit "$$?"; } ; \
+   $(MAKE) $(MAKEFLAGS) VPATH=$(srcdir)/$$BASE/$$lib || { grep Error $(compdir)/log/compile_$@*.log ; exit 1; } ; \
    cd ../../ ; \
   fi \
  done
@@ -489,7 +494,7 @@ define mk_exe_nohelper
  LLIBS=" ";for lib in $$XLIBS; do if test -f $(compdir)/lib/lib_Y_$$lib.a; then LLIBS=" -l_Y_$$lib$$LLIBS" ; fi; done ; \
  for lib in $$X_ypp_LIBS; do if test -f $(compdir)/lib/lib_YPP_$$lib.a; then LLIBS=" -l_YPP_$$lib$$LLIBS" ; fi ; done ; \
  for exe in $$X2DO; do \
-   cd $$BASE ; $(MAKE) $(MAKEFLAGS) VPATH=$(srcdir)/$$BASE yambo_libs="-L$(libdir) $$LLIBS" exe ; cd $(compdir); \
+   cd $$BASE ; $(MAKE) $(MAKEFLAGS) VPATH=$(srcdir)/$$BASE yambo_libs="-L$(libdir) $$LLIBS" $$exe || exit 1 ; cd $(compdir); \
  done
 endef
 
