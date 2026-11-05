@@ -178,62 +178,6 @@ subroutine K_blocks(iq)
 end subroutine K_blocks
 !
 !
-subroutine K_block_alloc( iB, mode )
- !
- use pars,         ONLY:SP,cZERO
- use BS,           ONLY:BS_blk,l_BSE_kernel_complete
- use BS_solvers,   ONLY:BSS_kernel_IO_on_the_fly
- use y_memory_alloc
- !
- implicit none
- !
- integer, intent(in) :: iB
- character(*), intent(in) :: mode
- !
- integer :: diag_size
- !
- if (mode=="matonly") then
-   allocate(BS_blk(iB)%mat(BS_blk(iB)%size(1),BS_blk(iB)%size(2)))
-   return
- endif
- YAMBO_ALLOC(BS_blk(iB)%mat,(BS_blk(iB)%size(1),BS_blk(iB)%size(2)))
- allocate(BS_blk(iB)%done(BS_blk(iB)%size(1),BS_blk(iB)%size(2)))
- BS_blk(iB)%mat=cZERO
- BS_blk(iB)%done(:,:)="f"
- if (BS_blk(iB)%coordinate(1)==BS_blk(iB)%coordinate(2)) then
-   diag_size=minval(BS_blk(iB)%size(:))
-   allocate(BS_blk(iB)%table(5,diag_size))
-   allocate(BS_blk(iB)%E(diag_size))
-   BS_blk(iB)%E=-1._SP
-   BS_blk(iB)%table=0
- endif
- !
-end subroutine K_block_alloc
-!
-!
-subroutine K_block_free( iB, mode )
- !
- use BS,           ONLY:BS_blk,l_BSE_kernel_complete
- use BS_solvers,   ONLY:BSS_kernel_IO_on_the_fly
- use y_memory_alloc
- !
- implicit none
- !
- integer, intent(in) :: iB
- character(*), intent(in) :: mode
- !
- if (mode=="matonly") then
-   deallocate(BS_blk(iB)%mat)
-   return
- endif
- YAMBO_FREE(BS_blk(iB)%mat)
- deallocate(BS_blk(iB)%done)
- if (BS_blk(iB)%coordinate(1)==BS_blk(iB)%coordinate(2)) then
-   deallocate(BS_blk(iB)%table)
-   deallocate(BS_blk(iB)%E)
- endif
- !
-end subroutine K_block_free
 !
 !
 subroutine K_block_symmetrize(i_B)
@@ -275,7 +219,7 @@ end subroutine K_block_symmetrize
 !
 !
 subroutine BS_blks_free(i_BS_mat)
- use BS,           ONLY:BS_blk,n_BS_blks
+ use BS,           ONLY:BS_blk,n_BS_blks,K_block_free
  implicit none
  integer, intent(in) :: i_BS_mat
  integer :: iB
