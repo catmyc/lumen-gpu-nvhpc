@@ -41,6 +41,7 @@ subroutine Shift_Current(E,k,Xw,sc_out)
  use vec_operate,    ONLY:k_periodic_idx
  use nl_resp,        ONLY:NR_bands,NR_n_freqs
  use smearing,       ONLY:delta_rep
+ use functions,      ONLY:outer
  use LIVE_t,         ONLY:live_timing
  use y_memory_alloc
  !
@@ -178,13 +179,6 @@ subroutine Shift_Current(E,k,Xw,sc_out)
  YAMBO_FREE(Scc)
  !
  contains
-   !
-   pure function outer(x,y)
-     ! outer product: outer(i,j) = x(i) y(j)
-     complex(SP), intent(in) :: x(3),y(3)
-     complex(SP)             :: outer(3,3)
-     outer=spread(x,2,3)*spread(y,1,3)
-   end function outer
    !
    subroutine band_groups(b1,b2)
      ! blo(b):bhi(b) = bands in [b1,b2] degenerate with b at the current k

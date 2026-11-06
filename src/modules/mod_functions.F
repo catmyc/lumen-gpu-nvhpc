@@ -369,6 +369,13 @@ module functions
     end if
   end function gauss_pole_der
 
+  !> Outer product of two complex vectors: outer(i,j) = x(i) y(j)
+  pure function outer(x,y) result(res)
+    complex(SP), intent(in) :: x(:),y(:)
+    complex(SP)             :: res(size(x),size(y))
+    res=spread(x,2,size(y))*spread(y,1,size(x))
+  end function outer
+
   !> Dawson's integral F(x) = exp(-x^2) Int_0^x exp(t^2) dt
   !  Rybicki's method (Numerical Recipes, Sec. 6.10), absolute error < 1E-7 for all x.
   !  (The previous polynomial was not the Taylor series of F and was wrong by up to

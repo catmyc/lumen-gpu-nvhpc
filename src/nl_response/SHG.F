@@ -45,6 +45,7 @@ subroutine SHG(E,k,Xw,chi_out)
  use nl_resp,        ONLY:NR_bands,NR_n_freqs
  use LIVE_t,         ONLY:live_timing
  use smearing,       ONLY:delta_rep,delta_rep_der
+ use functions,      ONLY:outer
  use y_memory_alloc
  !
  implicit none
@@ -260,13 +261,4 @@ subroutine SHG(E,k,Xw,chi_out)
  YAMBO_FREE(fmat)
  YAMBO_FREE(dv)
  !
- contains
-   !
-   pure function outer(x,y)
-     ! outer product: outer(i,j) = x(i) y(j)
-     complex(SP), intent(in) :: x(3),y(3)
-     complex(SP)             :: outer(3,3)
-     outer=spread(x,2,3)*spread(y,1,3)
-   end function outer
-   !
 end subroutine SHG
