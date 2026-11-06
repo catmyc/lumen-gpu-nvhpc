@@ -45,7 +45,7 @@ subroutine SHG(E,k,Xw,chi_out)
  use nl_resp,        ONLY:NR_bands,NR_n_freqs
  use LIVE_t,         ONLY:live_timing
  use smearing,       ONLY:delta_rep,delta_rep_der
- use functions,      ONLY:outer
+ use functions,      ONLY:outer,band_groups
  use y_memory_alloc
  !
  implicit none
@@ -114,9 +114,7 @@ subroutine SHG(E,k,Xw,chi_out)
      !
      ik=k%sstar(ikbz,1)
      en(:)=E%E(b1:b2,ik,i_sp)
-     call NR_band_groups(en,nb,deg_thr,blo,bhi)
-     blo=blo+b1-1
-     bhi=bhi+b1-1
+     call band_groups(en,deg_thr,b1,blo,bhi)
      !
      ! r at k and at the 6 neighbours; band velocities
      !

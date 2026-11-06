@@ -24,6 +24,7 @@ subroutine NR_r_overlaps(ikbz,i_sp_pol,E,k,r)
  use R_lattice,      ONLY:bz_samp,k_map
  use vec_operate,    ONLY:k_periodic_idx
  use nl_resp,        ONLY:NR_bands
+ use functions,      ONLY:band_groups
  !
  implicit none
  !
@@ -45,9 +46,7 @@ subroutine NR_r_overlaps(ikbz,i_sp_pol,E,k,r)
  b1=NR_bands(1)
  b2=NR_bands(2)
  ik=k%sstar(ikbz,1)
- call NR_band_groups(E%E(b1:b2,ik,i_sp_pol),b2-b1+1,deg_thr,blo,bhi)
- blo=blo+b1-1
- bhi=bhi+b1-1
+ call band_groups(E%E(b1:b2,ik,i_sp_pol),deg_thr,b1,blo,bhi)
  !
  r=cZERO
  !
@@ -91,26 +90,6 @@ subroutine NR_r_overlaps(ikbz,i_sp_pol,E,k,r)
  !
 end subroutine NR_r_overlaps
 !
-subroutine NR_band_groups(en,nb,thr,blo,bhi)
- ! blo(i):bhi(i) = indices (1..nb) of the bands degenerate with band i (en sorted)
- use pars, ONLY:SP
- implicit none
- integer,  intent(in)  :: nb
- real(SP), intent(in)  :: en(nb),thr
- integer,  intent(out) :: blo(nb),bhi(nb)
- integer :: i1,i2
- i1=1
- do while (i1<=nb)
-   i2=i1
-   do while (i2<nb)
-     if (abs(en(i2+1)-en(i1))>thr) exit
-     i2=i2+1
-   enddo
-   blo(i1:i2)=i1
-   bhi(i1:i2)=i2
-   i1=i2+1
- enddo
-end subroutine NR_band_groups
 !
 subroutine NR_small_inverse(n,M)
  ! In-place inverse of a small complex matrix (Gauss-Jordan with partial pivoting)

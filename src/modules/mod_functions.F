@@ -376,6 +376,28 @@ module functions
     res=spread(x,2,size(y))*spread(y,1,size(x))
   end function outer
 
+  !> Groups of degenerate bands. en(:) are band energies sorted in increasing order and
+  !  "first" is the band index of en(1). On output blo(i):bhi(i) are the (absolute) indices
+  !  of the bands degenerate with band first+i-1, i.e. |e_j - e_lowest of group| <= thr.
+  pure subroutine band_groups(en,thr,first,blo,bhi)
+    real(SP), intent(in)  :: en(:),thr
+    integer,  intent(in)  :: first
+    integer,  intent(out) :: blo(:),bhi(:)
+    integer :: nb,i1,i2
+    nb=size(en)
+    i1=1
+    do while (i1<=nb)
+      i2=i1
+      do while (i2<nb)
+        if (abs(en(i2+1)-en(i1))>thr) exit
+        i2=i2+1
+      enddo
+      blo(i1:i2)=first+i1-1
+      bhi(i1:i2)=first+i2-1
+      i1=i2+1
+    enddo
+  end subroutine band_groups
+
   !> Dawson's integral F(x) = exp(-x^2) Int_0^x exp(t^2) dt
   !  Rybicki's method (Numerical Recipes, Sec. 6.10), absolute error < 1E-7 for all x.
   !  (The previous polynomial was not the Taylor series of F and was wrong by up to

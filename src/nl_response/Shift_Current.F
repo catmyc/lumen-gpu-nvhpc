@@ -41,7 +41,7 @@ subroutine Shift_Current(E,k,Xw,sc_out)
  use vec_operate,    ONLY:k_periodic_idx
  use nl_resp,        ONLY:NR_bands,NR_n_freqs
  use smearing,       ONLY:delta_rep
- use functions,      ONLY:outer
+ use functions,      ONLY:outer,band_groups
  use LIVE_t,         ONLY:live_timing
  use y_memory_alloc
  !
@@ -93,8 +93,8 @@ subroutine Shift_Current(E,k,Xw,sc_out)
      !
      ! Degenerate groups at k (separately in valence and conduction)
      !
-     call band_groups(NR_bands(1),nbf)
-     call band_groups(nbf+1,NR_bands(2))
+     call band_groups(E%E(NR_bands(1):nbf,ik,i_sp),deg_thr,NR_bands(1),blo(NR_bands(1):nbf),bhi(NR_bands(1):nbf))
+     call band_groups(E%E(nbf+1:NR_bands(2),ik,i_sp),deg_thr,nbf+1,blo(nbf+1:NR_bands(2)),bhi(nbf+1:NR_bands(2)))
      !
      ! Dipoles at k and at the first neighbours k +/- dk_i (same gauge as DIP_S)
      !
@@ -178,23 +178,4 @@ subroutine Shift_Current(E,k,Xw,sc_out)
  YAMBO_FREE(Svv)
  YAMBO_FREE(Scc)
  !
- contains
-   !
-   subroutine band_groups(b1,b2)
-     ! blo(b):bhi(b) = bands in [b1,b2] degenerate with b at the current k
-     integer, intent(in) :: b1,b2
-     integer :: ib1,ib2
-     ib1=b1
-     do while (ib1<=b2)
-       ib2=ib1
-       do while (ib2<b2)
-         if (abs(E%E(ib2+1,ik,i_sp)-E%E(ib1,ik,i_sp))>deg_thr) exit
-         ib2=ib2+1
-       enddo
-       blo(ib1:ib2)=ib1
-       bhi(ib1:ib2)=ib2
-       ib1=ib2+1
-     enddo
-   end subroutine band_groups
-   !
 end subroutine Shift_Current
