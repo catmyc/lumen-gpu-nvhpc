@@ -20,6 +20,7 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
  use frequency,     ONLY:w_samp
  use electrons,     ONLY:levels,spin_occ,spin,n_spin,n_spinor,n_sp_pol
  use FFT_m,         ONLY:fft_size
+ use gpu_m,         ONLY:have_gpu
  use interfaces,    ONLY:WF_load,WF_free,eval_G_minus_G,TDDFT_ALDA_eh_space_R_kernel
  use D_lattice,     ONLY:nsym,DL_vol,S_contains_TR,i_space_inv,sop_inv,sop_tab,&
 &                        non_symmorphic_syms
@@ -49,7 +50,7 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
  use IO_m,          ONLY:REP,OP_WR,RD,WR,WR_CL,OP_APP,io_BS_K,deliver_IO_error_message
  use TDDFT,         ONLY:FXC_K_diagonal,F_xc_gspace,FXC_n_g_corr,io_BS_Fxc, &
 &                        FXC_mode,tddft_wf_t,l_Fxc_from_Vxc
- use xc_functionals,ONLY:V_xc,F_xc,F_xc_mat,magn,XC_potential_driver
+ use xc_functionals,ONLY:V_xc,F_xc,F_xc_mat,DEV_VAR(F_xc_mat),magn,XC_potential_driver
  use global_XC,     ONLY:WF_xc_functional,WF_kind,WF_exx_fraction
  use wave_func,     ONLY:WF,rho_map,rho_map_thresh,rho_map_size
  use openmp,        ONLY:OPENMP_update,master_thread
@@ -388,6 +389,9 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
    YAMBO_ALLOC(F_xc_mat,(fft_size,n_spin,n_spin,n_spin,n_spin))
    call Build_F_xc_mat(V_xc,F_xc,F_xc_mat)
    YAMBO_FREE(F_xc)
+   if (have_gpu) then
+     YAMBO_ALLOC_GPU_SOURCE(DEV_VAR(F_xc_mat),F_xc_mat)
+   endif
    if(l_BS_magnons .or. n_spinor==2 .or. l_Fxc_from_Vxc) then
      YAMBO_FREE(V_xc)
    endif
@@ -609,6 +613,11 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
        YAMBO_ALLOC(tddft_wf%WF_symm1,(rho_map_size,n_spinor))
        YAMBO_ALLOC(tddft_wf%WF_symm2,(rho_map_size,n_spinor))
        YAMBO_ALLOC(tddft_wf%rhotwr_DP,(fft_size))
+       if (have_gpu) then
+         YAMBO_ALLOC_GPU(DEV_VAR(tddft_wf%WF_symm1),(rho_map_size,n_spinor))
+         YAMBO_ALLOC_GPU(DEV_VAR(tddft_wf%WF_symm2),(rho_map_size,n_spinor))
+         YAMBO_ALLOC_GPU(DEV_VAR(tddft_wf%rhotwr_DP),(fft_size))
+       endif
      endif
      !
      if (.not.allocated( BS_T_grp(i_Tgrp_k)%O_tddft_L) ) then
@@ -621,6 +630,11 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
      endif
      !
      if (l_tddft_comp) then
+       if (have_gpu) then
+         YAMBO_FREE_GPU(DEV_VAR(tddft_wf%WF_symm1))
+         YAMBO_FREE_GPU(DEV_VAR(tddft_wf%WF_symm2))
+         YAMBO_FREE_GPU(DEV_VAR(tddft_wf%rhotwr_DP))
+       endif
        YAMBO_FREE(tddft_wf%WF_symm1)
        YAMBO_FREE(tddft_wf%WF_symm2)
        YAMBO_FREE(tddft_wf%rhotwr_DP)
@@ -1017,6 +1031,9 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
      YAMBO_FREE(F_xc_gspace)
      YAMBO_FREE(FXC_K_diagonal)
    else if (BS_K_is_ALDA) then
+     if (have_gpu) then
+       YAMBO_FREE_GPU(DEV_VAR(F_xc_mat))
+     endif
      YAMBO_FREE(F_xc_mat)
    endif
    !
