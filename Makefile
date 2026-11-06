@@ -82,8 +82,8 @@ BASIC_LIBS_LD= driver tools memory allocations communicate modules matrices line
 MAIN_LIBS    = $(BASIC_LIBS) interpolate qp_control setup tddft dipoles pol_function qp acfdt bse
 MAIN_LIBS_LD = $(BASIC_LIBS_LD) interpolate qp_control setup tddft dipoles pol_function qp acfdt bse
 
-PJ_PHLIBS    = el-ph exc-ph interface_ph qp_ph
-PJ_PHLIBS_LD = $(MAIN_LIBS_LD) interface_ph el-ph exc-ph qp_ph
+PJ_PHLIBS    = el-ph exc-ph interface_ph
+PJ_PHLIBS_LD = $(MAIN_LIBS_LD) interface_ph el-ph exc-ph
 
 HAM_LIBS    = hamiltonian common_sc_rt collisions
 HAM_LIBS_LD = common_sc_rt hamiltonian common_sc_rt collisions

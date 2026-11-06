@@ -45,7 +45,7 @@ subroutine INIT_check_databases_ph(X,Xbsk,qp,Xxcw,Xw,q,k,en,en_sc,Dip,lnstr,inst
  !
  integer           :: i_io,io_ID,io_err
  !
- integer, external :: io_qp_and_GF_ph
+ integer, external :: io_QP_and_GF
  !
  integer, external :: io_ELPH,io_EXCPH_gkkp
  !
@@ -57,7 +57,7 @@ subroutine INIT_check_databases_ph(X,Xbsk,qp,Xxcw,Xw,q,k,en,en_sc,Dip,lnstr,inst
  ! QP ELPH version
  !
  call io_control(ACTION=OP_RD_CL,COM=NONE,SEC=(/1,2/),MODE=DUMP,ID=io_ID)
- io_err=io_qp_and_GF_ph('QP',qp,io_ID) 
+ io_err=io_QP_and_GF('QP',qp,io_ID) 
  !
  !In DUMP mode qp%table is dumped as well (to be used in QP_apply).
  !Here, however, qp%table is not needed
@@ -67,12 +67,12 @@ subroutine INIT_check_databases_ph(X,Xbsk,qp,Xxcw,Xw,q,k,en,en_sc,Dip,lnstr,inst
  ! Green Functions
  !
  call io_control(ACTION=OP_RD_CL,COM=NONE,SEC=(/1,2/),MODE=DUMP,ID=io_ID)
- io_err=io_qp_and_GF_ph('G',qp,io_ID) 
+ io_err=io_QP_and_GF('G',qp,io_ID) 
  !
  ! W
  !
  call io_control(ACTION=OP_RD_CL,COM=NONE,SEC=(/1,2/),MODE=DUMP,ID=io_ID)
- io_err=io_qp_and_GF_ph('W',qp,io_ID) 
+ io_err=io_QP_and_GF('W',qp,io_ID) 
  !
  ! ELPH 
  !

@@ -11,7 +11,7 @@ set(OBJS_MODULE
   variables_ELPH.F90
   io_ELPH.F90
   io_gFsq.F90
-  io_QP_and_GF_ph.F90
+  ELPH_QP_hooks.F90
   ELPH_alloc.F90
   ELPH_Sigma_c.F90
   ELPH_Hamiltonian.F90

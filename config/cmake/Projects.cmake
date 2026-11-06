@@ -7,7 +7,7 @@
 
 # Library folders of each project, in compile order
 set(HAM_LIBS         hamiltonian common_sc_rt collisions)
-set(YAMBO_PH_LIBS    el-ph exc-ph interface_ph qp_ph)
+set(YAMBO_PH_LIBS    el-ph exc-ph interface_ph)
 set(YAMBO_SC_LIBS    sc interface_sc)
 set(YAMBO_RT_LIBS    real_time_control real_time_hamiltonian real_time_propagation real_time_initialize interface_rt)
 set(YAMBO_NL_LIBS    nloptics interface_nl collisions_nl)
@@ -120,7 +120,7 @@ function(add_project_executable name)
   project_external_includes(${name})
   target_compile_definitions(${name} PRIVATE ${PRECISION_DEFINITION} _C_US _FORTRAN_US)
   # Some project libraries contain a routine that is also in a base library
-  # (e.g. check_qp_states in qp_ph, electrons_bands in ypp_sc/sc). With the static
+  # (e.g. electrons_bands in ypp_sc/sc). With the static
   # libraries of the Makefile build the first definition found is used and the
   # unneeded object files are not pulled in: the same is obtained here keeping
   # the first definition, which is the one of the base libraries.

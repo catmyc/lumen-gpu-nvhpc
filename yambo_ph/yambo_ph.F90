@@ -73,6 +73,10 @@ integer function yambo_ph(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,co
  !
  call SET_defaults_ph(instr,ind,od,com_dir)
  !
+ ! ... El-Ph contributions to the generic QP routines
+ !
+ call ELPH_QP_hooks_set()
+ !
  ! ... C_driver -> YPP information transfer
  !
  call C_driver_transfer()
@@ -200,7 +204,7 @@ integer function yambo_ph(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,co
  !===============
  !
  launch_me=l_gw0.or.l_life
- if (launch_me) call QP_driver_ph(X(i_X_kind),Xen,Xk,en,k,q,Xw(i_X_kind),Dip)
+ if (launch_me) call QP_driver(X(i_X_kind),Xen,Xk,en,k,q,Xw(i_X_kind),Dip)
  if (launch_me) call mem_manager_report
  !
  ! BETHE-SALPETER
