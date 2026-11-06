@@ -111,7 +111,9 @@ integer function ypp_sc(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_
  !
  ! INPUT FILE parsing
  !
- call INIT_ypp_sc(en,instr,.false.)
+ call YPP_SC_hooks_set()
+ !
+ call INIT_ypp(en,instr,.false.)
  if (infile_editing) then
    iinf=1
    call ypp_finalize(" ",instr)
@@ -223,7 +225,7 @@ integer function ypp_sc(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,com_
  !
  call CLOSE_the_run(.TRUE.,.TRUE.,.FALSE.)
  !
- call INIT_ypp_sc(en,instr,.TRUE.)
+ call INIT_ypp(en,instr,.TRUE.)
  !
  return
  !
@@ -237,7 +239,7 @@ contains
       if (len_trim(STRING)==0) call section('X','Game Over')
       call msg("nln"," ")
     endif
-    if (.not.infile_editing) call INIT_ypp_sc(en,instr,.TRUE.)
+    if (.not.infile_editing) call INIT_ypp(en,instr,.TRUE.)
   end subroutine
   !
 end function ypp_sc

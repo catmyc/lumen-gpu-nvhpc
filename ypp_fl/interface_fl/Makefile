@@ -11,7 +11,7 @@ include ../../config/setup
 
 STDLOG         =../../log/compile_ypp_fl.log
 
-objs = INIT_ypp_fl.o INIT_load_ypp_fl.o
+objs = YPP_FL_hooks.o INIT_load_ypp_fl.o
 F77_NOOPT_SRC="xerbla.o slamch.o"
 FC_LOCAL_SRC="sgfft.o"
 FC_NOOPT_SRC="mod_parser_m.o mod_logo.o"

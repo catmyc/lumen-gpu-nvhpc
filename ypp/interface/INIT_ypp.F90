@@ -19,7 +19,10 @@ subroutine INIT_ypp(E,instr,FINALIZE)
 &                         l_QP_DBs_manipulate,l_random_grid,l_shifted_grid,l_sort,l_sp_symm,l_sp_wf,l_spin,&
 &                         l_wannier,l_wavefunction,l_group_symm,n_FineGd_DBs,n_u_interp_pts,n_u_k_pts,n_u_q_pts,&
 &                         U_k_pts,U_interp_pts,U_q_pts,U_q_shifts,FineGd_DB1_paths,l_angular_momentum,l_position,&
-&                         l_QP_DB_expand,l_average_eh,l_interp,l_regular_grid,l_exc_rad_life,DIPs
+&                         l_QP_DB_expand,l_average_eh,l_interp,l_regular_grid,l_exc_rad_life,DIPs,&
+&                         l_no_input_file,l_ext_plot,l_ext_BANDS_kpts,l_ext_init_QP,&
+&                         YPP_ext_load,YPP_ext_databases,YPP_ext_command_line,YPP_ext_cmdline_activate,&
+&                         YPP_ext_runlevels,YPP_ext_activate
  use pars,           ONLY:pi,schlen
  use it_tools,       ONLY:ofiles_append,infile_dump,runlevel_is_on
  use it_m,           ONLY:initdefs,initmode,infile,nrnlvls,rnlvls,infile_verbosity,&
@@ -50,7 +53,7 @@ subroutine INIT_ypp(E,instr,FINALIZE)
  !
  ! Work Space
  !
- logical          ::l_init_QP,l_flag,l_rtplot,l_rtmode
+ logical          ::l_init_QP,l_flag
  type(initdefs)   ::defs
  integer          ::i1,i2,ID,io_err,i_cycle
  character(schlen)::rstr_piece(60) 
@@ -106,6 +109,10 @@ subroutine INIT_ypp(E,instr,FINALIZE)
  call io_control(ACTION=OP_RD_CL,COM=NONE,SEC=(/1/),MODE=DUMP,ID=ID)
  io_err=io_DIPOLES(DIPs,ID)
  !
+ ! Project dependent DBs
+ !
+ if (associated(YPP_ext_databases)) call YPP_ext_databases()
+ !
  ! Defaults->Defs + Initialization
  !
  call call_INIT_load('create_shadow_vars')
@@ -124,9 +131,6 @@ subroutine INIT_ypp(E,instr,FINALIZE)
  !Here I can propose values to be written in the input file
  !
  call before_infile_write_setup( )
- !
- l_rtplot=.FALSE.
- l_rtmode=.FALSE.
  !
  ! RunLevels on
  !
@@ -218,6 +222,8 @@ subroutine INIT_ypp(E,instr,FINALIZE)
        !
      endif
      !
+     if (associated(YPP_ext_command_line)) call YPP_ext_command_line(rstr_piece,i1)
+     !
    enddo
  enddo
  !
@@ -237,8 +243,12 @@ subroutine INIT_ypp(E,instr,FINALIZE)
  if (l_dos)            call initactivate(1,'dos')
  if (l_bands)          call initactivate(1,'bnds')
  !
- l_flag=.not.l_sort
+ if (associated(YPP_ext_cmdline_activate)) call YPP_ext_cmdline_activate()
+ !
+ l_flag=.not.l_sort.and..not.l_no_input_file
  if (l_flag) call call_INIT_load('parser_input_file')
+ !
+ if (associated(YPP_ext_runlevels)) call YPP_ext_runlevels()
  !
  l_bz_grids  = runlevel_is_on('bzgrids')
  l_k_grid    = runlevel_is_on('K_grid')
@@ -259,7 +269,7 @@ subroutine INIT_ypp(E,instr,FINALIZE)
  l_magnons =runlevel_is_on('magnons')
  l_electrons=runlevel_is_on('electrons')
  l_plot=any((/runlevel_is_on('wavefunction'),runlevel_is_on('magnetization'),&
-&             runlevel_is_on('density'),runlevel_is_on('current')/))
+&             runlevel_is_on('density'),runlevel_is_on('current'),l_ext_plot/))
  l_free_hole =runlevel_is_on('freehole')
  l_average_eh=runlevel_is_on('avehole')
  l_amplitude=runlevel_is_on('amplitude')
@@ -404,6 +414,10 @@ subroutine INIT_ypp(E,instr,FINALIZE)
    endif
  endif
  !
+ ! Project dependent input file variables
+ !
+ if (associated(YPP_ext_activate)) call YPP_ext_activate()
+ !
  ! Check for existing QP control fields to be proposed in the new input files
  !
  call QP_state_table_setup(E,1,1,.true.)
@@ -420,12 +434,12 @@ subroutine INIT_ypp(E,instr,FINALIZE)
  !
  if (l_QP_DB_expand) call initactivate(1,"QPDB_file") 
  !
- l_init_QP=l_plot.and.l_sp_wf
+ l_init_QP=(l_plot.and.l_sp_wf).or.l_ext_init_QP
  if (l_init_QP) call INIT_QP(" ")
  !
  ! Check and fill all possible vectorial USER fields
  !
- l_flag=l_bands
+ l_flag=l_bands.or.l_ext_BANDS_kpts
  if (l_flag) call USER_vector_handle("BANDS_kpts",3)
  !
  if (l_bz_grids) then
@@ -475,7 +489,11 @@ subroutine INIT_ypp(E,instr,FINALIZE)
      if (mode=='Close_G_vectors') initmode=2
      if (mode=='Game_Over') initmode=3
      if (mode=='parser_input_file') initmode=4
-     call INIT_ypp_load(defs)
+     if (associated(YPP_ext_load)) then
+       call YPP_ext_load(defs)
+     else
+       call INIT_ypp_load(defs)
+     endif
      !
    end subroutine
    !

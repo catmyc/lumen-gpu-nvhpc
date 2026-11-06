@@ -3,7 +3,7 @@
 set(MODULE_NAME interface_rt)
 
 set(OBJS_MODULE
-  INIT_ypp_rt.F90
+  YPP_RT_hooks.F90
   INIT_load_ypp_rt.F90
   YPP_RT_SET_defaults.F90
 )

@@ -37,7 +37,6 @@ subroutine INIT_ypp_load_sc(defs)
  ! 
  ! p_format: (c)ube/(g)nuplot/(x)crysden
  !
- call it('f',defs,'PhaseTrick','[MAG] Phase trick for a better diagonalization')
  call it(defs,'PotValue',  'REal/IMaginary part of the mean potential',V_value)
  !
 end subroutine

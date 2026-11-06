@@ -332,6 +332,42 @@ module YPPm
    !
  end interface
  !
+ ! Project dependent extensions of INIT_ypp.
+ ! The pointers are associated by the executables that need them (ypp_ph, ypp_sc, ...)
+ ! and they are left disassociated by ypp.
+ !
+ logical      ::l_no_input_file=.FALSE.  ! the input file is not parsed (set via the command line)
+ logical      ::l_ext_plot=.FALSE.       ! extra plot runlevels
+ logical      ::l_ext_BANDS_kpts=.FALSE. ! extra runlevels needing the BANDS_kpts user vector
+ logical      ::l_ext_init_QP=.FALSE.    ! extra runlevels needing INIT_QP
+ !
+ abstract interface
+   !
+   subroutine YPP_ext_load_i(defs)
+     use it_m,      ONLY:initdefs
+     implicit none
+     type(initdefs) :: defs
+   end subroutine YPP_ext_load_i
+   !
+   subroutine YPP_ext_void_i()
+     implicit none
+   end subroutine YPP_ext_void_i
+   !
+   subroutine YPP_ext_command_line_i(rstr_piece,i1)
+     implicit none
+     character(*)  :: rstr_piece(:)
+     integer       :: i1
+   end subroutine YPP_ext_command_line_i
+   !
+ end interface
+ !
+ procedure(YPP_ext_load_i),         pointer :: YPP_ext_load         => null() ! defaults of the project
+ procedure(YPP_ext_void_i),         pointer :: YPP_ext_databases    => null() ! DBs to be read
+ procedure(YPP_ext_command_line_i), pointer :: YPP_ext_command_line => null() ! command line parsing
+ procedure(YPP_ext_void_i),         pointer :: YPP_ext_cmdline_activate => null() ! runlevels from the command line
+ procedure(YPP_ext_void_i),         pointer :: YPP_ext_runlevels    => null() ! logicals from the input file
+ procedure(YPP_ext_void_i),         pointer :: YPP_ext_activate     => null() ! input file variables
+ !
  contains
    !
    subroutine K_transform(k,in_mode)
