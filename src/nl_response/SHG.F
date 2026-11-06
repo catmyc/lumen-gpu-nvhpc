@@ -27,7 +27,11 @@ subroutine SHG(E,k,Xw,chi_out)
  !   r_jl      : NR_r_overlaps (group-dual covariant differences, all band pairs)
  !   r_{lj;a}  : dipoles at k+-dk parallel-transported back to k with S, central difference
  !   Delta_j   : central differences of the band energies
- ! Complex frequencies Xw%p = w + i eta are used (Lorentzian broadening).
+ ! Broadening (NRDmType, as in Xhi1), through the smearing module with resonant ordering 'r':
+ !   1/(W - w0)    ->  delta_rep    (W,w0,'r',damp_type)  [1/Z or gauss_pole(Z)]
+ !   1/(W - w0)^2  -> -delta_rep_der(W,w0,'r',damp_type)  [d/dRe(W) of the above]
+ ! so that the intraband terms remain the k-derivative of the broadened first-order
+ ! density matrix. D2 = 2w - w_lj + 2i eta (W = 2 Xw%p) has width 2 eta.
  !
  ! Output: chi^{abc}(-2w;w,w) in atomic units (P = chi E E);  1 a.u. = 24.438 pm/V (SI).
  !
@@ -40,6 +44,7 @@ subroutine SHG(E,k,Xw,chi_out)
  use vec_operate,    ONLY:k_periodic_idx
  use nl_resp,        ONLY:NR_bands,NR_n_freqs
  use LIVE_t,         ONLY:live_timing
+ use smearing,       ONLY:delta_rep,delta_rep_der
  use y_memory_alloc
  !
  implicit none
@@ -58,14 +63,15 @@ subroutine SHG(E,k,Xw,chi_out)
  real(SP)    :: fac,pref,wcv
  real(SP),    allocatable :: f(:),en(:),vel(:,:)
  complex(SP), allocatable :: r_k(:,:,:),r_nb(:,:,:,:,:),rd(:,:,:,:),rc(:,:,:)
- complex(SP), allocatable :: D1(:,:),D2(:,:),Am(:,:,:),B(:,:,:,:),Sk(:,:)
- complex(SP) :: wc,acc,Dg,Dh,g(3),h(3),gd(3,3),hd(3,3),T(3,3,3)
+ complex(SP), allocatable :: P1(:,:),dP1(:,:),P2(:,:),Am(:,:,:),B(:,:,:,:),Sk(:,:)
+ complex(SP) :: wc,w0,acc,Pg,dPg,Ph,dPh,g(3),h(3),gd(3,3),hd(3,3),T(3,3,3)
  !
  chi_out=cZERO
  !
  if (any(E%nbf(1:n_sp_pol)/=E%nbm(1:n_sp_pol))) call error(' SHG implemented only for insulators')
  if (.not.allocated(k_map%k_map_dir)) call error(' SHG: k_map not available (overlaps are needed)')
- if (trim(Xw%damp_type)/="Lorentzian") call warning(' SHG uses complex frequencies: Lorentzian broadening is assumed')
+ if (trim(Xw%damp_type)/="Lorentzian".and.trim(Xw%damp_type)/="Gaussian") &
+&  call error(' SHG: damping type must be Lorentzian or Gaussian')
  !
  b1=NR_bands(1)
  b2=NR_bands(2)
@@ -81,8 +87,9 @@ subroutine SHG(E,k,Xw,chi_out)
  YAMBO_ALLOC(rc,(b1:b2,b1:b2,3))
  YAMBO_ALLOC(r_nb,(3,b1:b2,b1:b2,3,2))
  YAMBO_ALLOC(rd,(3,3,b1:b2,b1:b2))     ! rd(a,b,l,j) = r^b_{lj;a}
- YAMBO_ALLOC(D1,(b1:b2,b1:b2))
- YAMBO_ALLOC(D2,(b1:b2,b1:b2))
+ YAMBO_ALLOC(P1,(b1:b2,b1:b2))
+ YAMBO_ALLOC(dP1,(b1:b2,b1:b2))
+ YAMBO_ALLOC(P2,(b1:b2,b1:b2))
  YAMBO_ALLOC(Am,(b1:b2,b1:b2,3))
  YAMBO_ALLOC(B,(3,3,b1:b2,b1:b2))
  YAMBO_ALLOC(Sk,(b1:b2,b1:b2))
@@ -163,8 +170,10 @@ subroutine SHG(E,k,Xw,chi_out)
        wc=Xw%p(iw)              ! w + i eta
        do j=b1,b2
          do l=b1,b2
-           D1(l,j)=wc-(en(l)-en(j))
-           D2(l,j)=2._SP*wc-(en(l)-en(j))
+           w0=cmplx(en(l)-en(j),0._SP,kind=SP)
+           P1(l,j) = delta_rep    (wc,      w0,'r',Xw%damp_type)   ! 1/D1_lj
+           dP1(l,j)=-delta_rep_der(wc,      w0,'r',Xw%damp_type)   ! 1/D1_lj^2
+           P2(l,j) = delta_rep    (2._SP*wc,w0,'r',Xw%damp_type)   ! 1/D2_lj
          enddo
        enddo
        !
@@ -173,7 +182,7 @@ subroutine SHG(E,k,Xw,chi_out)
        do ib=1,3
          do j=b1,b2
            do l=b1,b2
-             Am(l,j,ib)=rc(l,j,ib)*(f(j)-f(l))/D1(l,j)
+             Am(l,j,ib)=rc(l,j,ib)*(f(j)-f(l))*P1(l,j)
            enddo
          enddo
        enddo
@@ -182,8 +191,8 @@ subroutine SHG(E,k,Xw,chi_out)
            B(ib,ic,:,:)=matmul(rc(:,:,ic),Am(:,:,ib))-matmul(Am(:,:,ib),rc(:,:,ic))
            do j=b1,b2
              do l=b1,b2
-               B(ib,ic,l,j)=B(ib,ic,l,j)+cI*(f(j)-f(l))*( rd(ic,ib,l,j)/D1(l,j) + &
-&                           rc(l,j,ib)*(vel(ic,l)-vel(ic,j))/D1(l,j)**2 )
+               B(ib,ic,l,j)=B(ib,ic,l,j)+cI*(f(j)-f(l))*( rd(ic,ib,l,j)*P1(l,j) + &
+&                           rc(l,j,ib)*(vel(ic,l)-vel(ic,j))*dP1(l,j) )
              enddo
            enddo
          enddo
@@ -198,7 +207,7 @@ subroutine SHG(E,k,Xw,chi_out)
              acc=cZERO
              do j=b1,b2
                do l=b1,b2
-                 acc=acc+rc(j,l,ia)*B(ib,ic,l,j)/D2(l,j)
+                 acc=acc+rc(j,l,ia)*B(ib,ic,l,j)*P2(l,j)
                enddo
              enddo
              T(ia,ib,ic)=acc
@@ -211,14 +220,17 @@ subroutine SHG(E,k,Xw,chi_out)
        do iv=b1,nbf
          do icn=nbf+1,b2
            wcv=en(icn)-en(iv)
-           Dg=wc-wcv
-           Dh=wc+wcv
+           w0=cmplx(wcv,0._SP,kind=SP)
+           Pg = delta_rep    (wc, w0,'r',Xw%damp_type)   ! 1/(w - w_cv + i eta)
+           dPg=-delta_rep_der(wc, w0,'r',Xw%damp_type)   ! 1/(w - w_cv + i eta)^2
+           Ph = delta_rep    (wc,-w0,'r',Xw%damp_type)   ! 1/(w + w_cv + i eta)
+           dPh=-delta_rep_der(wc,-w0,'r',Xw%damp_type)   ! 1/(w + w_cv + i eta)^2
            do ib=1,3
-             g(ib)= rc(icn,iv,ib)/Dg
-             h(ib)=-rc(iv,icn,ib)/Dh
+             g(ib)= rc(icn,iv,ib)*Pg
+             h(ib)=-rc(iv,icn,ib)*Ph
              do ia=1,3
-               gd(ia,ib)= rd(ia,ib,icn,iv)/Dg+rc(icn,iv,ib)*(vel(ia,icn)-vel(ia,iv))/Dg**2
-               hd(ia,ib)=-rd(ia,ib,iv,icn)/Dh+rc(iv,icn,ib)*(vel(ia,icn)-vel(ia,iv))/Dh**2
+               gd(ia,ib)= rd(ia,ib,icn,iv)*Pg+rc(icn,iv,ib)*(vel(ia,icn)-vel(ia,iv))*dPg
+               hd(ia,ib)=-rd(ia,ib,iv,icn)*Ph+rc(iv,icn,ib)*(vel(ia,icn)-vel(ia,iv))*dPh
              enddo
            enddo
            do ia=1,3
@@ -258,8 +270,9 @@ subroutine SHG(E,k,Xw,chi_out)
  YAMBO_FREE(rc)
  YAMBO_FREE(r_nb)
  YAMBO_FREE(rd)
- YAMBO_FREE(D1)
- YAMBO_FREE(D2)
+ YAMBO_FREE(P1)
+ YAMBO_FREE(dP1)
+ YAMBO_FREE(P2)
  YAMBO_FREE(Am)
  YAMBO_FREE(B)
  YAMBO_FREE(Sk)
