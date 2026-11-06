@@ -55,7 +55,7 @@ subroutine INIT_hook_ph(stage,w,en,q,k,X,Xw,Dip,instr,lnstr,INIT_status)
  type(w_samp)     ::Xw(5)
  type(DIPOLE_t)   ::Dip
  integer          ::lnstr
- character(lnstr) ::instr
+ character(*)     ::instr
  integer          ::INIT_status
  integer, save    ::io_ELPH_err(2)
  !

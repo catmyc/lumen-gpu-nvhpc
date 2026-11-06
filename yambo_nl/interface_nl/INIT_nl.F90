@@ -58,7 +58,7 @@ subroutine INIT_hook_nl(stage,w,en,q,k,X,Xw,Dip,instr,lnstr,INIT_status)
  type(w_samp)     ::Xw(5)
  type(DIPOLE_t)   ::Dip
  integer          ::lnstr
- character(lnstr) ::instr
+ character(*)     ::instr
  integer          ::INIT_status
  integer          ::io_SC_E_err
  logical          ::l_dip_appr_from_user

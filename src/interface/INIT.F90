@@ -64,7 +64,7 @@ module INIT_hook_m
      type(w_samp)     ::Xw(5)
      type(DIPOLE_t)   ::Dip
      integer          ::lnstr
-     character(lnstr) ::instr
+     character(*)     ::instr
      integer          ::INIT_status
    end subroutine INIT_hook_i
  end interface
@@ -118,7 +118,7 @@ subroutine INIT_hook(stage,w,en,q,k,X,Xw,Dip,instr,lnstr,INIT_status)
  type(w_samp)     ::Xw(5)
  type(DIPOLE_t)   ::Dip
  integer          ::lnstr
- character(lnstr) ::instr
+ character(*)     ::instr
  integer          ::INIT_status
  !
  select case(stage)
@@ -192,7 +192,7 @@ integer function INIT_driver(en,q,k,X,Xw,Dip,instr,lnstr,CLOSE_Gs,FINALIZE,hook)
  type(DIPOLE_t)  ::Dip
  type(w_samp)    ::Xw(5)
  integer         ::lnstr
- character(lnstr)::instr
+ character(*)    ::instr
  logical         ::CLOSE_Gs,FINALIZE,QP_field
  procedure(INIT_hook_i)::hook
  !
