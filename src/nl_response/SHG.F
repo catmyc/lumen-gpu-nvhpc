@@ -58,13 +58,13 @@ subroutine SHG(E,k,Xw,chi_out)
  !
  real(SP), parameter :: deg_thr=1.E-5_SP
  integer     :: i_sp,ikbz,ik,id_red,is,isg,idx(3),ik_nb(3,2),b1,b2,nb,nbf
- integer     :: l,j,lp,jp,ia,ib,ic,iw,iv,icn
+ integer     :: l,ia,ib,ic,iw,iv,icn
  integer,  allocatable :: blo(:),bhi(:)
- real(SP)    :: fac,pref,wcv
- real(SP),    allocatable :: f(:),en(:),vel(:,:)
- complex(SP), allocatable :: r_k(:,:,:),r_nb(:,:,:,:,:),rd(:,:,:,:),rc(:,:,:)
- complex(SP), allocatable :: P1(:,:),dP1(:,:),P2(:,:),Am(:,:,:),B(:,:,:,:),Sk(:,:)
- complex(SP) :: wc,w0,acc,Pg,dPg,Ph,dPh,g(3),h(3),gd(3,3),hd(3,3),T(3,3,3)
+ real(SP)    :: fac,pref
+ real(SP),    allocatable :: f(:),en(:),vel(:,:),fmat(:,:),dv(:,:,:)
+ complex(SP), allocatable :: r_k(:,:,:),r_nb(:,:,:,:,:),rd(:,:,:,:),rc(:,:,:),wmat(:,:)
+ complex(SP), allocatable :: P1(:,:),dP1(:,:),P2(:,:),Am(:,:,:),B(:,:,:,:),Sk(:,:),Sg(:,:),Mt(:,:)
+ complex(SP) :: wc,w0,dvel(3),Pg,dPg,Ph,dPh,g(3),h(3),gd(3,3),hd(3,3),T(3,3,3)
  !
  chi_out=cZERO
  !
@@ -86,12 +86,17 @@ subroutine SHG(E,k,Xw,chi_out)
  YAMBO_ALLOC(r_k,(3,b1:b2,b1:b2))
  YAMBO_ALLOC(rc,(b1:b2,b1:b2,3))
  YAMBO_ALLOC(r_nb,(3,b1:b2,b1:b2,3,2))
- YAMBO_ALLOC(rd,(3,3,b1:b2,b1:b2))     ! rd(a,b,l,j) = r^b_{lj;a}
+ YAMBO_ALLOC(rd,(b1:b2,b1:b2,3,3))     ! rd(l,j,b,a) = r^b_{lj;a}
+ YAMBO_ALLOC(wmat,(b1:b2,b1:b2))       ! wmat(l,j) = w_lj
+ YAMBO_ALLOC(fmat,(b1:b2,b1:b2))       ! fmat(l,j) = f_j - f_l = f_jl
+ YAMBO_ALLOC(dv,(b1:b2,b1:b2,3))       ! dv(l,j,a)  = Delta^a_lj
+ YAMBO_ALLOC(Sg,(b1:b2,b1:b2))
+ YAMBO_ALLOC(Mt,(b1:b2,b1:b2))
  YAMBO_ALLOC(P1,(b1:b2,b1:b2))
  YAMBO_ALLOC(dP1,(b1:b2,b1:b2))
  YAMBO_ALLOC(P2,(b1:b2,b1:b2))
  YAMBO_ALLOC(Am,(b1:b2,b1:b2,3))
- YAMBO_ALLOC(B,(3,3,b1:b2,b1:b2))
+ YAMBO_ALLOC(B,(b1:b2,b1:b2,3,3))      ! B(l,j,b,c) = B^{bc}_lj
  YAMBO_ALLOC(Sk,(b1:b2,b1:b2))
  !
  call live_timing("SHG (Berry polarization):",k%nbz*n_sp_pol)
@@ -102,6 +107,7 @@ subroutine SHG(E,k,Xw,chi_out)
    if (b1>nbf.or.b2<=nbf) call error(' NRBands must include both valence and conduction bands')
    f=0._SP
    f(b1:nbf)=1._SP
+   fmat=spread(f,1,nb)-spread(f,2,nb)
    !
    do ikbz=1,k%nbz
      !
@@ -115,7 +121,7 @@ subroutine SHG(E,k,Xw,chi_out)
      !
      call NR_r_overlaps(ikbz,i_sp,E,k,r_k)
      do ia=1,3
-       rc(:,:,ia)=r_k(ia,:,:)       ! contiguous copy for matmul
+       rc(:,:,ia)=r_k(ia,:,:)       ! contiguous copy: rc(:,:,a) = r^a
      enddo
      vel=0._SP
      do id_red=1,3
@@ -134,7 +140,14 @@ subroutine SHG(E,k,Xw,chi_out)
        enddo
      enddo
      !
-     ! Generalized derivative r^b_{lj;a}: transport r(k+s) back to k with the overlaps
+     wmat=cmplx(spread(en,2,nb)-spread(en,1,nb),0._SP,kind=SP)
+     do ia=1,3
+       dv(:,:,ia)=spread(vel(ia,:),2,nb)-spread(vel(ia,:),1,nb)
+     enddo
+     !
+     ! Generalized derivative r^b_{lj;a}: transport r(k+s) back to k with the overlaps,
+     !   r^b_{lj;a} ~ sum_{s,i} s fac_i a(i,a) [ Sg r^b(k+s) Sg^+ ]_lj
+     ! where Sg is S(k,k+s) restricted to the degenerate groups (block diagonal).
      !
      rd=cZERO
      do id_red=1,3
@@ -147,19 +160,14 @@ subroutine SHG(E,k,Xw,chi_out)
          else
            Sk=conjg(transpose(DIP_S(b1:b2,b1:b2,id_red,ik_nb(id_red,is),i_sp)))   ! S(k,k-dk)
          endif
-         do j=b1,b2
-           do l=b1,b2
-             do ib=1,3
-               acc=cZERO
-               do lp=blo(l),bhi(l)
-                 do jp=blo(j),bhi(j)
-                   acc=acc+Sk(l,lp)*r_nb(ib,lp,jp,id_red,is)*conjg(Sk(j,jp))
-                 enddo
-               enddo
-               do ia=1,3
-                 rd(ia,ib,l,j)=rd(ia,ib,l,j)+real(isg,SP)*fac*a(id_red,ia)*acc
-               enddo
-             enddo
+         Sg=cZERO
+         do l=b1,b2
+           Sg(l,blo(l):bhi(l))=Sk(l,blo(l):bhi(l))
+         enddo
+         do ib=1,3
+           Mt=matmul(matmul(Sg,r_nb(ib,:,:,id_red,is)),conjg(transpose(Sg)))
+           do ia=1,3
+             rd(:,:,ib,ia)=rd(:,:,ib,ia)+real(isg,SP)*fac*a(id_red,ia)*Mt
            enddo
          enddo
        enddo
@@ -168,49 +176,30 @@ subroutine SHG(E,k,Xw,chi_out)
      do iw=1,Xw%n_freqs
        !
        wc=Xw%p(iw)              ! w + i eta
-       do j=b1,b2
-         do l=b1,b2
-           w0=cmplx(en(l)-en(j),0._SP,kind=SP)
-           P1(l,j) = delta_rep    (wc,      w0,'r',Xw%damp_type)   ! 1/D1_lj
-           dP1(l,j)=-delta_rep_der(wc,      w0,'r',Xw%damp_type)   ! 1/D1_lj^2
-           P2(l,j) = delta_rep    (2._SP*wc,w0,'r',Xw%damp_type)   ! 1/D2_lj
-         enddo
-       enddo
+       P1 = delta_rep    (wc,      wmat,'r',Xw%damp_type)   ! 1/D1_lj
+       dP1=-delta_rep_der(wc,      wmat,'r',Xw%damp_type)   ! 1/D1_lj^2
+       P2 = delta_rep    (2._SP*wc,wmat,'r',Xw%damp_type)   ! 1/D2_lj
        !
        ! rho2_lj(2w) = B^{bc}_lj/D2_lj (e=hbar=1, unit fields)
        ! Am^b_xy = r^b_xy f_yx / D1_xy appears in both three-band terms
        do ib=1,3
-         do j=b1,b2
-           do l=b1,b2
-             Am(l,j,ib)=rc(l,j,ib)*(f(j)-f(l))*P1(l,j)
-           enddo
-         enddo
+         Am(:,:,ib)=rc(:,:,ib)*fmat*P1
        enddo
        do ib=1,3
          do ic=1,3
-           B(ib,ic,:,:)=matmul(rc(:,:,ic),Am(:,:,ib))-matmul(Am(:,:,ib),rc(:,:,ic))
-           do j=b1,b2
-             do l=b1,b2
-               B(ib,ic,l,j)=B(ib,ic,l,j)+cI*(f(j)-f(l))*( rd(ic,ib,l,j)*P1(l,j) + &
-&                           rc(l,j,ib)*(vel(ic,l)-vel(ic,j))*dP1(l,j) )
-             enddo
-           enddo
+           ! interband part: sum_m [ r^c_lm A^b_mj - A^b_lm r^c_mj ] = [r^c, A^b]_lj
+           ! intraband part: i f_jl [ r^b_{lj;c}/D1_lj + r^b_lj Delta^c_lj/D1_lj^2 ]
+           B(:,:,ib,ic)=matmul(rc(:,:,ic),Am(:,:,ib))-matmul(Am(:,:,ib),rc(:,:,ic)) &
+&                      +cI*fmat*( rd(:,:,ib,ic)*P1 + rc(:,:,ib)*dv(:,:,ic)*dP1 )
          enddo
        enddo
        !
        ! (1) interband polarization of the second-order coherences: sum_{j/=l} r^a_jl rho2_lj
        !
-       T=cZERO
        do ia=1,3
          do ib=1,3
            do ic=1,3
-             acc=cZERO
-             do j=b1,b2
-               do l=b1,b2
-                 acc=acc+rc(j,l,ia)*B(ib,ic,l,j)*P2(l,j)
-               enddo
-             enddo
-             T(ia,ib,ic)=acc
+             T(ia,ib,ic)=sum(transpose(rc(:,:,ia))*B(:,:,ib,ic)*P2)
            enddo
          enddo
        enddo
@@ -219,37 +208,26 @@ subroutine SHG(E,k,Xw,chi_out)
        !
        do iv=b1,nbf
          do icn=nbf+1,b2
-           wcv=en(icn)-en(iv)
-           w0=cmplx(wcv,0._SP,kind=SP)
+           w0=wmat(icn,iv)
            Pg = delta_rep    (wc, w0,'r',Xw%damp_type)   ! 1/(w - w_cv + i eta)
            dPg=-delta_rep_der(wc, w0,'r',Xw%damp_type)   ! 1/(w - w_cv + i eta)^2
            Ph = delta_rep    (wc,-w0,'r',Xw%damp_type)   ! 1/(w + w_cv + i eta)
            dPh=-delta_rep_der(wc,-w0,'r',Xw%damp_type)   ! 1/(w + w_cv + i eta)^2
-           do ib=1,3
-             g(ib)= rc(icn,iv,ib)*Pg
-             h(ib)=-rc(iv,icn,ib)*Ph
-             do ia=1,3
-               gd(ia,ib)= rd(ia,ib,icn,iv)*Pg+rc(icn,iv,ib)*(vel(ia,icn)-vel(ia,iv))*dPg
-               hd(ia,ib)=-rd(ia,ib,iv,icn)*Ph+rc(iv,icn,ib)*(vel(ia,icn)-vel(ia,iv))*dPh
-             enddo
-           enddo
+           dvel=dv(icn,iv,:)                             ! Delta^a_cv
+           g = rc(icn,iv,:)*Pg                           ! g^b_cv
+           h =-rc(iv,icn,:)*Ph                           ! h^b_vc
+           gd= transpose(rd(icn,iv,:,:))*Pg + outer(dvel,rc(icn,iv,:))*dPg   ! gd(a,b) = (g^b_cv)_{;a}
+           hd=-transpose(rd(iv,icn,:,:))*Ph + outer(dvel,rc(iv,icn,:))*dPh   ! hd(a,b) = (h^b_vc)_{;a}
            do ia=1,3
-             do ib=1,3
-               do ic=1,3
-                 T(ia,ib,ic)=T(ia,ib,ic)-(h(ib)*gd(ia,ic)-g(ic)*hd(ia,ib))/(2._SP*cI)
-               enddo
-             enddo
+             ! T(a,b,c) -= [ h^b (g^c)_{;a} - g^c (h^b)_{;a} ] / 2i
+             T(ia,:,:)=T(ia,:,:)-(outer(h,gd(ia,:))-outer(hd(ia,:),g))/(2._SP*cI)
            enddo
          enddo
        enddo
        !
        ! symmetrize in (b,c) and accumulate
        do ia=1,3
-         do ib=1,3
-           do ic=1,3
-             chi_out(iw,ia,ib,ic)=chi_out(iw,ia,ib,ic)+pref*0.5_SP*(T(ia,ib,ic)+T(ia,ic,ib))
-           enddo
-         enddo
+         chi_out(iw,ia,:,:)=chi_out(iw,ia,:,:)+pref*0.5_SP*(T(ia,:,:)+transpose(T(ia,:,:)))
        enddo
        !
      enddo ! iw
@@ -276,5 +254,19 @@ subroutine SHG(E,k,Xw,chi_out)
  YAMBO_FREE(Am)
  YAMBO_FREE(B)
  YAMBO_FREE(Sk)
+ YAMBO_FREE(Sg)
+ YAMBO_FREE(Mt)
+ YAMBO_FREE(wmat)
+ YAMBO_FREE(fmat)
+ YAMBO_FREE(dv)
  !
+ contains
+   !
+   pure function outer(x,y)
+     ! outer product: outer(i,j) = x(i) y(j)
+     complex(SP), intent(in) :: x(3),y(3)
+     complex(SP)             :: outer(3,3)
+     outer=spread(x,2,3)*spread(y,1,3)
+   end function outer
+   !
 end subroutine SHG

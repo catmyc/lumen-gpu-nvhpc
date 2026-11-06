@@ -54,12 +54,13 @@ subroutine Shift_Current(E,k,Xw,sc_out)
  ! Work Space
  !
  real(SP), parameter :: deg_thr=1.E-5_SP   ! Ha, degeneracy threshold
- integer     :: i_sp,ikbz,ik,id_red,isg,is,idx(3),iv,ic,ivp,icp,nbf,ia,ib,icc
+ integer     :: i_sp,ikbz,ik,id_red,isg,is,idx(3),iv,ic,nbf,ia,ib,icc,v1,v2,c1,c2,ikn
  integer     :: ik_nb(3,2)
  integer,  allocatable :: blo(:),bhi(:)
- real(SP)    :: fac,G,w_cv,pref
+ real(SP)    :: fac,G(3,3),w_cv,pref
  real(SP),   allocatable :: delta_w(:)
- complex(SP) :: Svv,Scc,T(3,3),X(3,3,3)
+ complex(SP) :: q(3),X(3,3,3)
+ complex(SP), allocatable :: Svv(:),Scc(:)
  complex(SP), allocatable :: r_k(:,:,:),r_nb(:,:,:,:,:)
  !
  sc_out=cZERO
@@ -72,6 +73,8 @@ subroutine Shift_Current(E,k,Xw,sc_out)
  YAMBO_ALLOC(delta_w,(NR_n_freqs))
  YAMBO_ALLOC(blo,(NR_bands(1):NR_bands(2)))
  YAMBO_ALLOC(bhi,(NR_bands(1):NR_bands(2)))
+ YAMBO_ALLOC(Svv,(NR_bands(1):NR_bands(2)))
+ YAMBO_ALLOC(Scc,(NR_bands(1):NR_bands(2)))
  !
  call live_timing("Shift current:",k%nbz*n_sp_pol)
  !
@@ -118,43 +121,38 @@ subroutine Shift_Current(E,k,Xw,sc_out)
          !
          X=cZERO   ! X(a,b,c) = r^b_cv r^c_{vc;a}  (Cartesian a)
          !
+         v1=blo(iv); v2=bhi(iv)   ! bands degenerate with v
+         c1=blo(ic); c2=bhi(ic)   ! bands degenerate with c
+         !
          do id_red=1,3
            if (k_map%max_kdir(id_red)==1) cycle
            fac=real(k_map%max_kdir(id_red),SP)/(4._SP*pi*real(k_map%step,SP))
            do is=1,2
              isg=3-2*is
-             T=cZERO
-             do ivp=blo(iv),bhi(iv)
-               if (isg==1) then
-                 Svv=      DIP_S(iv ,ivp,id_red,ikbz            ,i_sp)   ! <u_v(k)|u_v'(k+dk)>
-               else
-                 Svv=conjg(DIP_S(ivp,iv ,id_red,ik_nb(id_red,is),i_sp))  ! <u_v(k)|u_v'(k-dk)>
-               endif
-               do icp=blo(ic),bhi(ic)
-                 if (isg==1) then
-                   Scc=conjg(DIP_S(ic ,icp,id_red,ikbz            ,i_sp)) ! <u_c'(k+dk)|u_c(k)>
-                 else
-                   Scc=      DIP_S(icp,ic ,id_red,ik_nb(id_red,is),i_sp)  ! <u_c'(k-dk)|u_c(k)>
-                 endif
-                 ! r^b_cv(k) S_vv' r^c_v'c'(k+s) S_c'c   with  r_v'c' = conjg(r_c'v')
-                 do ib=1,3
-                   do icc=1,3
-                     T(ib,icc)=T(ib,icc)+r_k(ib,ic,iv)*Svv*conjg(r_nb(icc,icp,ivp,id_red,is))*Scc
-                   enddo
-                 enddo
-               enddo
+             ikn=ik_nb(id_red,is)
+             if (isg==1) then
+               Svv(v1:v2)=      DIP_S(iv,v1:v2,id_red,ikbz,i_sp)    ! <u_v(k)|u_v'(k+dk)>
+               Scc(c1:c2)=conjg(DIP_S(ic,c1:c2,id_red,ikbz,i_sp))   ! <u_c'(k+dk)|u_c(k)>
+             else
+               Svv(v1:v2)=conjg(DIP_S(v1:v2,iv,id_red,ikn,i_sp))    ! <u_v(k)|u_v'(k-dk)>
+               Scc(c1:c2)=      DIP_S(c1:c2,ic,id_red,ikn,i_sp)     ! <u_c'(k-dk)|u_c(k)>
+             endif
+             ! q^c = sum_{v'c'} S_vv' r^c_v'c'(k+s) S_c'c ,  with r_v'c' = conjg(r_c'v')
+             do icc=1,3
+               q(icc)=sum( Scc(c1:c2)*matmul(conjg(r_nb(icc,c1:c2,v1:v2,id_red,is)),Svv(v1:v2)) )
              enddo
+             ! X(a,b,c) += s fac a(i,a) r^b_cv(k) q^c
              do ia=1,3
-               X(ia,:,:)=X(ia,:,:)+real(isg,SP)*fac*a(id_red,ia)*T(:,:)
+               X(ia,:,:)=X(ia,:,:)+real(isg,SP)*fac*a(id_red,ia)*outer(r_k(:,ic,iv),q)
              enddo
            enddo ! is
          enddo ! id_red
          !
          do ia=1,3
+           G=aimag(X(ia,:,:)+transpose(X(ia,:,:)))     ! Im[ X^{bc} + X^{cb} ]
            do ib=1,3
              do icc=1,3
-               G=aimag(X(ia,ib,icc)+X(ia,icc,ib))
-               sc_out(:,ia,ib,icc)=sc_out(:,ia,ib,icc)+pref*G*delta_w(:)
+               sc_out(:,ia,ib,icc)=sc_out(:,ia,ib,icc)+pref*G(ib,icc)*delta_w(:)
              enddo
            enddo
          enddo
@@ -176,8 +174,17 @@ subroutine Shift_Current(E,k,Xw,sc_out)
  YAMBO_FREE(delta_w)
  YAMBO_FREE(blo)
  YAMBO_FREE(bhi)
+ YAMBO_FREE(Svv)
+ YAMBO_FREE(Scc)
  !
  contains
+   !
+   pure function outer(x,y)
+     ! outer product: outer(i,j) = x(i) y(j)
+     complex(SP), intent(in) :: x(3),y(3)
+     complex(SP)             :: outer(3,3)
+     outer=spread(x,2,3)*spread(y,1,3)
+   end function outer
    !
    subroutine band_groups(b1,b2)
      ! blo(b):bhi(b) = bands in [b1,b2] degenerate with b at the current k

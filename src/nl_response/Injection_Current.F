@@ -46,10 +46,11 @@ subroutine Injection_Current(E,k,Xw,inj_out)
  !
  ! Work Space
  !
- integer     :: i_sp,ikbz,ik,ik_p,ik_m,id_red,idx(3),iv,ic,nbf,ia,ib,icc
- real(SP)    :: fac,w_cv,dw,Delta(3),pref
+ integer     :: i_sp,ikbz,ik,id_red,is,isg,idx(3),iv,ic,nbf,ia,ib,icc
+ integer     :: ik_pm(3,2)       ! IBZ index of k +/- dk_i
+ real(SP)    :: fac(3),w_cv,dw(3),Delta(3),pref
  real(SP),   allocatable :: delta_w(:)
- complex(SP) :: rr
+ complex(SP) :: rr(3,3)
  complex(SP), allocatable :: r_k(:,:,:)
  !
  inj_out=cZERO
@@ -76,6 +77,22 @@ subroutine Injection_Current(E,k,Xw,inj_out)
      !
      call NR_dipoles_bz(ikbz,i_sp,nbf,k,r_k)
      !
+     ! neighbours k +/- dk_i along the reciprocal lattice vectors
+     !
+     fac=0._SP
+     ik_pm=ik
+     do id_red=1,3
+       if (k_map%max_kdir(id_red)==1) cycle
+       fac(id_red)=real(k_map%max_kdir(id_red),SP)/(4._SP*pi*real(k_map%step,SP))
+       do is=1,2
+         isg=3-2*is
+         idx=k_map%k_map_inv(ikbz,:)
+         idx(id_red)=idx(id_red)+isg*k_map%step
+         idx=k_periodic_idx(idx,k_map)
+         ik_pm(id_red,is)=k%sstar(k_map%k_map_dir(idx(1),idx(2),idx(3)),1)
+       enddo
+     enddo
+     !
      do iv=NR_bands(1),nbf
        do ic=nbf+1,NR_bands(2)
          !
@@ -86,27 +103,15 @@ subroutine Injection_Current(E,k,Xw,inj_out)
          !
          ! Delta^a_cv = d_a w_cv  (central differences, reduced -> Cartesian)
          !
-         Delta=0._SP
-         do id_red=1,3
-           if (k_map%max_kdir(id_red)==1) cycle
-           fac=real(k_map%max_kdir(id_red),SP)/(4._SP*pi*real(k_map%step,SP))
-           idx=k_map%k_map_inv(ikbz,:)
-           idx(id_red)=idx(id_red)+k_map%step
-           idx=k_periodic_idx(idx,k_map)
-           ik_p=k%sstar(k_map%k_map_dir(idx(1),idx(2),idx(3)),1)
-           idx=k_map%k_map_inv(ikbz,:)
-           idx(id_red)=idx(id_red)-k_map%step
-           idx=k_periodic_idx(idx,k_map)
-           ik_m=k%sstar(k_map%k_map_dir(idx(1),idx(2),idx(3)),1)
-           dw=(E%E(ic,ik_p,i_sp)-E%E(iv,ik_p,i_sp))-(E%E(ic,ik_m,i_sp)-E%E(iv,ik_m,i_sp))
-           Delta(:)=Delta(:)+fac*a(id_red,:)*dw
-         enddo
+         dw=(E%E(ic,ik_pm(:,1),i_sp)-E%E(iv,ik_pm(:,1),i_sp)) &
+&          -(E%E(ic,ik_pm(:,2),i_sp)-E%E(iv,ik_pm(:,2),i_sp))     ! w_cv(k+dk_i)-w_cv(k-dk_i)
+         Delta=matmul(fac*dw,a)                                     ! sum_i fac_i dw_i a(i,:)
          !
-         do ib=1,3
-           do icc=1,3
-             rr=r_k(ib,ic,iv)*conjg(r_k(icc,ic,iv))     ! r^b_cv r^c_vc
-             do ia=1,3
-               inj_out(:,ia,ib,icc)=inj_out(:,ia,ib,icc)+pref*Delta(ia)*rr*delta_w(:)
+         rr=outer(r_k(:,ic,iv),conjg(r_k(:,ic,iv)))                 ! rr(b,c) = r^b_cv r^c_vc
+         do ia=1,3
+           do ib=1,3
+             do icc=1,3
+               inj_out(:,ia,ib,icc)=inj_out(:,ia,ib,icc)+pref*Delta(ia)*rr(ib,icc)*delta_w(:)
              enddo
            enddo
          enddo
@@ -126,4 +131,13 @@ subroutine Injection_Current(E,k,Xw,inj_out)
  !
  YAMBO_FREE(delta_w)
  !
+ contains
+   !
+   pure function outer(x,y)
+     ! outer product: outer(i,j) = x(i) y(j)
+     complex(SP), intent(in) :: x(3),y(3)
+     complex(SP)             :: outer(3,3)
+     outer=spread(x,2,3)*spread(y,1,3)
+   end function outer
+   !
 end subroutine Injection_Current
