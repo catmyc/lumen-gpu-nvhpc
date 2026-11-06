@@ -13,7 +13,7 @@ integer function io_QP_and_GF(what,qp,ID)
  use pars,           ONLY:SP,SP_YIO,IP_YIO,schlen
  use D_lattice,      ONLY:alat
  use electrons,      ONLY:n_sp_pol
- use QP_m,           ONLY:QP_t,QP_G_dr,QP_G_er,GF_is_causal,QP_G_Zoom_treshold
+ use QP_m,           ONLY:QP_t,QP_G_dr,QP_G_er,GF_is_causal,QP_G_Zoom_treshold,QP_ext_io_descriptions
  use IO_int,         ONLY:io_connect,io_disconnect,io_header,io_elemental,&
  &                        def_variable_bulk,io_variable_bulk,&
  &                        ver_is_gt_or_eq
@@ -21,7 +21,7 @@ integer function io_QP_and_GF(what,qp,ID)
 &                         write_is_on,io_mode,DUMP,VERIFY,DB_is_OK,&
 &                         db_alat,variable_exist,IO_INCOMPATIBLE_VAR
  use global_XC,      ONLY:QP_DB_kind,QP_SE_GoWo,QP_SE_GWo,QP_SE_GoWo_PPA,QP_SE_GWo_PPA,QP_SE_COHSEX,QP_SE_NONE,&
-&                         QP_SE_GW_QED,G_E_xc_string,X_E_xc_string,&
+&                         QP_SE_GW_QED,QP_SE_POLARON,G_E_xc_string,X_E_xc_string,&
 &                         G_WF_xc_string,X_WF_xc_string
  use timing_m,       ONLY:timing
  use descriptors,    ONLY:IO_desc_add,IO_desc_append
@@ -114,7 +114,7 @@ integer function io_QP_and_GF(what,qp,ID)
    case(QP_SE_GoWo,QP_SE_GWo)
      io_QP_and_GF=io_header(ID,TEMP=.true.,D_LATT=.true.,XC_KIND="G Xd",CUTOFF=.true.)
      i_X=4
-   case(QP_SE_GW_QED)
+   case(QP_SE_GW_QED,QP_SE_POLARON)
      io_QP_and_GF=io_header(ID,TEMP=.true.,D_LATT=.true.,XC_KIND="G",CUTOFF=.true.)
  end select
  !
@@ -127,6 +127,7 @@ integer function io_QP_and_GF(what,qp,ID)
      call IO_desc_add(qp%desc,kind="s",str='Xs energies kind',S=trim(X_E_xc_string(i_X)))
      call IO_desc_add(qp%desc,kind="s",str='Xs WF`s kind',S=trim(X_WF_xc_string(i_X)))
    endif
+   if (associated(QP_ext_io_descriptions)) call QP_ext_io_descriptions(qp,ID)
  endif
  !
  if (io_QP_and_GF/=0) then

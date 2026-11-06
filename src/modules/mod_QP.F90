@@ -160,6 +160,59 @@ module QP_m
    !
  end interface
  !
+ ! External (project dependent) contributions to the QP corrections.
+ ! The pointers are associated by the executables that need them (e.g. yambo_ph)
+ ! and they are left disassociated by the others.
+ !
+ abstract interface
+   !
+   subroutine QP_ext_Sigma_c_i(en,k,q,qp)
+     use electrons,     ONLY:levels
+     use R_lattice,     ONLY:bz_samp
+     import QP_t
+     implicit none
+     type(levels) ::en
+     type(bz_samp)::k,q
+     type(QP_t)   ::qp
+   end subroutine QP_ext_Sigma_c_i
+   !
+   subroutine QP_ext_alloc_i()
+     implicit none
+   end subroutine QP_ext_alloc_i
+   !
+   subroutine QP_ext_descriptions_i(qp,n_descs_save)
+     import QP_t
+     implicit none
+     type(QP_t)    ::qp
+     integer       ::n_descs_save
+   end subroutine QP_ext_descriptions_i
+   !
+   subroutine QP_ext_io_descriptions_i(qp,ID)
+     import QP_t
+     implicit none
+     type(QP_t)    ::qp
+     integer       ::ID
+   end subroutine QP_ext_io_descriptions_i
+   !
+   subroutine QP_ext_shadows_i(qp,iqp,n_shadows,shadow_string,shadow)
+     use pars,          ONLY:SP
+     import QP_t
+     implicit none
+     type(QP_t)    ::qp
+     integer       ::iqp,n_shadows
+     character(*)  ::shadow_string(:)
+     real(SP)      ::shadow(:)
+   end subroutine QP_ext_shadows_i
+   !
+ end interface
+ !
+ procedure(QP_ext_Sigma_c_i),          pointer :: QP_ext_Sigma_c          => null()
+ procedure(QP_ext_alloc_i),            pointer :: QP_ext_alloc            => null()
+ procedure(QP_ext_alloc_i),            pointer :: QP_ext_free             => null()
+ procedure(QP_ext_descriptions_i),     pointer :: QP_ext_descriptions     => null()
+ procedure(QP_ext_io_descriptions_i),  pointer :: QP_ext_io_descriptions  => null()
+ procedure(QP_ext_shadows_i),          pointer :: QP_ext_shadows          => null()
+ !
  contains
    !
    subroutine QP_XCo_alloc(l_Vxc,l_Vnl_xc,l_screen_hyb)

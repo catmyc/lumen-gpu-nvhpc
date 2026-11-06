@@ -16,7 +16,7 @@ subroutine QP_newton(X,Xen,Xk,en,k,q,qp,Xw,Dip)
  use DIPOLES,       ONLY:DIPOLE_t
  use X_m,           ONLY:X_t
  use QP_m,          ONLY:QP_t,QP_dSc_steps,QP_Vnl_xc,QP_Vxc,QP_Sc,&
-&                        QP_n_states,QP_dSc,QP_dSc_delta,On_Mass_Shell_approx
+&                        QP_n_states,QP_dSc,QP_dSc_delta,On_Mass_Shell_approx,QP_ext_Sigma_c
  use frequency,     ONLY:w_samp
  use electrons,     ONLY:levels
  use R_lattice,     ONLY:bz_samp
@@ -92,6 +92,10 @@ subroutine QP_newton(X,Xen,Xk,en,k,q,qp,Xw,Dip)
  endif
  !
 #endif
+ !
+ ! External contributions (e.g. El-Ph in yambo_ph)
+ !
+ if (associated(QP_ext_Sigma_c)) call QP_ext_Sigma_c(en,k,q,qp)
  !
  do i1=1,QP_n_states
    !

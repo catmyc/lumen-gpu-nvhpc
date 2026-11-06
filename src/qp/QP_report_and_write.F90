@@ -15,7 +15,7 @@ subroutine QP_report_and_write(k,qp,en,QPdb_read_err)
  use QP_m,          ONLY:QP_t,QP_dSc,QP_Sc,QP_Vnl_xc,QP_Vxc,QP_table,&
 &                        QP_n_states,QP_dSc_steps,use_GreenF_to_eval_QP,On_Mass_Shell_approx,&
 &                        QP_solver,report_Vnlxc,report_Sc,report_dSc,Vxc_kind,Vnlxc_kind,&
-&                        l_QP_Expand,QP_reset,Time_of,report_Vxc
+&                        l_QP_Expand,QP_reset,Time_of,report_Vxc,QP_ext_shadows
  use electrons,     ONLY:n_sp_pol,spin,levels
  use stderr,        ONLY:gen_fmt
  use IO_int,        ONLY:io_control
@@ -183,6 +183,10 @@ subroutine QP_report_and_write(k,qp,en,QPdb_read_err)
      shadow_string(4)=' Gm='
      shadow_string(5)=' Gf='
    endif
+   !
+   ! External contributions (e.g. Fan, DW and widths in yambo_ph)
+   !
+   if (associated(QP_ext_shadows)) call QP_ext_shadows(qp,iqp,n_shadows,shadow_string,shadow)
    !
    ! Write to Report File
    !======================

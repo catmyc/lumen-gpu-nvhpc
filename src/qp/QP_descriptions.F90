@@ -15,7 +15,7 @@ subroutine QP_descriptions(qp,X,Xw,Update)
 &                        QP_dSc_delta,QP_G_damp,QP_G_mprop,QP_dSc_steps,GWo_iterations,&
 &                        COHSEX_use_empties,QP_Sc_steps,QP_G_er,QP_G_dr,QP_solver,&
 &                        use_GreenF_to_eval_QP,GF_is_causal,QP_G_Zoom_treshold,&
-&                        GW_terminator_E,l_GW_terminator,GW_terminator_Kind
+&                        GW_terminator_E,l_GW_terminator,GW_terminator_Kind,QP_ext_descriptions
  use drivers,       ONLY:l_life,l_ppa,l_elel_corr,l_cohsex,&
 &                        l_HF_and_locXC
  use R_lattice,     ONLY:RIM_qpg,RIM_n_rand_pts,RIM_ng
@@ -148,6 +148,10 @@ subroutine QP_descriptions(qp,X,Xw,Update)
  endif
  !
 #endif
+ !
+ ! External contributions (e.g. El-Ph in yambo_ph)
+ !
+ if (associated(QP_ext_descriptions)) call QP_ext_descriptions(qp,n_descs_save)
  !
  ! Green's Functions
  !

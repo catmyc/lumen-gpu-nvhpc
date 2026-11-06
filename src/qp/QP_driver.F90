@@ -14,7 +14,7 @@ subroutine QP_driver(X,Xen,Xk,en,k,q,Xw,Dip)
  use pars,          ONLY:SP,pi,cONE,cZERO
  use units,         ONLY:HA2EV
  use drivers,       ONLY:l_life,l_ppa,l_mpa,l_elel_corr,l_cohsex,&
-&                        Finite_Tel,l_elphoton_corr,l_rim_w
+&                        Finite_Tel,l_elph_corr,l_elphoton_corr,l_rim_w
  use electrons,     ONLY:levels,n_sp_pol,spin
  use R_lattice,     ONLY:bz_samp,RIM_W_is_diagonal,RIM_ng,RIM_W_ng
  use DIPOLES,       ONLY:DIPOLE_t
@@ -26,7 +26,7 @@ subroutine QP_driver(X,Xen,Xk,en,k,q,Xw,Dip)
 &                        QP_nk,QP_state,QP_dSc_test,QP_reset,use_GreenF_Zoom,l_QP_symmetrize,&
 &                        QP_Sc_steps,QP_G_er,QP_G_dr,QP_SET_temperature_pre_factor,&
 &                        GF_is_causal,QP_G_amplitude_integral,use_GreenF_to_eval_QP,&
-&                        l_GW_terminator,QP_G_info
+&                        l_GW_terminator,QP_G_info,QP_ext_Sigma_c,QP_ext_alloc,QP_ext_free
  use parser_m,      ONLY:parser
  use IO_int,        ONLY:io_control
  use IO_m,          ONLY:OP_RD_CL,VERIFY,REP,NONE,IO_NO_BINDING_ERROR
@@ -74,7 +74,7 @@ subroutine QP_driver(X,Xen,Xk,en,k,q,Xw,Dip)
  ! DS warning: this was skipped in _SC. To check why
  if (.not.allocated(QP_Vnl_xc).and..not.allocated(QP_Vxc).and.l_elel_corr.and..not.l_life) return
  !
- if (.not.any((/l_elel_corr,l_elphoton_corr/))) then
+ if (.not.any((/l_elel_corr,l_elph_corr,l_elphoton_corr/))) then
    call warning('e-p, e-e and e-photon correlation switched off')
    return
  endif
@@ -109,7 +109,7 @@ subroutine QP_driver(X,Xen,Xk,en,k,q,Xw,Dip)
    !
    call IO_desc_add(qp%desc,kind="s",str='GW solver',S="Full Green`s function",check=.TRUE.,ops=(/"=="/))
    !
-   GF_is_causal=Finite_Tel
+   GF_is_causal=Finite_Tel.or.l_elph_corr
    !
  else if (l_life) then
    call section('*','Dyson equation: QP lifetimes')
@@ -143,12 +143,18 @@ subroutine QP_driver(X,Xen,Xk,en,k,q,Xw,Dip)
    !
    if (l_elel_corr) then
       call IO_desc_add(qp%desc,kind="s",str='GW approximation',S="Real Axis",check=.TRUE.,ops=(/"=="/))
+   else if (l_elph_corr) then
+      call IO_desc_add(qp%desc,kind="s",str='GW approximation',S="Fan + DW",check=.TRUE.,ops=(/"=="/))
    else if (l_elphoton_corr) then
       call IO_desc_add(qp%desc,kind="s",str='GW approximation',S="Lamb",check=.TRUE.,ops=(/"=="/))
    endif
    !
+   ! Here I am not considering the case where ELPH + GW is used.
+   ! For this case I need to create a new global KIND.
+   !
    QP_DB_kind=QP_SE_GoWo
    !
+   if (l_elph_corr)     QP_DB_kind=QP_SE_POLARON
    if (l_elphoton_corr) QP_DB_kind=QP_SE_GW_QED
    !
  endif
@@ -311,6 +317,8 @@ subroutine QP_driver(X,Xen,Xk,en,k,q,Xw,Dip)
      !
    endif
    !
+   if (associated(QP_ext_Sigma_c)) call QP_ext_Sigma_c(en,k,q,qp)
+   !
    call QP_Green_Function(qp,en,-1)
    !
    call QP_report_and_write(k,qp,en,-1)
@@ -387,6 +395,8 @@ subroutine QP_driver(X,Xen,Xk,en,k,q,Xw,Dip)
        YAMBO_ALLOC(QP_dSc,(qp%n_states,QP_dSc_steps-1))
      endif
      !
+     if (associated(QP_ext_alloc)) call QP_ext_alloc()
+     !
    end subroutine
    !
    subroutine local_free()
@@ -408,6 +418,7 @@ subroutine QP_driver(X,Xen,Xk,en,k,q,Xw,Dip)
      YAMBO_FREE(QP_G_info)
      YAMBO_FREE(QP_G_amplitude_integral)
      YAMBO_FREE(QP_G_zoom_er)
+     if (associated(QP_ext_free)) call QP_ext_free()
    end subroutine
    !
 end subroutine
