@@ -235,3 +235,74 @@ subroutine K_tddft_batched(mode,BS_n_g,BS_T_grp_k,BS_T_grp_p,H_tddft_batched)
  YAMBO_FREE(H_g)
  !
 end subroutine K_tddft_batched
+!
+!
+!
+!
+subroutine K_block_assemble(i_block,i_Tgrp_k,i_Tgrp_p,H_pos_start,Co,mode_now,l_matrix_init,l_write_kernel,H_x_block)
+ !
+ ! Assembles the kernel block i_block from the matrix elements H_x_block(i_Tk,i_Tp) of the
+ ! exchange or TDDFT kernel (computed for the whole block by K_exchange_batched or K_tddft_batched):
+ !
+ !  BS_blk(i_block)%mat(i_Tk,i_Tp) = sqrt(f_k) * H_x * Co * sqrt(f_p)          (times i for the coupling)
+ !
+ ! added to the previous value of the matrix if .not.l_matrix_init.
+ ! It does what the transitions loop of K_kernel_default does for these two kernels, but
+ ! the conditions on the elements are evaluated once per column and not per element.
+ !
+ use pars,           ONLY:SP,cZERO,cI
+ use BS,             ONLY:BS_blk,BS_T_grp,l_BSE_kernel_full,l_BSE_restart
+ !
+ implicit none
+ !
+ integer,      intent(in) :: i_block,i_Tgrp_k,i_Tgrp_p,H_pos_start(2)
+ complex(SP),  intent(in) :: Co
+ character(1), intent(in) :: mode_now
+ logical,      intent(in) :: l_matrix_init,l_write_kernel
+ complex(SP),  intent(in) :: H_x_block(BS_T_grp(i_Tgrp_k)%size,BS_T_grp(i_Tgrp_p)%size)
+ !
+ ! Work Space
+ !
+ integer     :: nTk,nTp,i_Tk,i_Tp,i_Tk_max
+ complex(SP) :: sqrt_f_itp,mat_tmp
+ complex(SP), allocatable :: sqrt_f_k(:)
+ !
+ nTk=BS_T_grp(i_Tgrp_k)%size
+ nTp=BS_T_grp(i_Tgrp_p)%size
+ !
+ allocate(sqrt_f_k(nTk))
+ do i_Tk=1,nTk
+   sqrt_f_k(i_Tk)=sqrt(cmplx(BS_T_grp(i_Tgrp_k)%f(i_Tk),kind=SP))
+ enddo
+ !
+ do i_Tp=1,nTp
+   !
+   sqrt_f_itp=sqrt(cmplx(BS_T_grp(i_Tgrp_p)%f(i_Tp),kind=SP))
+   !
+   ! The elements below the diagonal of the whole matrix, H_pos(1)>H_pos(2), are not computed
+   ! (unless the full blocks are requested), with H_pos=H_pos_start+(i_Tk,i_Tp)
+   !
+   i_Tk_max=nTk
+   if (.not.l_BSE_kernel_full) i_Tk_max=min(nTk,i_Tp+H_pos_start(2)-H_pos_start(1))
+   !
+   do i_Tk=1,i_Tk_max
+     !
+     if (l_BSE_restart) then
+       if (BS_blk(i_block)%done(i_Tk,i_Tp)=="t") cycle
+     endif
+     !
+     mat_tmp=sqrt_f_k(i_Tk)*(H_x_block(i_Tk,i_Tp)*Co-cZERO)*sqrt_f_itp
+     if (mode_now=="C") mat_tmp=cI*mat_tmp
+     !
+     if (     l_matrix_init) BS_blk(i_block)%mat(i_Tk,i_Tp) = mat_tmp
+     if (.not.l_matrix_init) BS_blk(i_block)%mat(i_Tk,i_Tp) = BS_blk(i_block)%mat(i_Tk,i_Tp)+mat_tmp
+     !
+     if (l_write_kernel) BS_blk(i_block)%done(i_Tk,i_Tp)="t"
+     !
+   enddo
+   !
+ enddo
+ !
+ deallocate(sqrt_f_k)
+ !
+end subroutine K_block_assemble

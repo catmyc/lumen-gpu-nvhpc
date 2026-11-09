@@ -12,7 +12,7 @@
 !
 subroutine K_kernel_default(iq,Xk,q,iHxc,i_block,i_Tgrp_k,i_Tgrp_p,H_pos_start,Co,mode_now,&
 &                           l_matrix_init,l_write_kernel,l_tddft_gsum,l_tddft_rsum,l_std_alg,l_dir_alg,&
-&                           win1_ID,win2_ID,tddft_wf,l_exchange_batched,l_tddft_batched,H_x_batched,H_tddft_batched)
+&                           win1_ID,win2_ID,tddft_wf)
  !
  ! Transitions loop of the BSE/TDDFT kernel for the block i_block: the matrix elements
  ! are computed one by one (exchange, TDDFT and correlation).
@@ -85,10 +85,6 @@ subroutine K_kernel_default(iq,Xk,q,iHxc,i_block,i_Tgrp_k,i_Tgrp_p,H_pos_start,C
  integer,          intent(in)    :: win1_ID,win2_ID
  type(tddft_wf_t), target, intent(inout) :: tddft_wf
  !
- ! GPU: matrix elements of the exchange and G-space ALDA kernels, computed for the whole block
- logical,          intent(in)    :: l_exchange_batched,l_tddft_batched
- complex(SP), allocatable, intent(in) :: H_x_batched(:,:),H_tddft_batched(:,:)
- !
  ! Work Space (private in the OpenMP region)
  !
  real(SP) :: q_W_rot(3)
@@ -120,6 +116,9 @@ subroutine K_kernel_default(iq,Xk,q,iHxc,i_block,i_Tgrp_k,i_Tgrp_p,H_pos_start,C
    ! Indexes of the k and p points of the block
    i_k=BS_blk(i_block)%ik
    i_p=BS_blk(i_block)%ip
+   !
+   ! Table of the transitions and energies of the block
+   call K_block_tables(i_block,i_Tgrp_k,i_Tgrp_p,H_pos_start,mode_now)
    !
    !DEV_OMP parallel default(shared), &
    !DEV_OMP private(i_Tk,i_Tp, O1,O2,O_times_W,H_pos,q_W_rot, &
@@ -304,15 +303,13 @@ subroutine K_kernel_default(iq,Xk,q,iHxc,i_block,i_Tgrp_k,i_Tgrp_p,H_pos_start,C
          !===================================
          !
          ! Exchange
-         if (iHxc==1.and.     l_exchange_batched) H_x=H_x_batched(i_Tk,i_Tp)
-         if (iHxc==1.and..not.l_exchange_batched) H_x=K_exchange_kernel(iq, BS_n_g_exch,               &
+         if (iHxc==1) H_x=K_exchange_kernel(iq, BS_n_g_exch,               &
 &                                   BS_T_grp(i_Tgrp_p),i_Tp, BS_T_grp(i_Tgrp_k),i_Tk)
          !
          ! ALDA
          if (iHxc==2) then
            if(l_tddft_rsum)     H_x=H_x+TDDFT_ALDA_eh_space_R_kernel(is_k,os_k,is_p,os_p,tddft_wf,'RES')
-           if(l_tddft_gsum.and.     l_tddft_batched) H_x=H_x+H_tddft_batched(i_Tk,i_Tp)
-           if(l_tddft_gsum.and..not.l_tddft_batched) H_x=H_x+TDDFT_ALDA_eh_space_G_kernel(BS_n_g_fxc,&
+           if(l_tddft_gsum)     H_x=H_x+TDDFT_ALDA_eh_space_G_kernel(BS_n_g_fxc,&
 &                                   BS_T_grp(i_Tgrp_p),i_Tp, BS_T_grp(i_Tgrp_k),i_Tk)
          endif
          !
@@ -345,15 +342,13 @@ subroutine K_kernel_default(iq,Xk,q,iHxc,i_block,i_Tgrp_k,i_Tgrp_p,H_pos_start,C
          ! indexes are properly inverted).
          !
          ! Exchange
-         if (iHxc==1.and.     l_exchange_batched) H_x=H_x_batched(i_Tk,i_Tp)
-         if (iHxc==1.and..not.l_exchange_batched) H_x=K_exchange_kernel_coupling(iq, BS_n_g_exch,              &
+         if (iHxc==1) H_x=K_exchange_kernel_coupling(iq, BS_n_g_exch,              &
 &                                 BS_T_grp(i_Tgrp_p),i_Tp, BS_T_grp(i_Tgrp_k),i_Tk) 
          !
          ! ALDA
          if (iHxc==2) then
            if(l_tddft_rsum)     H_x=H_x+TDDFT_ALDA_eh_space_R_kernel(is_k,os_k,is_p,os_p,tddft_wf,'CPL')
-           if(l_tddft_gsum.and.     l_tddft_batched) H_x=H_x+H_tddft_batched(i_Tk,i_Tp)
-           if(l_tddft_gsum.and..not.l_tddft_batched) H_x=H_x+TDDFT_ALDA_eh_space_G_kernel_coupling(BS_n_g_fxc,&
+           if(l_tddft_gsum)     H_x=H_x+TDDFT_ALDA_eh_space_G_kernel_coupling(BS_n_g_fxc,&
 &                                 BS_T_grp(i_Tgrp_p),i_Tp, BS_T_grp(i_Tgrp_k),i_Tk)
          endif
          !
@@ -391,32 +386,6 @@ subroutine K_kernel_default(iq,Xk,q,iHxc,i_block,i_Tgrp_k,i_Tgrp_p,H_pos_start,C
        if (.not.l_matrix_init) BS_blk(i_block)%mat(i_Tk,i_Tp) = BS_blk(i_block)%mat(i_Tk,i_Tp)+BS_mat_tmp
        !
        if (l_write_kernel) BS_blk(i_block)%done(i_Tk,i_Tp)="t"
-       !
-       i_v_k=BS_T_grp(i_Tgrp_k)%table(i_Tk,2) 
-       i_c_k=BS_T_grp(i_Tgrp_k)%table(i_Tk,3) 
-       !
-       i_v_p=BS_T_grp(i_Tgrp_p)%table(i_Tp,2) 
-       i_c_p=BS_T_grp(i_Tgrp_p)%table(i_Tp,3) 
-       !
-       i_k_sp_pol_c=BS_T_grp(i_Tgrp_k)%table(i_Tk,4) 
-       i_p_sp_pol_c=BS_T_grp(i_Tgrp_p)%table(i_Tp,4) 
-       i_k_sp_pol_v=BS_T_grp(i_Tgrp_k)%table(i_Tk,5) 
-       i_p_sp_pol_v=BS_T_grp(i_Tgrp_p)%table(i_Tp,5) 
-
-       if (H_pos(1)==H_pos(2)) then
-         BS_blk(i_block)%table(:,i_Tp)=BS_T_grp(i_Tgrp_p)%table(i_Tp,:)
-         BS_blk(i_block)%E(i_Tp)      =BS_T_grp(i_Tgrp_p)%E(i_Tp,1)
-         if (mode_now=="C") then
-           ! Swap c and v
-           BS_blk(i_block)%table(2,i_Tp)=BS_T_grp(i_Tgrp_p)%table(i_Tp,3)
-           BS_blk(i_block)%table(3,i_Tp)=BS_T_grp(i_Tgrp_p)%table(i_Tp,2)
-         endif
-       endif
-       !
-       if (H_pos(1)==H_pos(2)) then
-         if (.not.mode_now=="C") BS_blk(i_block)%table(:,i_Tk)=(/i_p_bz,i_v_p,i_c_p,i_p_sp_pol_c,i_p_sp_pol_v/)
-         if (     mode_now=="C") BS_blk(i_block)%table(:,i_Tk)=(/i_p_bz,i_c_p,i_v_p,i_p_sp_pol_c,i_p_sp_pol_v/)
-       endif
        !
      enddo   ! i_Tk
    enddo     ! i_Tp

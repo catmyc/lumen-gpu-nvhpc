@@ -96,12 +96,12 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
  !
  real(SP),    allocatable :: BS_max_val_CPU(:),rho(:)
  !
- external :: K_exchange_batched,K_tddft_batched
+ external :: K_exchange_batched,K_tddft_batched,K_block_tables,K_block_assemble
  !
  interface
    subroutine K_kernel_default(iq,Xk,q,iHxc,i_block,i_Tgrp_k,i_Tgrp_p,H_pos_start,Co,mode_now,&
 &                              l_matrix_init,l_write_kernel,l_tddft_gsum,l_tddft_rsum,l_std_alg,l_dir_alg,&
-&                              win1_ID,win2_ID,tddft_wf,l_exchange_batched,l_tddft_batched,H_x_batched,H_tddft_batched)
+&                              win1_ID,win2_ID,tddft_wf)
      use pars,         ONLY:SP
      use R_lattice,    ONLY:bz_samp
      use TDDFT,        ONLY:tddft_wf_t
@@ -112,8 +112,6 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
      logical,          intent(in)    :: l_matrix_init,l_write_kernel,l_tddft_gsum,l_tddft_rsum,l_std_alg,l_dir_alg
      integer,          intent(in)    :: win1_ID,win2_ID
      type(tddft_wf_t), target, intent(inout) :: tddft_wf
-     logical,          intent(in)    :: l_exchange_batched,l_tddft_batched
-     complex(SP), allocatable, intent(in) :: H_x_batched(:,:),H_tddft_batched(:,:)
    end subroutine K_kernel_default
  end interface
  !
@@ -677,9 +675,22 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
    ! Transition Loops
    !------------------
    !
-   call K_kernel_default(iq,Xk,q,iHxc,i_block,i_Tgrp_k,i_Tgrp_p,H_pos_start,Co,mode_now,&
-   &                      l_matrix_init,l_write_kernel,l_tddft_gsum,l_tddft_rsum,l_std_alg,l_dir_alg,&
-   &                      win1_ID,win2_ID,tddft_wf,l_exchange_batched,l_tddft_batched,H_x_batched,H_tddft_batched)
+   if (l_exchange_batched.or.l_tddft_batched) then
+     !
+     ! exchange or G-space ALDA on GPU: the matrix elements are already available for the whole block
+     call K_block_tables(i_block,i_Tgrp_k,i_Tgrp_p,H_pos_start,mode_now)
+     if (l_exchange_batched) call K_block_assemble(i_block,i_Tgrp_k,i_Tgrp_p,H_pos_start,Co,mode_now,&
+&                                                  l_matrix_init,l_write_kernel,H_x_batched)
+     if (l_tddft_batched)    call K_block_assemble(i_block,i_Tgrp_k,i_Tgrp_p,H_pos_start,Co,mode_now,&
+&                                                  l_matrix_init,l_write_kernel,H_tddft_batched)
+     !
+   else
+     !
+     call K_kernel_default(iq,Xk,q,iHxc,i_block,i_Tgrp_k,i_Tgrp_p,H_pos_start,Co,mode_now,&
+&                          l_matrix_init,l_write_kernel,l_tddft_gsum,l_tddft_rsum,l_std_alg,l_dir_alg,&
+&                          win1_ID,win2_ID,tddft_wf)
+     !
+   endif
    !
    if (l_exchange_batched) then
      YAMBO_FREE(H_x_batched)
