@@ -8,6 +8,7 @@
 ! Authors (see AUTHORS file for details): AM MG DV DS
 !
 #include<xc_version.h>
+#include<dev_defs.h>
 !
 module xc_functionals
  !
@@ -34,6 +35,7 @@ module xc_functionals
  real(SP), public, allocatable:: E_xc(:)
  !
  complex(SP), allocatable:: F_xc_mat(:,:,:,:,:)
+ complex(SP), allocatable DEV_ATTR :: F_xc_mat_d(:,:,:,:,:)
  !
  ! Messagging
  !

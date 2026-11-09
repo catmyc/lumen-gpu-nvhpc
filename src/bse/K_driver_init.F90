@@ -208,12 +208,6 @@ endif
    call parser('FxcLibxc',l_Fxc_Libxc)
    l_Fxc_from_Vxc=(n_spin==1).and..not.l_Fxc_Libxc
  endif
-#if defined _GPU
- if ( BS_K_is_alda.and. index(FXC_mode,"G-")>0 ) then
-   call warning(" Tddft with G-integrals is not GPU ported. Fallback to R-integrals")
-   FXC_mode="R-def"
- endif
-#endif
  BS_dip_size=1
  !
  ! Memory saving
