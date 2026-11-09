@@ -83,8 +83,8 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
  character(1)      :: mode_now
  !
  ! GPU: matrix elements of the exchange and G-space ALDA kernels for the whole block
- logical           :: l_exchange_batched,l_tddft_batched
- complex(SP), allocatable :: H_x_batched(:,:),H_tddft_batched(:,:)
+ logical           :: l_batched,l_no_batched,l_iHxc_batched
+ complex(SP), allocatable :: H_kernel_batched(:,:)
  !
  ! ... Kernel loop
  !
@@ -341,7 +341,17 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
  !
  BS_blk_done=.false.
  !
+ ! Evaluate the exchange and the G-space ALDA matrix elements of a whole block with a single
+ ! GEMM, instead of one by one. This is the default, the input flag KernelNoBatch switches it off.
+ call parser('KernelNoBatch',l_no_batched)
+ l_batched=.not.l_no_batched
+ !
  do iHxc=1,3
+ !
+ ! Is the kernel of this iHxc evaluated in batched mode?
+ l_iHxc_batched=.false.
+ if (iHxc==1) l_iHxc_batched=l_batched
+ if (iHxc==2) l_iHxc_batched=l_batched.and.l_tddft_gsum.and.n_sp_pol==1
    !
  if ((.not.l_bs_exch).and.iHxc==1) cycle
  !
@@ -654,35 +664,24 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
    !
    call timing(trim(section_title)//' sum',OPR='start')
    !
-   ! GPU: the exchange and the G-space ALDA matrix elements of the whole block are computed
-   !      with a single GEMM instead of one device reduction per matrix element
+   ! Exchange and G-space ALDA: the matrix elements of the whole block are computed
+   ! with a single GEMM instead of one by one
    !
-   l_exchange_batched=.false.
-   l_tddft_batched   =.false.
-#if defined _GPU
-   l_exchange_batched=(iHxc==1)
-   l_tddft_batched   =(iHxc==2.and.l_tddft_gsum.and.n_sp_pol==1)
-   if (l_exchange_batched) then
-     YAMBO_ALLOC(H_x_batched,(BS_T_grp(i_Tgrp_k)%size,BS_T_grp(i_Tgrp_p)%size))
-     call K_exchange_batched(iq,mode_now,BS_n_g_exch,BS_T_grp(i_Tgrp_k),BS_T_grp(i_Tgrp_p),H_x_batched)
+   if (l_iHxc_batched) then
+     YAMBO_ALLOC(H_kernel_batched,(BS_T_grp(i_Tgrp_k)%size,BS_T_grp(i_Tgrp_p)%size))
+     if (iHxc==1) call K_exchange_batched(iq,mode_now,BS_n_g_exch,BS_T_grp(i_Tgrp_k),BS_T_grp(i_Tgrp_p),H_kernel_batched)
+     if (iHxc==2) call K_tddft_batched(mode_now,BS_n_g_fxc,BS_T_grp(i_Tgrp_k),BS_T_grp(i_Tgrp_p),H_kernel_batched)
    endif
-   if (l_tddft_batched) then
-     YAMBO_ALLOC(H_tddft_batched,(BS_T_grp(i_Tgrp_k)%size,BS_T_grp(i_Tgrp_p)%size))
-     call K_tddft_batched(mode_now,BS_n_g_fxc,BS_T_grp(i_Tgrp_k),BS_T_grp(i_Tgrp_p),H_tddft_batched)
-   endif
-#endif
    !
    ! Transition Loops
    !------------------
    !
-   if (l_exchange_batched.or.l_tddft_batched) then
+   if (l_iHxc_batched) then
      !
-     ! exchange or G-space ALDA on GPU: the matrix elements are already available for the whole block
+     ! exchange or G-space ALDA: the matrix elements are already available for the whole block
      call K_block_tables(i_block,i_Tgrp_k,i_Tgrp_p,H_pos_start,mode_now)
-     if (l_exchange_batched) call K_block_assemble(i_block,i_Tgrp_k,i_Tgrp_p,H_pos_start,Co,mode_now,&
-&                                                  l_matrix_init,l_write_kernel,H_x_batched)
-     if (l_tddft_batched)    call K_block_assemble(i_block,i_Tgrp_k,i_Tgrp_p,H_pos_start,Co,mode_now,&
-&                                                  l_matrix_init,l_write_kernel,H_tddft_batched)
+     call K_block_assemble(i_block,i_Tgrp_k,i_Tgrp_p,H_pos_start,Co,mode_now,&
+&                          l_matrix_init,l_write_kernel,H_kernel_batched)
      !
    else
      !
@@ -692,11 +691,8 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
      !
    endif
    !
-   if (l_exchange_batched) then
-     YAMBO_FREE(H_x_batched)
-   endif
-   if (l_tddft_batched) then
-     YAMBO_FREE(H_tddft_batched)
+   if (l_iHxc_batched) then
+     YAMBO_FREE(H_kernel_batched)
    endif
    !
    call timing(trim(section_title)//' sum',OPR='stop')
