@@ -82,6 +82,10 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
  character(schlen) :: section_title
  character(1)      :: mode_now
  !
+ ! GPU: matrix elements of the exchange and G-space ALDA kernels for the whole block
+ logical           :: l_exchange_batched,l_tddft_batched
+ complex(SP), allocatable :: H_x_batched(:,:),H_tddft_batched(:,:)
+ !
  ! ... Kernel loop
  !
  ! DEFINE BSK COMMON INDEXES
@@ -109,6 +113,7 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
  complex(SP),   external :: K_correlation_kernel_std,K_correlation_kernel_dir
  complex(SP),   external :: TDDFT_ALDA_eh_space_G_kernel,TDDFT_ALDA_eh_space_G_kernel_coupling
  complex(SP),   external :: K_exchange_kernel,K_exchange_kernel_coupling
+ external :: K_exchange_batched,K_tddft_batched
  !
  logical    :: l_bs_exch,l_bs_corr,l_bs_exch_wf_in_loop,l_bs_tddft_wf_in_loop,l_matrix_init,BS_blk_todo,l_tddft_comp,&
  &             l_load_kernel,l_write_kernel,l_write_kernel_step,l_skip_phases,l_std_alg,l_dir_alg,l_tddft_gsum,l_tddft_rsum
@@ -653,6 +658,24 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
    !
    call timing(trim(section_title)//' sum',OPR='start')
    !
+   ! GPU: the exchange and the G-space ALDA matrix elements of the whole block are computed
+   !      with a single GEMM instead of one device reduction per matrix element
+   !
+   l_exchange_batched=.false.
+   l_tddft_batched   =.false.
+#if defined _GPU
+   l_exchange_batched=(iHxc==1)
+   l_tddft_batched   =(iHxc==2.and.l_tddft_gsum.and.n_sp_pol==1)
+   if (l_exchange_batched) then
+     YAMBO_ALLOC(H_x_batched,(BS_T_grp(i_Tgrp_k)%size,BS_T_grp(i_Tgrp_p)%size))
+     call K_exchange_batched(iq,mode_now,BS_n_g_exch,BS_T_grp(i_Tgrp_k),BS_T_grp(i_Tgrp_p),H_x_batched)
+   endif
+   if (l_tddft_batched) then
+     YAMBO_ALLOC(H_tddft_batched,(BS_T_grp(i_Tgrp_k)%size,BS_T_grp(i_Tgrp_p)%size))
+     call K_tddft_batched(mode_now,BS_n_g_fxc,BS_T_grp(i_Tgrp_k),BS_T_grp(i_Tgrp_p),H_tddft_batched)
+   endif
+#endif
+   !
    ! Transition Loops
    !------------------
    !
@@ -839,13 +862,15 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
          !===================================
          !
          ! Exchange
-         if (iHxc==1) H_x=K_exchange_kernel(iq, BS_n_g_exch,               &
+         if (iHxc==1.and.     l_exchange_batched) H_x=H_x_batched(i_Tk,i_Tp)
+         if (iHxc==1.and..not.l_exchange_batched) H_x=K_exchange_kernel(iq, BS_n_g_exch,               &
 &                                   BS_T_grp(i_Tgrp_p),i_Tp, BS_T_grp(i_Tgrp_k),i_Tk)
          !
          ! ALDA
          if (iHxc==2) then
            if(l_tddft_rsum)     H_x=H_x+TDDFT_ALDA_eh_space_R_kernel(is_k,os_k,is_p,os_p,tddft_wf,'RES')
-           if(l_tddft_gsum)     H_x=H_x+TDDFT_ALDA_eh_space_G_kernel(BS_n_g_fxc,&
+           if(l_tddft_gsum.and.     l_tddft_batched) H_x=H_x+H_tddft_batched(i_Tk,i_Tp)
+           if(l_tddft_gsum.and..not.l_tddft_batched) H_x=H_x+TDDFT_ALDA_eh_space_G_kernel(BS_n_g_fxc,&
 &                                   BS_T_grp(i_Tgrp_p),i_Tp, BS_T_grp(i_Tgrp_k),i_Tk)
          endif
          !
@@ -878,13 +903,15 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
          ! indexes are properly inverted).
          !
          ! Exchange
-         if (iHxc==1) H_x=K_exchange_kernel_coupling(iq, BS_n_g_exch,              &
+         if (iHxc==1.and.     l_exchange_batched) H_x=H_x_batched(i_Tk,i_Tp)
+         if (iHxc==1.and..not.l_exchange_batched) H_x=K_exchange_kernel_coupling(iq, BS_n_g_exch,              &
 &                                 BS_T_grp(i_Tgrp_p),i_Tp, BS_T_grp(i_Tgrp_k),i_Tk) 
          !
          ! ALDA
          if (iHxc==2) then
            if(l_tddft_rsum)     H_x=H_x+TDDFT_ALDA_eh_space_R_kernel(is_k,os_k,is_p,os_p,tddft_wf,'CPL')
-           if(l_tddft_gsum)     H_x=H_x+TDDFT_ALDA_eh_space_G_kernel_coupling(BS_n_g_fxc,&
+           if(l_tddft_gsum.and.     l_tddft_batched) H_x=H_x+H_tddft_batched(i_Tk,i_Tp)
+           if(l_tddft_gsum.and..not.l_tddft_batched) H_x=H_x+TDDFT_ALDA_eh_space_G_kernel_coupling(BS_n_g_fxc,&
 &                                 BS_T_grp(i_Tgrp_p),i_Tp, BS_T_grp(i_Tgrp_k),i_Tk)
          endif
          !
@@ -975,6 +1002,13 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
    endif
    !
    !DEV_OMP end parallel
+   !
+   if (l_exchange_batched) then
+     YAMBO_FREE(H_x_batched)
+   endif
+   if (l_tddft_batched) then
+     YAMBO_FREE(H_tddft_batched)
+   endif
    !
    call timing(trim(section_title)//' sum',OPR='stop')
    !
