@@ -85,6 +85,7 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
  ! GPU: matrix elements of the exchange and G-space ALDA kernels for the whole block
  logical           :: l_batched,l_no_batched,l_iHxc_batched
  complex(SP), allocatable :: H_kernel_batched(:,:)
+ complex(SP)       :: H_coef
  !
  ! ... Kernel loop
  !
@@ -96,7 +97,7 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
  !
  real(SP),    allocatable :: BS_max_val_CPU(:),rho(:)
  !
- external :: K_exchange_batched,K_tddft_batched,K_block_tables,K_block_assemble
+ external :: K_exchange_batched,K_tddft_batched,K_correlation_batched,K_correlation_batched_free,K_block_tables,K_block_assemble
  !
  interface
    subroutine K_kernel_default(iq,Xk,q,iHxc,i_block,i_Tgrp_k,i_Tgrp_p,H_pos_start,Co,mode_now,&
@@ -352,6 +353,7 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
  l_iHxc_batched=.false.
  if (iHxc==1) l_iHxc_batched=l_batched
  if (iHxc==2) l_iHxc_batched=l_batched.and.l_tddft_gsum.and.n_sp_pol==1
+ if (iHxc==3) l_iHxc_batched=l_batched.and..not.l_BS_magnons
    !
  if ((.not.l_bs_exch).and.iHxc==1) cycle
  !
@@ -671,6 +673,8 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
      YAMBO_ALLOC(H_kernel_batched,(BS_T_grp(i_Tgrp_k)%size,BS_T_grp(i_Tgrp_p)%size))
      if (iHxc==1) call K_exchange_batched(iq,mode_now,BS_n_g_exch,BS_T_grp(i_Tgrp_k),BS_T_grp(i_Tgrp_p),H_kernel_batched)
      if (iHxc==2) call K_tddft_batched(mode_now,BS_n_g_fxc,BS_T_grp(i_Tgrp_k),BS_T_grp(i_Tgrp_p),H_kernel_batched)
+     if (iHxc==3) call K_correlation_batched(iq,i_block,i_Tgrp_k,i_Tgrp_p,H_pos_start,mode_now,Xk,q,l_std_alg,&
+&                                             win1_ID,win2_ID,H_kernel_batched)
    endif
    !
    ! Transition Loops
@@ -678,9 +682,15 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
    !
    if (l_iHxc_batched) then
      !
-     ! exchange or G-space ALDA: the matrix elements are already available for the whole block
+     ! exchange, G-space ALDA or correlation: the matrix elements of the whole block are already available
      call K_block_tables(i_block,i_Tgrp_k,i_Tgrp_p,H_pos_start,mode_now)
-     call K_block_assemble(i_block,i_Tgrp_k,i_Tgrp_p,H_pos_start,Co,mode_now,&
+     ! Matrix element = sqrt(f_k) (H_x*Co-H_c) sqrt(f_p), with H_x=0 for the correlation
+     H_coef=Co
+     if (iHxc==3) then
+       H_coef=-cmplx(1._SP,0._SP,SP)
+       if (l_tddft.and.WF_exx_fraction>0._SP) H_coef=-cmplx(WF_exx_fraction,0._SP,SP)
+     endif
+     call K_block_assemble(i_block,i_Tgrp_k,i_Tgrp_p,H_pos_start,H_coef,mode_now,&
 &                          l_matrix_init,l_write_kernel,H_kernel_batched)
      !
    else
@@ -774,6 +784,7 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
    !
    YAMBO_FREE_GPU(DEV_VAR(RIM_W)) 
    YAMBO_FREE(RIM_W)
+   call K_correlation_batched_free()
  endif
  !
  if ( (iHxc==1 .and. l_bs_exch_wf_in_loop) .or. (iHxc==2.and.l_bs_tddft_wf_in_loop.and.l_tddft_gsum)) then

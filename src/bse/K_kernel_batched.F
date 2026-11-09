@@ -239,12 +239,15 @@ end subroutine K_tddft_batched
 !
 !
 !
-subroutine K_block_assemble(i_block,i_Tgrp_k,i_Tgrp_p,H_pos_start,Co,mode_now,l_matrix_init,l_write_kernel,H_x_block)
+subroutine K_block_assemble(i_block,i_Tgrp_k,i_Tgrp_p,H_pos_start,coef,mode_now,l_matrix_init,l_write_kernel,H_x_block)
  !
  ! Assembles the kernel block i_block from the matrix elements H_x_block(i_Tk,i_Tp) of the
- ! exchange or TDDFT kernel (computed for the whole block by K_exchange_batched or K_tddft_batched):
+ ! exchange, TDDFT or correlation kernel (computed for the whole block by K_exchange_batched,
+ ! K_tddft_batched or K_correlation_batched):
  !
- !  BS_blk(i_block)%mat(i_Tk,i_Tp) = sqrt(f_k) * H_x * Co * sqrt(f_p)          (times i for the coupling)
+ !  BS_blk(i_block)%mat(i_Tk,i_Tp) = sqrt(f_k) * H_x * coef * sqrt(f_p)          (times i for the coupling)
+ !
+ ! with coef=Co for exchange and TDDFT, and coef=-1 (or -WF_exx_fraction) for correlation.
  !
  ! added to the previous value of the matrix if .not.l_matrix_init.
  ! It does what the transitions loop of K_kernel_default does for these two kernels, but
@@ -256,7 +259,7 @@ subroutine K_block_assemble(i_block,i_Tgrp_k,i_Tgrp_p,H_pos_start,Co,mode_now,l_
  implicit none
  !
  integer,      intent(in) :: i_block,i_Tgrp_k,i_Tgrp_p,H_pos_start(2)
- complex(SP),  intent(in) :: Co
+ complex(SP),  intent(in) :: coef
  character(1), intent(in) :: mode_now
  logical,      intent(in) :: l_matrix_init,l_write_kernel
  complex(SP),  intent(in) :: H_x_block(BS_T_grp(i_Tgrp_k)%size,BS_T_grp(i_Tgrp_p)%size)
@@ -291,7 +294,7 @@ subroutine K_block_assemble(i_block,i_Tgrp_k,i_Tgrp_p,H_pos_start,Co,mode_now,l_
        if (BS_blk(i_block)%done(i_Tk,i_Tp)=="t") cycle
      endif
      !
-     mat_tmp=sqrt_f_k(i_Tk)*(H_x_block(i_Tk,i_Tp)*Co-cZERO)*sqrt_f_itp
+     mat_tmp=sqrt_f_k(i_Tk)*(H_x_block(i_Tk,i_Tp)*coef-cZERO)*sqrt_f_itp
      if (mode_now=="C") mat_tmp=cI*mat_tmp
      !
      if (     l_matrix_init) BS_blk(i_block)%mat(i_Tk,i_Tp) = mat_tmp
