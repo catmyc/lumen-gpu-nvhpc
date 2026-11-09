@@ -25,6 +25,7 @@ subroutine WF_symm_kpoint_g_tmp(b_to_load,ik,i_sp_pol,isymm,ig0,WF,WF_k_out)
  &                       dl_sop,S_contains_TR,nsym
 #if defined _GPU
  use devxlib,       ONLY:devxlib_memcpy_d2d,devxlib_conjg_d
+ use gpu_m,         ONLY:gpu_devsync
 #endif
  !
  implicit none
@@ -46,6 +47,9 @@ subroutine WF_symm_kpoint_g_tmp(b_to_load,ik,i_sp_pol,isymm,ig0,WF,WF_k_out)
  complex(SP) :: gphase,kphase
  !
  integer :: ib,i_wf,isymm_m1
+#if defined _GPU
+ integer :: i_gpu_sync
+#endif
  integer :: ic,ic_max,ig,igp,igr,igs,i_spinor
  !
  ic_max=wf_nc_k(ik)
@@ -180,6 +184,10 @@ subroutine WF_symm_kpoint_g_tmp(b_to_load,ik,i_sp_pol,isymm,ig0,WF,WF_k_out)
 #if defined _GPU
    if(S_contains_TR(isymm)) call devxlib_conjg_d(WF_k_tmp)
    call devxlib_memcpy_d2d(WF_p_out,WF_k_tmp)
+   !
+   ! The copy can be asynchronous: wait for it before WF_k_tmp (a device array local to the
+   ! routine) is zeroed for the next band, or released when the routine returns.
+   i_gpu_sync=gpu_devsync()
 #else
    if(S_contains_TR(isymm)) WF_k_tmp=conjg(WF_k_tmp)
    WF_p_out=WF_k_tmp
