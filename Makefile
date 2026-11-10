@@ -48,8 +48,14 @@ SC_PROJ  = yambo_sc ypp_sc
 RT_PROJ  = yambo_rt ypp_rt
 NL_PROJ  = yambo_nl ypp_nl
 FL_PROJ  = yambo_fl ypp_fl
-MAIN     = $(CORE) $(PH_PROJ) $(SC_PROJ) $(RT_PROJ) $(NL_PROJ) $(FL_PROJ)
-ALL      = $(CORE) $(PH_PROJ) $(SC_PROJ) $(RT_PROJ) $(NL_PROJ) $(FL_PROJ)
+# nl and fl need double precision: they are skipped by main/all in single precision
+ifeq ($(strip $(double)),)
+  DP_PROJ =
+else
+  DP_PROJ = $(NL_PROJ) $(FL_PROJ)
+endif
+MAIN     = $(CORE) $(PH_PROJ) $(SC_PROJ) $(RT_PROJ) $(DP_PROJ)
+ALL      = $(CORE) $(PH_PROJ) $(SC_PROJ) $(RT_PROJ) $(DP_PROJ)
 BROKEN   =
 SCRIPTS  = ydb.pl
 EXE      = $(CORE) $(PH_PROJ) $(SC_PROJ) $(RT_PROJ) $(NL_PROJ) $(FL_PROJ) $(BROKEN) $(SCRIPTS)
@@ -328,6 +334,10 @@ yambo_rt: ham-libs
 	@+LIBS="$(PJ_RTLIBS)";BASE="yambo_rt";$(mk_lib_nohelper)
 	@+X2DO="yambo_rt";BASE=yambo_rt;XLIBS="$(PJ_RTLIBS_LD)";$(mk_exe_nohelper)
 
+ifeq ($(strip $(double)),)
+yambo_nl yambo_fl ypp_nl ypp_fl:
+	@echo "$@ needs a double-precision build: reconfigure with --enable-dp"; exit 1
+else
 yambo_nl: yambo_rt
 	@+LIBS="$(PJ_NLLIBS)";BASE="yambo_nl";$(mk_lib_nohelper)
 	@+X2DO="yambo_nl";BASE=yambo_nl;XLIBS="$(PJ_NLLIBS_LD)";$(mk_exe_nohelper)
@@ -335,6 +345,7 @@ yambo_nl: yambo_rt
 yambo_fl: yambo_nl yambo_sc
 	@+LIBS="$(PJ_FLLIBS)";BASE="yambo_fl";$(mk_lib_nohelper)
 	@+X2DO="yambo_fl";BASE=yambo_fl;XLIBS="$(PJ_FLLIBS_LD)";$(mk_exe_nohelper)
+endif
 
 
 #
@@ -382,6 +393,7 @@ ypp_rt: ypp yambo_rt
 	@+LIBS="$(YPPRT_LIBS)";BASE="ypp_rt";$(mk_lib_nohelper)
 	@+X2DO="ypp_rt";BASE=ypp_rt;XLIBS="$(YPPRT_MAIN_LIBS_LD)";X_ypp_LIBS="$(YPPRT_LIBS_LD)";$(mk_exe_nohelper)
 
+ifneq ($(strip $(double)),)
 ypp_nl: ypp_rt yambo_nl
 	@+LIBS="$(YPPNL_LIBS)";BASE="ypp_nl";$(mk_lib_nohelper)
 	@+X2DO="ypp_nl";BASE=ypp_nl;XLIBS="$(YPPNL_MAIN_LIBS_LD)";X_ypp_LIBS="$(YPPNL_LIBS_LD)";$(mk_exe_nohelper)
@@ -389,6 +401,7 @@ ypp_nl: ypp_rt yambo_nl
 ypp_fl: ypp_nl yambo_fl
 	@+LIBS="$(YPPFL_LIBS)";BASE="ypp_fl";$(mk_lib_nohelper)
 	@+X2DO="ypp_fl";BASE=ypp_fl;XLIBS="$(YPPFL_MAIN_LIBS_LD)";X_ypp_LIBS="$(YPPFL_LIBS_LD)";$(mk_exe_nohelper)
+endif
 
 #
 # Cleans
