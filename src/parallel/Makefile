@@ -102,7 +102,7 @@ define mk_exe
  $(PREFIX)(echo "$(fc) $(fcflags) $(lf90include) $(lf90libinclude) -o $(target) $(objs) $(yambo_libs) $(ext_libs)" >> $(STDLOG); \
   eval $(fc) $(fcflags) $(lf90include) $(lf90libinclude) -o $(target) $(objs) $(yambo_libs) $(ext_libs) || exit 1; \
   if test ! -d $(exec_prefix); then mkdir $(exec_prefix); fi; \
-  if test ! -L $(exec_prefix)/$(target); then ln -sr $(target) $(exec_prefix); fi; \
+  if test ! -L $(exec_prefix)/$(target); then ln -s $$(pwd)/$(target) $(exec_prefix); fi; \
   $(ECHO) "\t[$(wdir)] $(target) (link)" )
 endef
 
@@ -159,7 +159,7 @@ define modmove
  for modfile in $$MODS ; do \
   modfname=`basename $$modfile` ;\
   if test ! -L $(compdir)/include/$$modfname; then \
-  ln -sr $$modfile $(compdir)/include/ ;\
+  ln -s $$modfile $(compdir)/include/ ;\
   fi; \
  done)
 endef
@@ -174,8 +174,8 @@ endef
 
 define mk_lib_links
  $(PREFIX)(if test -f $(target) && test ! -L $(libdir)/$(target); then \
-   echo "ln -sr $(target) $(libdir)" >> $(STDLOG); \
-   ln -sr $(target) $(libdir); \
+   echo "ln -s $$(pwd)/$(target) $(libdir)" >> $(STDLOG); \
+   ln -s $$(pwd)/$(target) $(libdir); \
    chmod u+x $(target); \
   fi )
 endef

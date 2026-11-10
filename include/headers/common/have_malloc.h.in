@@ -6,14 +6,6 @@
   Authors (see AUTHORS file for details): AM
 */
 
-/* include/headers/common/have_malloc.h.  Generated from have_malloc.h.in by configure.  */
-
-/* do we have the mallinfo structure (see clib/memstat.c) ?
-
-#undef HAVE_MALLINFO
-
-#cmakedefine01 HAVE_MALLINFO
-
-*/
+/* do we have the mallinfo structure (see clib/memstat.c) ? */
 
 #undef HAVE_MALLINFO
