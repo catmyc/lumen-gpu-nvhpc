@@ -5,8 +5,8 @@ ELPH_databases_grids_map.o : mod_ELPH.o
 ELPH_databases_load.o : mod_ELPH.o
 ELPH_databases_symmetrize.o : mod_ELPH.o
 ELPH_gsqF_to_Sigma.o : mod_ELPH.o
-ELPH_QP_hooks.o : mod_ELPH.o
 ELPH_Hamiltonian.o : mod_ELPH.o
+ELPH_QP_hooks.o : mod_ELPH.o
 ELPH_Sigma_c_engine.o : mod_ELPH.o
 ELPH_Sigma_c.o : mod_ELPH.o
 ELPH_simmetrize_and_distribute_gsqF.o : mod_ELPH.o
@@ -83,6 +83,15 @@ ELPH_Hamiltonian.o : $(realpath $(includedir)/stderr.mod)
 ELPH_Hamiltonian.o : $(realpath $(includedir)/units.mod)
 ELPH_Hamiltonian.o : $(realpath $(includedir)/y_memory_alloc.mod)
 ELPH_Hamiltonian.o : $(realpath $(includedir)/y_memory.mod)
+ELPH_QP_hooks.o : $(realpath $(includedir)/descriptors.mod)
+ELPH_QP_hooks.o : $(realpath $(includedir)/drivers.mod)
+ELPH_QP_hooks.o : $(realpath $(includedir)/global_xc.mod)
+ELPH_QP_hooks.o : $(realpath $(includedir)/io_int.mod)
+ELPH_QP_hooks.o : $(realpath $(includedir)/pars.mod)
+ELPH_QP_hooks.o : $(realpath $(includedir)/qp_m.mod)
+ELPH_QP_hooks.o : $(realpath $(includedir)/units.mod)
+ELPH_QP_hooks.o : $(realpath $(includedir)/y_memory_alloc.mod)
+ELPH_QP_hooks.o : $(realpath $(includedir)/y_memory.mod)
 ELPH_Sigma_c_engine.o : $(realpath $(includedir)/d_lattice.mod)
 ELPH_Sigma_c_engine.o : $(realpath $(includedir)/electrons.mod)
 ELPH_Sigma_c_engine.o : $(realpath $(includedir)/frequency.mod)
@@ -92,15 +101,6 @@ ELPH_Sigma_c_engine.o : $(realpath $(includedir)/qp_m.mod)
 ELPH_Sigma_c_engine.o : $(realpath $(includedir)/r_lattice.mod)
 ELPH_Sigma_c_engine.o : $(realpath $(includedir)/y_memory_alloc.mod)
 ELPH_Sigma_c_engine.o : $(realpath $(includedir)/y_memory.mod)
-ELPH_QP_hooks.o : $(realpath $(includedir)/descriptors.mod)
-ELPH_QP_hooks.o : $(realpath $(includedir)/drivers.mod)
-ELPH_QP_hooks.o : $(realpath $(includedir)/global_xc.mod)
-ELPH_QP_hooks.o : $(realpath $(includedir)/io_int.mod)
-ELPH_QP_hooks.o : $(realpath $(includedir)/pars.mod)
-ELPH_QP_hooks.o : $(realpath $(includedir)/qp_m.mod)
-ELPH_QP_hooks.o : $(realpath $(includedir)/units.mod)
-ELPH_QP_hooks.o : $(realpath $(includedir)/y_memory.mod)
-ELPH_QP_hooks.o : $(realpath $(includedir)/y_memory_alloc.mod)
 ELPH_Sigma_c.o : $(realpath $(includedir)/com.mod)
 ELPH_Sigma_c.o : $(realpath $(includedir)/d_lattice.mod)
 ELPH_Sigma_c.o : $(realpath $(includedir)/drivers.mod)
