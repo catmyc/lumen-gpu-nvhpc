@@ -7,7 +7,9 @@
 !
 ! headers
 !
+#if defined _ELPA
 #include <elpa/elpa_version.h>
+#endif
 !
 subroutine LDIAGO_driver(i_BS_mat, diago_mat, mpicxt, blacs_blk_size, BS_energies, BS_VR, &
     & neigs_this_cpu, neig_shift, neigs_range, eigvals_range, &
