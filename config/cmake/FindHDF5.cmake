@@ -64,6 +64,16 @@ if(HDF5_FOUND)
     ${HDF5_LIBRARY}
   )
 
+  # Compression libraries HDF5 may depend on (as done in config/m4/hdf5_f90.m4):
+  # added only if present on the system, after the HDF5 libraries
+  find_library(HDF5_Z_LIBRARY  NAMES z)
+  find_library(HDF5_SZ_LIBRARY NAMES sz)
+  foreach(_l HDF5_Z_LIBRARY HDF5_SZ_LIBRARY)
+    if(${_l})
+      list(APPEND HDF5_LIBRARIES ${${_l}})
+    endif()
+  endforeach()
+
   message(STATUS "Found HDF5 Fortran: ${HDF5_LIBRARIES}")
   message(STATUS "HDF5 include dir: ${HDF5_INCLUDE_DIR}")
 endif()
