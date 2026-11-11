@@ -42,7 +42,7 @@ subroutine WF_symm_kpoint_g_tmp(b_to_load,ik,i_sp_pol,isymm,ig0,WF,WF_k_out)
  complex(SP)              DEV_ATTR :: ssop_loc(n_spinor,n_spinor)
  integer                  DEV_ATTR :: wf_tab_loc(wf_ng,3)
  !
- real(SP)    :: krot(3),G_cc(3)
+ real(SP)    :: krot(3),tr_sign
  complex(SP) :: gphase,kphase
  !
  integer :: ib,i_wf,isymm_m1
@@ -58,6 +58,8 @@ subroutine WF_symm_kpoint_g_tmp(b_to_load,ik,i_sp_pol,isymm,ig0,WF,WF_k_out)
  !
  if(isymm==idt_index.and.ig0==1) then
    WF_k_out=cZERO
+   nullify(WF_p)
+   nullify(WF_p_out)
    do ib=b_to_load(1),b_to_load(2)
      i_wf=WF%index(ib,ik,i_sp_pol)
      WF_p => DEV_VAR(WF%c)(:,:,i_wf)
@@ -74,6 +76,8 @@ subroutine WF_symm_kpoint_g_tmp(b_to_load,ik,i_sp_pol,isymm,ig0,WF,WF_k_out)
          ig=DEV_VAR(wf_igk)(ic,ik)
          WF_p_out(ig,1)=WF_p(ig,1)
        enddo
+       !DEV_OMPGPU end target
+       !DEV_ACC_DEBUG end data
        !
      else
        !
@@ -87,6 +91,8 @@ subroutine WF_symm_kpoint_g_tmp(b_to_load,ik,i_sp_pol,isymm,ig0,WF,WF_k_out)
          WF_p_out(ig,1)=WF_p(ig,1)
          WF_p_out(ig,2)=WF_p(ig,2)
        enddo
+       !DEV_OMPGPU end target
+       !DEV_ACC_DEBUG end data
        !
      endif
      !
@@ -103,19 +109,14 @@ subroutine WF_symm_kpoint_g_tmp(b_to_load,ik,i_sp_pol,isymm,ig0,WF,WF_k_out)
  !krot=matmul(dl_sop(:,:,isymm),krot)
  krot=matmul(rl_sop(:,:,isymm),k_pt(ik,:))
  call c2a(v_in=krot,mode='ki2c')
- kphase=cmplx(cos(dot_product(dl_tra(:,isymm),krot)),sin(dot_product(dl_tra(:,isymm),krot)))
  !
- G_cc=g_vec(ig0,:)
- call c2a(v_in=G_cc,mode='ki2c')
- gphase=cmplx(cos(dot_product(dl_tra(:,isymm),G_cc)),sin(dot_product(dl_tra(:,isymm),G_cc)))
+ ! Phase of the exact rotated function psi(g^-1 r), with g: r -> R r - t.
+ ! Each plane wave at K=R(k+G) gets exp(i t.K). For TR-derived syms the phase is applied
+ ! before the complex conjugation, where K is opposite to the true rotation of k+G.
  !
- kphase=kphase*gphase
- !
- !if(ik==13) then
- !  call c2a(v_in=krot,mode='kc2i')
- !  call c2a(v_in=G_cc,mode='kc2i')
- !  write(*,*) isymm,isymm_m1,ig0,kphase,gphase,dot_product(dl_tra(:,isymm),G_cc),G_cc,krot
- !endif
+ tr_sign=1._SP
+ if (S_contains_TR(isymm)) tr_sign=-1._SP
+ kphase=cmplx(cos(tr_sign*dot_product(dl_tra(:,isymm),krot)),sin(tr_sign*dot_product(dl_tra(:,isymm),krot)))
  !
  if (n_spinor==2) ssop_loc=DEV_VAR(spin_sop)(:,:,isymm)
  !
@@ -126,6 +127,9 @@ subroutine WF_symm_kpoint_g_tmp(b_to_load,ik,i_sp_pol,isymm,ig0,WF,WF_k_out)
    wf_tab_loc(ic,2)=igr
    wf_tab_loc(ic,3)=DEV_VAR(G_m_G)(igr,ig0)
  enddo
+ !
+ nullify(WF_p)
+ nullify(WF_p_out)
  !
  do ib=b_to_load(1),b_to_load(2)
    !
@@ -146,9 +150,11 @@ subroutine WF_symm_kpoint_g_tmp(b_to_load,ik,i_sp_pol,isymm,ig0,WF,WF_k_out)
        ig =wf_tab_loc(ic,1)
        igr=wf_tab_loc(ic,2)
        igs=wf_tab_loc(ic,3)
-       gphase=cmplx(cos(DEV_VAR(g_phs)(igr,isymm)),sin(DEV_VAR(g_phs)(igr,isymm)))
-       WF_k_tmp(igs,1)=WF_p(ig,1)*conjg(gphase)*conjg(kphase)
+       gphase=cmplx(cos(tr_sign*DEV_VAR(g_phs)(igr,isymm)),-sin(tr_sign*DEV_VAR(g_phs)(igr,isymm)))
+       WF_k_tmp(igs,1)=WF_p(ig,1)*gphase*kphase
      enddo
+     !DEV_OMPGPU end target
+     !DEV_ACC_DEBUG end data
      !
    else
      !
@@ -161,11 +167,13 @@ subroutine WF_symm_kpoint_g_tmp(b_to_load,ik,i_sp_pol,isymm,ig0,WF,WF_k_out)
        ig =wf_tab_loc(ic,1)
        igr=wf_tab_loc(ic,2)
        igs=wf_tab_loc(ic,3)
-       gphase=cmplx(cos(DEV_VAR(g_phs)(igr,isymm)),sin(DEV_VAR(g_phs)(igr,isymm)))
+       gphase=cmplx(cos(tr_sign*DEV_VAR(g_phs)(igr,isymm)),-sin(tr_sign*DEV_VAR(g_phs)(igr,isymm)))
        WF_k_tmp(igs,1)=ssop_loc(1,1)*WF_p(ig,1)+ssop_loc(1,2)*WF_p(ig,2)
        WF_k_tmp(igs,2)=ssop_loc(2,1)*WF_p(ig,1)+ssop_loc(2,2)*WF_p(ig,2)
-       WF_k_tmp(igs,:)=WF_k_tmp(igs,:)*conjg(gphase)*conjg(kphase)
+       WF_k_tmp(igs,:)=WF_k_tmp(igs,:)*gphase*kphase
      enddo
+     !DEV_OMPGPU end target
+     !DEV_ACC_DEBUG end data
    endif
    !
    ! take care of time reversal if needed

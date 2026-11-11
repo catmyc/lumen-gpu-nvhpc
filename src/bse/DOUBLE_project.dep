@@ -45,6 +45,7 @@
  K_multiply_by_V_transpose.o
  K_multiply_by_V_transpose_slepc.o
  K_observables.o
+ K_output.o
  K_restart.o
  K_screened_interaction.o
  K_shell_matrix.o

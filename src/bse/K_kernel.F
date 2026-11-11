@@ -166,13 +166,13 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
    !
    if (BS_res_K_corr.or.BS_res_K_exchange)     section_title=trim(section_title)//" (Resonant"
    if (BS_K_is_ALDA     )                      section_title=trim(section_title)//" ALDA"
-   if (BS_res_K_corr    )                      section_title=trim(section_title)//" CORRRELATION"
+   if (BS_res_K_corr    )                      section_title=trim(section_title)//" CORRELATION"
    if (BS_res_K_exchange)                      section_title=trim(section_title)//" EXCHANGE"
    if (BS_res_K_corr.or.BS_res_K_exchange)     section_title=trim(section_title)//")"
    !
    if (BS_cpl_K_corr.or.BS_cpl_K_exchange)     section_title=trim(section_title)//" (Coupling"
    if (BS_K_is_ALDA.and.BS_cpl_K_exchange)     section_title=trim(section_title)//" ALDA"
-   if (BS_cpl_K_corr    )                      section_title=trim(section_title)//" CORRRELATION"
+   if (BS_cpl_K_corr    )                      section_title=trim(section_title)//" CORRELATION"
    if (BS_cpl_K_exchange)                      section_title=trim(section_title)//" EXCHANGE"
    if (BS_cpl_K_corr.or.BS_cpl_K_exchange)     section_title=trim(section_title)//")"
    !
@@ -221,7 +221,7 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
  if (l_bs_corr) then
    O_ng_shift=qindx_B_max
    if ( non_symmorphic_syms .and. nsym>1) then
-     ! Default is direct algorithm, unless imposed from input
+     ! Default is direct algorithm. The standard one can be imposed from input
      call parser('ImposeStdAlg',l_std_alg)
      l_dir_alg=.not.l_std_alg
    else
@@ -653,8 +653,7 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
    !
    call OPENMP_update(master_thread) 
    !
-   !
-   ! Allocate variables tddft_wf variables neeeded within the OMP loop
+   ! Allocate tddft_wf variables neeeded within the OMP loop
    if (l_tddft_rsum.and.iHxc==2) then
      YAMBO_ALLOC(tddft_wf%WF_symm1,(rho_map_size,n_spinor))
      YAMBO_ALLOC(tddft_wf%WF_symm2,(rho_map_size,n_spinor))
@@ -680,7 +679,6 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
    do i_Tp=1,BS_T_grp(i_Tgrp_p)%size
      do i_Tk=1,BS_T_grp(i_Tgrp_k)%size
        !
-       ! skip this block if already done
        !
        if (BS_blk(i_block)%done(i_Tk,i_Tp)=="t".and.l_BSE_restart) cycle
        !
@@ -803,11 +801,14 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
        !
        if (iHxc==3) then 
          !
-         if (iq_W_bz/=iq_W_bz_mq.or.iq_W/=iq_W_mq.or.iq_W_s/=iq_W_s_mq) call error("Wrong transferred momentum")
+         if (iq_W_bz/=iq_W_bz_mq.or.iq_W/=iq_W_mq.or.iq_W_s/=iq_W_s_mq) &
+&           call error("Wrong transferred momentum")
          !
-         !if ( G_m_G(ig_W,ig_W_mq) /= G_m_G(ig_kmq,ig_pmq) )             call error("Wrong gvector shifts")
+         !if ( G_m_G(ig_W,ig_W_mq) /= G_m_G(ig_kmq,ig_pmq) ) &
+!&          call error("Wrong gvector shifts")
          !
-         if ( (.not.BS_W_is_diagonal) .and. S_contains_TR(iq_W_s) .and. i_space_inv == 0 ) iq_W=q%nibz+iq_W
+         if ( (.not.BS_W_is_diagonal) .and. S_contains_TR(iq_W_s) &
+         &                .and. i_space_inv == 0 ) iq_W=q%nibz+iq_W
          !
        endif
        !
@@ -838,7 +839,7 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
 &                                   i_k_s,i_kp_s,i_c_k,i_c_p,i_kmq_s,i_kp_mq_s,i_v_k,i_v_p,     &
 &                                   i_kmq_t,i_pmq_t,i_k_sp_pol_c,i_p_sp_pol_c,i_k_sp_pol_v,i_p_sp_pol_v,  &
 &                                   iq_W,iq_W_s,ig_W,i_k_s_m1,iq_W_s_mq,ig_W_mq,i_kmq_s_m1,&
-&                                   BS_n_g_W,O1,O2,O_times_W)
+&                                   BS_n_g_W,O1,O2,O_times_W,i_p_s,i_pmq_s)
            if (l_dir_alg)       H_c=K_correlation_kernel_dir(i_block,i_p,i_pmq, &
 &                                   i_k_s,i_p_s, i_c_k,i_c_p,i_kmq_s,i_pmq_s  ,i_v_k,i_v_p,     &
 &                                   i_kmq_t,i_pmq_t,i_k_sp_pol_c,i_p_sp_pol_c,i_k_sp_pol_v,i_p_sp_pol_v,  &
@@ -877,7 +878,7 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
 &                                 i_k_s,i_kp_s,i_c_k,i_v_p,i_kmq_s,i_kp_mq_s,i_v_k,i_c_p,    &
 &                                 i_kmq_t,i_pmq_t,i_k_sp_pol_c,i_p_sp_pol_v,i_k_sp_pol_v,i_p_sp_pol_c,  &
 &                                 iq_W,iq_W_s,ig_W,i_k_s_m1,iq_W_s_mq,ig_W_mq,i_kmq_s_m1,&
-&                                 BS_n_g_W,O1,O2,O_times_W)
+&                                 BS_n_g_W,O1,O2,O_times_W,i_p_s,i_pmq_s)
            if (l_dir_alg)       H_c=K_correlation_kernel_dir(i_block,i_p,i_pmq, &
 &                                 i_k_s,i_p_s ,i_c_k,i_v_p,i_kmq_s,i_pmq_s  ,i_v_k,i_c_p,    &
 &                                 i_kmq_t,i_pmq_t,i_k_sp_pol_c,i_p_sp_pol_v,i_k_sp_pol_v,i_p_sp_pol_c,  &

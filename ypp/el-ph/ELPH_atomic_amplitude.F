@@ -22,7 +22,7 @@ subroutine ELPH_atomic_amplitude(q)
  use IO_m,                ONLY:manage_action,OP_RD,RD_CL_IF_END,DUMP,RD_CL
  use stderr,              ONLY:intc
  use functions,           ONLY:bose_f
- use ALLOC,               ONLY:ELPH_alloc
+ use ELPH_intfcs,         ONLY:ELPH_alloc
  use stderr,              ONLY:intc
  use y_memory_alloc
  !

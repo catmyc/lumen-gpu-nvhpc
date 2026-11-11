@@ -11,7 +11,7 @@
 !
 subroutine excitons_read(k,Xk,en,Xen,iq,what,verbose,io_err)
  !
- use pars,          ONLY:SP,pi
+ use pars,          ONLY:SP,pi,schlen
  use R_lattice,     ONLY:bz_samp
  use stderr,        ONLY:intc
  use com,           ONLY:msg
@@ -25,7 +25,11 @@ subroutine excitons_read(k,Xk,en,Xen,iq,what,verbose,io_err)
  use YPPm,          ONLY:BS_R_left,BS_R_right,BS_R_left_kerr,BS_R_right_kerr,&
  &                       BS_R_left_magn,BS_R_right_magn,BS_R_right_dich,&
  &                       BS_E,BS_E_SOC_corr,BS_R_PL,Xbsk,MAGNON_Res_threshold,&
- &                       l_magnons
+ &                       l_magnons,EXCITONS_user_indexes,EXCITONS_n_user_states
+ use YPP_post_bse,  ONLY:l_exc_exc_trans
+#if defined _YPP_RT
+ use YPP_real_time, ONLY:l_RT_abs
+#endif
  use y_memory_alloc
  !
  implicit none
@@ -45,8 +49,9 @@ subroutine excitons_read(k,Xk,en,Xen,iq,what,verbose,io_err)
  integer           ::io_ID,i_sec
  integer, external ::io_BS,io_E_SOC_map
  !
- integer                  :: neh
- logical                  :: l_check,l_eigenval,l_eigenvec,l_clean
+ integer                  :: neh,exc_lims(2)
+ logical                  :: l_check,l_eigenval,l_eigenvec,l_clean,l_few_exc
+ character(schlen)        :: mesg
  !
  l_check   =index(what,"check")        >0
  l_eigenval=index(what,"eigenvalues")  >0
@@ -110,11 +115,14 @@ subroutine excitons_read(k,Xk,en,Xen,iq,what,verbose,io_err)
      &       bsL_kerr=BS_R_left_kerr,bsR_kerr=BS_R_right_kerr,bsR_dich=BS_R_right_dich,   &
              bsL_magn=BS_R_left_magn,bsR_magn=BS_R_right_magn,bsR_pl=BS_R_PL)
      if (io_err/=0) then
+       mesg='ndb.BS_diago_Q'//trim(intc(iq))//', SEC '//trim(intc(i_sec))//' not accepted'
        if(i_sec==1) then
-         call warning('Error reading SEC1 in ndb.BS_diago_Qx, this can be due to the missing ndb.dipoles or ndb.ems1')
+         mesg=trim(mesg)//". Provide any auxiliary DBs, i.e. dipoles, ems1, RIM ..."
        else
-         call warning('ndb.BS_diago_Qx, SEC '//trim(intc(i_sec))//', not compatible with ypp input')
+         mesg=trim(mesg)//". Not compatible with ypp input"
        endif
+       call io_disconnect(ID=io_ID)
+       call exp_user_warning(trim(mesg))
        return
      endif
    enddo
@@ -132,11 +140,18 @@ subroutine excitons_read(k,Xk,en,Xen,iq,what,verbose,io_err)
    !
    ! Loading tables and eigenvectors
    !
+   exc_lims=(/1,BSS_n_eig/)
+   l_few_exc=(EXCITONS_n_user_states>1) .and. .not.l_exc_exc_trans
+#if defined _YPP_RT
+   l_few_exc=l_few_exc .and. .not.l_RT_abs
+#endif
+   if (l_few_exc) &
+   & exc_lims=(/EXCITONS_user_indexes(1),EXCITONS_user_indexes(EXCITONS_n_user_states)/)
    YAMBO_ALLOC(BSS_eh_table,(BS_H_dim,5))
-   YAMBO_ALLOC(BS_mat,(BS_H_dim,BSS_n_eig))
+   YAMBO_ALLOC(BS_mat,(BS_H_dim,exc_lims(1):exc_lims(2)))
    !
    call io_control(ACTION=OP_RD_CL,COM=REP,MODE=VERIFY,SEC=(/3/),ID=io_ID)
-   io_err=io_BSS_diago(iq,1,io_ID,Xbsk,BS_mat=BS_mat)
+   io_err=io_BSS_diago(iq,1,io_ID,Xbsk,BS_mat=BS_mat,eig_range=exc_lims)
    if (io_err/=0) call error(' ndb.BSS_diago, SEC 3, not compatible with ypp input')
    !
    ! Create the anti-resonant part of the eh_table

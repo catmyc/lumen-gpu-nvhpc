@@ -728,6 +728,7 @@ TIME_profile_check
 KEEP_OBJS_check
 GAMMA_ONLY_check
 DP_check
+compile_any_intlib
 internal_magma
 compile_magma_fmodules
 compile_magma
@@ -785,6 +786,9 @@ ETSF_LIBS
 internal_etsf
 compile_etsf
 compile_e2y
+ABI_CPP
+compile_a2y_gkkp
+compile_a2y
 IOTK_LIBS
 IOTK_INCS
 internal_iotk
@@ -969,6 +973,7 @@ enable_dp
 enable_keep_extlibs
 enable_keep_src
 enable_keep_objects
+extlibs_path_from_input
 extlibs_path
 SHASH
 SREVISION
@@ -1102,6 +1107,8 @@ with_iotk_libs
 with_iotk_path
 with_iotk_libdir
 with_iotk_includedir
+enable_a2y
+enable_a2y_gkkp
 enable_etsf_io
 with_etsf_io_libs
 with_etsf_io_path
@@ -1834,6 +1841,8 @@ Optional Features:
   --enable-yaml-output          Activate the YAML output support. Default is
                                 no
   --enable-iotk           Activate the IOTK support
+  --enable-a2y            Activate the a2y converter
+  --enable-a2y-gkkp       Activate the a2y gkkp converter
   --enable-etsf-io        Activate the ETSF_IO support
   --enable-cuda-libs-check=yes
                           The configure script will check CUDA installation
@@ -3842,11 +3851,12 @@ ac_link='$CC -o conftest$ac_exeext $CFLAGS $CPPFLAGS $LDFLAGS conftest.$ac_ext $
 ac_compiler_gnu=$ac_cv_c_compiler_gnu
 
 
+#
 SVERSION="5"
 SSUBVERSION="4"
 SPATCHLEVEL="0"
-SREVISION="27364"
-SHASH="23b7fd2159"
+SREVISION="27515"
+SHASH="00fb6eb1e4"
 
 
 
@@ -3937,12 +3947,17 @@ if test ${with_extlibs_path+y}
 then :
   withval=$with_extlibs_path; extlibs_path="$with_extlibs_path"
 else case e in #(
-  e) extlibs_path="${PWD}/lib/external" ;;
+  e) extlibs_path="none" ;;
 esac
 fi
 
-if test x"$extlibs_path" = "xyes"; then extlibs_path="${PWD}/lib/external"; fi
-if test x"$extlibs_path" = "x"; then extlibs_path="${PWD}/lib/external"; fi
+if test x"$extlibs_path" = "xyes" || test x"$extlibs_path" = "xnone"; then
+  extlibs_path="${PWD}/lib/external";
+  extlibs_path_from_input="no";
+else
+  extlibs_path_from_input="yes";
+fi
+
 
 #
 # ============================================================================
@@ -4167,7 +4182,7 @@ else case e in #(
 esac
 fi
 
-if test x"$with_echo" = "x"; then AC_PROG_ECHO; fi
+if test x"$with_echo" = "x"; then MY_PROG_ECHO; fi
 ECHO=$with_echo
 
 #
@@ -5247,7 +5262,8 @@ ac_fn_c_check_member "$LINENO" "struct mallinfo" "arena" "ac_cv_member_struct_ma
 "
 if test "x$ac_cv_member_struct_mallinfo_arena" = xyes
 then :
-  printf "%s\n" "#define HAVE_MALLINFO 1" >>confdefs.h
+
+printf "%s\n" "#define HAVE_MALLINFO 1" >>confdefs.h
 
 fi
 
@@ -5429,8 +5445,6 @@ fi
 #   and this notice are preserved. This file is offered as-is, without any
 #   warranty.
 
-#serial 11
-
 
 # ===========================================================================
 #       http://www.nongnu.org/autoconf-archive/ax_f90_module_flag.html
@@ -5457,8 +5471,6 @@ fi
 #   permitted in any medium without royalty provided the copyright notice
 #   and this notice are preserved. This file is offered as-is, without any
 #   warranty.
-
-#serial 11
 
 
 
@@ -7770,7 +7782,6 @@ INTELVERSION="unknown"
 FCKIND="unknown"
 case "${FC}" in
     *ftn*)
-      FCKIND="cray"
       FCVERSION=`$FC --version`
       ;;
     *abf90*)
@@ -7782,6 +7793,10 @@ case "${FC}" in
       ;;
     *nvfortran*)
       FCKIND="nvfortran"
+      FCVERSION=`$FC --version`
+      ;;
+    *flang*)
+      FCKIND="flang"
       FCVERSION=`$FC --version`
       ;;
     *gfortran*)
@@ -7927,6 +7942,15 @@ i?86*linux*)
     NETCDFFLAGS="-DgFortran"
     DEBUG_FLAGS="-Og -g -Wall -pedantic -fbounds-check -ffpe-trap=invalid,zero,overflow"
     ;;
+  *flang* )
+    SYSFLAGS="-O3 -g -mtune=native -fno-lto"
+    FUFLAGS="-O0 -mtune=native"
+    SLK_FC_FLAGS="-fallow-argument-mismatch"
+    FCMFLAG=""
+    OMPFLAGS="-fopenmp"
+    #NETCDFFLAGS="-DgFortran"
+    #DEBUG_FLAGS="-Og -g -Wall -pedantic -fbounds-check -ffpe-trap=invalid,zero,overflow"
+  ;;
   *ifort* | *ifx* )
     OMPFLAGS="-openmp"
     NETCDFFLAGS="-DpgiFortran"
@@ -7995,6 +8019,15 @@ i?86*linux*)
     def_compiler="-D_PGI"
     DEBUG_FLAGS="-g -Minform=inform -Mbounds -Mchkptr -Mchkstk -Meh_frame"
     ;;
+  *flang* )
+    SYSFLAGS="-O3 -g -mtune=native"
+    FUFLAGS="-O0 -mtune=native"
+    SLK_FC_FLAGS="-fallow-argument-mismatch"
+    FCMFLAG=""
+    OMPFLAGS="-fopenmp"
+    #NETCDFFLAGS="-DgFortran"
+    #DEBUG_FLAGS="-Wall -pedantic -fbounds-check -ffpe-trap=invalid,zero,overflow"
+  ;;
   *gfortran*)
     SYSFLAGS="-O3 -g -mtune=native"
     FUFLAGS="-O0 -g -mtune=native"
@@ -8061,6 +8094,15 @@ ia64*linux* )
     NETCDFFLAGS="-DpgiFortran"
     def_compiler="-D_PGI"
     DEBUG_FLAGS="-g -Minform=inform -Mbounds -Mchkptr -Mchkstk -Meh_frame"
+    ;;
+  *flang*)
+    SYSFLAGS="-O3 -g -mtune=native -fno-lto"
+    FUFLAGS="-O0 -g -mtune=native"
+    SLK_FC_FLAGS="-fallow-argument-mismatch"
+    FCMFLAG=""
+    OMPFLAGS="-fopenmp"
+    #NETCDFFLAGS="-DgFortran"
+    #DEBUG_FLAGS="-Og -g -Wall -pedantic -fbounds-check -ffpe-trap=invalid,zero,overflow"
     ;;
   *gfortran*)
     SYSFLAGS="-O3 -g -mtune=native -fno-lto"
@@ -8134,6 +8176,15 @@ aarch*linux* | arm*linux* )
     NETCDFFLAGS="-DgFortran"
     DEBUG_FLAGS="-Og -g -Wall -pedantic -fbounds-check -ffpe-trap=invalid,zero,overflow"
     ;;
+  *nvfortran* )
+    SYSFLAGS="-O1 -gopt -Mnoframe -Mdalign -Mbackslash -cpp -c++libs"
+    FUFLAGS="-O0 -g -Mbackslash -cpp"
+    FCMFLAG="-Mnomain"
+    OMPFLAGS="-mp"
+    def_compiler="-D_PGI"
+    NETCDFFLAGS="-DpgiFortran"
+    DEBUG_FLAGS="-g -Minform=inform -Mbounds -Mchkptr -Mchkstk -Meh_frame  -Mbackslash -cpp"
+    ;;
   *)
     SYSFLAGS="-g -O"
     FUFLAGS="-O0"
@@ -8158,6 +8209,15 @@ aarch*linux* | arm*linux* )
     def_compiler="-D_PGI"
     NETCDFFLAGS="-DpgiFortran"
     DEBUG_FLAGS="-g -Minform=inform -Mbounds -Mchkptr -Mchkstk -Meh_frame  -Mbackslash -cpp"
+    ;;
+  *flang*)
+    SYSFLAGS="-O3 -g -mtune=native -fno-lto"
+    FUFLAGS="-O0 -g -mtune=native"
+    SLK_FC_FLAGS="-fallow-argument-mismatch"
+    FCMFLAG=""
+    OMPFLAGS="-fopenmp"
+    #NETCDFFLAGS="-DgFortran"
+    #DEBUG_FLAGS="-Og -g -Wall -pedantic -fbounds-check -ffpe-trap=invalid,zero,overflow"
     ;;
   *gfortran*)
     SYSFLAGS="-O3 -g -mtune=native -fno-lto"
@@ -11886,6 +11946,15 @@ url_ydb=https://github.com/yambo-code/ydb.git
 #
 # Copyright (C) 2015 The Yambo Team
 #
+# Authors (see AUTHORS file for details): AF, DS
+#
+
+
+#
+# License-Identifier: GPL
+#
+# Copyright (C) 2015 The Yambo Team
+#
 # Authors (see AUTHORS file for details): AF
 #
 
@@ -14398,7 +14467,8 @@ ac_compile='$FC -c $FCFLAGS $ac_fcflags_srcext conftest.$ac_ext >&5'
 ac_link='$FC -o conftest$ac_exeext $FCFLAGS $LDFLAGS $ac_fcflags_srcext conftest.$ac_ext $LIBS >&5'
 ac_compiler_gnu=$ac_cv_fc_compiler_gnu
 
-    printf "%s\n" "#define _FFTQE 1" >>confdefs.h
+
+printf "%s\n" "#define _FFTQE 1" >>confdefs.h
 
     ac_config_headers="$ac_config_headers lib/fftqe/c_defs.h:lib/fftqe/c_defs.h.in"
 
@@ -15223,6 +15293,7 @@ printf "%s\n" "$enable_elpa" >&6; }
       enable_elpa_omp="yes"
     else
       compile_elpa="yes"
+      ELPA_LIBS="WARNING: internal compilation of ELPA not coded"
     fi
   fi
   #
@@ -15430,9 +15501,9 @@ else case e in #(
 esac
 fi
 
-{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking for deflate in -lsz" >&5
-printf %s "checking for deflate in -lsz... " >&6; }
-if test ${ac_cv_lib_sz_deflate+y}
+{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking for SZ_encoder_enabled in -lsz" >&5
+printf %s "checking for SZ_encoder_enabled in -lsz... " >&6; }
+if test ${ac_cv_lib_sz_SZ_encoder_enabled+y}
 then :
   printf %s "(cached) " >&6
 else case e in #(
@@ -15450,7 +15521,7 @@ cat confdefs.h - <<_ACEOF >conftest.$ac_ext
 #ifdef __cplusplus
 extern "C"
 #endif
-char deflate (void);
+char SZ_encoder_enabled (void);
 #ifdef F77_DUMMY_MAIN
 
 #  ifdef __cplusplus
@@ -15470,16 +15541,16 @@ char deflate (void);
 int
 main (void)
 {
-return deflate ();
+return SZ_encoder_enabled ();
   ;
   return 0;
 }
 _ACEOF
 if ac_fn_c_try_link "$LINENO"
 then :
-  ac_cv_lib_sz_deflate=yes
+  ac_cv_lib_sz_SZ_encoder_enabled=yes
 else case e in #(
-  e) ac_cv_lib_sz_deflate=no ;;
+  e) ac_cv_lib_sz_SZ_encoder_enabled=no ;;
 esac
 fi
 rm -f core conftest.err conftest.$ac_objext conftest.beam \
@@ -15487,9 +15558,9 @@ rm -f core conftest.err conftest.$ac_objext conftest.beam \
 LIBS=$ac_check_lib_save_LIBS ;;
 esac
 fi
-{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: $ac_cv_lib_sz_deflate" >&5
-printf "%s\n" "$ac_cv_lib_sz_deflate" >&6; }
-if test "x$ac_cv_lib_sz_deflate" = xyes
+{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: $ac_cv_lib_sz_SZ_encoder_enabled" >&5
+printf "%s\n" "$ac_cv_lib_sz_SZ_encoder_enabled" >&6; }
+if test "x$ac_cv_lib_sz_SZ_encoder_enabled" = xyes
 then :
   use_libsz="yes";
 else case e in #(
@@ -15755,6 +15826,7 @@ ac_compiler_gnu=$ac_cv_fc_compiler_gnu
   # Add zlib dependency if HDF5 libraries were set from library directory
   #
   if test "$use_libz" = "yes" && test x"$with_hdf5_libs" = "x" && test -d "$try_hdf5_libdir"; then try_HDF5_LIBS="$try_HDF5_LIBS -lz" ; fi
+  if test "$use_libsz" = "yes" && test x"$with_hdf5_libs" = "x" && test -d "$try_hdf5_libdir"; then try_HDF5_LIBS="$try_HDF5_LIBS -lsz" ; fi
   #
   if test -d "$try_hdf5_incdir" ; then try_HDF5_INCS="$IFLAG$try_hdf5_incdir" ; fi
   #
@@ -15845,6 +15917,7 @@ printf %s "checking for HDF5 using h5pfc/h5fc system compilers... " >&6; } ;
        try_HDF5_LIBS="-L$try_hdf5_libdir -lhdf5_hl_fortran -lhdf5_fortran -lhdf5_hl -lhdf5"
     fi
     if test "$use_libz" = "yes"; then try_HDF5_LIBS="$try_HDF5_LIBS -lz" ; fi
+    if test "$use_libsz" = "yes"; then try_HDF5_LIBS="$try_HDF5_LIBS -lsz" ; fi
     #
     try_HDF5_INCS="$IFLAG$try_hdf5_incdir" ;
     #
@@ -16970,6 +17043,43 @@ fi
 #
 
 # ============================================================================
+# A2Y compilation
+
+#
+# Check whether --enable-a2y was given.
+if test ${enable_a2y+y}
+then :
+  enableval=$enable_a2y;
+else case e in #(
+  e) enable_a2y="yes" ;;
+esac
+fi
+
+# Check whether --enable-a2y_gkkp was given.
+if test ${enable_a2y_gkkp+y}
+then :
+  enableval=$enable_a2y_gkkp;
+else case e in #(
+  e) enable_a2y_gkkp="no" ;;
+esac
+fi
+
+
+compile_a2y=$enable_a2y
+compile_a2y_gkkp=$enable_a2y_gppk
+
+ABI_CPP=""
+if test "x$enable_a2y_gkkp" = "xyes" ; then
+  ABI_CPP="-D_ELPH -D_ABI_GKKP"
+  compile_a2y_gkkp="yes"
+fi
+#
+
+
+
+#
+
+# ============================================================================
 # ETSF_IO
 
 
@@ -17181,7 +17291,7 @@ fi
 # set from configure flags
 if test x"$acx_libxc_ok" = xno ; then
   #
-  LIBXC_LIBS="-lxcf90 -lxcf03 -lxc"
+  LIBXC_LIBS="-lxcf03 -lxc"
   LIBXC_INCS=""
   #
   if test -d "$with_libxc_path"; then
@@ -17193,7 +17303,7 @@ if test x"$acx_libxc_ok" = xno ; then
   if test -d "$with_libxc_libdir";     then libxc_libdir="$with_libxc_libdir" ; fi
   #
   # dynamic linkage, separate Fortran interface
-  if test ! -z "$libxc_libdir";  then LIBXC_LIBS="-L$libxc_libdir -lxcf90 -lxcf03 -lxc"; fi
+  if test ! -z "$libxc_libdir";  then LIBXC_LIBS="-L$libxc_libdir -lxcf03 -lxc"; fi
   if test ! -z "$libxc_lib64dir"; then LIBXC_LIBS="-L$libxc_lib64dir $LIBXC_LIBS"; fi
   if test ! -z "$libxc_incdir"; then LIBXC_INCS="$IFLAG$libxc_incdir"; fi
   #
@@ -17215,7 +17325,7 @@ rm -f core conftest.err conftest.$ac_objext conftest.beam \
 
   # if dynamic / user provided linkage did not work, try static one
   if test x"$acx_libxc_ok" = xno && test ! -z "$libxc_libdir"; then
-    LIBXC_LIBS="$libxc_libdir/libxcf90.a $libxc_libdir/libxcf03.a  $libxc_libdir/libxc.a"
+    LIBXC_LIBS="$libxc_libdir/libxcf03.a  $libxc_libdir/libxc.a"
     LIBS="$LIBXC_LIBS"
     cat > conftest.$ac_ext <<_ACEOF
 $testprog
@@ -17299,74 +17409,26 @@ testprog_11="      program main
       end"
 
 if test x"$acx_libxc_ok" = xyes; then
-cat > conftest.$ac_ext <<_ACEOF
-$testprog_11
-_ACEOF
-if ac_fn_fc_try_link "$LINENO"
-then :
-  acx_libxc_version=110, acx_libxc_ok=no
-fi
-rm -f core conftest.err conftest.$ac_objext conftest.beam \
-    conftest$ac_exeext conftest.$ac_ext
-cat > conftest.$ac_ext <<_ACEOF
-$testprog_12
-_ACEOF
-if ac_fn_fc_try_link "$LINENO"
-then :
-  acx_libxc_version=120, acx_libxc_ok=no
-fi
-rm -f core conftest.err conftest.$ac_objext conftest.beam \
-    conftest$ac_exeext conftest.$ac_ext
-cat > conftest.$ac_ext <<_ACEOF
-$testprog_20
-_ACEOF
-if ac_fn_fc_try_link "$LINENO"
-then :
-  acx_libxc_version=200, acx_libxc_ok=no
-fi
-rm -f core conftest.err conftest.$ac_objext conftest.beam \
-    conftest$ac_exeext conftest.$ac_ext
-cat > conftest.$ac_ext <<_ACEOF
-$testprog_203
-_ACEOF
-if ac_fn_fc_try_link "$LINENO"
-then :
-  acx_libxc_version=203, acx_libxc_ok=no
-fi
-rm -f core conftest.err conftest.$ac_objext conftest.beam \
-    conftest$ac_exeext conftest.$ac_ext
-cat > conftest.$ac_ext <<_ACEOF
-$testprog_21
-_ACEOF
-if ac_fn_fc_try_link "$LINENO"
-then :
-  acx_libxc_version=210, acx_libxc_ok=no
-fi
-rm -f core conftest.err conftest.$ac_objext conftest.beam \
-    conftest$ac_exeext conftest.$ac_ext
-cat > conftest.$ac_ext <<_ACEOF
-$testprog_4x
-_ACEOF
-if ac_fn_fc_try_link "$LINENO"
-then :
-  acx_libxc_version=400, acx_libxc_ok=no
-fi
-rm -f core conftest.err conftest.$ac_objext conftest.beam \
-    conftest$ac_exeext conftest.$ac_ext
+#AC_LINK_IFELSE($testprog_11,  [acx_libxc_version=110, acx_libxc_ok=no ], [])
+#AC_LINK_IFELSE($testprog_12,  [acx_libxc_version=120, acx_libxc_ok=no ], [])
+#AC_LINK_IFELSE($testprog_20,  [acx_libxc_version=200, acx_libxc_ok=no ], [])
+#AC_LINK_IFELSE($testprog_203, [acx_libxc_version=203, acx_libxc_ok=no ], [])
+#AC_LINK_IFELSE($testprog_21,  [acx_libxc_version=210, acx_libxc_ok=no ], [])
+#AC_LINK_IFELSE($testprog_4x,  [acx_libxc_version=400, acx_libxc_ok=no ], [])
 cat > conftest.$ac_ext <<_ACEOF
 $testprog_5x
 _ACEOF
 if ac_fn_fc_try_link "$LINENO"
 then :
-  acx_libxc_version=5,   acx_libxc_ok=yes
+  acx_libxc_version=f03,   acx_libxc_ok=yes
 fi
 rm -f core conftest.err conftest.$ac_objext conftest.beam \
     conftest$ac_exeext conftest.$ac_ext
 
 printf "%s\n" "#define LIBXC_VERSION $acx_libxc_version" >>confdefs.h
 
-{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: Found external LibXC version=$acx_libxc_version (should be 5)" >&5
-printf "%s\n" "Found external LibXC version=$acx_libxc_version (should be 5)" >&6; }
+{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: Found external LibXC version=$acx_libxc_version" >&5
+printf "%s\n" "Found external LibXC version=$acx_libxc_version" >&6; }
 fi
 
 if test x"$acx_libxc_ok" = xyes; then
@@ -17383,9 +17445,9 @@ if test x"$acx_libxc_ok" = xno; then
   internal_libxc="yes"
   # version 5 is used
   #LIBXC_LIBS="${extlibs_path}/${FCKIND}/${FC}/lib/libxcf90.a ${extlibs_path}/${FCKIND}/${FC}/lib/libxcf03.a  ${extlibs_path}/${FCKIND}/${FC}/lib/libxc.a"
-  LIBXC_LIBS="-L${extlibs_path}/${FCKIND}/${FC}/lib/ -lxcf90 -lxcf03 -lxc"
+  LIBXC_LIBS="-L${extlibs_path}/${FCKIND}/${FC}/lib/ -lxcf03 -lxc"
   LIBXC_INCS="$IFLAG${extlibs_path}/${FCKIND}/${FC}/include"
-  if test -e "${extlibs_path}/${FCKIND}/${FC}/lib/libxc.a" && test -e "${extlibs_path}/${FCKIND}/${FC}/lib/libxcf90.a" && test -e ${extlibs_path}/${FCKIND}/${FC}/lib/libxcf03.a; then
+  if test -e "${extlibs_path}/${FCKIND}/${FC}/lib/libxc.a" && test -e ${extlibs_path}/${FCKIND}/${FC}/lib/libxcf03.a; then
     compile_libxc="no"
     { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: Compatible external LibXC not found/specified. Found internal already compiled." >&5
 printf "%s\n" "Compatible external LibXC not found/specified. Found internal already compiled." >&6; }
@@ -18272,24 +18334,22 @@ ac_compiler_gnu=$ac_cv_fc_compiler_gnu
 
 compile_chase="no"
 internal_chase="no"
+have_chase_cuda="no"
 external_chase="yes"
 
 
 
 
+{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking for CHASE" >&5
+printf %s "checking for CHASE... " >&6; }
+
 if test "$enable_chase" = "yes"
 then
-	if test x"$with_chase_libdir" != "x"
-	then
-		echo "LIBDIR = ${with_chase_libdir}"
-	else
+	if test x"$with_chase_libdir" == "x"; then
 		with_chase_libdir="${ChASEROOT}/build/lib64"
 	fi
 
-	if test x"$with_chase_includedir" != "x"
-	then
-		echo "INCLUDEDIR = ${with_chase_includedir}"
-	else
+	if test x"$with_chase_includedir" == "x"; then
 		with_chase_includedir="${ChASEROOT}/build/include"
 	fi
 
@@ -18309,75 +18369,42 @@ then
         #        cd ../..
         #fi
 
-        as_ac_File=`printf "%s\n" "ac_cv_file_"$with_chase_libdir/libchase_c.a"" | sed "$as_sed_sh"`
-{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking for \"$with_chase_libdir/libchase_c.a\"" >&5
-printf %s "checking for \"$with_chase_libdir/libchase_c.a\"... " >&6; }
-if eval test \${$as_ac_File+y}
+        #AC_CHECK_FILE([$with_chase_libdir/libchase_c.a],[],[AC_MSG_ERROR([lchase_c not found   ])])
+        #AC_CHECK_FILE([$with_chase_libdir/libchase_f.a],[],[AC_MSG_ERROR([lchase_f not found   ])])
+        # AC_CHECK_FILE([$with_chase_libdir/libchase_cuda_kernels.a],[have_chase_cuda=yes],[have_chase_cuda=no])
+        chase_missing=""
+        if test -r "${with_chase_libdir}/libchase_c.a"
 then :
-  printf %s "(cached) " >&6
+  have_chase_cuda=yes
 else case e in #(
-  e) test "$cross_compiling" = yes &&
-  as_fn_error $? "cannot check for file existence when cross compiling" "$LINENO" 5
-if test -r ""$with_chase_libdir/libchase_c.a""; then
-  eval "$as_ac_File=yes"
-else
-  eval "$as_ac_File=no"
-fi ;;
+  e) chase_missing="libchase_c.a"  ;;
 esac
 fi
-eval ac_res=\$$as_ac_File
-	       { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: $ac_res" >&5
-printf "%s\n" "$ac_res" >&6; }
-if eval test \"x\$"$as_ac_File"\" = x"yes"
+        if test -r "${with_chase_libdir}/libchase_f.a"
 then :
-
-cat >>confdefs.h <<_ACEOF
-#define `printf "%s\n" "HAVE_"$with_chase_libdir/libchase_c.a"" | sed "$as_sed_cpp"` 1
-_ACEOF
-
+  have_chase_cuda=yes
 else case e in #(
-  e) as_fn_error $? "lchase_c not found   " "$LINENO" 5 ;;
+  e) chase_missing="libchase_f.a"  ;;
+esac
+fi
+        if test -r "${with_chase_libdir}/libchase_cuda_kernels.a"
+then :
+  have_chase_cuda=yes
+else case e in #(
+  e) have_chase_cuda=no  ;;
 esac
 fi
 
-        as_ac_File=`printf "%s\n" "ac_cv_file_"$with_chase_libdir/libchase_f.a"" | sed "$as_sed_sh"`
-{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking for \"$with_chase_libdir/libchase_f.a\"" >&5
-printf %s "checking for \"$with_chase_libdir/libchase_f.a\"... " >&6; }
-if eval test \${$as_ac_File+y}
-then :
-  printf %s "(cached) " >&6
-else case e in #(
-  e) test "$cross_compiling" = yes &&
-  as_fn_error $? "cannot check for file existence when cross compiling" "$LINENO" 5
-if test -r ""$with_chase_libdir/libchase_f.a""; then
-  eval "$as_ac_File=yes"
-else
-  eval "$as_ac_File=no"
-fi ;;
-esac
-fi
-eval ac_res=\$$as_ac_File
-	       { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: $ac_res" >&5
-printf "%s\n" "$ac_res" >&6; }
-if eval test \"x\$"$as_ac_File"\" = x"yes"
-then :
-
-cat >>confdefs.h <<_ACEOF
-#define `printf "%s\n" "HAVE_"$with_chase_libdir/libchase_f.a"" | sed "$as_sed_cpp"` 1
-_ACEOF
-
-else case e in #(
-  e) as_fn_error $? "lchase_f not found   " "$LINENO" 5 ;;
-esac
-fi
-
-        #AC_CHECK_FILES("$with_chase_libdir/libchase_cuda_kernels.a" ,[],[AC_ERROR([lchase_cuda not found])])
 
         CHASE_INCS="${CHASE_INCS} -I$with_chase_includedir"
 
-        CHASE_LIBS="${CHASE_LIBS} -L$with_chase_libdir -lchase_c -lchase_f "
+        if test "$have_chase_cuda" == "yes" ; then
+          CHASE_LIBS="${CHASE_LIBS} -L$with_chase_libdir -lchase_c -lchase_f -lchase_cuda_kernels "
 
-        #AC_SUBST([CHASE_LIBS],["${CHASE_LIBS} -L$with_chase_libdir -lchase_c -lchase_f -lchase_cuda_kernels "])
+        else
+          CHASE_LIBS="${CHASE_LIBS} -L$with_chase_libdir -lchase_c -lchase_f "
+
+        fi
         CHASE_LIBS="${CHASE_LIBS} -lstdc++"
 
 
@@ -18386,25 +18413,23 @@ fi
 
         fi
 
-        if test "$with_cuda_runtime" != "none"; then
-          CHASE_LIBS="${CHASE_LIBS} -lchase_cuda_kernels"
-
-          #AC_SUBST([CHASE_LIBS],["${CHASE_LIBS}  -lcudart -lcublas -lcusolver -lcudart -lcurand -lnccl"])
+        if test x"$chase_missing" == "x"; then
+          def_chase="-D_CHASE"
+          chase_found="external chase library found. Not checked."
+        else
+          def_chase="-D_CHASE"
+          chase_found="no"
         fi
-        #LIBS="${LIBS} ${CHASE_LIBS} "
-        #INCS="${INCS} ${CHASE_INCS} "
-
-	#AC_SUBST(LIBS)
-	#AC_SUBST(INCS)
-
-        #Assuming a CUDA compiler...
-        #LIBS+="-lcudart -lcublas -lcusolver -lcudart -lcurand -lnccl -lstdc++ "
-
-        def_chase="-D_CHASE"
 else
         def_chase=""
+        chase_found="no"
 fi
 
+{ printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: $chase_found" >&5
+printf "%s\n" "$chase_found" >&6; } ;
+
+#AC_SUBST(CHASE_LIBS)
+#AC_SUBST(CHASE_INCS)
 
 
 
@@ -18880,6 +18905,40 @@ fi
 
 #
 
+#
+# ============================================================================
+# Check for any internal library to be compiled
+# ldiago is presently ignored ( @compile_ldiago)
+#
+compile_any_intlib="no";
+if test x"$compile_libxc" = xyes ||
+   test x"$compile_slk" = xyes   ||
+   test x"$compile_elpa" = xyes ||
+   test x"$compile_lapack" = xyes ||
+   test x"$compile_fftw" = xyes ||
+   test x"$compile_fftqe" = xyes ||
+   test x"$compile_iotk" = xyes ||
+   test x"$compile_etsf" = xyes ||
+   test x"$compile_futile" = xyes ||
+   test x"$compile_yaml" = xyes ||
+   test x"$compile_hdf5" = xyes ||
+   test x"$compile_netcdf" = xyes ||
+   test x"$compile_libxc" = xyes ||
+   test x"$compile_devxlib" = xyes ||
+   test x"$compile_petsc" = xyes ||
+   test x"$compile_slepc" = xyes ||
+   test x"$compile_chase" = xyes ||
+   test x"$compile_magma" = xyes ; then
+   #
+   if test x"$extlibs_path_from_input" = "xyes" ; then
+     compile_any_intlib="yes";
+   else
+     compile_any_intlib="extpath_missing";
+   fi
+   #
+fi
+
+#
 # ============================================================================
 # Prepare the REPORT file variables
 

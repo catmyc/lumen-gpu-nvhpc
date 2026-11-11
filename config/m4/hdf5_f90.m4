@@ -47,11 +47,11 @@ fi
 # Other libs
 #
 AC_LANG_PUSH(C)
-AC_CHECK_LIB(z ,   deflate,      [use_libz="yes";   ],[use_libz="no";   ],[])
-AC_CHECK_LIB(sz,   deflate,      [use_libsz="yes";  ],[use_libsz="no";  ],[])
-AC_CHECK_LIB(dl,   dlopen,       [use_libdl="yes";  ],[use_libdl="no";  ],[])
-AC_CHECK_LIB(curl, curl_version, [use_libcurl="yes";],[use_libcurl="no";],[])
-AC_CHECK_LIB(m,    cos,          [use_libm="yes";   ],[use_libm="no";   ],[])
+AC_CHECK_LIB(z ,   [deflate],             [use_libz="yes";   ],[use_libz="no";   ],[])
+AC_CHECK_LIB(sz,   [SZ_encoder_enabled],  [use_libsz="yes";  ],[use_libsz="no";  ],[])
+AC_CHECK_LIB(dl,   [dlopen],              [use_libdl="yes";  ],[use_libdl="no";  ],[])
+AC_CHECK_LIB(curl, [curl_version],        [use_libcurl="yes";],[use_libcurl="no";],[])
+AC_CHECK_LIB(m,    [cos],                 [use_libm="yes";   ],[use_libm="no";   ],[])
 AC_LANG_POP(C)
 #
 # global options
@@ -97,6 +97,7 @@ if test x"$enable_hdf5" = "xyes"; then
   # Add zlib dependency if HDF5 libraries were set from library directory
   #
   if test "$use_libz" = "yes" && test x"$with_hdf5_libs" = "x" && test -d "$try_hdf5_libdir"; then try_HDF5_LIBS="$try_HDF5_LIBS -lz" ; fi
+  if test "$use_libsz" = "yes" && test x"$with_hdf5_libs" = "x" && test -d "$try_hdf5_libdir"; then try_HDF5_LIBS="$try_HDF5_LIBS -lsz" ; fi
   #
   if test -d "$try_hdf5_incdir" ; then try_HDF5_INCS="$IFLAG$try_hdf5_incdir" ; fi
   #
@@ -172,6 +173,7 @@ if test x"$enable_hdf5" = "xyes"; then
        try_HDF5_LIBS="-L$try_hdf5_libdir -lhdf5_hl_fortran -lhdf5_fortran -lhdf5_hl -lhdf5"
     fi
     if test "$use_libz" = "yes"; then try_HDF5_LIBS="$try_HDF5_LIBS -lz" ; fi
+    if test "$use_libsz" = "yes"; then try_HDF5_LIBS="$try_HDF5_LIBS -lsz" ; fi
     #
     try_HDF5_INCS="$IFLAG$try_hdf5_incdir" ;
     #

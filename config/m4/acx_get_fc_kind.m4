@@ -11,7 +11,6 @@ INTELVERSION="unknown"
 FCKIND="unknown"
 case "${FC}" in
     *ftn*)
-      FCKIND="cray"
       FCVERSION=`$FC --version`
       ;;
     *abf90*)
@@ -23,6 +22,10 @@ case "${FC}" in
       ;;
     *nvfortran*)
       FCKIND="nvfortran"
+      FCVERSION=`$FC --version`
+      ;;
+    *flang*)
+      FCKIND="flang"
       FCVERSION=`$FC --version`
       ;;
     *gfortran*)

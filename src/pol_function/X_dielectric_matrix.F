@@ -13,29 +13,31 @@ integer function X_dielectric_matrix(Xen,Xk,q,X,Xw,Dip,SILENT_MODE,CHILD)
  ! 
  ! Calculates and stores on file the dielectric matrix.
  !
- use pars,          ONLY:SP,schlen
+ use pars,          ONLY:SP,schlen,cI
  use drivers,       ONLY:l_alda_fxc,l_gw0,l_life,l_rpa_IP 
  use DIPOLES,       ONLY:DIPOLE_t
  use ALLOC,         ONLY:X_ALLOC_elemental,DIPOLE_ALLOC_global
  use X_m,           ONLY:X_t,self_detect_E_range,X_poles,l_recalculate_X,l_write_disk_Xo,&
 &                        l_X_terminator,X_terminator_Kind,X_mat,X_par,&
 &                        X_DbGd_nkpt_at_q,use_X_DbGd,X_DbGd_nkpt_at_q_table,X_Double_Grid_setup,&
-&                        n_OPTICAL_dir_to_eval,X_par_average
+&                        n_OPTICAL_dir_to_eval
  use LIVE_t,        ONLY:live_timing
  use stderr,        ONLY:intc
  use frequency,     ONLY:w_samp
- use R_lattice,     ONLY:bz_samp,nqibz
- use electrons,     ONLY:levels
+ use R_lattice,     ONLY:bz_samp,nqibz,l_Dirac,Dirac_v_f
+ use electrons,     ONLY:levels,n_sp_pol
  use parallel_int,  ONLY:PP_wait,PARALLEL_global_indexes,PARALLEL_WF_distribute,PARALLEL_WF_index
  use parallel_m,    ONLY:PAR_IND_Q_ibz,PAR_Q_ibz_index,PAR_nQ_ibz,PAR_COM_X_WORLD,&
 &                        PAR_IND_Xk_ibz,PAR_IND_CON_BANDS_X,PAR_IND_VAL_BANDS_X
  use wave_func,     ONLY:WF_buffered_IO,WF,WF_buffer
  use IO_int,        ONLY:io_control,IO_and_Messaging_switch
- use IO_m,          ONLY:OP_RD_CL,OP_APP_CL,VERIFY,REP,io_RESPONSE
+ use IO_m,          ONLY:OP_RD_CL,OP_APP_CL,VERIFY,REP,io_RESPONSE,OP_WR_CL
+ use com,           ONLY:depth,msg
  use TDDFT,         ONLY:F_xc_gspace
  use interfaces,    ONLY:WF_load,WF_free
  use QP_m,          ONLY:QP_n_W_freqs_redux
- use matrix,        ONLY:MATRIX_reset,MATRIX_copy
+ use matrix,        ONLY:MATRIX_reset
+ use parser_m,      ONLY:parser
  use y_memory_alloc
  !
  implicit none
@@ -53,11 +55,13 @@ integer function X_dielectric_matrix(Xen,Xk,q,X,Xw,Dip,SILENT_MODE,CHILD)
  !
  ! Work Space
  !
+ logical              :: syms_average,dirs_average
  integer              :: iq,ID(2),i_err,X_MEM_n_freqs,io_X_done(nqibz),iq_mem,&
-&                        X_MEM_n_tot_freqs,n_poles,iq_dir
- real(SP)             :: minmax_ehe(2)
+&                        X_MEM_n_tot_freqs,n_poles,drude_n_states
+ real(SP)             :: minmax_ehe(2),q0_save(3),f_eh
  character(1)         :: sec_mode
  character(schlen)    :: X_what
+ logical              :: metal_cond(2)
  !
  ! logicals and control
  !
@@ -65,7 +69,7 @@ integer function X_dielectric_matrix(Xen,Xk,q,X,Xw,Dip,SILENT_MODE,CHILD)
  !
  ! Check if there is a Efield directions average to be done
  !
- call X_AVERAGE_setup("INIT",-1,X%q0)
+ call X_average_init(X%q0,syms_average,dirs_average)
  !
  ! Some check
  !
@@ -81,6 +85,15 @@ integer function X_dielectric_matrix(Xen,Xk,q,X,Xw,Dip,SILENT_MODE,CHILD)
  ! TDDFT KERNEL SETUP (-1 argument)
  !
  call TDDFT_do_X_W_typs(-1,X,Xw)
+ !
+ !Check if to include the Dirac cone Fermi velocity
+ !
+ call parser('graphene',l_Dirac)
+ if(l_Dirac) then
+   call msg('r','Graphene q--> 0 term included')
+   call parser('v_fermi',Dirac_v_f)
+ end if
+ !
  !
  ! Sectioning
  !
@@ -125,9 +138,14 @@ integer function X_dielectric_matrix(Xen,Xk,q,X,Xw,Dip,SILENT_MODE,CHILD)
    if (mod(Xw%n_freqs,2)>0) Xw%n_freqs=Xw%n_freqs+1
    X%mpa_npoles  = Xw%n_freqs/2
    X_MEM_n_freqs =2*X%mpa_npoles
+   !
+   if (Xw%er(2) < Xw%er(1)) then
+     Xw%er(1) = 0.0_SP
+     Xw%er(2) = ( maxval(Xen%E(X%ib(2),:,:)) - minval(Xen%E(X%ib(1),:,:)) ) / 2.0_SP
+   endif
+   !
    X%ordering='t'
    Xw%grid_type="mp"
-   if(Xw%dr(1)<epsilon(1._SP)) call error("Damping = 0.0 not compatible with MPA dielectric constant")
    !
  endif
  !
@@ -200,6 +218,22 @@ integer function X_dielectric_matrix(Xen,Xk,q,X,Xw,Dip,SILENT_MODE,CHILD)
    !
  endif
  !
+ ! GS put a check in MPA for metals and correct first frequency appropriately
+ !
+ if (X%whoami==5) then   
+   ! 
+   call metallic_occupations(Xen,Xk,f_eh,drude_n_states)  
+   ! 
+   metal_cond(1) = any( (/Xen%nbf(:n_sp_pol)/=Xen%nbm(:n_sp_pol)/) )
+   metal_cond(2) = (f_eh>0._SP)
+   !
+   if (Xw%dr(1)<epsilon(1._SP) .and. all((/metal_cond(1:2)/)) ) then
+      call warning("dmXrnge = 0.0 not compatible with MPA dielectric constant for metals, changed to 1.d-4 Ha")
+      call msg('r','')
+      Xw%dr(1)=1.e-4_SP
+   end if
+ end if
+ !
  ! Parallel distribution
  !=======================
  if (.not.(l_life.and.X%iq(1)>1)) then
@@ -267,10 +301,6 @@ integer function X_dielectric_matrix(Xen,Xk,q,X,Xw,Dip,SILENT_MODE,CHILD)
    if (     io_X_done(iq) > 0       ) cycle
    if (.not.PAR_IND_Q_ibz%element_1D(iq)) cycle
    !
-   ! Average setup
-   !
-   call X_AVERAGE_setup("Q-LOOP",iq,X%q0)
-   !
    if (iq/=1) then
      !
      ! TDDFT setup
@@ -297,33 +327,27 @@ integer function X_dielectric_matrix(Xen,Xk,q,X,Xw,Dip,SILENT_MODE,CHILD)
    iq_mem=PAR_Q_ibz_index(iq)
    if (io_RESPONSE) iq_mem=1
    !
+   call X_ALLOC_parallel(X_par(iq_mem),X%ng,Xw%n_freqs,"X")
+   !
    ! Live timing string
    X_what=" "
    !
-   ! n_OPTICAL_dir_to_eval is set in the previous call to X_AVERAGE_setup("Q-LOOP").
-   ! There, for iq>1 n_optical_dir_to_eval is set = 1
+   if (iq==1.and.dirs_average) then
+     q0_save=X%q0
+     call X_average_q0_def(1,X%q0,X_what)
+   endif
    !
-   do iq_dir=1,n_OPTICAL_dir_to_eval
-     !
-     call X_ALLOC_parallel(X_par(iq_mem),X%ng,Xw%n_freqs,"X")
-     !
-     if (n_OPTICAL_dir_to_eval>1) call X_AVERAGE_setup("DIR-LOOP",iq_dir,X%q0)
-     if (n_OPTICAL_dir_to_eval>1) X_what="("//trim(intc(iq_dir))//" of "//trim(intc(n_OPTICAL_dir_to_eval))//")"
-     !
-     call X_irredux(iq,"Xo"//trim(X_what),X_par(iq_mem),Xen,Xk,Xw,X,Dip)  
-     !
-     if (.not.l_rpa_IP) call X_redux(iq,"X"//trim(X_what),X_par(iq_mem),Xw,X)
-     !
-     if (n_OPTICAL_dir_to_eval>1.and.iq_dir==1) call MATRIX_copy(X_par(iq_mem),X_par_average,.TRUE.)
-     if (n_OPTICAL_dir_to_eval>1)               call X_AVERAGE_do_it("ACCUMULATE",X_par(iq_mem))
-     !
-     if (iq_dir<n_OPTICAL_dir_to_eval.and.io_RESPONSE) call MATRIX_reset(X_par(1))
-     !
-   enddo
+   call X_irredux(iq,"Xo"//trim(X_what),X_par(iq_mem),Xen,Xk,Xw,X,Dip)
    !
-   if (n_OPTICAL_dir_to_eval>1) then
-     call X_AVERAGE_do_it("DUMP",X_par(iq_mem))
-     call X_AVERAGE_setup("CLOSE",iq,X%q0)
+   ! Average, option 1, symmetrize via symmetry operations Xo
+   if (iq==1.and.syms_average) call X_symmetrize_q0(X_par(1),X%ng,Xw)
+   !
+   if (.not.l_rpa_IP) call X_redux(iq,"X"//trim(X_what),X_par(iq_mem),Xw,X)
+   !
+   ! Average, option 2: Selected-dirs Integration Method (SIM) for X
+   if (iq==1.and.dirs_average) then
+     call X_average_q0(X_par(1),Xen,Xk,Xw,X,Dip)
+     X%q0=q0_save
    endif
    !
    ! X_par => X_mat : this is needed when the I/O is off

@@ -148,6 +148,8 @@ subroutine DEV_SUB(WF_apply_symm)(isc,WF_symm)
    ! Take care of transialtions
    krot=matmul(rl_sop(:,:,isymm),k_pt(isc(2),:))
    call c2a(v_in=krot,mode='ki2c')
+   ! exp(i t.Rk) for g: r -> R r - t. Sign is flipped for TR-derived syms (phase is applied before conjg)
+   if (S_contains_TR(isymm)) krot=-krot
    kphase=cmplx(cos(dot_product(dl_tra(:,isymm),krot)),sin(dot_product(dl_tra(:,isymm),krot)))
 #ifdef _GPU_LOC
    if (n_spinor==1) then
@@ -158,7 +160,7 @@ subroutine DEV_SUB(WF_apply_symm)(isc,WF_symm)
      !DEV_OMPGPU teams loop
      !DEV_OMP parallel do default(shared), private(ifft)
      do ifft = 1, fft_size
-       WF_symm(ifft,1)=WF_symm(ifft,1)*conjg(kphase)
+       WF_symm(ifft,1)=WF_symm(ifft,1)*kphase
      enddo
      !DEV_OMPGPU end target
      !DEV_ACC_DEBUG end data
@@ -170,14 +172,14 @@ subroutine DEV_SUB(WF_apply_symm)(isc,WF_symm)
      !DEV_OMPGPU teams loop
      !DEV_OMP parallel do default(shared), private(ifft)
      do ifft = 1, fft_size
-       WF_symm(ifft,1)=WF_symm(ifft,1)*conjg(kphase)
-       WF_symm(ifft,2)=WF_symm(ifft,2)*conjg(kphase)
+       WF_symm(ifft,1)=WF_symm(ifft,1)*kphase
+       WF_symm(ifft,2)=WF_symm(ifft,2)*kphase
      enddo
      !DEV_OMPGPU end target
      !DEV_ACC_DEBUG end data
    endif
 #else
-   WF_symm=WF_symm*conjg(kphase)
+   WF_symm=WF_symm*kphase
 #endif
  endif
  !

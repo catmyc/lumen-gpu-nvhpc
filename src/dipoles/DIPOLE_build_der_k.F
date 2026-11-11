@@ -19,10 +19,9 @@ subroutine DIPOLE_build_der_k(Xen,Xk,Dip,direction_is_todo)
  use units,          ONLY:HA2EV
  use LIVE_t,         ONLY:live_timing
  use electrons,      ONLY:levels,n_sp_pol
- use DIPOLES,        ONLY:DIPOLE_t,DIP_S,DIP_iR,DIP_v,l_force_SndOrd,&
+ use DIPOLES,        ONLY:DIPOLE_t,DIP_iR,DIP_v,l_force_SndOrd,&
                           der_k_obs,x_space_obs
  use R_lattice,      ONLY:bz_samp,k_map
- use vec_operate,    ONLY:k_periodic_idx,degeneration_finder
  use matrix_operate, ONLY:hermitian
  use parallel_m,     ONLY:PAR_IND_DIPk_ibz,PAR_DIPk_ibz_index,PAR_IND_DIPk_ibz_ID,&
 &                         PAR_DIPk_nbz,PAR_IND_CON_BANDS_DIP, PAR_IND_VAL_BANDS_DIP, &
@@ -44,16 +43,15 @@ subroutine DIPOLE_build_der_k(Xen,Xk,Dip,direction_is_todo)
  !
  ! Work Space
  !
- integer     :: ik,i_sp_pol,id_red,idx(3),idir,ic,ik_mem,ikbz,iv
- integer     :: istep,max_step,ikm1,ikp1
- complex(SP), allocatable :: U_l(:,:,:),U_r(:,:,:),Der_k_red(:,:,:),Der_k_cart(:,:,:),delta(:,:)
+ integer     :: ik,i_sp_pol,id_red,idir,ic,ik_mem,ikbz,iv,ib
+ integer     :: istep,max_step
+ complex(SP), allocatable :: U_l(:,:,:,:,:),U_r(:,:,:,:,:)
+ complex(SP), allocatable :: Der_k_red(:,:,:),Der_k_cart(:,:,:),delta(:,:)
  !
- logical     :: deg_table_k(Dip%ib(2),Dip%ib(2)),deg_table_kp(Dip%ib(2),Dip%ib(2)),deg_table_km(Dip%ib(2),Dip%ib(2))
- integer     :: ib,ibp,i_grp,first_el_k(Dip%ib(2)),n_of_el_k(Dip%ib(2)),n_deg_grp_k
  real(SP)    :: Ev_m_Ec_KS,deg_thresh
  character(1)::str(3)=(/'x','y','z'/)
  !
- call timing("DIPOLE_buil_derk",OPR="start")
+ call timing("DIPOLE_build_derk",OPR="start")
  !
  if(.not.Dip%force_v_g_space) Dip%Vnl_included=.true.
  !
@@ -72,8 +70,9 @@ subroutine DIPOLE_build_der_k(Xen,Xk,Dip,direction_is_todo)
  !
  call live_timing("Build Rotation Matrices:",PAR_IND_DIPk_bz%n_of_elements(PAR_IND_DIPk_bz_ID+1)*n_sp_pol)
  !
- YAMBO_ALLOC(U_l,(Dip%ib(2),Dip%ib(2),3))
- YAMBO_ALLOC(U_r,(Dip%ib(2),Dip%ib(2),3))
+ YAMBO_ALLOC(U_l,(Dip%ib(2),Dip%ib(2),3,2,3))
+ YAMBO_ALLOC(U_r,(Dip%ib(2),Dip%ib(2),3,2,3))
+ !
  YAMBO_ALLOC(Der_k_cart,(Dip%ib(2),Dip%ib(2),3))
  YAMBO_ALLOC(Der_k_red,(Dip%ib(2),Dip%ib(2),2))
  YAMBO_ALLOC(delta,(Dip%ib(2),Dip%ib(2)))
@@ -84,7 +83,6 @@ subroutine DIPOLE_build_der_k(Xen,Xk,Dip,direction_is_todo)
  enddo
  !
  Dip%Energy_threshold=max(Dip%Energy_threshold,0.001/HA2EV)
- deg_thresh=Dip%Energy_threshold
  !
  do i_sp_pol=1,n_sp_pol
    !
@@ -93,24 +91,9 @@ subroutine DIPOLE_build_der_k(Xen,Xk,Dip,direction_is_todo)
      if (.not.PAR_IND_DIPk_ibz%element_1D(ik)) cycle
      !
      ik_mem=PAR_DIPk_ibz_index(ik)
-     !
      ikbz=Xk%k_table(ik,1)
      !
-     call degeneration_finder(Dip%ib(2),first_el_k,n_of_el_k,n_deg_grp_k,&
-     &    Er=Xen%E(1:Dip%ib(2),ik,i_sp_pol),deg_accuracy=deg_thresh,Include_single_values=.true.)
-     !
-     deg_table_k=.false.
-     do i_grp=1,n_deg_grp_k
-       do ib=first_el_k(i_grp),first_el_k(i_grp)+n_of_el_k(i_grp)-1
-         do ibp=first_el_k(i_grp),first_el_k(i_grp)+n_of_el_k(i_grp)-1
-           deg_table_k(ib,ibp)=.true.
-           deg_table_k(ibp,ib)=.true.
-         enddo
-       enddo
-     enddo
-     !
-     U_l       =cZERO
-     U_r       =cZERO
+     call build_qr_matrices_ik(i_sp_pol,ikbz,U_r,U_l,Dip%ib(2),3,2,Xen,Xk,Dip%Energy_threshold)
      !
      Der_k_cart=cZERO
      Der_k_red =cZERO
@@ -124,31 +107,14 @@ subroutine DIPOLE_build_der_k(Xen,Xk,Dip,direction_is_todo)
        !
        do istep=1,max_step
          ! 
-         idx=k_map%k_map_inv(ikbz,:)
-         idx(id_red)=idx(id_red)+istep
-         idx=k_periodic_idx(idx,k_map)
-         ikp1=k_map%k_map_dir(idx(1),idx(2),idx(3))
-         !
-         idx=k_map%k_map_inv(ikbz,:)
-         idx(id_red)=idx(id_red)-istep
-         idx=k_periodic_idx(idx,k_map)
-         ikm1=k_map%k_map_dir(idx(1),idx(2),idx(3))
-         !
-         U_r(:,:,1)=          DIP_S(:,:,id_red+(istep-1)*3,ikbz,i_sp_pol)
-         call zeroing_disconnected_blocks(Xen,Xk,(/1,Dip%ib(2)/),ikp1,i_sp_pol,&
-         &                         deg_table_k,deg_thresh,U_r(:,:,1),U_r(:,:,2))
-         U_r(:,:,3)=U_r(:,:,2)
-         call SERIAL_SVD(Dip%ib(2),U_r(:,:,3),'uni',0)
-         !
-         U_l(:,:,1)=hermitian(DIP_S(:,:,id_red+(istep-1)*3,ikm1,i_sp_pol))
-         call zeroing_disconnected_blocks(Xen,Xk,(/1,Dip%ib(2)/),ikm1,i_sp_pol,&
-         &                         deg_table_k,deg_thresh,U_l(:,:,1),U_l(:,:,2))
-         U_l(:,:,3)=U_l(:,:,2)
-         call SERIAL_SVD(Dip%ib(2),U_l(:,:,3),'uni',0)
-         !
          ! Yambo version
-         Der_k_red(:,:,istep)=+matmul(U_r(:,:,1),hermitian(U_r(:,:,3)) )  &
-         &                    -matmul(U_l(:,:,1),hermitian(U_l(:,:,3)) )
+         ! From checks against the g_space dipoles, also the derk dipoles
+         ! emerging from the next lines have the inverted indexes, i.e.
+         ! Der_k_red(ic,iv)=<iv|r|ic>. To check where this inversion takes place
+         ! because it is not evident from the equations / implementation
+         ! See also: https://gitlab.com/lumen-code/lumen/-/work_items/290
+         Der_k_red(:,:,istep)=+matmul(U_r(:,:,1,istep,id_red),hermitian(U_r(:,:,3,istep,id_red)) )  &
+         &                    -matmul(U_l(:,:,1,istep,id_red),hermitian(U_l(:,:,3,istep,id_red)) )
          ! Virk-Sipe version
          !Der_k_red(:,:,istep)=+matmul((U_r(:,:,1)-U_r(:,:,2)),hermitian(U_r(:,:,3)) )  &
          !&                    -matmul((U_l(:,:,1)-U_l(:,:,2)),hermitian(U_l(:,:,3)) )
@@ -223,6 +189,7 @@ subroutine DIPOLE_build_der_k(Xen,Xk,Dip,direction_is_todo)
  !
  YAMBO_FREE(U_l)
  YAMBO_FREE(U_r)
+ !
  YAMBO_FREE(Der_k_red)
  YAMBO_FREE(Der_k_cart)
  YAMBO_FREE(delta)
@@ -239,10 +206,91 @@ subroutine DIPOLE_build_der_k(Xen,Xk,Dip,direction_is_todo)
    Dip%computed=trim(Dip%computed)//trim(x_space_obs)//" [X-space]"
  endif
  !
- call timing("DIPOLE_buil_derk",OPR="stop")
+ call timing("DIPOLE_build_derk",OPR="stop")
  return
  !
 end subroutine DIPOLE_build_der_k
+!
+!
+subroutine build_qr_matrices_ik(i_sp_pol,ikbz,U_r,U_l,ndip,nmat,nmax,Xen,Xk,deg_thresh)
+ !
+ use pars,           ONLY:SP,cZERO
+ use DIPOLES,        ONLY:DIP_S,l_force_SndOrd
+ use R_lattice,      ONLY:bz_samp,k_map
+ use electrons,      ONLY:levels,n_sp_pol
+ use matrix_operate, ONLY:hermitian
+ use vec_operate,    ONLY:k_periodic_idx,degeneration_finder
+ !
+ implicit none
+ !
+ integer,     intent(in)  :: i_sp_pol,ikbz,ndip,nmat,nmax
+ real(SP),    intent(in)  :: deg_thresh
+ complex(SP), intent(out) :: U_l(ndip,ndip,nmat,nmax,3)
+ complex(SP), intent(out) :: U_r(ndip,ndip,nmat,nmax,3)
+ !
+ type(levels),  intent(in) :: Xen
+ type(bz_samp), intent(in) :: Xk
+ !
+ ! Workspace
+ !
+ integer     :: ik,ib,ibp,i_grp,first_el_k(ndip),n_of_el_k(ndip),n_deg_grp_k
+ integer     :: istep,max_step,ikm1,ikp1,idx(3),id_red,idir
+ logical     :: deg_table_k(ndip,ndip)
+ !
+ ik=Xk%sstar(ikbz,1)
+ !
+ call degeneration_finder(ndip,first_el_k,n_of_el_k,n_deg_grp_k,&
+ &    Er=Xen%E(1:ndip,ik,i_sp_pol),deg_accuracy=deg_thresh,Include_single_values=.true.)
+ !
+ deg_table_k=.false.
+ do i_grp=1,n_deg_grp_k
+   do ib=first_el_k(i_grp),first_el_k(i_grp)+n_of_el_k(i_grp)-1
+     do ibp=first_el_k(i_grp),first_el_k(i_grp)+n_of_el_k(i_grp)-1
+       deg_table_k(ib,ibp)=.true.
+       deg_table_k(ibp,ib)=.true.
+     enddo
+   enddo
+ enddo
+ !
+ U_l=cZERO
+ U_r=cZERO
+ !
+ do id_red=1,3  ! Loop on the three crystal directions in the BZ
+   !
+   if(k_map%max_kdir(id_red)==1) cycle ! Non-periodic direction, skip calculation
+   !
+   max_step=1 ! Only the first neighbor
+   if(k_map%max_kdir(id_red)>=6.and..not.l_force_SndOrd) max_step=nmax
+   !
+   do istep=1,max_step
+     ! 
+     idx=k_map%k_map_inv(ikbz,:)
+     idx(id_red)=idx(id_red)+istep
+     idx=k_periodic_idx(idx,k_map)
+     ikp1=k_map%k_map_dir(idx(1),idx(2),idx(3))
+     !
+     idx=k_map%k_map_inv(ikbz,:)
+     idx(id_red)=idx(id_red)-istep
+     idx=k_periodic_idx(idx,k_map)
+     ikm1=k_map%k_map_dir(idx(1),idx(2),idx(3))
+     !
+     U_r(:,:,1,istep,id_red)=          DIP_S(:,:,id_red+(istep-1)*3,ikbz,i_sp_pol)
+     call zeroing_disconnected_blocks(Xen,Xk,(/1,ndip/),ikp1,i_sp_pol,&
+     &                         deg_table_k,deg_thresh,U_r(:,:,1,istep,id_red),U_r(:,:,2,istep,id_red))
+     U_r(:,:,3,istep,id_red)=U_r(:,:,2,istep,id_red)
+     call SERIAL_SVD(ndip,U_r(:,:,3,istep,id_red),'uni',0)
+     !
+     U_l(:,:,1,istep,id_red)=hermitian(DIP_S(:,:,id_red+(istep-1)*3,ikm1,i_sp_pol))
+     call zeroing_disconnected_blocks(Xen,Xk,(/1,ndip/),ikm1,i_sp_pol,&
+     &                         deg_table_k,deg_thresh,U_l(:,:,1,istep,id_red),U_l(:,:,2,istep,id_red))
+     U_l(:,:,3,istep,id_red)=U_l(:,:,2,istep,id_red)
+     call SERIAL_SVD(ndip,U_l(:,:,3,istep,id_red),'uni',0)
+     !
+   enddo
+   !
+ enddo
+ !
+end subroutine build_qr_matrices_ik
 !
 !
 subroutine zeroing_disconnected_blocks(Xen,Xk,nb,ikpbz,i_sp_pol,deg_table_k,deg_thresh,U_in,U_out)

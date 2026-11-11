@@ -53,7 +53,7 @@ integer function io_EXCPH_gkkp(ID)
 &                         def_variable_bulk,io_variable_bulk,io_fragment
  use EXCPH,          ONLY:EXCPH_Gkkp,EXCPH_sum,EXCPH_states,&
 &                         BS_EXCPH_E,ph_EXCPH_E,EXCPH_q,L_kind_in,L_kind_out,Sat_alloc, &
-&                         EXCPH_gkkp_alloc
+&                         EXCPH_gkkp_alloc,EXCPH_states_db,EXCPH_sum_db
  use IO_int,         ONLY:io_variable_elemental,def_variable_elemental
  use ELPH,           ONLY:ph_modes
  use stderr,         ONLY:intc
@@ -92,12 +92,18 @@ integer function io_EXCPH_gkkp(ID)
    call io_elemental(ID,&
 &       VAR=" Number of qpoints (BZ)   :",I0=nqbz,CHECK=.true.,OP=(/"=="/))
    !
-   ! The DB ranges must contain the input ones (input >= db(1), input <= db(2))
-   call io_elemental(ID,&
-&       VAR=" Exciton states           :",I1=EXCPH_states,CHECK=.true.,OP=(/">=","<="/))
+   ! The DB ranges must contain the input ones (input >= db(1), input <= db(2)).
+   ! DB_I1 always returns the DB value regardless of IO mode; I1 (the user range)
+   ! is preserved in VERIFY mode and is what the OP-based subset check operates on.
+   ! The header must therefore be read in VERIFY mode for the check to be enforced.
    !
    call io_elemental(ID,&
-&       VAR=" Exciton sum (scattered)  :",I1=EXCPH_sum,CHECK=.true.,OP=(/">=","<="/))
+&       VAR=" Exciton states           :",I1=EXCPH_states,DB_I1=EXCPH_states_db,&
+&       CHECK=.true.,OP=(/">=","<="/))
+   !
+   call io_elemental(ID,&
+&       VAR=" Exciton sum (scattered)  :",I1=EXCPH_sum,DB_I1=EXCPH_sum_db,&
+&       CHECK=.true.,OP=(/">=","<="/))
    !
    call io_elemental(ID,&
 &       VAR=" Phonon modes            :",I0=ph_modes,CHECK=.true.,OP=(/"=="/))
@@ -107,7 +113,8 @@ integer function io_EXCPH_gkkp(ID)
    io_EXCPH_gkkp=io_status(ID)
    if (io_EXCPH_gkkp/=0) goto 1
    !
-   ! Write only: on read these would overwrite the input ranges with the DB ones
+   ! Write only: on read these would overwrite the input ranges with the DB ones.
+   ! (ph_modes is not duplicated here: it is already stored and checked above)
    if (write_is_on(ID)) then
      call io_bulk(ID,VAR="EXCITON_STATES",VAR_SZ=(/2/))
      call io_bulk(ID,I1=EXCPH_states)
@@ -115,9 +122,6 @@ integer function io_EXCPH_gkkp(ID)
      call io_bulk(ID,VAR="EXCITON_SUM",VAR_SZ=(/2/))
      call io_bulk(ID,I1=EXCPH_sum)
    endif
-   !
-   call io_bulk(ID,VAR="PHONON_MODES",VAR_SZ=(/1/))
-   call io_bulk(ID,I0=ph_modes)
    !
    call def_variable_elemental(ID,"L_kind_in",1,0,0)
    call io_variable_elemental(ID,VAR="[K] L_kind in",CH0=L_kind_in,CHECK=.true.,OP=(/"=="/))
@@ -159,7 +163,9 @@ integer function io_EXCPH_gkkp(ID)
    if (master_cpu) call io_variable_bulk(ID_frag,1,R1=EXCPH_q(iq,:))
  endif
  !
- ! The on-disk variable keeps the FULL dimensions on write and read.
+ ! The on-disk variable keeps the FULL dimensions on write and read, and
+ ! its indices are the absolute state indices (EXCPH_Gkkp is allocated
+ ! with absolute bounds), so write and read use the same origin.
  ! On write, EXCPH_Gkkp may hold only a beta slice (its lower bound in
  ! dim 2 is the first beta state of the slab): the data write puts that
  ! slab at the corresponding offset of the on-disk variable.
@@ -180,7 +186,7 @@ integer function io_EXCPH_gkkp(ID)
 #endif
  if (write_is_on(ID).and.size(EXCPH_Gkkp,2)>0) then
    call io_variable_bulk(ID_frag,1,C3=EXCPH_gkkp,&
-&                        IPOS=(/1,1,lbound(EXCPH_Gkkp,2)-EXCPH_sum(1)+1,1/))
+&                        IPOS=(/1,1,lbound(EXCPH_Gkkp,2),EXCPH_states(1)/))
  endif
  ! On read only the requested (S',S) window is taken from the (possibly larger) DB
  if (read_is_on(ID)) call io_variable_bulk(ID_frag,1,C3=EXCPH_gkkp,&
