@@ -100,7 +100,9 @@ module hip_m
       !
    end interface
 
+#endif
 contains
+#if defined _HIP
 
   subroutine hipcheck(hiperror)
       IMPLICIT NONE
@@ -113,7 +115,6 @@ contains
 
 #else
 
-contains
   !
   ! dummy subroutine to avoid having an empty module
   subroutine hip_dummy__(i)

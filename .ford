@@ -18,6 +18,7 @@ fixed_extensions: f
 fpp_extensions: F
 extra_filetypes: c //
 preprocess: False
+include: ./doc/ford_include
 src_dir: ./src
          ./driver
          ./ypp
@@ -26,7 +27,10 @@ src_dir: ./src
 exclude: src/wf_and_fft/scatter_Bamp_incl.F
          src/wf_and_fft/scatter_Gamp_incl.F
          src/wf_and_fft/WF_apply_symm_incl.F
-         src/wf_and_fft/WF_symm_kpoint_incl.F
+         src/wf_and_fft/scatter_Bamp.F
+         src/wf_and_fft/scatter_Gamp.F
+         src/wf_and_fft/WF_apply_symm.F
+         src/modules/mod_mklfft_gpu.F
 macro: DEV_SUB(x)=x
        DEV_VAR(x)=x
        DEV_ATTR= 
