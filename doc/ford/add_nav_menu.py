@@ -11,31 +11,33 @@ from pathlib import Path
 
 VERSION_SWITCH_JS = r"""
 <script>
-/* Version switcher: lists the releases found in <root>/versions.json (written by update_versions.py)
-   and warns when an old release is being read. Silently does nothing if versions.json is not reachable
-   (e.g. when the pages are opened from the file system). */
+/* Version menu: clicking on "Lumen <version>" (top left) lists the releases found in <root>/versions.json
+   (written by update_versions.py). Choosing one opens the same page in that release, or its main page if the page
+   does not exist there. An old release also shows a banner pointing to the latest one.
+   Silently does nothing more if versions.json is not reachable (e.g. pages opened from the file system). */
 (function () {
   var box = document.getElementById('ford-version-switch');
   if (!box || !window.fetch) return;
-  box.textContent = '';  /* static label is replaced by the selector */
+  var menu = box.querySelector('.dropdown-menu');
   var current = box.dataset.version, root = new URL(box.dataset.root, location.href);
+  function go(v) {
+    var here = location.pathname.slice(root.pathname.length + current.length + 1);
+    var target = new URL(v + '/' + here, root), fallback = new URL(v + '/index.html', root);
+    fetch(target, {method: 'HEAD'}).then(function (r) { location.href = r.ok ? target : fallback; })
+                                   .catch(function () { location.href = fallback; });
+  }
   fetch(new URL('versions.json', root)).then(function (r) { return r.json(); }).then(function (db) {
-    var sel = document.createElement('select');
+    var hr = document.createElement('li');
+    hr.innerHTML = '<hr class="dropdown-divider">';
+    menu.appendChild(hr);
     db.versions.forEach(function (v) {
-      var o = document.createElement('option');
-      o.value = v; o.textContent = v + (v === db.latest ? ' (latest)' : ''); o.selected = (v === current);
-      sel.appendChild(o);
+      var li = document.createElement('li'), a = document.createElement('a');
+      a.className = 'dropdown-item' + (v === current ? ' active' : '');
+      a.href = '#';
+      a.textContent = 'Lumen ' + v + (v === db.latest ? ' (latest)' : '');
+      a.onclick = function (e) { e.preventDefault(); if (v !== current) go(v); };
+      li.appendChild(a); menu.appendChild(li);
     });
-    sel.className = 'form-select form-select-sm';
-    sel.setAttribute('aria-label', 'Documentation version');
-    sel.onchange = function () {
-      /* same page in the other version, if it exists, otherwise its main page */
-      var here = location.pathname.slice(root.pathname.length + current.length + 1);
-      var target = new URL(sel.value + '/' + here, root), fallback = new URL(sel.value + '/index.html', root);
-      fetch(target, {method: 'HEAD'}).then(function (r) { location.href = r.ok ? target : fallback; })
-                                     .catch(function () { location.href = fallback; });
-    };
-    box.appendChild(sel);
     if (db.latest && current !== db.latest && /^[0-9]/.test(current)) {
       var b = document.createElement('div');
       b.style.cssText = 'background:#FEF3C7;color:#92400E;border:1px solid #F59E0B;padding:8px 12px;margin:0 0 12px 0;text-align:center;';
@@ -43,7 +45,7 @@ VERSION_SWITCH_JS = r"""
                     '<a href="' + new URL(db.latest + '/index.html', root) + '">Lumen ' + db.latest + '</a>.';
       document.body.insertBefore(b, document.body.firstChild);
     }
-  }).catch(function () { box.textContent = 'Version ' + current; });
+  }).catch(function () {});
 })();
 </script>
 """
@@ -70,7 +72,7 @@ def get_nav_menu_html(depth, version):
         </ul>
       </div>
       <div>
-        <strong style="color: #1F2937;">🛠️ Release {version} documentation</strong>
+        <strong style="color: #1F2937;">🛠️ Release documentation</strong>
         <ul style="list-style: none; padding: 8px 0 0 0; margin: 0;">
           <li><a href="{prefix}page/release/index.html" style="color: #3B82F6;">Overview</a></li>
           <li><a href="{prefix}page/release/INPUT_FLAGS.html" style="color: #3B82F6;">Input Flags</a></li>
@@ -103,28 +105,32 @@ def get_nav_menu_html(depth, version):
     return nav_menu
 
 NAVBAR_ITEM = re.compile(r'<li class="nav-item"><a class="nav-link" href="([^"]*)index\.html">Documentation Pages</a></li>')
+NAVBAR_BRAND = re.compile(r'<a class="navbar-brand" href="([^"]*)">Lumen <small>([^<]*)</small></a>')
 
 
 def patch_navbar(content, version, depth):
-    """Navbar: split the documentation pages in general/release and add the version selector."""
+    """Navbar: "Documentation" (general) and "Release" tabs, and the version menu on "Lumen <version>"."""
     if 'ford-version-switch' in content:
         return content
     root = '../' * (depth + 1)
 
-    def repl(m):
+    def tabs(m):
         base = m.group(1)   # relative path of the page/ folder
         return (
-            '<li class="nav-item dropdown">'
-            '<a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Documentation</a>'
-            '<ul class="dropdown-menu">'
-            f'<li><a class="dropdown-item" href="{base}index.html">All pages</a></li>'
-            f'<li><a class="dropdown-item" href="{base}general/index.html">General (theory and methods)</a></li>'
-            f'<li><a class="dropdown-item" href="{base}release/index.html">Release {version} (input, I/O, implementation)</a></li>'
-            '</ul></li>'
-            f'<li class="nav-item ms-lg-3 d-flex align-items-center" id="ford-version-switch" data-version="{version}" '
-            f'data-root="{root}"><span class="navbar-text">Version {version}</span></li>'
+            f'<li class="nav-item"><a class="nav-link" href="{base}general/index.html">Documentation</a></li>'
+            f'<li class="nav-item"><a class="nav-link" href="{base}release/index.html">Release</a></li>'
         )
-    return NAVBAR_ITEM.sub(repl, content, count=1)
+
+    def brand(m):
+        home, ver = m.group(1), m.group(2)
+        return (
+            f'<div class="dropdown" id="ford-version-switch" data-version="{version}" data-root="{root}">'
+            f'<a class="navbar-brand dropdown-toggle" href="{home}" role="button" data-bs-toggle="dropdown" '
+            f'aria-expanded="false" title="Switch the version of the documentation">Lumen <small>{ver}</small></a>'
+            f'<ul class="dropdown-menu"><li><a class="dropdown-item" href="{home}">Main page</a></li></ul></div>'
+        )
+    content = NAVBAR_ITEM.sub(tabs, content, count=1)
+    return NAVBAR_BRAND.sub(brand, content, count=1)
 
 
 def add_menu_to_file(filepath, doc_dir, version):
