@@ -219,7 +219,7 @@ module fields
   !> Conversion for intensity from $kW/cm^2$: 
   !> $1 \text{ Hartree} / (a_0^2 \text{ atomic\_time}) = 6.4364086 \times 10^{12} kW/cm^2$
   !> In Yambo AU2KWCMm2=6.4364086e+12 and it represents energy density flux over time
-  function Efield_strength(Intensity,unit_system)
+  real(SP) function Efield_strength(Intensity,unit_system)
      ! 
      ! From Octopus ( http://www.tddft.org/programs/octopus )
      !
