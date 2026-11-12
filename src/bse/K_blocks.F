@@ -10,6 +10,21 @@
 #include<y_memory.h>
 #include<parallel_memory.h>
 !
+!> Create and allocate the blocks of the BSE kernel.
+!>
+!> The BSE matrix is split in blocks \f$(i_T,j_T)\f$, each one connecting two groups of e-h transitions
+!> (`BS_T_grp`) at two k-points. Every block (`BS_block` type) stores the indices of the two groups,
+!> its size (rows x columns), its mode (`R`esonant, `A`nti-resonant, `C`oupling) and the matrix itself.
+!>
+!> Only the blocks assigned to the current MPI task (`PAR_IND_T_ordered`) are allocated. The selection rules are:
+!> - without coupling only resonant blocks (and the anti-resonant ones unless `l_BS_ares_from_res`) are kept;
+!> - with coupling and `l_BS_ares_from_res` only R and C blocks are stored, two blocks per pair of groups
+!>   at \f$q=0\f$, since the anti-resonant part follows from the resonant one by symmetry.
+!>
+!> The routine also computes the total memory/IO dimension (`BS_IO_dim`) and the number of blocks per CPU,
+!> which is used for the live timing of the kernel construction.
+!>
+!> @param[in] iq Index of the transferred momentum.
 subroutine K_blocks(iq)
  !
  ! Create and Fill the BSK blocks

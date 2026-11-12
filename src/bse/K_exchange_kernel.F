@@ -10,6 +10,20 @@
 #include<dev_defs.h>
 !
 !
+!> Resonant exchange (local-field) matrix element between two e-h transitions.
+!>
+!> \f[ H^{\rm x}_{T_k T_p} = \sum_{G} \frac{O^*_{T_p}(G)\,O_{T_k}(G)}{|q+G|^2} \f]
+!> where \f$O_T(G)\f$ are the exchange oscillators of the transitions (`BS_T_grp%O_x`) and
+!> `bare_qpg` the bare Coulomb potential denominator \f$|q+G|\f$. The factor \f$4\pi/V\f$ is applied by the caller (`K_kernel`).
+!> The sum is performed on the GPU when compiled with `_GPU`. For spin-polarized magnon calculations the term is zero.
+!>
+!> @param[in] iq          Index of the transferred momentum.
+!> @param[in] BS_n_g_exch Number of G-vectors in the exchange sum.
+!> @param[in] BS_T_grp_ip Transition group of the "p" transition.
+!> @param[in] i_Tp        Index of the transition inside `BS_T_grp_ip`.
+!> @param[in] BS_T_grp_ik Transition group of the "k" transition.
+!> @param[in] i_Tk        Index of the transition inside `BS_T_grp_ik`.
+!> @return    H_x         Exchange matrix element.
 function K_exchange_kernel(iq, BS_n_g_exch, BS_T_grp_ip, i_Tp, BS_T_grp_ik, i_Tk) result(H_x)
   !==============================
   !
@@ -72,6 +86,18 @@ end function K_exchange_kernel
 !
 !
 !
+!> Exchange matrix element of the coupling block of the BSE.
+!>
+!> Same as `K_exchange_kernel` but connecting a resonant with an anti-resonant transition, i.e. without
+!> complex conjugation of the first set of oscillators (beyond the Tamm-Dancoff approximation).
+!>
+!> @param[in] iq          Index of the transferred momentum.
+!> @param[in] BS_n_g_exch Number of G-vectors in the exchange sum.
+!> @param[in] BS_T_grp_ip Transition group of the "p" transition.
+!> @param[in] i_Tp        Index of the transition inside `BS_T_grp_ip`.
+!> @param[in] BS_T_grp_ik Transition group of the "k" transition.
+!> @param[in] i_Tk        Index of the transition inside `BS_T_grp_ik`.
+!> @return    H_x         Coupling exchange matrix element.
 function K_exchange_kernel_coupling(iq, BS_n_g_exch, BS_T_grp_ip, i_Tp, BS_T_grp_ik, i_Tk) result(H_x)
   !==============================
   !
