@@ -223,7 +223,7 @@ zip -r yambo_docs.zip ford_output/
 
 ## 📄 License
 
-Yambo is distributed under **GNU General Public License v2.0 (GPL-2.0)**.  
+Lumen is distributed under **GNU General Public License v2.0 (GPL-2.0)**.  
 See the COPYING file for details.
 
 ---

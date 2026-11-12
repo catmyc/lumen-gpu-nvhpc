@@ -435,7 +435,7 @@ subroutine example_routine(input_param, output_param, inout_param)
 
 ## License
 
-Yambo is distributed under the **GNU General Public License v2.0** (GPL-2.0).
+Lumen is distributed under the **GNU General Public License v2.0** (GPL-2.0).
 
 All material included in this distribution is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later version.
 
