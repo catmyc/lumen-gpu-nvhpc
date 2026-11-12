@@ -22,12 +22,18 @@ subroutine Shift_Current(E,k,Xw,sc_out)
  !
  ! The generalized derivative is evaluated with the gauge-invariant finite difference
  !
- !   r^b_cv r^c_{vc;i} ~ 1/(2 dkappa_i) sum_{s=+-} s  r^b_cv(k) S_vv'(k,k+s) r^c_v'c'(k+s) S_c'c(k+s,k)
+ !   r^b_cv r^c_{vc;i} ~ 1/(2 dkappa_i) sum_{s=+-} s  r^b_cv(k) T_vv'(k,k+s) r^c_v'c'(k+s) T*_cc'(k,k+s)
  !
- ! v' (c') run over the bands degenerate with v (c) at k: the accumulated quantity is then
- ! invariant under U(N) rotations of degenerate subspaces. S are the ground-state overlaps
- ! DIP_S, r the covariant dipoles rotated to the BZ (NR_dipoles_bz). Error O(dk^2).
- ! Reduced -> Cartesian: d/dk_a = sum_i a(i,a)/(2 pi) d/dkappa_i.
+ ! T is the parallel transport k <- k+s. On coarse grids the band with index n at k+s is often
+ ! NOT the continuation of band n at k (crossings, also with bands outside NRBands), and
+ ! |S_nn| << 1. The bands are therefore followed by character: inside the valence and inside
+ ! the conduction manifold each band n at k is matched to the band p(n) at k+s with the largest
+ ! |S_np|^2 (greedy assignment). For each degenerate group G at k the transport is the unitary
+ ! (polar) part of the block S(G,p(G)), i.e. S/|S| for a non-degenerate band. The accumulated
+ ! quantity is gauge invariant and O(dk^2) accurate; on a fine grid it reduces to the plain
+ ! band-index estimator (p(n)=n, |S_nn| -> 1).
+ ! S are the ground-state overlaps DIP_S, r the covariant dipoles rotated to the BZ
+ ! (NR_dipoles_bz). Reduced -> Cartesian: d/dk_a = sum_i a(i,a)/(2 pi) d/dkappa_i.
  !
  ! Output in atomic units (e = hbar = 1, Bohr, Hartree): 1 a.u. = 8.9453 muA/V^2.
  ! sigma^{abc} is real and symmetric in (b,c); it is stored in the real part of sc_out.
@@ -55,14 +61,14 @@ subroutine Shift_Current(E,k,Xw,sc_out)
  ! Work Space
  !
  real(SP), parameter :: deg_thr=1.E-5_SP   ! Ha, degeneracy threshold
- integer     :: i_sp,ikbz,ik,id_red,isg,is,idx(3),iv,ic,nbf,ia,ib,icc,v1,v2,c1,c2,ikn
+ integer     :: i_sp,ikbz,ik,id_red,isg,is,idx(3),iv,ic,nbf,ia,ib,icc,ikn,nb1,nb2
  integer     :: ik_nb(3,2)
- integer,  allocatable :: blo(:),bhi(:)
+ integer,  allocatable :: blo(:),bhi(:),pmap(:)
  real(SP)    :: fac,G(3,3),w_cv,pref
  real(SP),   allocatable :: delta_w(:)
- complex(SP) :: q(3),X(3,3,3)
- complex(SP), allocatable :: Svv(:),Scc(:)
- complex(SP), allocatable :: r_k(:,:,:),r_nb(:,:,:,:,:)
+ complex(SP) :: X(3,3,3)
+ complex(SP), allocatable :: Sk(:,:),Tm(:,:),r_nb(:,:,:)
+ complex(SP), allocatable :: r_k(:,:,:),r_tr(:,:,:,:,:)
  !
  sc_out=cZERO
  !
@@ -71,11 +77,15 @@ subroutine Shift_Current(E,k,Xw,sc_out)
  !
  pref=-pi*spin_occ/2._SP/real(k%nbz,SP)/DL_vol
  !
+ nb1=NR_bands(1)
+ nb2=NR_bands(2)
+ !
  YAMBO_ALLOC(delta_w,(NR_n_freqs))
- YAMBO_ALLOC(blo,(NR_bands(1):NR_bands(2)))
- YAMBO_ALLOC(bhi,(NR_bands(1):NR_bands(2)))
- YAMBO_ALLOC(Svv,(NR_bands(1):NR_bands(2)))
- YAMBO_ALLOC(Scc,(NR_bands(1):NR_bands(2)))
+ YAMBO_ALLOC(blo,(nb1:nb2))
+ YAMBO_ALLOC(bhi,(nb1:nb2))
+ YAMBO_ALLOC(pmap,(nb1:nb2))
+ YAMBO_ALLOC(Sk,(nb1:nb2,nb1:nb2))
+ YAMBO_ALLOC(Tm,(nb1:nb2,nb1:nb2))
  !
  call live_timing("Shift current:",k%nbz*n_sp_pol)
  !
@@ -84,8 +94,9 @@ subroutine Shift_Current(E,k,Xw,sc_out)
    nbf=E%nbf(i_sp)
    if (NR_bands(1)>nbf.or.NR_bands(2)<=nbf) call error(' NRBands must include both valence and conduction bands')
    !
-   YAMBO_ALLOC(r_k, (3,nbf+1:NR_bands(2),NR_bands(1):nbf))
-   YAMBO_ALLOC(r_nb,(3,nbf+1:NR_bands(2),NR_bands(1):nbf,3,2))
+   YAMBO_ALLOC(r_k, (3,nbf+1:nb2,nb1:nbf))
+   YAMBO_ALLOC(r_nb,(3,nbf+1:nb2,nb1:nbf))
+   YAMBO_ALLOC(r_tr,(3,nbf+1:nb2,nb1:nbf,3,2))
    !
    do ikbz=1,k%nbz
      !
@@ -96,7 +107,8 @@ subroutine Shift_Current(E,k,Xw,sc_out)
      call band_groups(E%E(NR_bands(1):nbf,ik,i_sp),deg_thr,NR_bands(1),blo(NR_bands(1):nbf),bhi(NR_bands(1):nbf))
      call band_groups(E%E(nbf+1:NR_bands(2),ik,i_sp),deg_thr,nbf+1,blo(nbf+1:NR_bands(2)),bhi(nbf+1:NR_bands(2)))
      !
-     ! Dipoles at k and at the first neighbours k +/- dk_i (same gauge as DIP_S)
+     ! Dipoles at k, and dipoles at the first neighbours k +/- dk_i transported back to k:
+     !   r_tr^c_cv = sum_{c'v'} T_cc' r^c_c'v'(k+s) T*_vv' ,  so that  r^c_{vc}(transported) = conjg(r_tr)
      !
      call NR_dipoles_bz(ikbz,i_sp,nbf,k,r_k)
      do id_red=1,3
@@ -106,8 +118,29 @@ subroutine Shift_Current(E,k,Xw,sc_out)
          idx=k_map%k_map_inv(ikbz,:)
          idx(id_red)=idx(id_red)+isg*k_map%step
          idx=k_periodic_idx(idx,k_map)
-         ik_nb(id_red,is)=k_map%k_map_dir(idx(1),idx(2),idx(3))
-         call NR_dipoles_bz(ik_nb(id_red,is),i_sp,nbf,k,r_nb(:,:,:,id_red,is))
+         ikn=k_map%k_map_dir(idx(1),idx(2),idx(3))
+         ik_nb(id_red,is)=ikn
+         call NR_dipoles_bz(ikn,i_sp,nbf,k,r_nb)
+         !
+         ! S(k,k+s): DIP_S stores S(k,k+dk); S(k,k-dk) = S(k-dk,k)^+
+         if (isg==1) then
+           Sk=DIP_S(nb1:nb2,nb1:nb2,id_red,ikbz,i_sp)
+         else
+           Sk=conjg(transpose(DIP_S(nb1:nb2,nb1:nb2,id_red,ikn,i_sp)))
+         endif
+         !
+         ! Follow the bands by maximum overlap, separately in valence and conduction
+         call match_bands(nb1,nbf)
+         call match_bands(nbf+1,nb2)
+         !
+         ! Transport matrices T(G,p(G)) = polar part of S(G,p(G)) for each degenerate group G
+         call build_transport(nb1,nbf)
+         call build_transport(nbf+1,nb2)
+         !
+         do icc=1,3
+           r_tr(icc,:,:,id_red,is)=matmul(Tm(nbf+1:nb2,nbf+1:nb2), &
+&                                  matmul(r_nb(icc,:,:),conjg(transpose(Tm(nb1:nbf,nb1:nbf)))))
+         enddo
        enddo
      enddo
      !
@@ -122,29 +155,14 @@ subroutine Shift_Current(E,k,Xw,sc_out)
          !
          X=cZERO   ! X(a,b,c) = r^b_cv r^c_{vc;a}  (Cartesian a)
          !
-         v1=blo(iv); v2=bhi(iv)   ! bands degenerate with v
-         c1=blo(ic); c2=bhi(ic)   ! bands degenerate with c
-         !
          do id_red=1,3
            if (k_map%max_kdir(id_red)==1) cycle
            fac=real(k_map%max_kdir(id_red),SP)/(4._SP*pi*real(k_map%step,SP))
            do is=1,2
              isg=3-2*is
-             ikn=ik_nb(id_red,is)
-             if (isg==1) then
-               Svv(v1:v2)=      DIP_S(iv,v1:v2,id_red,ikbz,i_sp)    ! <u_v(k)|u_v'(k+dk)>
-               Scc(c1:c2)=conjg(DIP_S(ic,c1:c2,id_red,ikbz,i_sp))   ! <u_c'(k+dk)|u_c(k)>
-             else
-               Svv(v1:v2)=conjg(DIP_S(v1:v2,iv,id_red,ikn,i_sp))    ! <u_v(k)|u_v'(k-dk)>
-               Scc(c1:c2)=      DIP_S(c1:c2,ic,id_red,ikn,i_sp)     ! <u_c'(k-dk)|u_c(k)>
-             endif
-             ! q^c = sum_{v'c'} S_vv' r^c_v'c'(k+s) S_c'c ,  with r_v'c' = conjg(r_c'v')
-             do icc=1,3
-               q(icc)=sum( Scc(c1:c2)*matmul(conjg(r_nb(icc,c1:c2,v1:v2,id_red,is)),Svv(v1:v2)) )
-             enddo
-             ! X(a,b,c) += s fac a(i,a) r^b_cv(k) q^c
+             ! X(a,b,c) += s fac a(i,a) r^b_cv(k) r^c_vc(k+s, transported)
              do ia=1,3
-               X(ia,:,:)=X(ia,:,:)+real(isg,SP)*fac*a(id_red,ia)*outer(r_k(:,ic,iv),q)
+               X(ia,:,:)=X(ia,:,:)+real(isg,SP)*fac*a(id_red,ia)*outer(r_k(:,ic,iv),conjg(r_tr(:,ic,iv,id_red,is)))
              enddo
            enddo ! is
          enddo ! id_red
@@ -167,6 +185,7 @@ subroutine Shift_Current(E,k,Xw,sc_out)
    !
    YAMBO_FREE(r_k)
    YAMBO_FREE(r_nb)
+   YAMBO_FREE(r_tr)
    !
  enddo ! i_sp
  !
@@ -175,7 +194,53 @@ subroutine Shift_Current(E,k,Xw,sc_out)
  YAMBO_FREE(delta_w)
  YAMBO_FREE(blo)
  YAMBO_FREE(bhi)
- YAMBO_FREE(Svv)
- YAMBO_FREE(Scc)
+ YAMBO_FREE(pmap)
+ YAMBO_FREE(Sk)
+ YAMBO_FREE(Tm)
  !
+ contains
+   !
+   subroutine match_bands(n1,n2)
+     ! pmap(n) = band at k+s matched to band n at k, greedy on |S(n,m)|^2 within [n1,n2]
+     integer, intent(in) :: n1,n2
+     real(SP) :: A(n1:n2,n1:n2)
+     integer  :: it,loc(2)
+     A=abs(Sk(n1:n2,n1:n2))**2
+     do it=n1,n2
+       loc=maxloc(A)+n1-1
+       pmap(loc(1))=loc(2)
+       A(loc(1),:)=-1._SP
+       A(:,loc(2))=-1._SP
+     enddo
+   end subroutine match_bands
+   !
+   subroutine build_transport(n1,n2)
+     ! Tm(G,p(G)) = S(G,p(G)) [S^+ S]^(-1/2)  (unitary polar factor), zero elsewhere
+     integer, intent(in) :: n1,n2
+     integer     :: l,ng,it
+     complex(SP) :: P(n2-n1+1,n2-n1+1),Id(n2-n1+1,n2-n1+1)
+     Tm(n1:n2,n1:n2)=cZERO
+     l=n1
+     do while (l<=n2)
+       ng=bhi(l)-blo(l)+1
+       P(1:ng,1:ng)=Sk(blo(l):bhi(l),pmap(blo(l):bhi(l)))
+       if (ng==1) then
+         if (abs(P(1,1))>1.E-6_SP) P(1,1)=P(1,1)/abs(P(1,1))
+       else
+         ! Newton-Schulz iteration X <- X (3 - X^+ X)/2, converges to the polar factor
+         ! for singular values in (0,sqrt(3)); |S| <= 1 here
+         Id(1:ng,1:ng)=cZERO
+         do it=1,ng
+           Id(it,it)=(1._SP,0._SP)
+         enddo
+         do it=1,60
+           P(1:ng,1:ng)=0.5_SP*matmul(P(1:ng,1:ng),3._SP*Id(1:ng,1:ng)- &
+&                       matmul(conjg(transpose(P(1:ng,1:ng))),P(1:ng,1:ng)))
+         enddo
+       endif
+       Tm(blo(l):bhi(l),pmap(blo(l):bhi(l)))=P(1:ng,1:ng)
+       l=bhi(l)+1
+     enddo
+   end subroutine build_transport
+   !
 end subroutine Shift_Current
