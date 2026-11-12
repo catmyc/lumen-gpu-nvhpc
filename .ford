@@ -2,15 +2,15 @@
 project: Lumen
 summary: A Many-Body Physics Code for Excited States and Spectroscopic Properties
 author: Lumen Team
-version: 1.0
+version: 2.2
 output_dir: ./doc/ford_output
 page_dir: ./doc/markdown
 license: gpl
 doc_license: gpl
 github: https://gitlab.com/lumen-code/lumen
 website: https://www.lumen-code.org/
-favicon: ./doc/media/yambo_favicon.png
-summary: <p align="center"><img alt="logo" src="media/yambo_logo.png"></p>
+favicon: ./doc/media/lumen_favicon.png
+summary: <p align="center"><img alt="logo" src="media/lumen_logo.png"></p>
 media_dir: ./doc/media
 extensions: f90
             F

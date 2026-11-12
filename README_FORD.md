@@ -60,8 +60,8 @@ yambo/
 │   │
 │   ├── markdown/                         # Original markdown source
 │   ├── media/                            # Logos and images
-│   │   ├── yambo_favicon.png
-│   │   └── yambo_logo.png
+│   │   ├── lumen_favicon.png
+│   │   └── lumen_logo.png
 │   │
 │   ├── ford_output/                      # Generated documentation
 │   │   └── index.html                    # Start here!
