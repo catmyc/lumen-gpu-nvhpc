@@ -23,7 +23,7 @@
 !> @param[in] i_Tp        Index of the transition inside `BS_T_grp_ip`.
 !> @param[in] BS_T_grp_ik Transition group of the "k" transition.
 !> @param[in] i_Tk        Index of the transition inside `BS_T_grp_ik`.
-!> @return    H_x         Exchange matrix element.
+!> @param[out] H_x         Exchange matrix element.
 function K_exchange_kernel(iq, BS_n_g_exch, BS_T_grp_ip, i_Tp, BS_T_grp_ik, i_Tk) result(H_x)
   !==============================
   !
@@ -97,7 +97,7 @@ end function K_exchange_kernel
 !> @param[in] i_Tp        Index of the transition inside `BS_T_grp_ip`.
 !> @param[in] BS_T_grp_ik Transition group of the "k" transition.
 !> @param[in] i_Tk        Index of the transition inside `BS_T_grp_ik`.
-!> @return    H_x         Coupling exchange matrix element.
+!> @param[out] H_x         Coupling exchange matrix element.
 function K_exchange_kernel_coupling(iq, BS_n_g_exch, BS_T_grp_ip, i_Tp, BS_T_grp_ik, i_Tk) result(H_x)
   !==============================
   !
