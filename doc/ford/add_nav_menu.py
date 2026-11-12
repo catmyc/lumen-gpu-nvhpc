@@ -34,7 +34,7 @@ def get_nav_menu_html(depth):
         <strong style="color: #1F2937;">⏱️ Real-Time</strong>
         <ul style="list-style: none; padding: 8px 0 0 0; margin: 0;">
           <li><a href="{prefix}page/YAMBO_RT_THEORY_DOCUMENTATION.html" style="color: #3B82F6;">RT Theory</a></li>
-          <li><a href="{prefix}page/YAMBO_RT_QUICK_REFERENCE.html" style="color: #3B82F6;">RT Reference</a></li>
+          <li><a href="{prefix}page/YAMBO_RT_NEGF_QUICK_REFERENCE.html" style="color: #3B82F6;">RT Reference</a></li>
           <li><a href="{prefix}page/YPP_RT_DOCUMENTATION.html" style="color: #3B82F6;">YPP Tool</a></li>
         </ul>
       </div>

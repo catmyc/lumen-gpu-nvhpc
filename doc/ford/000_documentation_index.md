@@ -10,13 +10,11 @@ This section provides a comprehensive overview of all available documentation fo
 
 ### Core Theory
 - [**YAMBO Theory Documentation**](YAMBO_THEORY_DOCUMENTATION.md) - Comprehensive theoretical foundations
-- [**YAMBO Theory README**](YAMBO_THEORY_README.md) - Introduction to theoretical framework
 - [**YAMBO Theory Visual Guide**](YAMBO_THEORY_VISUAL_GUIDE.md) - Visual representations of concepts
 - [**YAMBO Theory Code Examples**](YAMBO_THEORY_CODE_EXAMPLES.md) - Implementation examples
 
 ### Formulas & Quick References
 - [**Formula Quick Reference**](YAMBO_FORMULAS_QUICK_REFERENCE.md) - Essential equations and constants
-- [**Quick Reference Guide**](QUICK_REFERENCE.md) - Developer quick reference card
 
 ## Input/Output System
 
@@ -31,7 +29,6 @@ This section provides a comprehensive overview of all available documentation fo
 ### Allocation Management
 - [**YAMBO Allocation Architecture**](YAMBO_ALLOC_ARCHITECTURE.md) - Memory management system design
 - [**YAMBO Allocation Documentation**](YAMBO_ALLOC_DOCUMENTATION.md) - Allocation API reference
-- [**YAMBO Allocation README**](YAMBO_ALLOC_README.md) - Getting started with memory management
 - [**YAMBO Allocation Examples**](YAMBO_ALLOC_EXAMPLES.md) - Practical allocation examples
 - [**YAMBO Allocation Quick Reference**](YAMBO_ALLOC_QUICK_REFERENCE.md) - Quick reference card
 
@@ -40,14 +37,11 @@ This section provides a comprehensive overview of all available documentation fo
 ### Real-Time Theory & Implementation
 - [**RT Observables and Field Theory**](RT_OBSERVABLES_THEORY.md) - Observables, Hamiltonian, and field implementation
 - [**YAMBO Real-Time Theory Documentation**](YAMBO_RT_THEORY_DOCUMENTATION.md) - Theoretical framework for real-time propagation
-- [**YAMBO Real-Time Theory README**](YAMBO_RT_THEORY_README.md) - Introduction to real-time methods
 - [**YAMBO Real-Time Visual Guide**](YAMBO_RT_VISUAL_GUIDE.md) - Visual guides and diagrams
-- [**YAMBO Real-Time Quick Reference**](YAMBO_RT_QUICK_REFERENCE.md) - Real-time simulation reference
+- [**YAMBO Real-Time NEGF Quick Reference**](YAMBO_RT_NEGF_QUICK_REFERENCE.md) - Real-time NEGF quick reference
 
 ### Post-Processing Real-Time Data
 - [**YPP Real-Time Documentation**](YPP_RT_DOCUMENTATION.md) - Post-processing tool guide
-- [**YPP Real-Time README**](YPP_RT_README.md) - YPP real-time introduction
-- [**YPP Real-Time Quick Guide**](YPP_RT_QUICK_GUIDE.md) - Quick post-processing guide
 - [**YPP Real-Time Flowcharts**](YPP_RT_FLOWCHARTS.md) - Processing workflows
 
 ## Advanced Topics
@@ -79,11 +73,11 @@ This section provides a comprehensive overview of all available documentation fo
 
 ## Getting Started
 
-1. **New Users**: Start with [YAMBO Theory README](YAMBO_THEORY_README.md)
+1. **New Users**: Start with [YAMBO Theory Documentation](YAMBO_THEORY_DOCUMENTATION.md)
 2. **Input Parameters**: Consult [Input Flags Reference](INPUT_FLAGS.md)
 3. **Implementation**: See [YAMBO Theory Code Examples](YAMBO_THEORY_CODE_EXAMPLES.md)
 4. **Development**: Review [Allocation Documentation](YAMBO_ALLOC_DOCUMENTATION.md)
-5. **Real-Time Simulations**: Read [Real-Time Quick Reference](YAMBO_RT_QUICK_REFERENCE.md)
+5. **Real-Time Simulations**: Read [Real-Time NEGF Quick Reference](YAMBO_RT_NEGF_QUICK_REFERENCE.md)
 
 ## Document Status
 
