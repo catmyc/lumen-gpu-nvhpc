@@ -40,7 +40,7 @@ cd "$SCRIPT_DIR"
 
 print_header() {
     echo -e "${BLUE}╔════════════════════════════════════════════════════════════════╗${NC}"
-    echo -e "${BLUE}║${NC}  🌊 Lumen Documentation Generator (FORD)                        ${BLUE}║${NC}"
+    echo -e "${BLUE}║${NC}  🌊 Lumen Documentation Generator (FORD)                       ${BLUE}║${NC}"
     echo -e "${BLUE}╚════════════════════════════════════════════════════════════════╝${NC}"
     echo ""
 }
@@ -297,7 +297,7 @@ python3 "$DOC_DIR/inject-sidebar-script.py"
 
 # Final message
 echo -e "${GREEN}╔════════════════════════════════════════════════════════════════╗${NC}"
-echo -e "${GREEN}║${NC}  ✅ Documentation generation complete!                        ${GREEN}║${NC}"
+echo -e "${GREEN}║${NC}  ✅ Documentation generation complete!                         ${GREEN}║${NC}"
 echo -e "${GREEN}╚════════════════════════════════════════════════════════════════╝${NC}"
 echo ""
 echo "📖 View documentation at: doc/ford_output/index.html"
