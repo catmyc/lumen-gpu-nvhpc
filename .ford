@@ -1,6 +1,5 @@
 ---
 project: Lumen
-summary: A Many-Body Physics Code for Excited States and Spectroscopic Properties
 author: Lumen Team
 version: 2.2
 output_dir: ./doc/ford_output
@@ -35,6 +34,13 @@ macro: DEV_SUB(x)=x
        DEV_VAR(x)=x
        DEV_ATTR= 
 ---
+
+<style>
+  /* smaller project title in the main page */
+  #text h1 { font-size: 1.6rem; }
+</style>
+
+**A Many-Body Physics Code for Excited States and Spectroscopic Properties**, to calculate excited states and response properties from first-principles based on many-body theory.
 
 ## Documentation Guide
 
