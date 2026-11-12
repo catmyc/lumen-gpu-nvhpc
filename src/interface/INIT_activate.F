@@ -128,7 +128,7 @@ subroutine INIT_activate()
   if (l_nl_resp) then
    call CPU_activate("DIP")
    call CPU_activate("OSCLL")
-   call initactivate(1,'DIP_Threads')
+   call initactivate(1,'DIP_Threads FFTGvecs')
   endif
   ! 
 #if defined _FL
