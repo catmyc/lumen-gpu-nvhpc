@@ -17,6 +17,7 @@ VERSION_SWITCH_JS = r"""
 (function () {
   var box = document.getElementById('ford-version-switch');
   if (!box || !window.fetch) return;
+  box.textContent = '';  /* static label is replaced by the selector */
   var current = box.dataset.version, root = new URL(box.dataset.root, location.href);
   fetch(new URL('versions.json', root)).then(function (r) { return r.json(); }).then(function (db) {
     var sel = document.createElement('select');
@@ -25,6 +26,8 @@ VERSION_SWITCH_JS = r"""
       o.value = v; o.textContent = v + (v === db.latest ? ' (latest)' : ''); o.selected = (v === current);
       sel.appendChild(o);
     });
+    sel.className = 'form-select form-select-sm';
+    sel.setAttribute('aria-label', 'Documentation version');
     sel.onchange = function () {
       /* same page in the other version, if it exists, otherwise its main page */
       var here = location.pathname.slice(root.pathname.length + current.length + 1);
@@ -32,7 +35,6 @@ VERSION_SWITCH_JS = r"""
       fetch(target, {method: 'HEAD'}).then(function (r) { location.href = r.ok ? target : fallback; })
                                      .catch(function () { location.href = fallback; });
     };
-    box.appendChild(document.createTextNode('Documentation version: '));
     box.appendChild(sel);
     if (db.latest && current !== db.latest && /^[0-9]/.test(current)) {
       var b = document.createElement('div');
@@ -41,7 +43,7 @@ VERSION_SWITCH_JS = r"""
                     '<a href="' + new URL(db.latest + '/index.html', root) + '">Lumen ' + db.latest + '</a>.';
       document.body.insertBefore(b, document.body.firstChild);
     }
-  }).catch(function () {});
+  }).catch(function () { box.textContent = 'Version ' + current; });
 })();
 </script>
 """
@@ -60,9 +62,17 @@ def get_nav_menu_html(depth, version):
   <div style="max-width: 1200px; margin: 0 auto;">
     <div style="display: flex; flex-wrap: wrap; gap: 20px; font-size: 14px;">
       <div>
-        <strong style="color: #1F2937;">📚 Documentation Pages</strong>
+        <strong style="color: #1F2937;">📚 General documentation</strong>
         <ul style="list-style: none; padding: 8px 0 0 0; margin: 0;">
+          <li><a href="{prefix}page/general/index.html" style="color: #3B82F6;">Overview</a></li>
           <li><a href="{prefix}page/general/YAMBO_THEORY_DOCUMENTATION.html" style="color: #3B82F6;">Theory Guide</a></li>
+          <li><a href="{prefix}page/general/YAMBO_PAPER_2019_THEORY.html" style="color: #3B82F6;">Yambo 2019 Paper</a></li>
+        </ul>
+      </div>
+      <div>
+        <strong style="color: #1F2937;">🛠️ Release {version} documentation</strong>
+        <ul style="list-style: none; padding: 8px 0 0 0; margin: 0;">
+          <li><a href="{prefix}page/release/index.html" style="color: #3B82F6;">Overview</a></li>
           <li><a href="{prefix}page/release/INPUT_FLAGS.html" style="color: #3B82F6;">Input Flags</a></li>
           <li><a href="{prefix}page/release/IO_System_Architecture.html" style="color: #3B82F6;">I/O System</a></li>
           <li><a href="{prefix}page/release/YAMBO_ALLOC_DOCUMENTATION.html" style="color: #3B82F6;">Memory Mgmt</a></li>
@@ -86,13 +96,36 @@ def get_nav_menu_html(depth, version):
         </ul>
       </div>
     </div>
-    <div id="ford-version-switch" data-version="{version}" data-root="{prefix}../"
-         style="margin-top: 12px; font-size: 14px; color: #1F2937;"></div>
   </div>
 </div>
 {VERSION_SWITCH_JS}
 '''
     return nav_menu
+
+NAVBAR_ITEM = re.compile(r'<li class="nav-item"><a class="nav-link" href="([^"]*)index\.html">Documentation Pages</a></li>')
+
+
+def patch_navbar(content, version, depth):
+    """Navbar: split the documentation pages in general/release and add the version selector."""
+    if 'ford-version-switch' in content:
+        return content
+    root = '../' * (depth + 1)
+
+    def repl(m):
+        base = m.group(1)   # relative path of the page/ folder
+        return (
+            '<li class="nav-item dropdown">'
+            '<a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Documentation</a>'
+            '<ul class="dropdown-menu">'
+            f'<li><a class="dropdown-item" href="{base}index.html">All pages</a></li>'
+            f'<li><a class="dropdown-item" href="{base}general/index.html">General (theory and methods)</a></li>'
+            f'<li><a class="dropdown-item" href="{base}release/index.html">Release {version} (input, I/O, implementation)</a></li>'
+            '</ul></li>'
+            f'<li class="nav-item ms-lg-3 d-flex align-items-center" id="ford-version-switch" data-version="{version}" '
+            f'data-root="{root}"><span class="navbar-text">Version {version}</span></li>'
+        )
+    return NAVBAR_ITEM.sub(repl, content, count=1)
+
 
 def add_menu_to_file(filepath, doc_dir, version):
     """Add navigation menu to HTML file."""
@@ -100,9 +133,18 @@ def add_menu_to_file(filepath, doc_dir, version):
         with open(filepath, 'r', encoding='utf-8') as f:
             content = f.read()
         
+        # Navbar: general/release split and version selector
+        rel_path = os.path.relpath(filepath, doc_dir)
+        patched = patch_navbar(content, version, rel_path.count(os.sep))
+        changed = patched != content
+        content = patched
+
         # Check if menu already exists
         if 'ford-doc-nav' in content:
-            return False
+            if changed:
+                with open(filepath, 'w', encoding='utf-8') as f:
+                    f.write(content)
+            return changed
         
         # Calculate depth (number of directories from doc_dir to filepath)
         rel_path = os.path.relpath(filepath, doc_dir)
