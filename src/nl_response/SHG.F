@@ -21,7 +21,7 @@ subroutine SHG(E,k,Xw,chi_out)
  !   B^{bc}_lj = sum_m [ r^c_lm r^b_mj f_jm/D1_mj - r^b_lm r^c_mj f_ml/D1_lm ]
  !             + i f_jl [ r^b_{lj;c}/D1_lj + r^b_lj Delta^c_lj/D1_lj^2 ]
  !   g^c_cv = r^c_cv/(w - w_cv + i eta),  h^b_vc = -r^b_vc/(w + w_cv + i eta)
- !   D1_jl = w - w_jl + i eta,  D2_jl = 2w - w_jl + 2i eta,  S_bc = symmetrization in (b,c)
+ !   D1_jl = w - w_jl + i eta,  D2_jl = 2w - w_jl + i eta,  S_bc = symmetrization in (b,c)
  !
  ! Ingredients, all from the ground-state overlaps DIP_S (finite differences in k):
  !   r_jl      : NR_r_overlaps (group-dual covariant differences, all band pairs)
@@ -33,7 +33,9 @@ subroutine SHG(E,k,Xw,chi_out)
  !   1/(W - w0)    ->  delta_rep    (W,w0,'r',damp_type)  [1/Z or gauss_pole(Z)]
  !   1/(W - w0)^2  -> -delta_rep_der(W,w0,'r',damp_type)  [d/dRe(W) of the above]
  ! so that the intraband terms remain the k-derivative of the broadened first-order
- ! density matrix. D2 = 2w - w_lj + 2i eta (W = 2 Xw%p) has width 2 eta.
+ ! density matrix. D2 = 2w - w_lj + i eta (W = 2 Re(Xw%p) + i Im(Xw%p)) has the SAME width eta:
+ ! this is the constant-dephasing model of the real-time code (every coherence decays with
+ ! the same rate), not the adiabatic switching e^{eta t} of each field (which gives 2 eta).
  !
  ! Output: chi^{abc}(-2w;w,w) in atomic units (P = chi E E);  1 a.u. = 24.438 pm/V (SI).
  !
@@ -181,7 +183,7 @@ subroutine SHG(E,k,Xw,chi_out)
        wc=Xw%p(iw)              ! w + i eta
        P1 = delta_rep    (wc,      wmat,'r',Xw%damp_type)   ! 1/D1_lj
        dP1=-delta_rep_der(wc,      wmat,'r',Xw%damp_type)   ! 1/D1_lj^2
-       P2 = delta_rep    (2._SP*wc,wmat,'r',Xw%damp_type)   ! 1/D2_lj
+       P2 = delta_rep    (cmplx(2._SP*real(wc),aimag(wc),kind=SP),wmat,'r',Xw%damp_type)   ! 1/D2_lj, width eta
        !
        ! rho2_lj(2w) = B^{bc}_lj/D2_lj (e=hbar=1, unit fields)
        ! Am^b_xy = r^b_xy f_yx / D1_xy appears in both three-band terms
