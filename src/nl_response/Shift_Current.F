@@ -44,11 +44,11 @@ subroutine Shift_Current(E,k,Xw,sc_out)
  !
  ! Output in atomic units (e = hbar = 1, Bohr, Hartree): 1 a.u. = 8.9453 muA/V^2.
  !
- ! Sign convention: the output is -1 times the expression above with e>0, i.e. the
- ! convention of Sipe & Shkrebtii as used in the ab initio literature (Wannier90 /
- ! Ibanez-Azpiroz et al. PRB 97, 245143 (2018)) and of the Lumen real-time + yambopy
- ! analysis. With it, GeS monolayer gives sigma^{yyy} < 0 at the main peak (~2.8 eV),
- ! as in the references.
+ ! Sign convention: electron charge -e (e>0), J^a(0) = 2 sigma^{abc} E^b(w)E^c(-w), i.e. the
+ ! expression above (Eq. sigma_final of the shift_current_analytic notes). This is the sign of
+ ! the Lumen real-time current. NOTE: yambopy (Divide_by_the_Field, order 0) returns
+ ! sigma_ypy = -J_DC/[E(w)E(-w)] = -2 sigma, and Wannier-interpolation codes (Ibanez-Azpiroz et
+ ! al., PRB 97, 245143) use e>0 in the Sipe-Shkrebtii formula: both have the opposite sign.
  ! sigma^{abc} is real and symmetric in (b,c); it is stored in the real part of sc_out.
  !
  use pars,           ONLY:SP,pi,cZERO
@@ -88,7 +88,7 @@ subroutine Shift_Current(E,k,Xw,sc_out)
  if (any(E%nbf(1:n_sp_pol)/=E%nbm(1:n_sp_pol))) call error(' Shift current implemented only for insulators')
  if (.not.allocated(k_map%k_map_dir)) call error(' Shift current: k_map not available (overlaps are needed)')
  !
- pref=pi*spin_occ/2._SP/real(k%nbz,SP)/DL_vol      ! sign: see the convention note above
+ pref=-pi*spin_occ/2._SP/real(k%nbz,SP)/DL_vol     ! sign: see the convention note above
  !
  nb1=NR_bands(1)
  nb2=NR_bands(2)
