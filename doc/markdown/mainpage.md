@@ -378,7 +378,7 @@ Efficient memory usage through:
 
 ## Contributing
 
-We welcome contributions to Yambo! Please see the [AUTHORS](AUTHORS) file for the list of contributors.
+We welcome contributions to Yambo! Please see the [AUTHORS](https://gitlab.com/lumen-code/lumen/-/blob/develop/AUTHORS) file for the list of contributors.
 
 ### Coding Standards
 
@@ -441,7 +441,7 @@ All material included in this distribution is free software; you can redistribut
 
 These programs are distributed in the hope that they will be useful, but **WITHOUT ANY WARRANTY**; without even the implied warranty of **MERCHANTABILITY** or **FITNESS FOR A PARTICULAR PURPOSE**. See the GNU General Public License for more details.
 
-See the [COPYING](COPYING) file for the full license text.
+See the [COPYING](https://gitlab.com/lumen-code/lumen/-/blob/develop/COPYING) file for the full license text.
 
 ---
 
