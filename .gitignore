@@ -145,3 +145,5 @@ git_nmd.sh
 
 #Configuation files
 .vscode/*.json
+
+.ford.build

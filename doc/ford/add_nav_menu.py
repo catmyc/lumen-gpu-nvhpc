@@ -6,9 +6,47 @@ This script injects a documentation menu into the generated HTML files.
 
 import os
 import re
+import sys
 from pathlib import Path
 
-def get_nav_menu_html(depth):
+VERSION_SWITCH_JS = r"""
+<script>
+/* Version switcher: lists the releases found in <root>/versions.json (written by update_versions.py)
+   and warns when an old release is being read. Silently does nothing if versions.json is not reachable
+   (e.g. when the pages are opened from the file system). */
+(function () {
+  var box = document.getElementById('ford-version-switch');
+  if (!box || !window.fetch) return;
+  var current = box.dataset.version, root = new URL(box.dataset.root, location.href);
+  fetch(new URL('versions.json', root)).then(function (r) { return r.json(); }).then(function (db) {
+    var sel = document.createElement('select');
+    db.versions.forEach(function (v) {
+      var o = document.createElement('option');
+      o.value = v; o.textContent = v + (v === db.latest ? ' (latest)' : ''); o.selected = (v === current);
+      sel.appendChild(o);
+    });
+    sel.onchange = function () {
+      /* same page in the other version, if it exists, otherwise its main page */
+      var here = location.pathname.slice(root.pathname.length + current.length + 1);
+      var target = new URL(sel.value + '/' + here, root), fallback = new URL(sel.value + '/index.html', root);
+      fetch(target, {method: 'HEAD'}).then(function (r) { location.href = r.ok ? target : fallback; })
+                                     .catch(function () { location.href = fallback; });
+    };
+    box.appendChild(document.createTextNode('Documentation version: '));
+    box.appendChild(sel);
+    if (db.latest && current !== db.latest && /^[0-9]/.test(current)) {
+      var b = document.createElement('div');
+      b.style.cssText = 'background:#FEF3C7;color:#92400E;border:1px solid #F59E0B;padding:8px 12px;margin:0 0 12px 0;text-align:center;';
+      b.innerHTML = 'You are reading the documentation of Lumen ' + current + '. The latest release is ' +
+                    '<a href="' + new URL(db.latest + '/index.html', root) + '">Lumen ' + db.latest + '</a>.';
+      document.body.insertBefore(b, document.body.firstChild);
+    }
+  }).catch(function () {});
+})();
+</script>
+"""
+
+def get_nav_menu_html(depth, version):
     """Get navigation menu HTML with correct relative paths based on file depth."""
     # Calculate relative path prefix based on depth
     if depth == 0:
@@ -48,12 +86,15 @@ def get_nav_menu_html(depth):
         </ul>
       </div>
     </div>
+    <div id="ford-version-switch" data-version="{version}" data-root="{prefix}../"
+         style="margin-top: 12px; font-size: 14px; color: #1F2937;"></div>
   </div>
 </div>
+{VERSION_SWITCH_JS}
 '''
     return nav_menu
 
-def add_menu_to_file(filepath, doc_dir):
+def add_menu_to_file(filepath, doc_dir, version):
     """Add navigation menu to HTML file."""
     try:
         with open(filepath, 'r', encoding='utf-8') as f:
@@ -69,7 +110,7 @@ def add_menu_to_file(filepath, doc_dir):
         depth = rel_path.count(os.sep)
         
         # Get navigation menu with correct relative paths
-        nav_menu = get_nav_menu_html(depth)
+        nav_menu = get_nav_menu_html(depth, version)
         
         # Find footer or body closing tag
         if '</body>' in content:
@@ -83,24 +124,48 @@ def add_menu_to_file(filepath, doc_dir):
     
     return False
 
-def process_directory(doc_dir):
+def process_directory(doc_dir, version):
     """Process all HTML files in documentation directory."""
     count = 0
     for root, dirs, files in os.walk(doc_dir):
         for file in files:
             if file.endswith('.html'):
                 filepath = os.path.join(root, file)
-                if add_menu_to_file(filepath, doc_dir):
+                if add_menu_to_file(filepath, doc_dir, version):
                     count += 1
     return count
 
+def replace_version_token(doc_dir, version):
+    """Replace the @VERSION@ placeholder used in the markdown pages by the documentation version."""
+    count = 0
+    for root, dirs, files in os.walk(doc_dir):
+        for file in files:
+            if file.endswith('.html'):
+                filepath = os.path.join(root, file)
+                with open(filepath, 'r', encoding='utf-8') as f:
+                    content = f.read()
+                if '@VERSION@' in content:
+                    with open(filepath, 'w', encoding='utf-8') as f:
+                        f.write(content.replace('@VERSION@', version))
+                    count += 1
+    return count
+
+
 if __name__ == '__main__':
-    doc_path = Path(__file__).parent.parent / 'ford_output'
-    
+    # usage: add_nav_menu.py [<documentation folder of one release> <version>]
+    if len(sys.argv) == 3:
+        doc_path = Path(sys.argv[1])
+        version = sys.argv[2]
+    else:
+        doc_path = Path(__file__).parent.parent / 'ford_output'
+        version = 'dev'
+
     if not doc_path.exists():
         print(f"Documentation directory not found: {doc_path}")
         exit(1)
-    
-    print(f"Adding navigation menu to {doc_path}")
-    count = process_directory(str(doc_path))
+
+    print(f"Adding navigation menu to {doc_path} (version {version})")
+    count = process_directory(str(doc_path), version)
     print(f"✓ Updated {count} HTML files with navigation menu")
+    count = replace_version_token(str(doc_path), version)
+    print(f"✓ Version number set in {count} HTML files")

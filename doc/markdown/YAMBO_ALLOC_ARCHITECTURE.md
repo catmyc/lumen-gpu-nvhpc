@@ -621,5 +621,5 @@ User calls YAMBO_FREE(G_lesser)
 
 ---
 
-**Architecture Documentation Version:** 2.2  
+**Architecture Documentation Version:** @VERSION@  
 **Last Updated:** 2024

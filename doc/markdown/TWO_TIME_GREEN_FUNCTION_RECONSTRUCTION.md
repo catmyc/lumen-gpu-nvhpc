@@ -721,7 +721,7 @@ if (build_Spect) G_tmp = G_ret - hermitian(G_ret)
 
 ---
 
-**Document version**: 2.2  
+**Document version**: @VERSION@  
 **Last updated**: 2025  
 **Author**: Yambo/YAMBO Development Team  
 **Contact**: See AUTHORS file for details

@@ -1746,7 +1746,7 @@ TRabsDIP_plane= "all"
 
 ---
 
-**Document Version**: 2.2  
+**Document Version**: @VERSION@  
 **Last Updated**: 2025  
 **YAMBO Version**: 5.x  
 **Author**: Generated from YAMBO source code analysis
