@@ -516,5 +516,5 @@ complex(DP) :: A(n, n)  ! 16 bytes per element (2× memory!)
 
 ---
 
-**Quick Reference Version:** 1.0  
+**Quick Reference Version:** 2.2  
 **Last Updated:** 2024
