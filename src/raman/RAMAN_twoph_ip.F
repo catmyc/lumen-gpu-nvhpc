@@ -65,7 +65,7 @@ subroutine RAMAN_twoph_ip(E,k,q,X)
  use D_lattice,      ONLY:DL_vol
  use X_m,            ONLY:X_t
  use DIPOLES,        ONLY:DIP_v
- use ALLOC,          ONLY:ELPH_alloc
+ use ELPH_intfcs,    ONLY:ELPH_alloc
  use ELPH,           ONLY:ph_freqs_sq,elph_branches,GKKP,Q_io_map,K_io_map, &
 &                          elph_bands,ph_modes
  use IO_m,           ONLY:OP_RD,RD_CL,REP,DUMP

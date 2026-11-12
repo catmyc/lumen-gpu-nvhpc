@@ -50,7 +50,7 @@ subroutine RAMAN_oneph_ip(E,k,q,X)
  use D_lattice,      ONLY:DL_vol
  use X_m,            ONLY:X_t,global_gauge
  use DIPOLES,        ONLY:DIP_iR
- use ALLOC,          ONLY:ELPH_alloc
+ use ELPH_intfcs,    ONLY:ELPH_alloc
  use ELPH,           ONLY:ph_freqs_sq,elph_branches,GKKP,Q_io_map,K_io_map,elph_bands
  use RAMAN,          ONLY:RAMAN_omega_grid,RAMAN_n_omega,RAMAN_broadening, &
 &                          RAMAN_ph_freq_threshold,RAMAN_npol, &
