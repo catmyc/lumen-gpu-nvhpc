@@ -464,10 +464,10 @@ When is static kernel valid?
 
 ## See Also
 
-- [NEGF Theory](YAMBO_RT_NEGF_THEORY.html): Theoretical foundations
-- [Screening Theory](YAMBO_RT_SCREENING_THEORY.html): Dielectric response details
+- [NEGF Theory](../general/YAMBO_RT_NEGF_THEORY.html): Theoretical foundations
+- [Screening Theory](../general/YAMBO_RT_SCREENING_THEORY.html): Dielectric response details
 - [Kadanoff-Baym Implementation](KADANOFF_BAYM_IMPLEMENTATION.html): Time integration
-- [Hamiltonian Construction](RT_OBSERVABLES_THEORY.html): H(t) details
+- [Hamiltonian Construction](../general/RT_OBSERVABLES_THEORY.html): H(t) details
 
 ## References
 

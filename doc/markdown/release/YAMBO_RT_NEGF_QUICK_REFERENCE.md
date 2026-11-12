@@ -246,11 +246,11 @@ $$i\frac{\partial G^<(t,t')}{\partial t} = [H(t), G^<(t,t')]$$
 
 ## References
 
-**For Theory**: [NEGF Theory](YAMBO_RT_NEGF_THEORY.html)
+**For Theory**: [NEGF Theory](../general/YAMBO_RT_NEGF_THEORY.html)
 
 **For Implementation Details**: [NEGF Implementation](YAMBO_RT_NEGF_IMPLEMENTATION.html)
 
-**For Screening**: [Screening Theory](YAMBO_RT_SCREENING_THEORY.html)
+**For Screening**: [Screening Theory](../general/YAMBO_RT_SCREENING_THEORY.html)
 
 **Source Code**:
 - Main driver: `src/real_time_drivers/RT_driver.F`
@@ -264,7 +264,7 @@ $$i\frac{\partial G^<(t,t')}{\partial t} = [H(t), G^<(t,t')]$$
 
 | Document | Purpose |
 |----------|---------|
-| [NEGF Theory](YAMBO_RT_NEGF_THEORY.html) | Theoretical foundations |
+| [NEGF Theory](../general/YAMBO_RT_NEGF_THEORY.html) | Theoretical foundations |
 | [NEGF Implementation](YAMBO_RT_NEGF_IMPLEMENTATION.html) | What is actually coded |
-| [Screening Theory](YAMBO_RT_SCREENING_THEORY.html) | Dielectric response details |
+| [Screening Theory](../general/YAMBO_RT_SCREENING_THEORY.html) | Dielectric response details |
 | [Screening Implementation](YAMBO_RT_SCREENING_IMPLEMENTATION.html) | How screening is computed |

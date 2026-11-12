@@ -428,9 +428,9 @@ Lumen/
 
 ## Documentation References
 
-- **Theory**: [YAMBO_RT_NEGF_THEORY.md](YAMBO_RT_NEGF_THEORY.html)
+- **Theory**: [YAMBO_RT_NEGF_THEORY.md](../general/YAMBO_RT_NEGF_THEORY.html)
 - **Implementation**: [YAMBO_RT_NEGF_IMPLEMENTATION.md](YAMBO_RT_NEGF_IMPLEMENTATION.html)
-- **Screening**: [YAMBO_RT_SCREENING_THEORY.md](YAMBO_RT_SCREENING_THEORY.html)
+- **Screening**: [YAMBO_RT_SCREENING_THEORY.md](../general/YAMBO_RT_SCREENING_THEORY.html)
 - **Quick Reference**: [YAMBO_RT_NEGF_QUICK_REFERENCE.md](YAMBO_RT_NEGF_QUICK_REFERENCE.html)
 
 ---

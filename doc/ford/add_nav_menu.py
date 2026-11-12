@@ -62,18 +62,18 @@ def get_nav_menu_html(depth, version):
       <div>
         <strong style="color: #1F2937;">📚 Documentation Pages</strong>
         <ul style="list-style: none; padding: 8px 0 0 0; margin: 0;">
-          <li><a href="{prefix}page/YAMBO_THEORY_DOCUMENTATION.html" style="color: #3B82F6;">Theory Guide</a></li>
-          <li><a href="{prefix}page/INPUT_FLAGS.html" style="color: #3B82F6;">Input Flags</a></li>
-          <li><a href="{prefix}page/IO_System_Architecture.html" style="color: #3B82F6;">I/O System</a></li>
-          <li><a href="{prefix}page/YAMBO_ALLOC_DOCUMENTATION.html" style="color: #3B82F6;">Memory Mgmt</a></li>
+          <li><a href="{prefix}page/general/YAMBO_THEORY_DOCUMENTATION.html" style="color: #3B82F6;">Theory Guide</a></li>
+          <li><a href="{prefix}page/release/INPUT_FLAGS.html" style="color: #3B82F6;">Input Flags</a></li>
+          <li><a href="{prefix}page/release/IO_System_Architecture.html" style="color: #3B82F6;">I/O System</a></li>
+          <li><a href="{prefix}page/release/YAMBO_ALLOC_DOCUMENTATION.html" style="color: #3B82F6;">Memory Mgmt</a></li>
         </ul>
       </div>
       <div>
         <strong style="color: #1F2937;">⏱️ Real-Time</strong>
         <ul style="list-style: none; padding: 8px 0 0 0; margin: 0;">
-          <li><a href="{prefix}page/YAMBO_RT_THEORY_DOCUMENTATION.html" style="color: #3B82F6;">RT Theory</a></li>
-          <li><a href="{prefix}page/YAMBO_RT_NEGF_QUICK_REFERENCE.html" style="color: #3B82F6;">RT Reference</a></li>
-          <li><a href="{prefix}page/YPP_RT_DOCUMENTATION.html" style="color: #3B82F6;">YPP Tool</a></li>
+          <li><a href="{prefix}page/general/YAMBO_RT_THEORY_DOCUMENTATION.html" style="color: #3B82F6;">RT Theory</a></li>
+          <li><a href="{prefix}page/release/YAMBO_RT_NEGF_QUICK_REFERENCE.html" style="color: #3B82F6;">RT Reference</a></li>
+          <li><a href="{prefix}page/release/YPP_RT_DOCUMENTATION.html" style="color: #3B82F6;">YPP Tool</a></li>
         </ul>
       </div>
       <div>

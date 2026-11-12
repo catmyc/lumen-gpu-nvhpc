@@ -9,7 +9,7 @@ date: 2024-12-04
 **Objective**: Understand the theoretical foundations of non-equilibrium Green's functions as used in YAMBO real-time simulations.
 
 **Prerequisites**: 
-- [Kadanoff-Baym Equations](KADANOFF_BAYM_IMPLEMENTATION.html)
+- [Kadanoff-Baym Equations](../release/KADANOFF_BAYM_IMPLEMENTATION.html)
 - [Equilibrium Green's Functions](YAMBO_THEORY_DOCUMENTATION.html)
 
 **Reading Time**: 20-30 minutes
@@ -321,9 +321,9 @@ For phenomena requiring full two-time Green's functions:
 
 ## See Also
 
-- [Kadanoff-Baym Implementation](KADANOFF_BAYM_IMPLEMENTATION.html): How KBE are solved
+- [Kadanoff-Baym Implementation](../release/KADANOFF_BAYM_IMPLEMENTATION.html): How KBE are solved
 - [Screening Theory](YAMBO_RT_SCREENING_THEORY.html): Dielectric response details
-- [NEGF Implementation](YAMBO_RT_NEGF_IMPLEMENTATION.html): What is actually implemented
+- [NEGF Implementation](../release/YAMBO_RT_NEGF_IMPLEMENTATION.html): What is actually implemented
 
 ## References
 

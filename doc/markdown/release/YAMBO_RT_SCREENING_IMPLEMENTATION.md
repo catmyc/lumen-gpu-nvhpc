@@ -180,7 +180,7 @@ Binding energy changes from screening are not included.
 
 ## See Also
 
-- [Screening Theory](YAMBO_RT_SCREENING_THEORY.html): Physical background
+- [Screening Theory](../general/YAMBO_RT_SCREENING_THEORY.html): Physical background
 - [NEGF Implementation](YAMBO_RT_NEGF_IMPLEMENTATION.html): Overall RT implementation
 - [NEGF Quick Reference](YAMBO_RT_NEGF_QUICK_REFERENCE.html): Implementation status summary
 

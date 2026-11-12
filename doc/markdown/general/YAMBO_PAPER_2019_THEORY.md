@@ -217,7 +217,7 @@ $$
 
 where $H^{IP}$ contains the e-h energy differences (the independent-particle response $L_0$), $\bar v$ is the
 exchange (local-field) part of the bare Coulomb interaction, and $W$ the statically screened direct interaction
-responsible for the e-h attraction. The kernel is implemented in [`K_kernel`](../proc/k_kernel.html).
+responsible for the e-h attraction. The kernel is implemented in [`K_kernel`](../../proc/k_kernel.html).
 
 In the **Tamm-Dancoff approximation (TDA)** the coupling between resonant and anti-resonant transitions
 is neglected; the full problem with coupling has a non-Hermitian (pseudo-Hermitian) structure.
@@ -233,7 +233,7 @@ response by the square root of the occupation factors, so that the occupations a
 | Inversion | `BSSmod = "i"` | Direct inversion of $\omega-H$ at each frequency |
 | SLEPc Krylov | `BSSmod = "s"` | Selected eigenpairs; `BSSSlepcExtraction = ritz` (lowest) or `harmonic` (closest to a target energy); `BSSSlepcShell = .true.` distributes the matrix |
 
-The Haydock algorithm is documented in detail in the code, see [`K_Haydock`](../proc/k_haydock.html).
+The Haydock algorithm is documented in detail in the code, see [`K_Haydock`](../../proc/k_haydock.html).
 
 ### 4.3 The double grid
 
@@ -387,7 +387,7 @@ Since version 4.0 Yambo uses a multi-level MPI strategy, with OpenMP on top.
 - **BSE kernel:** the e-h transitions are collected in **transition groups (TGs)**, built from the IBZ $\mathbf{k}$ points.
   The BSE matrix is split in blocks $B_{ij}=T_i\to T_j$; with $N_t$ groups there are $N_t^2$ blocks, or
   $N_t(N_t+1)/2$ in the Hermitian case. They are distributed with the `eh`, `k` and `t` roles.
-  This is the structure implemented in [`K_blocks`](../proc/k_blocks.html).
+  This is the structure implemented in [`K_blocks`](../../proc/k_blocks.html).
 - **Dense linear algebra** (inversion and diagonalization) uses ScaLAPACK nested in the MPI structure, e.g.
   one instance per $\mathbf{q}$ for the RPA; number of cores set with `*_nCPU_LinAlg_INV` and `*_nCPU_LinAlg_DIAGO`.
   The response $\chi^0_{\mathbf{G}\mathbf{G}'}$ is block-distributed over $\mathbf{G},\mathbf{G}'$.
@@ -433,7 +433,7 @@ cancel the phase of the wavefunctions at the shifted $\mathbf{k}$ points.
 | Equations quick reference | [Formula Quick Reference](YAMBO_FORMULAS_QUICK_REFERENCE.html) |
 | Real-time | [Real-Time Theory](YAMBO_RT_THEORY_DOCUMENTATION.html), [NEGF Theory](YAMBO_RT_NEGF_THEORY.html) |
 | Exciton-phonon | [Exciton-Phonon Theory](EXCPH_THEORY.html) |
-| Input variables | [Input Flags](INPUT_FLAGS.html) |
+| Input variables | [Input Flags](../release/INPUT_FLAGS.html) |
 
 *Scope note:* this page is a condensed summary written from the published paper; it is not a substitute for it.
 For derivations and the complete set of equations, please refer to the original article.

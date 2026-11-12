@@ -6,12 +6,12 @@ title: Yambo Documentation
 
 ## Quick Navigation
 
-- [Quick Reference](YAMBO_FORMULAS_QUICK_REFERENCE.md) - Essential equations and constants
-- [Theory Guide](YAMBO_THEORY_DOCUMENTATION.md) - Theoretical foundations
-- [Input Flags](INPUT_FLAGS.md) - All configuration options
-- [I/O System](IO_Quick_Reference.md) - File formats and data structures
-- [Memory Management](YAMBO_ALLOC_DOCUMENTATION.md) - Allocation system
-- [Real-Time Simulations](YAMBO_RT_NEGF_QUICK_REFERENCE.md) - Time-dependent calculations
+- [Quick Reference](general/YAMBO_FORMULAS_QUICK_REFERENCE.md) - Essential equations and constants
+- [Theory Guide](general/YAMBO_THEORY_DOCUMENTATION.md) - Theoretical foundations
+- [Input Flags](release/INPUT_FLAGS.md) - All configuration options
+- [I/O System](release/IO_Quick_Reference.md) - File formats and data structures
+- [Memory Management](release/YAMBO_ALLOC_DOCUMENTATION.md) - Allocation system
+- [Real-Time Simulations](release/YAMBO_RT_NEGF_QUICK_REFERENCE.md) - Time-dependent calculations
 - [API Documentation](lists/modules.html) - Code API reference
 
 ## Key Features
