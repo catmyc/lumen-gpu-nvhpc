@@ -8,7 +8,7 @@ title: Yambo Documentation
 
 ## Welcome to Yambo
 
-**Yambo** is a GPL-licensed scientific code derived from Yambo 5.3, designed for advanced Many-Body computational physics calculations. The code specializes in quantum physics simulations for solid-state physics applications, including electronic excitations, optical properties, and time-dependent phenomena.
+**Yambo** is a GPL-licensed scientific code (Lumen @VERSION@ is built on top of Yambo 5.4), designed for advanced Many-Body computational physics calculations. The code specializes in quantum physics simulations for solid-state physics applications, including electronic excitations, optical properties, and time-dependent phenomena.
 
 ---
 
@@ -457,7 +457,7 @@ For questions, bug reports, or feature requests:
 
 ## Acknowledgments
 
-Yambo is derived from Yambo 5.3, developed by the Yambo team. We acknowledge:
+Lumen @VERSION@ is built on top of Yambo 5.4, developed by the Yambo team. We acknowledge:
 
 - The Yambo development team
 - The MaX Centre of Excellence

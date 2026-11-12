@@ -42,6 +42,8 @@ macro: DEV_SUB(x)=x
 
 **A Many-Body Physics Code for Excited States and Spectroscopic Properties**, to calculate excited states and response properties from first-principles based on many-body theory.
 
+Lumen @VERSION@ is built on top of Yambo 5.4.
+
 ## Documentation Guide
 
 ### Quick Navigation
