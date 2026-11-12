@@ -25,8 +25,10 @@ subroutine SHG(E,k,Xw,chi_out)
  !
  ! Ingredients, all from the ground-state overlaps DIP_S (finite differences in k):
  !   r_jl      : NR_r_overlaps (group-dual covariant differences, all band pairs)
- !   r_{lj;a}  : dipoles at k+-dk parallel-transported back to k with S, central difference
+ !   r_{lj;a}  : dipoles at k+-dk parallel-transported back to k, central difference
  !   Delta_j   : central differences of the band energies
+ ! Bands at k+-dk are followed by maximum overlap and transported with the unitary part of
+ ! the overlaps (NR_band_transport), so that crossings on coarse grids are handled.
  ! Broadening (NRDmType, as in Xhi1), through the smearing module with resonant ordering 'r':
  !   1/(W - w0)    ->  delta_rep    (W,w0,'r',damp_type)  [1/Z or gauss_pole(Z)]
  !   1/(W - w0)^2  -> -delta_rep_der(W,w0,'r',damp_type)  [d/dRe(W) of the above]
@@ -60,11 +62,12 @@ subroutine SHG(E,k,Xw,chi_out)
  real(SP), parameter :: deg_thr=1.E-5_SP
  integer     :: i_sp,ikbz,ik,id_red,is,isg,idx(3),ik_nb(3,2),b1,b2,nb,nbf
  integer     :: l,ia,ib,ic,iw,iv,icn
- integer,  allocatable :: blo(:),bhi(:)
+ integer,  allocatable :: blo(:),bhi(:),pm_nb(:,:,:)
  real(SP)    :: fac,pref
  real(SP),    allocatable :: f(:),en(:),vel(:,:),fmat(:,:),dv(:,:,:)
  complex(SP), allocatable :: r_k(:,:,:),r_nb(:,:,:,:,:),rd(:,:,:,:),rc(:,:,:),wmat(:,:)
- complex(SP), allocatable :: P1(:,:),dP1(:,:),P2(:,:),Am(:,:,:),B(:,:,:,:),Sk(:,:),Sg(:,:),Mt(:,:)
+ complex(SP), allocatable :: P1(:,:),dP1(:,:),P2(:,:),Am(:,:,:),B(:,:,:,:),Sk(:,:),Mt(:,:)
+ complex(SP), allocatable :: Tm_nb(:,:,:,:),Dm(:,:)
  complex(SP) :: wc,w0,dvel(3),Pg,dPg,Ph,dPh,g(3),h(3),gd(3,3),hd(3,3),T(3,3,3)
  !
  chi_out=cZERO
@@ -91,7 +94,9 @@ subroutine SHG(E,k,Xw,chi_out)
  YAMBO_ALLOC(wmat,(b1:b2,b1:b2))       ! wmat(l,j) = w_lj
  YAMBO_ALLOC(fmat,(b1:b2,b1:b2))       ! fmat(l,j) = f_j - f_l = f_jl
  YAMBO_ALLOC(dv,(b1:b2,b1:b2,3))       ! dv(l,j,a)  = Delta^a_lj
- YAMBO_ALLOC(Sg,(b1:b2,b1:b2))
+ YAMBO_ALLOC(Tm_nb,(b1:b2,b1:b2,3,2))
+ YAMBO_ALLOC(Dm,(b1:b2,b1:b2))
+ YAMBO_ALLOC(pm_nb,(b1:b2,3,2))
  YAMBO_ALLOC(Mt,(b1:b2,b1:b2))
  YAMBO_ALLOC(P1,(b1:b2,b1:b2))
  YAMBO_ALLOC(dP1,(b1:b2,b1:b2))
@@ -116,7 +121,7 @@ subroutine SHG(E,k,Xw,chi_out)
      en(:)=E%E(b1:b2,ik,i_sp)
      call band_groups(en,deg_thr,b1,blo,bhi)
      !
-     ! r at k and at the 6 neighbours; band velocities
+     ! r at k and at the neighbours; transport k <- k+s; band velocities of the matched bands
      !
      call NR_r_overlaps(ikbz,i_sp,E,k,r_k)
      do ia=1,3
@@ -133,8 +138,15 @@ subroutine SHG(E,k,Xw,chi_out)
          idx=k_periodic_idx(idx,k_map)
          ik_nb(id_red,is)=k_map%k_map_dir(idx(1),idx(2),idx(3))
          call NR_r_overlaps(ik_nb(id_red,is),i_sp,E,k,r_nb(:,:,:,id_red,is))
+         if (isg==1) then
+           Sk=DIP_S(b1:b2,b1:b2,id_red,ikbz,i_sp)                                 ! S(k,k+dk)
+         else
+           Sk=conjg(transpose(DIP_S(b1:b2,b1:b2,id_red,ik_nb(id_red,is),i_sp)))   ! S(k,k-dk)
+         endif
+         call NR_band_transport(b1,b2,nbf,Sk,blo,bhi,pm_nb(:,id_red,is),Tm_nb(:,:,id_red,is),Dm)
          do ia=1,3
-           vel(ia,:)=vel(ia,:)+real(isg,SP)*fac*a(id_red,ia)*E%E(b1:b2,k%sstar(ik_nb(id_red,is),1),i_sp)
+           vel(ia,:)=vel(ia,:)+real(isg,SP)*fac*a(id_red,ia)* &
+&                    E%E(pm_nb(:,id_red,is),k%sstar(ik_nb(id_red,is),1),i_sp)
          enddo
        enddo
      enddo
@@ -144,9 +156,9 @@ subroutine SHG(E,k,Xw,chi_out)
        dv(:,:,ia)=spread(vel(ia,:),2,nb)-spread(vel(ia,:),1,nb)
      enddo
      !
-     ! Generalized derivative r^b_{lj;a}: transport r(k+s) back to k with the overlaps,
-     !   r^b_{lj;a} ~ sum_{s,i} s fac_i a(i,a) [ Sg r^b(k+s) Sg^+ ]_lj
-     ! where Sg is S(k,k+s) restricted to the degenerate groups (block diagonal).
+     ! Generalized derivative r^b_{lj;a}: transport r(k+s) back to k,
+     !   r^b_{lj;a} ~ sum_{s,i} s fac_i a(i,a) [ T r^b(k+s) T^+ ]_lj
+     ! with T the unitary transport between matched degenerate groups (NR_band_transport).
      !
      rd=cZERO
      do id_red=1,3
@@ -154,17 +166,8 @@ subroutine SHG(E,k,Xw,chi_out)
        fac=real(k_map%max_kdir(id_red),SP)/(4._SP*pi*real(k_map%step,SP))
        do is=1,2
          isg=3-2*is
-         if (isg==1) then
-           Sk=DIP_S(b1:b2,b1:b2,id_red,ikbz,i_sp)                                 ! S(k,k+dk)
-         else
-           Sk=conjg(transpose(DIP_S(b1:b2,b1:b2,id_red,ik_nb(id_red,is),i_sp)))   ! S(k,k-dk)
-         endif
-         Sg=cZERO
-         do l=b1,b2
-           Sg(l,blo(l):bhi(l))=Sk(l,blo(l):bhi(l))
-         enddo
          do ib=1,3
-           Mt=matmul(matmul(Sg,r_nb(ib,:,:,id_red,is)),conjg(transpose(Sg)))
+           Mt=matmul(matmul(Tm_nb(:,:,id_red,is),r_nb(ib,:,:,id_red,is)),conjg(transpose(Tm_nb(:,:,id_red,is))))
            do ia=1,3
              rd(:,:,ib,ia)=rd(:,:,ib,ia)+real(isg,SP)*fac*a(id_red,ia)*Mt
            enddo
@@ -253,7 +256,9 @@ subroutine SHG(E,k,Xw,chi_out)
  YAMBO_FREE(Am)
  YAMBO_FREE(B)
  YAMBO_FREE(Sk)
- YAMBO_FREE(Sg)
+ YAMBO_FREE(Tm_nb)
+ YAMBO_FREE(Dm)
+ YAMBO_FREE(pm_nb)
  YAMBO_FREE(Mt)
  YAMBO_FREE(wmat)
  YAMBO_FREE(fmat)

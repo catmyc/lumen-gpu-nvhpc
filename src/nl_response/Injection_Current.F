@@ -34,7 +34,8 @@ subroutine Injection_Current(E,k,Xw,inj_out)
  use vec_operate,    ONLY:k_periodic_idx
  use nl_resp,        ONLY:NR_bands,NR_n_freqs
  use smearing,       ONLY:delta_rep
- use functions,      ONLY:outer
+ use functions,      ONLY:outer,band_groups
+ use DIPOLES,        ONLY:DIP_S
  use LIVE_t,         ONLY:live_timing
  use y_memory_alloc
  !
@@ -49,6 +50,10 @@ subroutine Injection_Current(E,k,Xw,inj_out)
  !
  integer     :: i_sp,ikbz,ik,id_red,is,isg,idx(3),iv,ic,nbf,ia,ib,icc
  integer     :: ik_pm(3,2)       ! IBZ index of k +/- dk_i
+ integer     :: b1,b2,ikn
+ integer,    allocatable :: blo(:),bhi(:),pm(:,:,:)
+ real(SP),   parameter   :: deg_thr=1.E-5_SP
+ complex(SP), allocatable :: Sk(:,:),Tm(:,:),Dm(:,:)
  real(SP)    :: fac(3),w_cv,dw(3),Delta(3),pref
  real(SP),   allocatable :: delta_w(:)
  complex(SP) :: rr(3,3)
@@ -62,6 +67,14 @@ subroutine Injection_Current(E,k,Xw,inj_out)
  pref=-2._SP*pi*spin_occ/real(k%nbz,SP)/DL_vol
  !
  YAMBO_ALLOC(delta_w,(NR_n_freqs))
+ b1=NR_bands(1)
+ b2=NR_bands(2)
+ YAMBO_ALLOC(blo,(b1:b2))
+ YAMBO_ALLOC(bhi,(b1:b2))
+ YAMBO_ALLOC(pm,(b1:b2,3,2))
+ YAMBO_ALLOC(Sk,(b1:b2,b1:b2))
+ YAMBO_ALLOC(Tm,(b1:b2,b1:b2))
+ YAMBO_ALLOC(Dm,(b1:b2,b1:b2))
  !
  call live_timing("Injection current:",k%nbz*n_sp_pol)
  !
@@ -78,11 +91,16 @@ subroutine Injection_Current(E,k,Xw,inj_out)
      !
      call NR_dipoles_bz(ikbz,i_sp,nbf,k,r_k)
      !
-     ! neighbours k +/- dk_i along the reciprocal lattice vectors
+     ! neighbours k +/- dk_i along the reciprocal lattice vectors, and the bands there that
+     ! continue the bands at k (maximum overlap, see NR_band_transport)
      !
+     call band_groups(E%E(b1:b2,ik,i_sp),deg_thr,b1,blo,bhi)
      fac=0._SP
      ik_pm=ik
      do id_red=1,3
+       do is=1,2
+         pm(:,id_red,is)=(/(icc,icc=b1,b2)/)
+       enddo
        if (k_map%max_kdir(id_red)==1) cycle
        fac(id_red)=real(k_map%max_kdir(id_red),SP)/(4._SP*pi*real(k_map%step,SP))
        do is=1,2
@@ -90,7 +108,14 @@ subroutine Injection_Current(E,k,Xw,inj_out)
          idx=k_map%k_map_inv(ikbz,:)
          idx(id_red)=idx(id_red)+isg*k_map%step
          idx=k_periodic_idx(idx,k_map)
-         ik_pm(id_red,is)=k%sstar(k_map%k_map_dir(idx(1),idx(2),idx(3)),1)
+         ikn=k_map%k_map_dir(idx(1),idx(2),idx(3))
+         ik_pm(id_red,is)=k%sstar(ikn,1)
+         if (isg==1) then
+           Sk=DIP_S(b1:b2,b1:b2,id_red,ikbz,i_sp)                      ! S(k,k+dk)
+         else
+           Sk=conjg(transpose(DIP_S(b1:b2,b1:b2,id_red,ikn,i_sp)))     ! S(k,k-dk)
+         endif
+         call NR_band_transport(b1,b2,nbf,Sk,blo,bhi,pm(:,id_red,is),Tm,Dm)
        enddo
      enddo
      !
@@ -104,8 +129,10 @@ subroutine Injection_Current(E,k,Xw,inj_out)
          !
          ! Delta^a_cv = d_a w_cv  (central differences, reduced -> Cartesian)
          !
-         dw=(E%E(ic,ik_pm(:,1),i_sp)-E%E(iv,ik_pm(:,1),i_sp)) &
-&          -(E%E(ic,ik_pm(:,2),i_sp)-E%E(iv,ik_pm(:,2),i_sp))     ! w_cv(k+dk_i)-w_cv(k-dk_i)
+         do id_red=1,3                                              ! w_cv(k+dk_i)-w_cv(k-dk_i)
+           dw(id_red)=(E%E(pm(ic,id_red,1),ik_pm(id_red,1),i_sp)-E%E(pm(iv,id_red,1),ik_pm(id_red,1),i_sp)) &
+&                    -(E%E(pm(ic,id_red,2),ik_pm(id_red,2),i_sp)-E%E(pm(iv,id_red,2),ik_pm(id_red,2),i_sp))
+         enddo
          Delta=matmul(fac*dw,a)                                     ! sum_i fac_i dw_i a(i,:)
          !
          rr=outer(r_k(:,ic,iv),conjg(r_k(:,ic,iv)))                 ! rr(b,c) = r^b_cv r^c_vc
@@ -131,5 +158,11 @@ subroutine Injection_Current(E,k,Xw,inj_out)
  call live_timing()
  !
  YAMBO_FREE(delta_w)
+ YAMBO_FREE(blo)
+ YAMBO_FREE(bhi)
+ YAMBO_FREE(pm)
+ YAMBO_FREE(Sk)
+ YAMBO_FREE(Tm)
+ YAMBO_FREE(Dm)
  !
 end subroutine Injection_Current

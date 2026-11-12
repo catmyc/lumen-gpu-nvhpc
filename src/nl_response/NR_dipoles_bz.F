@@ -15,18 +15,19 @@ subroutine NR_dipoles_bz(ikbz,i_sp_pol,nbf,k,r_cv)
  !
  !   DIP_iR(:,ic,iv,ik) = <v| i r |c> = i r_vc         (IBZ only)
  !
- ! For a BZ point obtained with the operation S (real 3x3 matrix dl_sop):
- !   - spatial symmetry  : u'(r) =       u(S^-1 r)    ->  r'_vc =       S r_vc
- !   - with time reversal: u'(r) = conjg[u(S^-1 r)]   ->  r'_vc = conjg(S r_vc)
- ! DIPOLE_rotate returns S*DIP_iR, conjugated when S contains TR, i.e.
- ! conjg(S i r_vc) = -i conjg(S r_vc) on TR points. Its overall sign is therefore
- ! wrong by -1 on TR points: irrelevant for |r|^2, but NOT for the shift vector,
- ! which multiplies dipoles at neighbouring k-points. This is corrected here.
+ ! For a BZ point obtained with the operation dl_sop(:,:,is):
+ !   - spatial symmetry R (dl_sop = R) : u'(r) =       u(R^-1 r)   ->  <v'|ir|c'> = R DIP_iR
+ !   - with time reversal (dl_sop = -R): u'(r) = conjg[u(R^-1 r)]  ->  <v'|ir|c'> = i R conjg(r_vc)
+ !                                                                  = conjg(-R DIP_iR)
+ ! DIPOLE_rotate returns dl_sop*DIP_iR, conjugated when is contains TR, which is exactly
+ ! <v'|ir|c'> in both cases (Yambo stores dl_sop = -R for the TR operations). Hence
+ ! r'_vc = -i * DIPOLE_rotate(...) on every BZ point, with no extra sign.
+ ! (An earlier version flipped the sign on TR points: that was wrong, it broke the
+ !  symmetry of the shift current whenever time reversal was used to unfold the BZ.)
  ! Band-independent phases (fractional translations, G-shifts) cancel in all the
  ! gauge-invariant products used by Shift_Current / Injection_Current.
  !
  use pars,           ONLY:SP,cI
- use D_lattice,      ONLY:S_contains_TR
  use R_lattice,      ONLY:bz_samp
  use nl_resp,        ONLY:NR_bands
  !
@@ -39,15 +40,12 @@ subroutine NR_dipoles_bz(ikbz,i_sp_pol,nbf,k,r_cv)
  ! Work Space
  !
  integer     :: ic,iv
- complex(SP) :: dip(3),ph
- !
- ph=-cI
- if (S_contains_TR(k%sstar(ikbz,2))) ph=cI
+ complex(SP) :: dip(3)
  !
  do iv=NR_bands(1),nbf
    do ic=nbf+1,NR_bands(2)
      call DIPOLE_rotate(ic,iv,ikbz,i_sp_pol,"DIP_iR",k,dip)
-     r_cv(:,ic,iv)=conjg(ph*dip)
+     r_cv(:,ic,iv)=conjg(-cI*dip)        ! r_cv = conjg(r_vc), r_vc = -i <v|ir|c>
    enddo
  enddo
  !

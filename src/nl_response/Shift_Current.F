@@ -40,7 +40,7 @@ subroutine Shift_Current(E,k,Xw,sc_out)
  ! (NR_dipoles_bz). Reduced -> Cartesian: d/dk_a = sum_i a(i,a)/(2 pi) d/dkappa_i.
  !
  ! Output in atomic units (e = hbar = 1, Bohr, Hartree): 1 a.u. = 8.9453 muA/V^2.
-!
+ !
  ! Sign convention: the output is -1 times the expression above with e>0, i.e. the
  ! convention of Sipe & Shkrebtii as used in the ab initio literature (Wannier90 /
  ! Ibanez-Azpiroz et al. PRB 97, 245143 (2018)) and of the Lumen real-time + yambopy
@@ -77,7 +77,7 @@ subroutine Shift_Current(E,k,Xw,sc_out)
  real(SP)    :: fac,G(3,3),w_cv,pref,wstep(2,3)
  real(SP),   allocatable :: delta_w(:)
  complex(SP) :: X(3,3,3)
- complex(SP), allocatable :: Sk(:,:),Tm(:,:),r_nb(:,:,:)
+ complex(SP), allocatable :: Sk(:,:),Tm(:,:),Dm(:,:),r_nb(:,:,:)
  complex(SP), allocatable :: r_k(:,:,:),r_tr(:,:,:,:,:,:)
  !
  sc_out=cZERO
@@ -108,6 +108,7 @@ subroutine Shift_Current(E,k,Xw,sc_out)
  YAMBO_ALLOC(pmap,(nb1:nb2))
  YAMBO_ALLOC(Sk,(nb1:nb2,nb1:nb2))
  YAMBO_ALLOC(Tm,(nb1:nb2,nb1:nb2))
+ YAMBO_ALLOC(Dm,(nb1:nb2,nb1:nb2))
  !
  call live_timing("Shift current:",k%nbz*n_sp_pol)
  !
@@ -151,13 +152,9 @@ subroutine Shift_Current(E,k,Xw,sc_out)
              Sk=conjg(transpose(DIP_S(nb1:nb2,nb1:nb2,id_red+(istep-1)*3,ikn,i_sp)))
            endif
            !
-           ! Follow the bands by maximum overlap, separately in valence and conduction
-           call match_bands(nb1,nbf)
-           call match_bands(nbf+1,nb2)
-           !
-           ! Transport matrices T(G,p(G)) = polar part of S(G,p(G)) for each degenerate group G
-           call build_transport(nb1,nbf)
-           call build_transport(nbf+1,nb2)
+           ! Follow the bands by maximum overlap (separately in valence and conduction) and
+           ! build T(G,p(G)) = polar part of S(G,p(G)) for each degenerate group G
+           call NR_band_transport(nb1,nb2,nbf,Sk,blo,bhi,pmap,Tm,Dm)
            !
            do icc=1,3
              r_tr(icc,:,:,id_red,is,istep)=matmul(Tm(nbf+1:nb2,nbf+1:nb2), &
@@ -223,50 +220,6 @@ subroutine Shift_Current(E,k,Xw,sc_out)
  YAMBO_FREE(pmap)
  YAMBO_FREE(Sk)
  YAMBO_FREE(Tm)
+ YAMBO_FREE(Dm)
  !
- contains
-   !
-   subroutine match_bands(n1,n2)
-     ! pmap(n) = band at k+s matched to band n at k, greedy on |S(n,m)|^2 within [n1,n2]
-     integer, intent(in) :: n1,n2
-     real(SP) :: A(n1:n2,n1:n2)
-     integer  :: it,loc(2)
-     A=abs(Sk(n1:n2,n1:n2))**2
-     do it=n1,n2
-       loc=maxloc(A)+n1-1
-       pmap(loc(1))=loc(2)
-       A(loc(1),:)=-1._SP
-       A(:,loc(2))=-1._SP
-     enddo
-   end subroutine match_bands
-   !
-   subroutine build_transport(n1,n2)
-     ! Tm(G,p(G)) = S(G,p(G)) [S^+ S]^(-1/2)  (unitary polar factor), zero elsewhere
-     integer, intent(in) :: n1,n2
-     integer     :: l,ng,it
-     complex(SP) :: P(n2-n1+1,n2-n1+1),Id(n2-n1+1,n2-n1+1)
-     Tm(n1:n2,n1:n2)=cZERO
-     l=n1
-     do while (l<=n2)
-       ng=bhi(l)-blo(l)+1
-       P(1:ng,1:ng)=Sk(blo(l):bhi(l),pmap(blo(l):bhi(l)))
-       if (ng==1) then
-         if (abs(P(1,1))>1.E-6_SP) P(1,1)=P(1,1)/abs(P(1,1))
-       else
-         ! Newton-Schulz iteration X <- X (3 - X^+ X)/2, converges to the polar factor
-         ! for singular values in (0,sqrt(3)); |S| <= 1 here
-         Id(1:ng,1:ng)=cZERO
-         do it=1,ng
-           Id(it,it)=(1._SP,0._SP)
-         enddo
-         do it=1,60
-           P(1:ng,1:ng)=0.5_SP*matmul(P(1:ng,1:ng),3._SP*Id(1:ng,1:ng)- &
-&                       matmul(conjg(transpose(P(1:ng,1:ng))),P(1:ng,1:ng)))
-         enddo
-       endif
-       Tm(blo(l):bhi(l),pmap(blo(l):bhi(l)))=P(1:ng,1:ng)
-       l=bhi(l)+1
-     enddo
-   end subroutine build_transport
-   !
 end subroutine Shift_Current
