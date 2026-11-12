@@ -1,4 +1,4 @@
-! 
+!
 ! License-Identifier: GPL
 !
 ! Copyright (C) 2016 The Yambo Team
@@ -128,6 +128,7 @@ subroutine NL_initialize(E,k)
    call msg('s', '[NL] Variables NLEnSteps,NLEnRange,NLAngSteps,NLrotaxis, are ignored ')
    call msg('sr','[NL] Pump and probe configuration: verbosity set to high')
    NL_verbosity=VERB_HIGH
+   RT_nk=k%nibz
  else
    call msg('sr','[NL] Non-linear optics configuration')
    call msg('sr','[NL] Loop on frequencies/angles of the first field ')
