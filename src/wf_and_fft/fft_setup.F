@@ -15,7 +15,7 @@ subroutine fft_setup(iG_max_in,iGo_max,ONLY_SIZE)
  !
  use pars,           ONLY:SP,pi
  use electrons,      ONLY:n_spinor
- use D_lattice,      ONLY:a,nsym,dl_sop,dl_tra,sop_inv,S_contains_TR,alat
+ use D_lattice,      ONLY:a,nsym,dl_sop,dl_tra,sop_inv,S_contains_TR,alat,non_symmorphic_syms
  use R_lattice,      ONLY:b,g_vec,ng_closed
  use matrix_operate, ONLY:m3inv
  use FFT_m,          ONLY:fft_dim,fft_size,fft_rot_r,fft_rot_r_inv,&
@@ -212,6 +212,9 @@ subroutine fft_setup(iG_max_in,iGo_max,ONLY_SIZE)
    ln=ln*fft_multiplier
    call fft_best_size(ln)
    !
+   ! The FFT grid must be commensurate with the fractional translations
+   call fft_commensurate_with_translations(ln)
+   !
    if (i4>0) then
       call timing("FFT_setup",opr="stop")
       YAMBO_FREE_GPU(DEV_VAR(g_vec_rot))
@@ -328,6 +331,154 @@ subroutine fft_setup(iG_max_in,iGo_max,ONLY_SIZE)
  call timing("FFT_setup",opr="stop")
  !
  contains
+   !
+   !> @brief Make the FFT grid commensurate with the fractional translations of the space group
+   !!
+   !! A non-symmorphic operation acts on a point as \(r \rightarrow R r - t\).
+   !! The real-space rotation of the wave-functions (`fft_rot_r`) maps the grid
+   !! point \(n_i/N_i\) (\(i=1,2,3\) along the lattice vectors) on
+   !! \(\left(R n\right)_i/N_i - \tau_i\), where \(\tau_i\) are the components of \(t\)
+   !! in crystal coordinates. The rotated point belongs to the grid only if
+   !! \(N_i \tau_i\) is an integer. Otherwise the translation is rounded
+   !! to the closest grid point and the rotated wave-function is wrong by a fraction of the grid step.
+   !!
+   !! Writing each \(\tau_i = p/d\) as a rational number with \(d \le 12\)
+   !! (this covers all the fractional translations of the 230 space groups, i.e. 1/2, 1/3, 1/4, 1/6, 1/8, 1/12, ...),
+   !! the condition is fulfilled if \(N_i\) is a multiple of the least common multiple \(m_i\) of
+   !! the denominators found over all the symmetries. Each \(N_i\) is then increased
+   !! up to the first integer that is a multiple of \(m_i\) and
+   !! has only 2, 3 and 5 as prime factors, to keep the FFT efficient.
+   !! If \(\tau_i\) has no rational representation with \(d\le 12\) a warning is issued
+   !! and the grid is not modified along that direction.
+   !!
+   !!
+   !! Also the rotations alone must map grid points on grid points: the lattice directions
+   !! mixed by a symmetry (e.g. the three directions of the fcc lattice) get the same
+   !! number of points. Otherwise `fft_rot_r` is rounded to the wrong point
+   !! (e.g. 20x18x20 instead of 20x20x20) and the rotated wave-functions are wrong.
+   !!
+   !! Nothing is done when all the translations are zero (`non_symmorphic_syms=.false.`).
+   subroutine fft_commensurate_with_translations(test_fft_size)
+     !
+     implicit none
+     integer, intent(inout) :: test_fft_size(3)
+       !! FFT dimensions along the three lattice vectors. On output they are commensurate with the translations
+     !
+     ! Work Space
+     !
+     integer  :: i_dir,i_s,i_d,m(3),m_old(3)
+     real(SP) :: x(3),Mc(3,3)
+     logical  :: l_found,l_mix(3,3)
+     !
+     if (.not.non_symmorphic_syms) return
+     !
+     ! m(i_dir): least common multiple (lcm) of the denominators of the translations along i_dir
+     !
+     m=1
+     do i_s=1,nsym
+       !
+       ! tau in crystal coordinates, reduced to [0,1)
+       !
+       x=abs(matmul(mat,dl_tra(:,i_s)))
+       x=x-floor(x)
+       !
+       do i_dir=1,3
+         !
+         ! Smallest denominator i_d such that i_d*tau is an integer
+         !
+         l_found=.false.
+         do i_d=1,12
+           if (abs(x(i_dir)*real(i_d,SP)-real(nint(x(i_dir)*real(i_d,SP)),SP))>1.E-3_SP) cycle
+           l_found=.true.
+           m(i_dir)=lcm_int(m(i_dir),i_d)
+           exit
+         enddo
+         !
+         if (.not.l_found) call warning(' Fractional translation not commensurate with the FFT grid')
+         !
+       enddo
+     enddo
+     !
+     ! The rotated grid points must also be grid points: the lattice directions that are
+     ! mixed by a symmetry (non-zero off-diagonal elements of R in crystal coordinates)
+     ! must have the same number of points, otherwise fft_rot_r is rounded to the wrong point.
+     ! Here the directions are grouped (l_mix) and each group gets a common size and m.
+     !
+     l_mix=.false.
+     do i_dir=1,3
+       l_mix(i_dir,i_dir)=.true.
+     enddo
+     do i_s=1,nsym
+       Mc=matmul(b,matmul(dl_sop(:,:,i_s),transpose(a)))/2.0_SP/pi
+       do i_dir=1,3
+         do i_d=1,3
+           if (abs(Mc(i_dir,i_d))>1.E-3_SP) l_mix(i_dir,i_d)=.true.
+         enddo
+       enddo
+     enddo
+     do i_s=1,2
+       do i_dir=1,3
+         do i_d=1,3
+           if (.not.l_mix(i_dir,i_d)) cycle
+           l_mix(i_dir,:)=l_mix(i_dir,:).or.l_mix(i_d,:)
+         enddo
+       enddo
+     enddo
+     m_old=m
+     do i_dir=1,3
+       do i_d=1,3
+         if (l_mix(i_dir,i_d)) then
+           m(i_dir)=lcm_int(m(i_dir),m_old(i_d))
+           test_fft_size(i_dir)=max(test_fft_size(i_dir),test_fft_size(i_d))
+         endif
+       enddo
+     enddo
+     !
+     ! First N_i >= test_fft_size(i) which is a multiple of m(i) and 2-3-5 smooth
+     !
+     do i_dir=1,3
+       do while (mod(test_fft_size(i_dir),m(i_dir))/=0.or..not.is_235_smooth(test_fft_size(i_dir)))
+         test_fft_size(i_dir)=test_fft_size(i_dir)+1
+       enddo
+     enddo
+     !
+   end subroutine
+   !
+   !> @brief Least common multiple of two positive integers
+   integer function lcm_int(i1,i2)
+     implicit none
+     integer, intent(in) :: i1
+       !! First integer
+     integer, intent(in) :: i2
+       !! Second integer
+     integer :: j
+     do j=max(i1,i2),i1*i2
+       if (mod(j,i1)==0.and.mod(j,i2)==0) then
+         lcm_int=j
+         return
+       endif
+     enddo
+     lcm_int=i1*i2
+   end function
+   !
+   !> @brief True if the only prime factors of n are 2, 3 and 5
+   logical function is_235_smooth(n)
+     implicit none
+     integer, intent(in) :: n
+       !! Integer to be tested
+     integer :: j
+     j=n
+     do while (mod(j,2)==0)
+       j=j/2
+     enddo
+     do while (mod(j,3)==0)
+       j=j/3
+     enddo
+     do while (mod(j,5)==0)
+       j=j/5
+     enddo
+     is_235_smooth=(j==1)
+   end function
    !
    subroutine fft_best_size(test_fft_size)
      !

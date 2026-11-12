@@ -9,7 +9,7 @@ module descriptors
  !
  use pars,       ONLY:SP,DP,lchlen,schlen
  !
- integer, parameter :: n_MAX_descs=100
+ integer, parameter :: n_MAX_descs=120
  !
  type IO_desc
    !

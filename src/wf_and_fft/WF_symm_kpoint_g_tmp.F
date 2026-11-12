@@ -25,6 +25,7 @@ subroutine WF_symm_kpoint_g_tmp(b_to_load,ik,i_sp_pol,isymm,ig0,WF,WF_k_out)
  &                       dl_sop,S_contains_TR,nsym
 #if defined _GPU
  use devxlib,       ONLY:devxlib_memcpy_d2d,devxlib_conjg_d
+ use gpu_m,         ONLY:gpu_devsync
 #endif
  !
  implicit none
@@ -42,10 +43,13 @@ subroutine WF_symm_kpoint_g_tmp(b_to_load,ik,i_sp_pol,isymm,ig0,WF,WF_k_out)
  complex(SP)              DEV_ATTR :: ssop_loc(n_spinor,n_spinor)
  integer                  DEV_ATTR :: wf_tab_loc(wf_ng,3)
  !
- real(SP)    :: krot(3),G_cc(3)
+ real(SP)    :: krot(3),tr_sign
  complex(SP) :: gphase,kphase
  !
  integer :: ib,i_wf,isymm_m1
+#if defined _GPU
+ integer :: i_gpu_sync
+#endif
  integer :: ic,ic_max,ig,igp,igr,igs,i_spinor
  !
  ic_max=wf_nc_k(ik)
@@ -109,13 +113,14 @@ subroutine WF_symm_kpoint_g_tmp(b_to_load,ik,i_sp_pol,isymm,ig0,WF,WF_k_out)
  !krot=matmul(dl_sop(:,:,isymm),krot)
  krot=matmul(rl_sop(:,:,isymm),k_pt(ik,:))
  call c2a(v_in=krot,mode='ki2c')
- kphase=cmplx(cos(dot_product(dl_tra(:,isymm),krot)),sin(dot_product(dl_tra(:,isymm),krot)))
  !
- G_cc=g_vec(ig0,:)
- call c2a(v_in=G_cc,mode='ki2c')
- gphase=cmplx(cos(dot_product(dl_tra(:,isymm),G_cc)),sin(dot_product(dl_tra(:,isymm),G_cc)))
+ ! Phase of the exact rotated function psi(g^-1 r), with g: r -> R r - t.
+ ! Each plane wave at K=R(k+G) gets exp(i t.K). For TR-derived syms the phase is applied
+ ! before the complex conjugation, where K is opposite to the true rotation of k+G.
  !
- kphase=kphase*gphase
+ tr_sign=1._SP
+ if (S_contains_TR(isymm)) tr_sign=-1._SP
+ kphase=cmplx(cos(tr_sign*dot_product(dl_tra(:,isymm),krot)),sin(tr_sign*dot_product(dl_tra(:,isymm),krot)))
  !
  if (n_spinor==2) ssop_loc=DEV_VAR(spin_sop)(:,:,isymm)
  !
@@ -149,8 +154,8 @@ subroutine WF_symm_kpoint_g_tmp(b_to_load,ik,i_sp_pol,isymm,ig0,WF,WF_k_out)
        ig =wf_tab_loc(ic,1)
        igr=wf_tab_loc(ic,2)
        igs=wf_tab_loc(ic,3)
-       gphase=cmplx(cos(DEV_VAR(g_phs)(igr,isymm)),sin(DEV_VAR(g_phs)(igr,isymm)))
-       WF_k_tmp(igs,1)=WF_p(ig,1)*conjg(gphase)*conjg(kphase)
+       gphase=cmplx(cos(tr_sign*DEV_VAR(g_phs)(igr,isymm)),-sin(tr_sign*DEV_VAR(g_phs)(igr,isymm)))
+       WF_k_tmp(igs,1)=WF_p(ig,1)*gphase*kphase
      enddo
      !DEV_OMPGPU end target
      !DEV_ACC_DEBUG end data
@@ -166,10 +171,10 @@ subroutine WF_symm_kpoint_g_tmp(b_to_load,ik,i_sp_pol,isymm,ig0,WF,WF_k_out)
        ig =wf_tab_loc(ic,1)
        igr=wf_tab_loc(ic,2)
        igs=wf_tab_loc(ic,3)
-       gphase=cmplx(cos(DEV_VAR(g_phs)(igr,isymm)),sin(DEV_VAR(g_phs)(igr,isymm)))
+       gphase=cmplx(cos(tr_sign*DEV_VAR(g_phs)(igr,isymm)),-sin(tr_sign*DEV_VAR(g_phs)(igr,isymm)))
        WF_k_tmp(igs,1)=ssop_loc(1,1)*WF_p(ig,1)+ssop_loc(1,2)*WF_p(ig,2)
        WF_k_tmp(igs,2)=ssop_loc(2,1)*WF_p(ig,1)+ssop_loc(2,2)*WF_p(ig,2)
-       WF_k_tmp(igs,:)=WF_k_tmp(igs,:)*conjg(gphase)*conjg(kphase)
+       WF_k_tmp(igs,:)=WF_k_tmp(igs,:)*gphase*kphase
      enddo
      !DEV_OMPGPU end target
      !DEV_ACC_DEBUG end data
@@ -179,6 +184,10 @@ subroutine WF_symm_kpoint_g_tmp(b_to_load,ik,i_sp_pol,isymm,ig0,WF,WF_k_out)
 #if defined _GPU
    if(S_contains_TR(isymm)) call devxlib_conjg_d(WF_k_tmp)
    call devxlib_memcpy_d2d(WF_p_out,WF_k_tmp)
+   !
+   ! The copy can be asynchronous: wait for it before WF_k_tmp (a device array local to the
+   ! routine) is zeroed for the next band, or released when the routine returns.
+   i_gpu_sync=gpu_devsync()
 #else
    if(S_contains_TR(isymm)) WF_k_tmp=conjg(WF_k_tmp)
    WF_p_out=WF_k_tmp

@@ -26,7 +26,7 @@ subroutine TDDFT_ALDA_eh_space_G_collisions_L(iq,Xk,i_T_grp,NG,l_bs_tddft_wf_in_
  use electrons,      ONLY:n_spinor,n_sp_pol,n_spin
  use timing_m,       ONLY:timing
  use openmp,         ONLY:OPENMP_update,master_thread
- use interfaces,     ONLY:WF_apply_symm
+ use interfaces,     ONLY:DEV_SUB(WF_apply_symm)
  use TDDFT,          ONLY:tddft_wf_t
  !
  implicit none
@@ -45,14 +45,14 @@ subroutine TDDFT_ALDA_eh_space_G_collisions_L(iq,Xk,i_T_grp,NG,l_bs_tddft_wf_in_
 &               i_sp,i_T_grp_p,is(4),os(4),qs(3),NK(2)
  !
  complex(DP), pointer DEV_ATTR :: rhotwr_p(:)
- complex(SP), pointer :: WF_symm1_p(:,:)
- complex(SP), pointer :: WF_symm2_p(:,:)
+ complex(SP), pointer DEV_ATTR :: WF_symm1_p(:,:)
+ complex(SP), pointer DEV_ATTR :: WF_symm2_p(:,:)
  !
  call timing('T_space ALDA Osc.',OPR='start')
  !
- WF_symm1_p => tddft_wf%WF_symm1
- WF_symm2_p => tddft_wf%WF_symm2
- rhotwr_p   => tddft_wf%rhotwr_DP
+ WF_symm1_p => DEV_VAR(tddft_wf%WF_symm1)
+ WF_symm2_p => DEV_VAR(tddft_wf%WF_symm2)
+ rhotwr_p   => DEV_VAR(tddft_wf%rhotwr_DP)
  !
  WF_symm1_p=cZERO
  WF_symm2_p=cZERO
@@ -60,6 +60,9 @@ subroutine TDDFT_ALDA_eh_space_G_collisions_L(iq,Xk,i_T_grp,NG,l_bs_tddft_wf_in_
  !
  ! Use pointers both for CUDA and to avoid continuous allocation and de-allocation
  l_use_rho_map=allocated(rho_map)
+#if defined _GPU
+ if (l_use_rho_map) call error(" TDDFT G-space ALDA: rho_map is not implemented on GPU")
+#endif
  !
 #if defined(__NOTNOW) && ! defined(_CUDA)
  !$omp parallel default(shared), private( K_EXCH_collision, &
@@ -112,13 +115,26 @@ subroutine TDDFT_ALDA_eh_space_G_collisions_L(iq,Xk,i_T_grp,NG,l_bs_tddft_wf_in_
    if ( (is(4)/=os(4)) .and. ((.not.l_BS_magnons).or. n_sp_pol==1) ) call error(" TDDFT_ALDA_R_space: wrong spin index")
    if ( (is(4)==os(4)) .and. ((     l_BS_magnons).and.n_sp_pol==2) ) call error(" TDDFT_ALDA_R_space: wrong spin index")
    !
-   call WF_apply_symm(is,WF_symm1_p)
-   call WF_apply_symm(os,WF_symm2_p)
+   call DEV_SUB(WF_apply_symm)(is,WF_symm1_p)
+   call DEV_SUB(WF_apply_symm)(os,WF_symm2_p)
    !
    if( n_spinor==1 ) then
+#if defined _GPU
+     !DEV_ACC_DEBUG data present(rhotwr_p,WF_symm1_p,WF_symm2_p)
+     !DEV_ACC parallel loop
+     !DEV_CUF kernel do(1) <<<*,*>>>
+     !DEV_OMPGPU target map(present,alloc:rhotwr_p,WF_symm1_p,WF_symm2_p)
+     !DEV_OMPGPU teams loop
+     do ifft=1,fft_size
+       rhotwr_p(ifft)=cmplx(WF_symm1_p(ifft,1)*conjg(WF_symm2_p(ifft,1)),kind=DP)
+     enddo
+     !DEV_OMPGPU end target
+     !DEV_ACC_DEBUG end data
+#else
      if(     l_use_rho_map) rhotwr_p(rho_map(:))=cmplx(WF_symm1_p(:,1)*conjg(WF_symm2_p(:,1)),kind=DP)
      if(.not.l_use_rho_map) rhotwr_p(        : )=cmplx(WF_symm1_p(:,1)*conjg(WF_symm2_p(:,1)),kind=DP)
-     call perform_fft_3d(qs,rhotwr_p,BS_T_grp(i_T_grp)%O_tddft_L(:,i_T_el,1,1))
+#endif
+     call perform_fft_3d(qs,rhotwr_p,DEV_VAR(BS_T_grp(i_T_grp)%O_tddft_L)(:,i_T_el,1,1))
    endif
    !
    if(n_spinor==2) then
@@ -126,12 +142,25 @@ subroutine TDDFT_ALDA_eh_space_G_collisions_L(iq,Xk,i_T_grp,NG,l_bs_tddft_wf_in_
      do i_spinor=1,n_spinor
        do j_spinor=1,n_spinor
          !
+#if defined _GPU
+         !DEV_ACC_DEBUG data present(rhotwr_p,WF_symm1_p,WF_symm2_p)
+         !DEV_ACC parallel loop
+         !DEV_CUF kernel do(1) <<<*,*>>>
+         !DEV_OMPGPU target map(present,alloc:rhotwr_p,WF_symm1_p,WF_symm2_p)
+         !DEV_OMPGPU teams loop
+         do irho=1,rho_map_size
+           rhotwr_p(irho)=cmplx(WF_symm1_p(irho,i_spinor)*conjg(WF_symm2_p(irho,j_spinor)),kind=DP)
+         enddo
+         !DEV_OMPGPU end target
+         !DEV_ACC_DEBUG end data
+#else
          do irho=1,rho_map_size
            if(     l_use_rho_map) ifft=rho_map(irho)
            if(.not.l_use_rho_map) ifft=        irho
            rhotwr_p(ifft)=cmplx(WF_symm1_p(irho,i_spinor)*conjg(WF_symm2_p(irho,j_spinor)),kind=DP)
          enddo
-         call perform_fft_3d(qs,rhotwr_p,BS_T_grp(i_T_grp)%O_tddft_L(:,i_T_el,i_spinor,j_spinor))
+#endif
+         call perform_fft_3d(qs,rhotwr_p,DEV_VAR(BS_T_grp(i_T_grp)%O_tddft_L)(:,i_T_el,i_spinor,j_spinor))
          !
        enddo
      enddo
@@ -152,24 +181,33 @@ end subroutine TDDFT_ALDA_eh_space_G_collisions_L
 !
 subroutine perform_fft_3d(qs,rhotw,O_x)
  !
+ ! FFT of rhotw(r) and extraction of the first BS_n_g_fxc components (shifted by G0=qs(1)).
+ ! On GPU rhotw and O_x are device arrays.
+ !
  use BS,             ONLY:BS_n_g_fxc
  use pars,           ONLY:cZERO,cONE,DP,SP,DP
  use R_lattice,      ONLY:DEV_VAR(g_rot)
- use FFT_m,          ONLY:fftw_plan,cufft_plan,fft_size,fft_dim,DEV_VAR(fft_g_table)
+ use FFT_m
  !
  implicit none
  !
  integer :: ig,iGo
  !
  integer,     intent(in)  :: qs(3)
- complex(DP), intent(in)  :: rhotw(fft_size)
- complex(SP), intent(out) :: O_x(BS_n_g_fxc)
+ complex(DP), intent(inout) DEV_ATTR :: rhotw(fft_size)
+ complex(SP), intent(out)   DEV_ATTR :: O_x(BS_n_g_fxc)
  !
  ! perform the actual FFT
  !
-#if defined _CUDA
+#if defined _GPU
  !
+#  if defined _CUDA
  call fft_3d_cuda(rhotw,fft_dim,+1,cufft_plan)
+#  elif defined _HIP
+ call fft_3d_hip(rhotw,fft_dim,+1,hipfft_plan)
+#  elif defined _MKLGPU
+ call fft_3d_mklgpu(rhotw,fft_dim,+1,mklgpu_desc)
+#  endif
  !
 #else 
  !
@@ -185,7 +223,6 @@ subroutine perform_fft_3d(qs,rhotw,O_x)
  !     (one extra conjg has been added)
  !
  call fft_3d(rhotw,fft_dim,-1)
- !
 #  else
 #    error "[CPP] Inconsistent FFT environment"
 #  endif
@@ -194,25 +231,28 @@ subroutine perform_fft_3d(qs,rhotw,O_x)
  !
  iGo=qs(1)
  !
-#if defined _FFTQE && !defined _USE_3D_FFT && !defined _CUDA_LOC
+#if defined _FFTQE && !defined _USE_3D_FFT && !defined _GPU
  !
  ! one extra conjg is performed on rho_tw_rs
  !
  !$omp parallel do default(shared), private(ig)
  do ig = 1, BS_n_g_fxc
-   O_x(ig)= cmplx(conjg(rhotw(fft_g_table)(ig,iGo)),kind=SP)
+   O_x(ig)= cmplx(conjg(rhotw(fft_g_table(ig,iGo))),kind=SP)
  enddo
  !
 #else
  !
-#ifdef _CUDA_LOC
- !$cuf kernel do(1) <<<*,*>>>
-#else
- !$omp parallel do default(shared), private(ig)
-#endif
+ !DEV_ACC_DEBUG data present(O_x,rhotw,fft_g_table)
+ !DEV_ACC parallel loop
+ !DEV_CUF kernel do(1) <<<*,*>>>
+ !DEV_OMPGPU target map(present,alloc:O_x,rhotw,fft_g_table)
+ !DEV_OMPGPU teams loop
+ !DEV_OMP parallel do default(shared), private(ig)
  do ig = 1, BS_n_g_fxc
    O_x(ig)= cmplx(rhotw(DEV_VAR(fft_g_table)(ig,iGo)),kind=SP)
  enddo
+ !DEV_OMPGPU end target
+ !DEV_ACC_DEBUG end data
  !
 #endif
  !

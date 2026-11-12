@@ -34,6 +34,7 @@ module electric
  ! Polarization
  !
  logical  :: l_no_res_symms=.FALSE.  ! Do not use resisual symmetries (default False)
+ logical  :: l_no_periodic_P ! Do not enforce periodicity in the Polarization (important for strong fields HHG,etc..)
  !
  contains
    !

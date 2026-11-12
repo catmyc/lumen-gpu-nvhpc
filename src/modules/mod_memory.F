@@ -531,6 +531,7 @@ module y_memory
    end subroutine
 
 #endif
+   !
    ! end of GPU subroutines
    !
    subroutine MEM_l1(name,l)

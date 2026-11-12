@@ -1,4 +1,4 @@
-! 
+!
 ! License-Identifier: GPL
 !
 ! Copyright (C) 2016 The Yambo Team
@@ -11,7 +11,7 @@
 !
 subroutine NL_initialize(E,k)
  ! 
- use pars,           ONLY:SP,DP,pi,n_fields_defs_max,schlen
+ use pars,           ONLY:SP,DP,pi,n_fields_defs_max,schlen,lchlen
  use drivers,        ONLY:l_sc_fock,l_sc_coh,l_sc_sex,l_sc_hartree
  use vec_operate,    ONLY:normalize_v,v_norm,cross_product
  use collision_ext,  ONLY:COLLISIONS_CV_only,COLL_bands_frozen,COLLISIONS_load_SP,COLLISIONS_compr
@@ -51,12 +51,13 @@ subroutine NL_initialize(E,k)
  !
  ! Working space
  !
- real(SP) :: Time,W_0,T_0,sigma,E_dot_rot_axis,dt 
- integer  :: i1,i2,ik,i_sp_pol,n_active_fields,Integr_steps
+ real(SP) :: Time,W_0,T_0,sigma,E_dot_rot_axis,dt,T_period 
+ integer  :: i1,i2,ik,i_sp_pol,n_active_fields,Integr_steps,FL_period_steps,FL_phase_count
  logical  :: l_velocity_gauge_tmp
  real(SP) :: Sampling_Time,Gamma_ij,min_Gamma_ij,max_Gamma_ij
  logical  :: l_no_compress_COLL,l_tstep_divisor
  character(schlen)  :: field_defs(n_fields_defs_max),MSG_ch
+ character(lchlen)  :: MSG_lch
  !
  ! Parser
  ! ============
@@ -69,7 +70,6 @@ subroutine NL_initialize(E,k)
  call parser('NoUseSymm',            l_no_res_symms)
  call parser('SaveVbhistory',        SAVE_Vb_history)
  call parser('NLStepDiv',            l_tstep_divisor)
- !call parser('SaveVbfloquet',        SAVE_Vb_floquet)
  call parser('VelGaugeNoDiam',       l_velocity_gauge_tmp)
  call parser('UseDipoles',           l_use_DIPOLES)
  call parser('SaveGhistory',         SAVE_G_history)
@@ -123,6 +123,7 @@ subroutine NL_initialize(E,k)
    call msg('s', '[NL] Variables NLEnSteps,NLEnRange,NLAngSteps,NLrotaxis, are ignored ')
    call msg('sr','[NL] Pump and probe configuration: verbosity set to high')
    NL_verbosity=VERB_HIGH
+   RT_nk=k%nibz
  else
    call msg('sr','[NL] Non-linear optics configuration')
    call msg('sr','[NL] Loop on frequencies/angles of the first field ')
@@ -137,9 +138,28 @@ subroutine NL_initialize(E,k)
 &    call error("Tstep divisor compatible only with SIN or SOFTSIN ")
    if(.not.l_pump_and_probe)  call error("Tstep divisor works only in p&p mode: yambo -u p")
    call msg("rs","Original time step : ",(RT_step/FS2AUT),'fs')
-   dt=EtoT(E=Efield(1)%frequency)/RT_step       
-   RT_step=EtoT(E=Efield(1)%frequency)/nint(dt)
-   call msg("rs","New step changed to: ",(RT_step/FS2AUT),'fs')
+   ! LUMEN_EXACT_FLOQUET_CHECKPOINTS_BEGIN
+   ! Exact Floquet checkpoint grid: T/(2*FLOrder+1), T and FLOrder*T
+   call msg("rs","Floquet checkpoint order   : ",Floquet_order,' ')
+   T_period=2._SP*pi/Efield(1)%frequency
+   dt=T_period/RT_step
+   FL_period_steps=max(1,nint(dt))
+   FL_phase_count=1
+   if(Floquet_order>0) then
+     FL_phase_count=2*Floquet_order+1
+     FL_period_steps=FL_phase_count*ceiling(real(FL_period_steps,SP)/real(FL_phase_count,SP))
+   endif
+   RT_step=T_period/real(FL_period_steps,SP)
+   call msg("rs","Floquet phase samples     : ",FL_phase_count,' samples ')
+   call msg("rs","Floquet period steps      : ",FL_period_steps,' steps ')
+   call msg("rs","Exact Floquet checkpoint T : ",T_period/FS2AUT,'fs')
+   call msg("rs","Exact Floquet checkpoint 4T: ",4._SP*T_period/FS2AUT,'fs')
+   ! LUMEN_EXACT_FLOQUET_CHECKPOINTS_END
+   MSG_lch="New step changed to:"//trim(real2ch(RT_step/FS2AUT))//' fs'//trim(real2ch(RT_step))//' a.u.'
+   call msg("rs",MSG_lch)
+   MSG_lch="Period             :"//trim(real2ch(T_period/FS2AUT))//' fs'//trim(real2ch(T_period))//' a.u.' 
+   call msg("rs",MSG_lch) 
+   call msg("rs","Integer period     : ",T_period/RT_step,' steps ')  
  endif
  !
  ! Check double-precision and other possible errors
@@ -191,7 +211,7 @@ subroutine NL_initialize(E,k)
         Integrator=CRANK_NICOLSON
         Integr_steps=2
     case default
-        call error("Unknow integrator")
+        call error("Unknown integrator")
  end select
  !
  ! Verbosity Level
@@ -202,7 +222,7 @@ subroutine NL_initialize(E,k)
    case('high')
       NL_verbosity=VERB_HIGH
    case default
-      call error("Unknow verbosity level")
+      call error("Unknown verbosity level")
  end select
  !
  ! Check Field
@@ -239,13 +259,13 @@ subroutine NL_initialize(E,k)
      Efield(i1)%ef_name='none'
      cycle
    elseif(Efield(i1)%intensity<0._SP.and.i1>1) then
-     call msg('rs'," External field "//intc(i1)//" intensity set to External Field 1 insensity.")
+     call msg('rs'," External field "//intc(i1)//" intensity set to External Field 1 intensity.")
      Efield(i1)%intensity=Efield(1)%intensity
    endif
    !
    Efield(i1)%versor        =normalize_v(Efield(i1)%versor)
    Efield(i1)%amplitude     =Efield_strength(Efield(i1)%intensity,'AU')
-   ! t_initial_indx cannot be 1, a previouss time step is always needed
+   ! t_initial_indx cannot be 1, a previous time step is always needed
    ! see definition of "step_case" in function "theta_function" in src/modules/mod_functions.F
    Efield(i1)%t_initial_indx=max(nint(Efield(i1)%t_initial/RT_step)+1,2)
    Efield(i1)%t_initial     =real(Efield(i1)%t_initial_indx-1)*RT_step
@@ -262,7 +282,7 @@ subroutine NL_initialize(E,k)
  !
  if(l_tstep_divisor.and.n_active_fields>1) call error("Time step can be divisor only of one field period!!! ")
  !
- if(n_active_fields==0) call error('Not valid external field present!')
+ if(n_active_fields==0) call error('No valid external field present!')
  !
  call msg('s','[NL] Number of active fields : ',n_active_fields)
  !
@@ -281,12 +301,12 @@ subroutine NL_initialize(E,k)
    !
  elseif(.not.l_pump_and_probe.and.l_velocity_IPA) then
    !
-   call msg('s','Fast parallelization for velociy-gauge + IPA')
+   call msg('s','Fast parallelization for velocity-gauge + IPA')
    !
  endif
  !
  ! For short pulses field (PULSE, QSSIN, QSFIELD, SPULSE)
- ! calcualte the T_0
+ ! calculate the T_0
  !
  W_0=Efield(1)%frequency
  sigma=Efield(1)%width
@@ -306,9 +326,9 @@ subroutine NL_initialize(E,k)
  if(RAD_LifeTime<0._SP) then
    if(Phase_LifeTime/=0._SP) then
      RAD_LifeTime=Phase_LifeTime
-     call msg('sr','Radiative life-time sets equal to the phase lifetime: ',RAD_LifeTime*AUT2FS,'fs')
+     call msg('sr','Radiative lifetime set equal to the phase lifetime: ',RAD_LifeTime*AUT2FS,'fs')
    else
-     call msg('sr','Radiative life-time equal to zero')
+     call msg('sr','Radiative lifetime equal to zero')
    endif
  endif
  !
@@ -328,11 +348,11 @@ subroutine NL_initialize(E,k)
      SAVE_Vb_floquet = .FALSE.
    endif
    if (SAVE_Vb_history) then
-     call warning(' Floquet Analysis not compatible with saving WF history. Switching it off ')
+     call warning(' Floquet analysis not compatible with saving WF history. Switching it off ')
      SAVE_Vb_floquet = .FALSE.
    endif
    if (n_active_fields>1) then
-     call warning(' Floquet Analysis not compatible with multiple fieldis. Switching it off ')
+     call warning(' Floquet analysis not compatible with multiple fields. Switching it off ')
      SAVE_Vb_floquet = .FALSE.
    endif
  endif
@@ -369,10 +389,19 @@ subroutine NL_initialize(E,k)
        Vbands_IO_time(2) = int((NE_tot_time+2._SP*pi/W_0)/RT_step) 
      endif
      !
+     ! LUMEN_EXACT_FLOQUET_WINDOW_BEGIN
+     ! The NL time loop is endpoint-inclusive.  Subtract one RT_step here
+     ! so the ACTUALLY STORED final V_bands point is exactly t0+FLOrder*T.
+     if(l_tstep_divisor.and.l_pump_and_probe.and.Floquet_order>0) then
+       Sampling_Time=real(Floquet_order,SP)*T_period-RT_step
+       call msg('sr','Floquet requested interval   ',Sampling_Time*AUT2FS,'[fs]')
+       call msg('sr','Floquet stored final span   ',(Sampling_Time+RT_step)*AUT2FS,'[fs]')
+     endif
+     ! LUMEN_EXACT_FLOQUET_WINDOW_END
      NE_tot_time=NE_tot_time+Sampling_Time
      !
      call msg('sr','Dephasing Time              ',DephMult*Phase_LifeTime*AUT2FS,"[fs]")
-     call msg('sr','Sampling  Time              ',(Sampling_Time)*AUT2FS,"[fs]")
+     call msg('sr','Sampling Time               ',(Sampling_Time)*AUT2FS,"[fs]")
      !
    elseif(Efield(1)%ef_name=='PULSE'.or.Efield(1)%ef_name=='QSSIN' &
 &     .or.Efield(1)%ef_name=='QSFIELD'.or.Efield(1)%ef_name=='SPULSE') then
@@ -406,7 +435,7 @@ subroutine NL_initialize(E,k)
    enddo
    call msg('rs','Minimum damping detected: ',2._SP*min_Gamma_ij*HA2EV,'[eV]')
    call msg('rs','Maximum damping detected: ',2._SP*max_Gamma_ij*HA2EV,'[eV]')
-   call msg('s','Suggest simulation length: ', &
+   call msg('s','Suggested simulation length: ', &
 &          2._SP*AUT2FS/maxval((/min_Gamma_ij,NL_damping/)),'[fs]')
  endif
  !
@@ -489,17 +518,17 @@ subroutine NL_initialize(E,k)
         l_sc_hartree   =.true.
         l_sc_fock      =.true.
     case default
-        call error("Unknow correlation in the response function")
+        call error("Unknown correlation in the response function")
  end select
  !
- call msg('rs','Correlation in the reponse functions: '//trim(NL_correlation))
+ call msg('rs','Correlation in the response functions: '//trim(NL_correlation))
  !
  if(l_test_OSCLL.and.(Correlation==LSEX.or.Correlation==LHF)) then
    !      
    eval_COLLISIONS=.TRUE.
    eval_dG        =.TRUE.
    !
-   ! I force loading collision for testing porpouse
+   ! I force loading collisions for testing purposes
    !
    if(Correlation==LHF) then
      RT_potential='FOCK'
@@ -523,7 +552,7 @@ subroutine NL_initialize(E,k)
  if(eval_COLLISIONS) then
    COLLISIONS_load_SP =.not.l_no_compress_COLL
    COLLISIONS_compr   =.not.l_no_compress_COLL
-   if(SP==DP.and.COLLISIONS_load_SP) call msg('sr','COLLISIONS in single precisions')
+   if(SP==DP.and.COLLISIONS_load_SP) call msg('sr','COLLISIONS in single precision')
    if(COLLISIONS_compr) call msg("sr","COLLISIONS cutoff "//real2ch(COLLISIONS_cutoff))
  endif
  !   
@@ -531,7 +560,7 @@ subroutine NL_initialize(E,k)
  !
  if(Correlation==LHF.or.Correlation==LSEX) then
    if(Correlation==LSEX.and.QP_ng_Sx/=QP_ng_Sc) &
-    &   call error(' EXXRLvcs /= CORRLvcs not possible with oscillator, set the same value in input') 
+    &   call error(' EXXRLvcs /= CORRLvcs not possible with oscillators, set the same value in input') 
    ng_oscll=QP_ng_Sx
    call msg('rs','Number of G-vectors in oscillators :',ng_oscll)
  endif
@@ -548,9 +577,9 @@ subroutine NL_initialize(E,k)
    if( any((/COLL_bands_frozen==1/)) ) call warning(' ONLY selected scattering in COLLISIONS! ')
    !
    if(l_no_compress_COLL) then
-     call msg('sr','Full collisions in double-precision ')
+     call msg('sr','Full collisions in double precision ')
    else
-     call msg('sr','Compressed collisions in single-precision ')
+     call msg('sr','Compressed collisions in single precision ')
    endif
  endif
  !
@@ -575,14 +604,14 @@ subroutine NL_initialize(E,k)
    ! loop on frequencies        
    n_runs=n_frequencies
    loop_on_frequencies=.true.
-   if(n_frequencies/=1.and.all(NL_er<0._SP)) call error("Please set a frequencies range") 
+   if(n_frequencies/=1.and.all(NL_er<0._SP)) call error("Please set a frequency range") 
  else
    ! Pump and probe
    n_runs=1
  endif
  !
  if((loop_on_frequencies.or.loop_on_angles).and.l_pump_and_probe) & 
-   call error("Something wrong inpunt: pump and probe does not work with loop on angles/frequencies for the moment")
+   call error("Something wrong in input: pump and probe does not work with loop on angles/frequencies for the moment")
  !
  ! Initialize Efield1 versor (for the loop on angles)
  ! ==================================================
@@ -635,7 +664,7 @@ subroutine NL_initialize(E,k)
  call msg( 'r', 'Correlation                '//trim(NL_correlation))
  call msg( 'r', 'Damping                    ',NL_damping*HA2EV,"[eV]")
  call msg( 'r', 'Dephasing                  ',Phase_LifeTime*AUT2FS,"[fs]")
- call msg( 'r', 'Radiative LifeTime         ',RAD_LifeTime*AUT2FS,"[fs]")
+ call msg( 'r', 'Radiative Lifetime         ',RAD_LifeTime*AUT2FS,"[fs]")
  do i1=1,n_active_fields
    call msg( 'r', 'Efield                     '//trim(Efield(i1)%ef_name))
    call msg( 'r', 'Efield width               ',Efield(i1)%width*AUT2FS,"[fs]")
@@ -646,18 +675,18 @@ subroutine NL_initialize(E,k)
  enddo
  call msg( 'r', 'Efield T_0                 ',T_0*AUT2FS,"[fs]")
  if (.not.l_pump_and_probe) then
-   call msg( 'r', 'Frequencies range          ',NL_er*HA2EV)
+   call msg( 'r', 'Frequency range            ',NL_er*HA2EV)
    call msg( 'sr','Frequencies steps          ',n_frequencies)
-   call msg( 'r', 'Frequency   step           ',NL_estep*HA2EV)
+   call msg( 'r', 'Frequency step             ',NL_estep*HA2EV)
    call msg( 'sr','Number of angles           ',n_angles)
    if(n_angles>0) then
-     call msg( 'sr','Max angle (degree)         ',max_angle)
+     call msg( 'sr','Max angle (degrees)        ',max_angle)
      call msg( 'r', 'Rotation axis              ',NL_rot_axis)
    endif
  endif
  call msg( 'r', 'Use Dipoles                   ',l_use_DIPOLES)
  call msg( 'r', 'Induced Field                 ',l_RT_induced_field)
- call msg( 'r', 'Force Snd Order Dipoles       ',l_force_SndOrd)
+ call msg( 'r', 'Force 2nd Order Dipoles       ',l_force_SndOrd)
  call msg( 'r', 'Evaluate Current              ',l_eval_CURRENT)
  call msg( 'r', 'Symmetrize current and pol    ',.not.l_no_res_symms)
  call msg( 'r', 'Fast parallelization (vel-IPA)',l_velocity_IPA)
