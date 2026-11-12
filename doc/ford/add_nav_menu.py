@@ -41,10 +41,10 @@ def get_nav_menu_html(depth):
       <div>
         <strong style="color: #1F2937;">🔗 Code API</strong>
         <ul style="list-style: none; padding: 8px 0 0 0; margin: 0;">
-          <li><a href="{prefix}modules/index.html" style="color: #3B82F6;">Modules</a></li>
-          <li><a href="{prefix}proc/index.html" style="color: #3B82F6;">Procedures</a></li>
-          <li><a href="{prefix}src/index.html" style="color: #3B82F6;">Source Files</a></li>
-          <li><a href="{prefix}type/index.html" style="color: #3B82F6;">Types</a></li>
+          <li><a href="{prefix}lists/modules.html" style="color: #3B82F6;">Modules</a></li>
+          <li><a href="{prefix}lists/procedures.html" style="color: #3B82F6;">Procedures</a></li>
+          <li><a href="{prefix}lists/files.html" style="color: #3B82F6;">Source Files</a></li>
+          <li><a href="{prefix}lists/types.html" style="color: #3B82F6;">Types</a></li>
         </ul>
       </div>
     </div>

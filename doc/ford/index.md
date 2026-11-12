@@ -12,7 +12,7 @@ title: Yambo Documentation
 - [I/O System](IO_Quick_Reference.md) - File formats and data structures
 - [Memory Management](YAMBO_ALLOC_DOCUMENTATION.md) - Allocation system
 - [Real-Time Simulations](YAMBO_RT_NEGF_QUICK_REFERENCE.md) - Time-dependent calculations
-- [API Documentation](modules/index.html) - Code API reference
+- [API Documentation](lists/modules.html) - Code API reference
 
 ## Key Features
 

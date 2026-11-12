@@ -44,7 +44,7 @@ macro: DEV_SUB(x)=x
 - **[I/O System](page/IO_Quick_Reference.html)** - File formats and architecture
 - **[Memory Management](page/YAMBO_ALLOC_DOCUMENTATION.html)** - Allocation system
 - **[Real-Time Simulations](page/YAMBO_RT_NEGF_QUICK_REFERENCE.html)** - Time-dependent calculations
-- **[API Reference](modules/index.html)** - Code modules and procedures
+- **[API Reference](lists/modules.html)** - Code modules and procedures
 
 ## Key Features
 
