@@ -9,6 +9,30 @@
 !
 #include<y_memory.h>
 !
+!> Independent-particle (IP) optical response in the e-h transition space.
+!>
+!> Loops over the transition groups of the BSE (`BS_T_grp`) and accumulates, for the
+!> requested observables, the IP residuals \f$R_T\f$ of each transition \f$T=(v,c,k)\f$.
+!> The (e.g. absorption) spectrum is built as
+!> \f[ \epsilon_2^{\rm IP}(\omega) \propto \sum_T f_T\,\frac{|\langle v|\mathbf{d}\cdot\hat e|c\rangle|^2}{\omega-E_T+i\Gamma_T}\f]
+!> with Lorentzian or Gaussian broadening (`BSS_damp_type`). The prefactor contains
+!> \f$ s_{\rm occ}/(2\pi)^3\, d^3k\, 4\pi \f$ (`Co_factor`) and the occupation factor \f$f_T\f$ of the transition.
+!>
+!> Optional pieces:
+!> - Drude intraband term (`X_Drude`) for the absorption.
+!> - Perturbative spin-orbit correction of the transition energies (`BS_perturbative_SOC`).
+!> - Double-grid energies (`BSS_uses_DbGd`) stored as differences from the coarse grid.
+!> - Dipoles in the length (`global_gauge="length"`) or velocity gauge.
+!> - Other observables: JDOS, KERR, magnons, dichroism, spin/orbital magnetization, photoluminescence.
+!> - Sorting of the IP transition energies (`l_BS_esort`).
+!>
+!> The routine returns immediately for pure-TDDFT calculations (`l_bs_fxc`).
+!>
+!> @param[in]    iq    Index of the transferred momentum.
+!> @param[in]    Ken   Energy levels.
+!> @param[in]    Xk    Brillouin-zone sampling.
+!> @param[in]    Dip   Dipole matrix elements.
+!> @param[inout] W_bss Frequency grid and response arrays of the BSE spectra.
 subroutine K_IP(iq,Ken,Xk,Dip,W_bss)
  !
  use pars,          ONLY:SP,IP,pi,cZERO,cONE,cI,schlen
