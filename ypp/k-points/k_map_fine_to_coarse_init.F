@@ -17,7 +17,8 @@ subroutine k_map_fine_to_coarse_init(Xk,Xen,FineGd_k,FineGd_is_expanded,PH_grid)
  use parser_m,            ONLY:parser
  use interfaces,          ONLY:io_DB1_selective_scan
  use zeros,               ONLY:k_iku_zero,k_rlu_zero,define_zeros
- use R_lattice,           ONLY:bz_samp,nkibz,bz_samp_reset,BZ_FineGd_mode
+ use R_lattice,           ONLY:bz_samp,nkibz,bz_samp_reset,BZ_FineGd_mode,     &
+&                              g_vec,ng_vec,ng_closed
  use D_lattice,           ONLY:alat,nsym,input_GS_Tel,a,dl_sop,i_time_rev,n_atoms
  use com,                 ONLY:msg
  use YPPm,                ONLY:BZ_FineGd_nkpts_to_use,FineGd_DB1_paths,         &
@@ -47,6 +48,9 @@ subroutine k_map_fine_to_coarse_init(Xk,Xen,FineGd_k,FineGd_is_expanded,PH_grid)
  logical      ::l_skip_check,l_skip_DbGd_border_points
  type(levels)          :: FineGd_E
  real(SP), allocatable :: rand_E(:,:,:)
+ real(SP), allocatable :: coarse_g_vec(:,:)
+ integer               :: coarse_ng_vec,coarse_ng_closed
+ logical               :: coarse_g_vec_saved
  character(1)          :: K_or_Q
  !
 #if defined _YPP_ELPH
@@ -74,6 +78,21 @@ subroutine k_map_fine_to_coarse_init(Xk,Xen,FineGd_k,FineGd_is_expanded,PH_grid)
  dl_sop_save(:,:,:nsym*n_spinor)=dl_sop
  i_time_rev_save=i_time_rev
  FineGd_is_expanded=.FALSE.
+ !
+ ! DG_COARSE_GVEC_SAVE
+ ! Preserve the reciprocal-space state of the coarse database.
+ ! io_DB1_selective_scan("all",...) below replaces the global
+ ! g_vec/ng_vec/ng_closed with those of the FineGd database.
+ !
+ coarse_g_vec_saved=.FALSE.
+ coarse_ng_vec=ng_vec
+ coarse_ng_closed=ng_closed
+ !
+ if (allocated(g_vec)) then
+   allocate(coarse_g_vec(size(g_vec,1),size(g_vec,2)))
+   coarse_g_vec(:,:)=g_vec(:,:)
+   coarse_g_vec_saved=.TRUE.
+ endif
  !
  if(.not.PH_grid) then
    !
@@ -306,6 +325,20 @@ subroutine k_map_fine_to_coarse_init(Xk,Xen,FineGd_k,FineGd_is_expanded,PH_grid)
    i_time_rev    =i_time_rev_save
    allocate(dl_sop(3,3,nsym*n_spinor))
    dl_sop=dl_sop_SAVE(:,:,:nsym*n_spinor)
+ endif
+ !
+ ! DG_COARSE_GVEC_RESTORE
+ ! Restore the reciprocal-space state of the coarse database before
+ ! returning to k_map_fine_to_coarse_driver.  k_build_up_BZ_tables()
+ ! subsequently relies on these data through G_index().
+ !
+ if (coarse_g_vec_saved) then
+   YAMBO_FREE(g_vec)
+   YAMBO_ALLOC(g_vec,(size(coarse_g_vec,1),size(coarse_g_vec,2)))
+   g_vec(:,:)=coarse_g_vec(:,:)
+   ng_vec=coarse_ng_vec
+   ng_closed=coarse_ng_closed
+   deallocate(coarse_g_vec)
  endif
  !
 end subroutine
