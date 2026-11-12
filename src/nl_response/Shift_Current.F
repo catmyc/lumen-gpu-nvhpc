@@ -32,6 +32,10 @@ subroutine Shift_Current(E,k,Xw,sc_out)
  ! (polar) part of the block S(G,p(G)), i.e. S/|S| for a non-degenerate band. The accumulated
  ! quantity is gauge invariant and O(dk^2) accurate; on a fine grid it reduces to the plain
  ! band-index estimator (p(n)=n, |S_nn| -> 1).
+ ! When the grid has at least 6 points along direction i (as in DIPOLE_overlaps, where the
+ ! overlaps with k+2dk are then stored in DIP_S(:,:,i+3,:)) the four-point stencil
+ !   f' = 4/3 [f(+1)-f(-1)]/(2 dkappa) - 1/3 [f(+2)-f(-2)]/(4 dkappa)
+ ! is used, error O(dk^4); otherwise the central difference, error O(dk^2).
  ! S are the ground-state overlaps DIP_S, r the covariant dipoles rotated to the BZ
  ! (NR_dipoles_bz). Reduced -> Cartesian: d/dk_a = sum_i a(i,a)/(2 pi) d/dkappa_i.
  !
@@ -61,14 +65,14 @@ subroutine Shift_Current(E,k,Xw,sc_out)
  ! Work Space
  !
  real(SP), parameter :: deg_thr=1.E-5_SP   ! Ha, degeneracy threshold
- integer     :: i_sp,ikbz,ik,id_red,isg,is,idx(3),iv,ic,nbf,ia,ib,icc,ikn,nb1,nb2
- integer     :: ik_nb(3,2)
+ integer     :: i_sp,ikbz,ik,id_red,isg,is,idx(3),iv,ic,nbf,ia,ib,icc,ikn,nb1,nb2,istep
+ integer     :: max_step(3)
  integer,  allocatable :: blo(:),bhi(:),pmap(:)
- real(SP)    :: fac,G(3,3),w_cv,pref
+ real(SP)    :: fac,G(3,3),w_cv,pref,wstep(2,3)
  real(SP),   allocatable :: delta_w(:)
  complex(SP) :: X(3,3,3)
  complex(SP), allocatable :: Sk(:,:),Tm(:,:),r_nb(:,:,:)
- complex(SP), allocatable :: r_k(:,:,:),r_tr(:,:,:,:,:)
+ complex(SP), allocatable :: r_k(:,:,:),r_tr(:,:,:,:,:,:)
  !
  sc_out=cZERO
  !
@@ -79,6 +83,18 @@ subroutine Shift_Current(E,k,Xw,sc_out)
  !
  nb1=NR_bands(1)
  nb2=NR_bands(2)
+ !
+ ! Finite-difference stencil along each reduced direction (same rule as DIPOLE_overlaps)
+ !
+ max_step=1
+ wstep=0._SP
+ wstep(1,:)=1._SP
+ do id_red=1,3
+   if (k_map%max_kdir(id_red)>=6) then
+     max_step(id_red)=2
+     wstep(:,id_red)=(/4._SP/3._SP,-1._SP/3._SP/)   ! weights of [f(+n)-f(-n)]/(2 n dkappa)
+   endif
+ enddo
  !
  YAMBO_ALLOC(delta_w,(NR_n_freqs))
  YAMBO_ALLOC(blo,(nb1:nb2))
@@ -96,7 +112,7 @@ subroutine Shift_Current(E,k,Xw,sc_out)
    !
    YAMBO_ALLOC(r_k, (3,nbf+1:nb2,nb1:nbf))
    YAMBO_ALLOC(r_nb,(3,nbf+1:nb2,nb1:nbf))
-   YAMBO_ALLOC(r_tr,(3,nbf+1:nb2,nb1:nbf,3,2))
+   YAMBO_ALLOC(r_tr,(3,nbf+1:nb2,nb1:nbf,3,2,2))
    !
    do ikbz=1,k%nbz
      !
@@ -107,39 +123,40 @@ subroutine Shift_Current(E,k,Xw,sc_out)
      call band_groups(E%E(NR_bands(1):nbf,ik,i_sp),deg_thr,NR_bands(1),blo(NR_bands(1):nbf),bhi(NR_bands(1):nbf))
      call band_groups(E%E(nbf+1:NR_bands(2),ik,i_sp),deg_thr,nbf+1,blo(nbf+1:NR_bands(2)),bhi(nbf+1:NR_bands(2)))
      !
-     ! Dipoles at k, and dipoles at the first neighbours k +/- dk_i transported back to k:
+     ! Dipoles at k, and dipoles at the neighbours k +/- n dk_i (n=1,2) transported back to k:
      !   r_tr^c_cv = sum_{c'v'} T_cc' r^c_c'v'(k+s) T*_vv' ,  so that  r^c_{vc}(transported) = conjg(r_tr)
      !
      call NR_dipoles_bz(ikbz,i_sp,nbf,k,r_k)
      do id_red=1,3
        if (k_map%max_kdir(id_red)==1) cycle
-       do is=1,2
-         isg=3-2*is      ! is=1 -> +dk, is=2 -> -dk
-         idx=k_map%k_map_inv(ikbz,:)
-         idx(id_red)=idx(id_red)+isg*k_map%step
-         idx=k_periodic_idx(idx,k_map)
-         ikn=k_map%k_map_dir(idx(1),idx(2),idx(3))
-         ik_nb(id_red,is)=ikn
-         call NR_dipoles_bz(ikn,i_sp,nbf,k,r_nb)
-         !
-         ! S(k,k+s): DIP_S stores S(k,k+dk); S(k,k-dk) = S(k-dk,k)^+
-         if (isg==1) then
-           Sk=DIP_S(nb1:nb2,nb1:nb2,id_red,ikbz,i_sp)
-         else
-           Sk=conjg(transpose(DIP_S(nb1:nb2,nb1:nb2,id_red,ikn,i_sp)))
-         endif
-         !
-         ! Follow the bands by maximum overlap, separately in valence and conduction
-         call match_bands(nb1,nbf)
-         call match_bands(nbf+1,nb2)
-         !
-         ! Transport matrices T(G,p(G)) = polar part of S(G,p(G)) for each degenerate group G
-         call build_transport(nb1,nbf)
-         call build_transport(nbf+1,nb2)
-         !
-         do icc=1,3
-           r_tr(icc,:,:,id_red,is)=matmul(Tm(nbf+1:nb2,nbf+1:nb2), &
-&                                  matmul(r_nb(icc,:,:),conjg(transpose(Tm(nb1:nbf,nb1:nbf)))))
+       do istep=1,max_step(id_red)
+         do is=1,2
+           isg=3-2*is      ! is=1 -> +n dk, is=2 -> -n dk
+           idx=k_map%k_map_inv(ikbz,:)
+           idx(id_red)=idx(id_red)+isg*istep*k_map%step
+           idx=k_periodic_idx(idx,k_map)
+           ikn=k_map%k_map_dir(idx(1),idx(2),idx(3))
+           call NR_dipoles_bz(ikn,i_sp,nbf,k,r_nb)
+           !
+           ! S(k,k+n dk) = DIP_S(:,:,i+3(n-1),k);  S(k,k-n dk) = S(k-n dk,k)^+
+           if (isg==1) then
+             Sk=DIP_S(nb1:nb2,nb1:nb2,id_red+(istep-1)*3,ikbz,i_sp)
+           else
+             Sk=conjg(transpose(DIP_S(nb1:nb2,nb1:nb2,id_red+(istep-1)*3,ikn,i_sp)))
+           endif
+           !
+           ! Follow the bands by maximum overlap, separately in valence and conduction
+           call match_bands(nb1,nbf)
+           call match_bands(nbf+1,nb2)
+           !
+           ! Transport matrices T(G,p(G)) = polar part of S(G,p(G)) for each degenerate group G
+           call build_transport(nb1,nbf)
+           call build_transport(nbf+1,nb2)
+           !
+           do icc=1,3
+             r_tr(icc,:,:,id_red,is,istep)=matmul(Tm(nbf+1:nb2,nbf+1:nb2), &
+&                                        matmul(r_nb(icc,:,:),conjg(transpose(Tm(nb1:nbf,nb1:nbf)))))
+           enddo
          enddo
        enddo
      enddo
@@ -157,14 +174,17 @@ subroutine Shift_Current(E,k,Xw,sc_out)
          !
          do id_red=1,3
            if (k_map%max_kdir(id_red)==1) cycle
-           fac=real(k_map%max_kdir(id_red),SP)/(4._SP*pi*real(k_map%step,SP))
-           do is=1,2
-             isg=3-2*is
-             ! X(a,b,c) += s fac a(i,a) r^b_cv(k) r^c_vc(k+s, transported)
-             do ia=1,3
-               X(ia,:,:)=X(ia,:,:)+real(isg,SP)*fac*a(id_red,ia)*outer(r_k(:,ic,iv),conjg(r_tr(:,ic,iv,id_red,is)))
-             enddo
-           enddo ! is
+           do istep=1,max_step(id_red)
+             fac=wstep(istep,id_red)*real(k_map%max_kdir(id_red),SP)/(4._SP*pi*real(istep*k_map%step,SP))
+             do is=1,2
+               isg=3-2*is
+               ! X(a,b,c) += s fac a(i,a) r^b_cv(k) r^c_vc(k+s, transported)
+               do ia=1,3
+                 X(ia,:,:)=X(ia,:,:)+real(isg,SP)*fac*a(id_red,ia)* &
+&                          outer(r_k(:,ic,iv),conjg(r_tr(:,ic,iv,id_red,is,istep)))
+               enddo
+             enddo ! is
+           enddo ! istep
          enddo ! id_red
          !
          do ia=1,3
