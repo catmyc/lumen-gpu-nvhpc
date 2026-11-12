@@ -56,6 +56,7 @@ macro: DEV_SUB(x)=x
 
 ## Theory & Methods
 
+- [Yambo 2019 Paper: Theory and Methods](page/YAMBO_PAPER_2019_THEORY.html) - Summary of the main Yambo paper
 - [YAMBO Theory Documentation](page/YAMBO_THEORY_DOCUMENTATION.html) - Complete theory reference
 - [YAMBO Theory Visual Guide](page/YAMBO_THEORY_VISUAL_GUIDE.html) - Visual representations
 - [YAMBO Theory Code Examples](page/YAMBO_THEORY_CODE_EXAMPLES.html) - Implementation examples

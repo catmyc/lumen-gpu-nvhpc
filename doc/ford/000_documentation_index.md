@@ -9,6 +9,7 @@ This section provides a comprehensive overview of all available documentation fo
 ## Theory & Methods
 
 ### Core Theory
+- [**Yambo 2019 Paper: Theory and Methods**](YAMBO_PAPER_2019_THEORY.html) - Summary of the methods of the main Yambo reference paper
 - [**YAMBO Theory Documentation**](YAMBO_THEORY_DOCUMENTATION.md) - Comprehensive theoretical foundations
 - [**YAMBO Theory Visual Guide**](YAMBO_THEORY_VISUAL_GUIDE.md) - Visual representations of concepts
 - [**YAMBO Theory Code Examples**](YAMBO_THEORY_CODE_EXAMPLES.md) - Implementation examples

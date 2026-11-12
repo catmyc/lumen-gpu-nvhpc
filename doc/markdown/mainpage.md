@@ -136,6 +136,7 @@ Documentation is organized by **Theory → Code → Visual Guides** for logical 
 Theoretical foundations and mathematical frameworks:
 
 #### Equilibrium Green's Functions
+- [Yambo 2019 Paper: Theory and Methods](YAMBO_PAPER_2019_THEORY.html) - Summary of the methods of the main Yambo paper
 - [YAMBO Theory Documentation](YAMBO_THEORY_DOCUMENTATION.html) - Foundational concepts and mathematical formulations
 - [Theory Code Examples](YAMBO_THEORY_CODE_EXAMPLES.html) - Practical code implementations of theory
 
