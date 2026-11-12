@@ -35,7 +35,7 @@ subroutine Injection_Current(E,k,Xw,inj_out)
  use nl_resp,        ONLY:NR_bands,NR_n_freqs
  use smearing,       ONLY:delta_rep
  use functions,      ONLY:outer,band_groups
- use DIPOLES,        ONLY:DIP_S
+ use DIPOLES,        ONLY:DIP_S,DIP_iR
  use LIVE_t,         ONLY:live_timing
  use y_memory_alloc
  !
@@ -50,7 +50,7 @@ subroutine Injection_Current(E,k,Xw,inj_out)
  !
  integer     :: i_sp,ikbz,ik,id_red,is,isg,idx(3),iv,ic,nbf,ia,ib,icc
  integer     :: ik_pm(3,2)       ! IBZ index of k +/- dk_i
- integer     :: b1,b2,ikn
+ integer     :: b1,b2,ikn,nt1
  integer,    allocatable :: blo(:),bhi(:),pm(:,:,:)
  real(SP),   parameter   :: deg_thr=1.E-5_SP
  complex(SP), allocatable :: Sk(:,:),Tm(:,:),Dm(:,:)
@@ -69,12 +69,13 @@ subroutine Injection_Current(E,k,Xw,inj_out)
  YAMBO_ALLOC(delta_w,(NR_n_freqs))
  b1=NR_bands(1)
  b2=NR_bands(2)
- YAMBO_ALLOC(blo,(b1:b2))
- YAMBO_ALLOC(bhi,(b1:b2))
- YAMBO_ALLOC(pm,(b1:b2,3,2))
- YAMBO_ALLOC(Sk,(b1:b2,b1:b2))
- YAMBO_ALLOC(Tm,(b1:b2,b1:b2))
- YAMBO_ALLOC(Dm,(b1:b2,b1:b2))
+ nt1=min(b1,max(lbound(DIP_S,1),lbound(DIP_iR,3)))   ! band matching on the whole valence manifold
+ YAMBO_ALLOC(blo,(nt1:b2))
+ YAMBO_ALLOC(bhi,(nt1:b2))
+ YAMBO_ALLOC(pm,(nt1:b2,3,2))
+ YAMBO_ALLOC(Sk,(nt1:b2,nt1:b2))
+ YAMBO_ALLOC(Tm,(nt1:b2,nt1:b2))
+ YAMBO_ALLOC(Dm,(nt1:b2,nt1:b2))
  !
  call live_timing("Injection current:",k%nbz*n_sp_pol)
  !
@@ -89,17 +90,18 @@ subroutine Injection_Current(E,k,Xw,inj_out)
      !
      ik=k%sstar(ikbz,1)
      !
-     call NR_dipoles_bz(ikbz,i_sp,nbf,k,r_k)
+     call NR_dipoles_bz(ikbz,i_sp,b1,nbf,b2,k,r_k)
      !
      ! neighbours k +/- dk_i along the reciprocal lattice vectors, and the bands there that
-     ! continue the bands at k (maximum overlap, see NR_band_transport)
+     ! continue the bands at k (maximum overlap, see NR_band_transport; matching on the whole
+     ! valence manifold [nt1,nbf], so that crossings with bands below NRBands are handled)
      !
-     call band_groups(E%E(b1:b2,ik,i_sp),deg_thr,b1,blo,bhi)
+     call band_groups(E%E(nt1:b2,ik,i_sp),deg_thr,nt1,blo,bhi)
      fac=0._SP
      ik_pm=ik
      do id_red=1,3
        do is=1,2
-         pm(:,id_red,is)=(/(icc,icc=b1,b2)/)
+         pm(:,id_red,is)=(/(icc,icc=nt1,b2)/)
        enddo
        if (k_map%max_kdir(id_red)==1) cycle
        fac(id_red)=real(k_map%max_kdir(id_red),SP)/(4._SP*pi*real(k_map%step,SP))
@@ -111,11 +113,11 @@ subroutine Injection_Current(E,k,Xw,inj_out)
          ikn=k_map%k_map_dir(idx(1),idx(2),idx(3))
          ik_pm(id_red,is)=k%sstar(ikn,1)
          if (isg==1) then
-           Sk=DIP_S(b1:b2,b1:b2,id_red,ikbz,i_sp)                      ! S(k,k+dk)
+           Sk=DIP_S(nt1:b2,nt1:b2,id_red,ikbz,i_sp)                    ! S(k,k+dk)
          else
-           Sk=conjg(transpose(DIP_S(b1:b2,b1:b2,id_red,ikn,i_sp)))     ! S(k,k-dk)
+           Sk=conjg(transpose(DIP_S(nt1:b2,nt1:b2,id_red,ikn,i_sp)))   ! S(k,k-dk)
          endif
-         call NR_band_transport(b1,b2,nbf,Sk,blo,bhi,pm(:,id_red,is),Tm,Dm)
+         call NR_band_transport(nt1,b2,nbf,Sk,blo,bhi,pm(:,id_red,is),Tm,Dm)
        enddo
      enddo
      !

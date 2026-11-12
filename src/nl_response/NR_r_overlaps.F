@@ -5,10 +5,10 @@
 !
 ! Authors (see AUTHORS file for details): CA
 !
-subroutine NR_r_overlaps(ikbz,i_sp_pol,E,k,r)
+subroutine NR_r_overlaps(ikbz,i_sp_pol,E,k,n1,n2,r)
  !
  ! Interband position matrix elements r^a_jl = i<u_j|d_a u_l> (j,l not degenerate) between ALL
- ! bands in NR_bands at the BZ point ikbz, built only from the ground-state overlaps DIP_S:
+ ! bands in [n1,n2] at the BZ point ikbz, built only from the ground-state overlaps DIP_S:
  !
  !   r^{kappa_i}_jl ~ i/(2 dkappa_i) sum_{s=+-} s sum_{l' in p(G)} S_jl'(k,k+s) [S(G,p(G))^-1]_l'l
  !
@@ -24,29 +24,28 @@ subroutine NR_r_overlaps(ikbz,i_sp_pol,E,k,r)
  use D_lattice,      ONLY:a
  use R_lattice,      ONLY:bz_samp,k_map
  use vec_operate,    ONLY:k_periodic_idx
- use nl_resp,        ONLY:NR_bands
  use functions,      ONLY:band_groups
  !
  implicit none
  !
- integer,       intent(in)  :: ikbz,i_sp_pol
+ integer,       intent(in)  :: ikbz,i_sp_pol,n1,n2
  type(levels),  intent(in)  :: E
  type(bz_samp), intent(in)  :: k
- complex(SP),   intent(out) :: r(3,NR_bands(1):NR_bands(2),NR_bands(1):NR_bands(2))
+ complex(SP),   intent(out) :: r(3,n1:n2,n1:n2)
  !
  ! Work Space
  !
  real(SP), parameter :: deg_thr=1.E-5_SP
  integer     :: b1,b2,ik,id_red,is,isg,idx(3),ik_m,l,lp,ia,nbf
- integer     :: blo(NR_bands(1):NR_bands(2)),bhi(NR_bands(1):NR_bands(2)),pmap(NR_bands(1):NR_bands(2))
+ integer     :: blo(n1:n2),bhi(n1:n2),pmap(n1:n2)
  real(SP)    :: fac
- complex(SP) :: S(NR_bands(1):NR_bands(2),NR_bands(1):NR_bands(2))
- complex(SP) :: T(NR_bands(1):NR_bands(2),NR_bands(1):NR_bands(2))
- complex(SP) :: Tm(NR_bands(1):NR_bands(2),NR_bands(1):NR_bands(2))
- complex(SP) :: Dm(NR_bands(1):NR_bands(2),NR_bands(1):NR_bands(2))
+ complex(SP) :: S(n1:n2,n1:n2)
+ complex(SP) :: T(n1:n2,n1:n2)
+ complex(SP) :: Tm(n1:n2,n1:n2)
+ complex(SP) :: Dm(n1:n2,n1:n2)
  !
- b1=NR_bands(1)
- b2=NR_bands(2)
+ b1=n1
+ b2=n2
  ik=k%sstar(ikbz,1)
  nbf=E%nbf(i_sp_pol)
  call band_groups(E%E(b1:b2,ik,i_sp_pol),deg_thr,b1,blo,bhi)

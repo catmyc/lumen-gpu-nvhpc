@@ -5,9 +5,9 @@
 !
 ! Authors (see AUTHORS file for details): CA
 !
-subroutine NR_dipoles_bz(ikbz,i_sp_pol,nbf,k,r_cv)
+subroutine NR_dipoles_bz(ikbz,i_sp_pol,nv1,nbf,nc2,k,r_cv)
  !
- ! Interband position matrix elements r_cv = <u_{c,k}| r |u_{v,k}> (c conduction, v valence)
+ ! Interband position matrix elements r_cv = <u_{c,k}| r |u_{v,k}> (v in [nv1,nbf], c in [nbf+1,nc2])
  ! at the BZ point ikbz, expressed in the SAME gauge as the wave-functions used to build
  ! the overlaps DIP_S (i.e. the IBZ wave-function rotated by WF_symm_kpoint_g_tmp).
  !
@@ -29,21 +29,20 @@ subroutine NR_dipoles_bz(ikbz,i_sp_pol,nbf,k,r_cv)
  !
  use pars,           ONLY:SP,cI
  use R_lattice,      ONLY:bz_samp
- use nl_resp,        ONLY:NR_bands
  !
  implicit none
  !
- integer,       intent(in)  :: ikbz,i_sp_pol,nbf
+ integer,       intent(in)  :: ikbz,i_sp_pol,nv1,nbf,nc2
  type(bz_samp), intent(in)  :: k
- complex(SP),   intent(out) :: r_cv(3,nbf+1:NR_bands(2),NR_bands(1):nbf)
+ complex(SP),   intent(out) :: r_cv(3,nbf+1:nc2,nv1:nbf)
  !
  ! Work Space
  !
  integer     :: ic,iv
  complex(SP) :: dip(3)
  !
- do iv=NR_bands(1),nbf
-   do ic=nbf+1,NR_bands(2)
+ do iv=nv1,nbf
+   do ic=nbf+1,nc2
      call DIPOLE_rotate(ic,iv,ikbz,i_sp_pol,"DIP_iR",k,dip)
      r_cv(:,ic,iv)=conjg(-cI*dip)        ! r_cv = conjg(r_vc), r_vc = -i <v|ir|c>
    enddo

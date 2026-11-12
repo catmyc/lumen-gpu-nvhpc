@@ -36,6 +36,9 @@ subroutine Shift_Current(E,k,Xw,sc_out)
  ! overlaps with k+2dk are then stored in DIP_S(:,:,i+3,:)) the four-point stencil
  !   f' = 4/3 [f(+1)-f(-1)]/(2 dkappa) - 1/3 [f(+2)-f(-2)]/(4 dkappa)
  ! is used, error O(dk^4); otherwise the central difference, error O(dk^2).
+ ! The matching and the transport are built on the whole valence manifold [nt1,nbf] (nt1 = first
+ ! band available in DIP_S/DIP_iR, normally 1), as in the real-time code, so that crossings with
+ ! valence bands below NRBands are handled; the sums run only over NRBands.
  ! S are the ground-state overlaps DIP_S, r the covariant dipoles rotated to the BZ
  ! (NR_dipoles_bz). Reduced -> Cartesian: d/dk_a = sum_i a(i,a)/(2 pi) d/dkappa_i.
  !
@@ -50,7 +53,7 @@ subroutine Shift_Current(E,k,Xw,sc_out)
  !
  use pars,           ONLY:SP,pi,cZERO
  use electrons,      ONLY:levels,n_sp_pol,spin_occ
- use DIPOLES,        ONLY:DIP_S
+ use DIPOLES,        ONLY:DIP_S,DIP_iR
  use D_lattice,      ONLY:DL_vol,a
  use frequency,      ONLY:w_samp
  use R_lattice,      ONLY:bz_samp,k_map
@@ -71,7 +74,7 @@ subroutine Shift_Current(E,k,Xw,sc_out)
  ! Work Space
  !
  real(SP), parameter :: deg_thr=1.E-5_SP   ! Ha, degeneracy threshold
- integer     :: i_sp,ikbz,ik,id_red,isg,is,idx(3),iv,ic,nbf,ia,ib,icc,ikn,nb1,nb2,istep
+ integer     :: i_sp,ikbz,ik,id_red,isg,is,idx(3),iv,ic,nbf,ia,ib,icc,ikn,nb1,nb2,istep,nt1
  integer     :: max_step(3)
  integer,  allocatable :: blo(:),bhi(:),pmap(:)
  real(SP)    :: fac,G(3,3),w_cv,pref,wstep(2,3)
@@ -89,6 +92,7 @@ subroutine Shift_Current(E,k,Xw,sc_out)
  !
  nb1=NR_bands(1)
  nb2=NR_bands(2)
+ nt1=min(nb1,max(lbound(DIP_S,1),lbound(DIP_iR,3)))   ! first band of the transport window
  !
  ! Finite-difference stencil along each reduced direction (same rule as DIPOLE_overlaps)
  !
@@ -103,12 +107,12 @@ subroutine Shift_Current(E,k,Xw,sc_out)
  enddo
  !
  YAMBO_ALLOC(delta_w,(NR_n_freqs))
- YAMBO_ALLOC(blo,(nb1:nb2))
- YAMBO_ALLOC(bhi,(nb1:nb2))
- YAMBO_ALLOC(pmap,(nb1:nb2))
- YAMBO_ALLOC(Sk,(nb1:nb2,nb1:nb2))
- YAMBO_ALLOC(Tm,(nb1:nb2,nb1:nb2))
- YAMBO_ALLOC(Dm,(nb1:nb2,nb1:nb2))
+ YAMBO_ALLOC(blo,(nt1:nb2))
+ YAMBO_ALLOC(bhi,(nt1:nb2))
+ YAMBO_ALLOC(pmap,(nt1:nb2))
+ YAMBO_ALLOC(Sk,(nt1:nb2,nt1:nb2))
+ YAMBO_ALLOC(Tm,(nt1:nb2,nt1:nb2))
+ YAMBO_ALLOC(Dm,(nt1:nb2,nt1:nb2))
  !
  call live_timing("Shift current:",k%nbz*n_sp_pol)
  !
@@ -118,7 +122,7 @@ subroutine Shift_Current(E,k,Xw,sc_out)
    if (NR_bands(1)>nbf.or.NR_bands(2)<=nbf) call error(' NRBands must include both valence and conduction bands')
    !
    YAMBO_ALLOC(r_k, (3,nbf+1:nb2,nb1:nbf))
-   YAMBO_ALLOC(r_nb,(3,nbf+1:nb2,nb1:nbf))
+   YAMBO_ALLOC(r_nb,(3,nbf+1:nb2,nt1:nbf))
    YAMBO_ALLOC(r_tr,(3,nbf+1:nb2,nb1:nbf,3,2,2))
    !
    do ikbz=1,k%nbz
@@ -127,13 +131,13 @@ subroutine Shift_Current(E,k,Xw,sc_out)
      !
      ! Degenerate groups at k (separately in valence and conduction)
      !
-     call band_groups(E%E(NR_bands(1):nbf,ik,i_sp),deg_thr,NR_bands(1),blo(NR_bands(1):nbf),bhi(NR_bands(1):nbf))
+     call band_groups(E%E(nt1:nbf,ik,i_sp),deg_thr,nt1,blo(nt1:nbf),bhi(nt1:nbf))
      call band_groups(E%E(nbf+1:NR_bands(2),ik,i_sp),deg_thr,nbf+1,blo(nbf+1:NR_bands(2)),bhi(nbf+1:NR_bands(2)))
      !
      ! Dipoles at k, and dipoles at the neighbours k +/- n dk_i (n=1,2) transported back to k:
      !   r_tr^c_cv = sum_{c'v'} T_cc' r^c_c'v'(k+s) T*_vv' ,  so that  r^c_{vc}(transported) = conjg(r_tr)
      !
-     call NR_dipoles_bz(ikbz,i_sp,nbf,k,r_k)
+     call NR_dipoles_bz(ikbz,i_sp,nb1,nbf,nb2,k,r_k)
      do id_red=1,3
        if (k_map%max_kdir(id_red)==1) cycle
        do istep=1,max_step(id_red)
@@ -143,22 +147,22 @@ subroutine Shift_Current(E,k,Xw,sc_out)
            idx(id_red)=idx(id_red)+isg*istep*k_map%step
            idx=k_periodic_idx(idx,k_map)
            ikn=k_map%k_map_dir(idx(1),idx(2),idx(3))
-           call NR_dipoles_bz(ikn,i_sp,nbf,k,r_nb)
+           call NR_dipoles_bz(ikn,i_sp,nt1,nbf,nb2,k,r_nb)
            !
            ! S(k,k+n dk) = DIP_S(:,:,i+3(n-1),k);  S(k,k-n dk) = S(k-n dk,k)^+
            if (isg==1) then
-             Sk=DIP_S(nb1:nb2,nb1:nb2,id_red+(istep-1)*3,ikbz,i_sp)
+             Sk=DIP_S(nt1:nb2,nt1:nb2,id_red+(istep-1)*3,ikbz,i_sp)
            else
-             Sk=conjg(transpose(DIP_S(nb1:nb2,nb1:nb2,id_red+(istep-1)*3,ikn,i_sp)))
+             Sk=conjg(transpose(DIP_S(nt1:nb2,nt1:nb2,id_red+(istep-1)*3,ikn,i_sp)))
            endif
            !
            ! Follow the bands by maximum overlap (separately in valence and conduction) and
            ! build T(G,p(G)) = polar part of S(G,p(G)) for each degenerate group G
-           call NR_band_transport(nb1,nb2,nbf,Sk,blo,bhi,pmap,Tm,Dm)
+           call NR_band_transport(nt1,nb2,nbf,Sk,blo,bhi,pmap,Tm,Dm)
            !
            do icc=1,3
              r_tr(icc,:,:,id_red,is,istep)=matmul(Tm(nbf+1:nb2,nbf+1:nb2), &
-&                                        matmul(r_nb(icc,:,:),conjg(transpose(Tm(nb1:nbf,nb1:nbf)))))
+&                                        matmul(r_nb(icc,:,:),conjg(transpose(Tm(nb1:nbf,nt1:nbf)))))
            enddo
          enddo
        enddo

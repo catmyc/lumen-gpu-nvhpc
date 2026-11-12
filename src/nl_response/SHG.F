@@ -60,7 +60,7 @@ subroutine SHG(E,k,Xw,chi_out)
  ! Work Space
  !
  real(SP), parameter :: deg_thr=1.E-5_SP
- integer     :: i_sp,ikbz,ik,id_red,is,isg,idx(3),ik_nb(3,2),b1,b2,nb,nbf
+ integer     :: i_sp,ikbz,ik,id_red,is,isg,idx(3),ik_nb(3,2),b1,b2,nb,nbf,nt1
  integer     :: l,ia,ib,ic,iw,iv,icn
  integer,  allocatable :: blo(:),bhi(:),pm_nb(:,:,:)
  real(SP)    :: fac,pref
@@ -80,30 +80,31 @@ subroutine SHG(E,k,Xw,chi_out)
  b1=NR_bands(1)
  b2=NR_bands(2)
  nb=b2-b1+1
+ nt1=min(b1,lbound(DIP_S,1))   ! r and transport built on the whole valence manifold [nt1,nbf]
  pref=-spin_occ/real(k%nbz,SP)/DL_vol
  !
- YAMBO_ALLOC(blo,(b1:b2))
- YAMBO_ALLOC(bhi,(b1:b2))
+ YAMBO_ALLOC(blo,(nt1:b2))
+ YAMBO_ALLOC(bhi,(nt1:b2))
  YAMBO_ALLOC(f,(b1:b2))
  YAMBO_ALLOC(en,(b1:b2))
  YAMBO_ALLOC(vel,(3,b1:b2))
- YAMBO_ALLOC(r_k,(3,b1:b2,b1:b2))
+ YAMBO_ALLOC(r_k,(3,nt1:b2,nt1:b2))
  YAMBO_ALLOC(rc,(b1:b2,b1:b2,3))
- YAMBO_ALLOC(r_nb,(3,b1:b2,b1:b2,3,2))
+ YAMBO_ALLOC(r_nb,(3,nt1:b2,nt1:b2,3,2))
  YAMBO_ALLOC(rd,(b1:b2,b1:b2,3,3))     ! rd(l,j,b,a) = r^b_{lj;a}
  YAMBO_ALLOC(wmat,(b1:b2,b1:b2))       ! wmat(l,j) = w_lj
  YAMBO_ALLOC(fmat,(b1:b2,b1:b2))       ! fmat(l,j) = f_j - f_l = f_jl
  YAMBO_ALLOC(dv,(b1:b2,b1:b2,3))       ! dv(l,j,a)  = Delta^a_lj
- YAMBO_ALLOC(Tm_nb,(b1:b2,b1:b2,3,2))
- YAMBO_ALLOC(Dm,(b1:b2,b1:b2))
- YAMBO_ALLOC(pm_nb,(b1:b2,3,2))
+ YAMBO_ALLOC(Tm_nb,(nt1:b2,nt1:b2,3,2))
+ YAMBO_ALLOC(Dm,(nt1:b2,nt1:b2))
+ YAMBO_ALLOC(pm_nb,(nt1:b2,3,2))
  YAMBO_ALLOC(Mt,(b1:b2,b1:b2))
  YAMBO_ALLOC(P1,(b1:b2,b1:b2))
  YAMBO_ALLOC(dP1,(b1:b2,b1:b2))
  YAMBO_ALLOC(P2,(b1:b2,b1:b2))
  YAMBO_ALLOC(Am,(b1:b2,b1:b2,3))
  YAMBO_ALLOC(B,(b1:b2,b1:b2,3,3))      ! B(l,j,b,c) = B^{bc}_lj
- YAMBO_ALLOC(Sk,(b1:b2,b1:b2))
+ YAMBO_ALLOC(Sk,(nt1:b2,nt1:b2))
  !
  call live_timing("SHG (Berry polarization):",k%nbz*n_sp_pol)
  !
@@ -119,13 +120,13 @@ subroutine SHG(E,k,Xw,chi_out)
      !
      ik=k%sstar(ikbz,1)
      en(:)=E%E(b1:b2,ik,i_sp)
-     call band_groups(en,deg_thr,b1,blo,bhi)
+     call band_groups(E%E(nt1:b2,ik,i_sp),deg_thr,nt1,blo,bhi)
      !
      ! r at k and at the neighbours; transport k <- k+s; band velocities of the matched bands
      !
-     call NR_r_overlaps(ikbz,i_sp,E,k,r_k)
+     call NR_r_overlaps(ikbz,i_sp,E,k,nt1,b2,r_k)
      do ia=1,3
-       rc(:,:,ia)=r_k(ia,:,:)       ! contiguous copy: rc(:,:,a) = r^a
+       rc(:,:,ia)=r_k(ia,b1:b2,b1:b2)   ! contiguous copy of the NRBands block: rc(:,:,a) = r^a
      enddo
      vel=0._SP
      do id_red=1,3
@@ -137,16 +138,16 @@ subroutine SHG(E,k,Xw,chi_out)
          idx(id_red)=idx(id_red)+isg*k_map%step
          idx=k_periodic_idx(idx,k_map)
          ik_nb(id_red,is)=k_map%k_map_dir(idx(1),idx(2),idx(3))
-         call NR_r_overlaps(ik_nb(id_red,is),i_sp,E,k,r_nb(:,:,:,id_red,is))
+         call NR_r_overlaps(ik_nb(id_red,is),i_sp,E,k,nt1,b2,r_nb(:,:,:,id_red,is))
          if (isg==1) then
-           Sk=DIP_S(b1:b2,b1:b2,id_red,ikbz,i_sp)                                 ! S(k,k+dk)
+           Sk=DIP_S(nt1:b2,nt1:b2,id_red,ikbz,i_sp)                               ! S(k,k+dk)
          else
-           Sk=conjg(transpose(DIP_S(b1:b2,b1:b2,id_red,ik_nb(id_red,is),i_sp)))   ! S(k,k-dk)
+           Sk=conjg(transpose(DIP_S(nt1:b2,nt1:b2,id_red,ik_nb(id_red,is),i_sp))) ! S(k,k-dk)
          endif
-         call NR_band_transport(b1,b2,nbf,Sk,blo,bhi,pm_nb(:,id_red,is),Tm_nb(:,:,id_red,is),Dm)
+         call NR_band_transport(nt1,b2,nbf,Sk,blo,bhi,pm_nb(:,id_red,is),Tm_nb(:,:,id_red,is),Dm)
          do ia=1,3
            vel(ia,:)=vel(ia,:)+real(isg,SP)*fac*a(id_red,ia)* &
-&                    E%E(pm_nb(:,id_red,is),k%sstar(ik_nb(id_red,is),1),i_sp)
+&                    E%E(pm_nb(b1:b2,id_red,is),k%sstar(ik_nb(id_red,is),1),i_sp)
          enddo
        enddo
      enddo
@@ -167,7 +168,7 @@ subroutine SHG(E,k,Xw,chi_out)
        do is=1,2
          isg=3-2*is
          do ib=1,3
-           Mt=matmul(matmul(Tm_nb(:,:,id_red,is),r_nb(ib,:,:,id_red,is)),conjg(transpose(Tm_nb(:,:,id_red,is))))
+           Mt=matmul(matmul(Tm_nb(b1:b2,:,id_red,is),r_nb(ib,:,:,id_red,is)),conjg(transpose(Tm_nb(b1:b2,:,id_red,is))))
            do ia=1,3
              rd(:,:,ib,ia)=rd(:,:,ib,ia)+real(isg,SP)*fac*a(id_red,ia)*Mt
            enddo
