@@ -230,6 +230,11 @@ end subroutine K_WF_phases_dG
 !> The work is distributed on the bands and k-points of the wave-functions
 !> (`PAR_IND_WF_linear`) and the results are reduced on all the tasks.
 !> Nothing is done if the correlation kernel is not requested (`BS_res_K_corr`).
+!>
+!> The routine is called by `K_kernel` with the standard correlation algorithm only (not with
+!> `ImposeDirAlg`). With the input flag `SkipPhases` the output `WF_phase` is overwritten by -99 after
+!> the call, so that the collisions never use the phase matrices; this is meant as a diagnostic
+!> of the phase treatment.
 subroutine K_WF_phases(Xk,En)
  !
  use pars,          ONLY:SP,cZERO,cONE

@@ -18,8 +18,30 @@
 !>     K^{\rm c}_{(vck)(v'c'k')} = -\frac{4\pi}{V\,N_q}\sum_{GG'} \rho^*_{cc'}(k-k',G)\, W_{GG'}(k-k')\,\rho_{vv'}(k-k',G') \f]
 !> (prefactor `Co`), where \f$\rho\f$ are the oscillators and \f$W\f$ the static screened interaction
 !> (`K_screened_interaction`). The \f$G\f$-sums are performed by the exchange and correlation kernels
-!> (`K_exchange_kernel`, `K_correlation_kernel_*`, or GPU batched versions), or by the
+!> (`K_exchange_kernel`, `K_correlation_kernel_*`), or by the
 !> TDDFT/ALDA kernel when `BS_K_is_ALDA` is set.
+!>
+!> Evaluation of the matrix elements of a block
+!>
+!> By default the exchange, the G-space ALDA and the correlation matrix elements of a block are
+!> computed for the whole block at once with a single matrix product (`K_kernel_batched`, i.e.
+!> `K_exchange_batched`, `K_tddft_batched` or `K_correlation_batched`) and then stored in the block
+!> (`K_block_assemble`). The input flag `KernelNoBatch` selects instead the evaluation element by
+!> element (`K_kernel_default`). The batched evaluation is not used for the ALDA kernel when
+!> `n_sp_pol=2` or when the G-space sums are not requested, and not for the correlation kernel of the
+!> magnons.
+!>
+!> Correlation: algorithm and degenerate sub-spaces
+!>
+!> The correlation oscillators are built with the standard algorithm (`K_correlation_collisions_std`)
+!> unless the direct one is requested with the input flag `ImposeDirAlg` (`K_correlation_collisions_dir`).
+!> With the standard algorithm the oscillators are evaluated in the degenerate sub-spaces of the bands
+!> using the phase matrices computed by `K_WF_phases`, which are applied in the batched
+!> kernel by summing the terms of a degenerate group into the oscillator columns before the
+!> contraction with \f$W\f$, and in the element-by-element kernel term by term.
+!> The input flag `SkipPhases` discards the phase matrices (`WF_phase=-99`): the oscillators are then
+!> evaluated directly with the symmetry S' of each pair. It is a diagnostic switch, and does not
+!> select a faster or a more accurate evaluation.
 !>
 !> The kernel can be computed in memory, written to / read from disk (`BSK_IO_mode`, `l_BSE_restart`)
 !> and restarted when only a partial kernel is found. A cutoff `BS_K_cutoff` may be applied to the matrix elements.
