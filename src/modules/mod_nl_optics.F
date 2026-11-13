@@ -153,6 +153,7 @@ module nl_optics
  !
  logical  :: l_use_DIPOLES   ! Use standard dipoles (valid only for linear response)
  logical  :: l_eval_CURRENT  ! Evaluate current using the commutator v=[H,r] and the IP formulation
+ logical  :: l_Berry_current_new ! Length-gauge current with the k-derivative on H (NL_Berry_current_new)
  logical  :: l_test_OSCLL    ! Test collisions built using OSCLLs vs standard Collisions
  !
  ! IO variables

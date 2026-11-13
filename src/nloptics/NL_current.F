@@ -21,7 +21,7 @@ subroutine NL_current(k,E,V_input,NL_J)
  use fields,         ONLY:A_ext
  use X_m,            ONLY:global_gauge
  use DIPOLES,        ONLY:DIP_v
- use nl_optics,      ONLY:NL_bands,l_use_DIPOLES
+ use nl_optics,      ONLY:NL_bands,l_use_DIPOLES,l_Berry_current_new
  use QP_m,           ONLY:QP_nk
  use NL_interfaces,  ONLY:NL_average_operator
  use parallel_m,     ONLY:PAR_Xk_nibz
@@ -73,7 +73,11 @@ subroutine NL_current(k,E,V_input,NL_J)
    if(l_use_DIPOLES) then
      NL_J(1:3)=NL_J(4:6)
    else
-     call NL_Berry_current(E,k,k_map,V_input,NL_J(1:3))
+     if(l_Berry_current_new) then
+       call NL_Berry_current_new(E,k,k_map,V_input,NL_J(1:3))
+     else
+       call NL_Berry_current(E,k,k_map,V_input,NL_J(1:3))
+     endif
    endif
    !
  endif

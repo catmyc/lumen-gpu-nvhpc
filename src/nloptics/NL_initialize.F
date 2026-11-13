@@ -39,6 +39,7 @@ subroutine NL_initialize(E,k)
 &                         LRCW,SEX,HF,eval_dG,eval_COLLISIONS,NL_bands,NL_verb_name,VERB_HIGH,VERB_LOW,NL_verbosity,LSEX,&
 &                         l_eval_CURRENT,l_pump_and_probe,DephMult,l_velocity_IPA,n_angles,l_test_OSCLL,LHF,eval_OSCLL,  &
 &                         NL_ang_step,n_runs,NL_rot_axis,loop_on_frequencies,loop_on_angles,NL_initial_versor,max_angle
+ use nl_optics,      ONLY:l_Berry_current_new
  use electric,       ONLY:l_force_SndOrd,l_no_res_symms
  use parser_m,       ONLY:parser
  use stderr,         ONLY:intc
@@ -72,6 +73,7 @@ subroutine NL_initialize(E,k)
  call parser('NLStepDiv',            l_tstep_divisor)
  call parser('VelGaugeNoDiam',       l_velocity_gauge_tmp)
  call parser('UseDipoles',           l_use_DIPOLES)
+ call parser('BerryCurrNew',         l_Berry_current_new)
  call parser('SaveGhistory',         SAVE_G_history)
  !
  l_velocity_gauge_corr=.false.
@@ -689,6 +691,7 @@ subroutine NL_initialize(E,k)
  call msg( 'r', 'Induced Field                 ',l_RT_induced_field)
  call msg( 'r', 'Force 2nd Order Dipoles       ',l_force_SndOrd)
  call msg( 'r', 'Evaluate Current              ',l_eval_CURRENT)
+ if(l_eval_CURRENT) call msg( 'r', 'Berry current with d_k H (new)',l_Berry_current_new)
  call msg( 'r', 'Symmetrize current and pol    ',.not.l_no_res_symms)
  call msg( 'r', 'Fast parallelization (vel-IPA)',l_velocity_IPA)
  !
