@@ -9,6 +9,9 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from page_sections import page_path  # noqa: E402
+
 VERSION_SWITCH_JS = r"""
 <script>
 /* Version menu: clicking on "Lumen <version>" (top left) lists the releases found in <root>/versions.json
@@ -69,6 +72,14 @@ def get_nav_menu_html(depth, version, site="release"):
         gen = f"{prefix}page/"
         rel = f"{prefix}../{version}/page/"
         site_rel = f"{prefix}../{version}/"
+    pp_INPUT_FLAGS = page_path("release", "INPUT_FLAGS")
+    pp_IO_System_Architecture = page_path("release", "IO_System_Architecture")
+    pp_YAMBO_ALLOC_DOCUMENTATION = page_path("release", "YAMBO_ALLOC_DOCUMENTATION")
+    pp_YAMBO_PAPER_2019_THEORY = page_path("general", "YAMBO_PAPER_2019_THEORY")
+    pp_YAMBO_RT_NEGF_QUICK_REFERENCE = page_path("release", "YAMBO_RT_NEGF_QUICK_REFERENCE")
+    pp_YAMBO_RT_THEORY_DOCUMENTATION = page_path("general", "YAMBO_RT_THEORY_DOCUMENTATION")
+    pp_YAMBO_THEORY_DOCUMENTATION = page_path("general", "YAMBO_THEORY_DOCUMENTATION")
+    pp_YPP_RT_DOCUMENTATION = page_path("release", "YPP_RT_DOCUMENTATION")
     nav_menu = f'''
 <!-- Documentation Navigation Menu -->
 <div class="ford-doc-nav" style="background-color: #F9FAFB; border-top: 2px solid #D1D5DB; padding: 12px 20px; margin-top: 20px;">
@@ -78,25 +89,25 @@ def get_nav_menu_html(depth, version, site="release"):
         <strong style="color: #1F2937;">📚 General documentation</strong>
         <ul style="list-style: none; padding: 8px 0 0 0; margin: 0;">
           <li><a href="{gen}index.html" style="color: #3B82F6;">Overview</a></li>
-          <li><a href="{gen}YAMBO_THEORY_DOCUMENTATION.html" style="color: #3B82F6;">Theory Guide</a></li>
-          <li><a href="{gen}YAMBO_PAPER_2019_THEORY.html" style="color: #3B82F6;">Yambo 2019 Paper</a></li>
+          <li><a href="{gen}{pp_YAMBO_THEORY_DOCUMENTATION}" style="color: #3B82F6;">Theory Guide</a></li>
+          <li><a href="{gen}{pp_YAMBO_PAPER_2019_THEORY}" style="color: #3B82F6;">Yambo 2019 Paper</a></li>
         </ul>
       </div>
       <div>
         <strong style="color: #1F2937;">🛠️ Release documentation</strong>
         <ul style="list-style: none; padding: 8px 0 0 0; margin: 0;">
           <li><a href="{rel}index.html" style="color: #3B82F6;">Overview</a></li>
-          <li><a href="{rel}INPUT_FLAGS.html" style="color: #3B82F6;">Input Flags</a></li>
-          <li><a href="{rel}IO_System_Architecture.html" style="color: #3B82F6;">I/O System</a></li>
-          <li><a href="{rel}YAMBO_ALLOC_DOCUMENTATION.html" style="color: #3B82F6;">Memory Mgmt</a></li>
+          <li><a href="{rel}{pp_INPUT_FLAGS}" style="color: #3B82F6;">Input Flags</a></li>
+          <li><a href="{rel}{pp_IO_System_Architecture}" style="color: #3B82F6;">I/O System</a></li>
+          <li><a href="{rel}{pp_YAMBO_ALLOC_DOCUMENTATION}" style="color: #3B82F6;">Memory Mgmt</a></li>
         </ul>
       </div>
       <div>
         <strong style="color: #1F2937;">⏱️ Real-Time</strong>
         <ul style="list-style: none; padding: 8px 0 0 0; margin: 0;">
-          <li><a href="{gen}YAMBO_RT_THEORY_DOCUMENTATION.html" style="color: #3B82F6;">RT Theory</a></li>
-          <li><a href="{rel}YAMBO_RT_NEGF_QUICK_REFERENCE.html" style="color: #3B82F6;">RT Reference</a></li>
-          <li><a href="{rel}YPP_RT_DOCUMENTATION.html" style="color: #3B82F6;">YPP Tool</a></li>
+          <li><a href="{gen}{pp_YAMBO_RT_THEORY_DOCUMENTATION}" style="color: #3B82F6;">RT Theory</a></li>
+          <li><a href="{rel}{pp_YAMBO_RT_NEGF_QUICK_REFERENCE}" style="color: #3B82F6;">RT Reference</a></li>
+          <li><a href="{rel}{pp_YPP_RT_DOCUMENTATION}" style="color: #3B82F6;">YPP Tool</a></li>
         </ul>
       </div>
       <div>
@@ -117,6 +128,10 @@ def get_nav_menu_html(depth, version, site="release"):
 
 NAVBAR_ITEM = re.compile(r'<li class="nav-item"><a class="nav-link" href="([^"]*)index\.html">[^<]*</a></li>')
 # entries of the code lists (source files, modules, ...) in the navbar and the code panel of the main page
+# code lists of the release site, linked in the navbar of the general site
+CODE_LISTS = [("files", "Source Files"), ("modules", "Modules"), ("procedures", "Procedures"),
+              ("types", "Derived Types"), ("programs", "Programs")]
+NAVBAR_TABS_END = re.compile(r'(?=\s*</ul>\s*<div class="d-flex)')
 CODE_NAV_ITEM = re.compile(r'<li class="nav-item">\s*<a class="nav-link" href="[^"]*(?:lists|sourcefile)/[^"]*">[^<]*</a>\s*</li>\s*')
 CODE_PANEL = re.compile(r'<div class="row">\s*<hr>.*?(?=\s*<hr>\s*</div> <!-- /container -->)', re.S)
 NAVBAR_BRAND = re.compile(r'<a class="navbar-brand" href="([^"]*)">Lumen <small>([^<]*)</small></a>')
@@ -150,6 +165,10 @@ def patch_navbar(content, version, depth, site="release"):
         )
     if site == "general":      # no source code in the general site
         content = CODE_NAV_ITEM.sub('', content)
+        code = ''.join(
+            f'<li class="nav-item"><a class="nav-link" href="{root}{version}/lists/{page}.html">{label}</a></li>'
+            for page, label in CODE_LISTS)
+        content = NAVBAR_TABS_END.sub(lambda m: code, content, count=1)
         content = CODE_PANEL.sub('', content, count=1) if depth == 0 else content
     content = NAVBAR_ITEM.sub(tabs, content, count=1)
     return NAVBAR_BRAND.sub(brand, content, count=1)
