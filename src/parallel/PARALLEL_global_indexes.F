@@ -158,6 +158,7 @@ subroutine PARALLEL_global_indexes(E,Xk,q,ENVIRONMENT,X,Dip,RESET,Dip_limits_pre
 #if defined _NL
  if (      ENVIRONMENT=="Non_Linear")          call PARALLEL_global_Non_Linear(E,Xk,q)
  if (      ENVIRONMENT=="Oscillators")         call PARALLEL_global_Oscillators(E,Xk,q)
+ if (      ENVIRONMENT=="NL_Response")         call PARALLEL_global_NL_Response(E,Xk,q)
 #endif
  !
  !==============================================================================

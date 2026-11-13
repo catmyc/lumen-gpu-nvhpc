@@ -62,6 +62,8 @@ subroutine Shift_Current(E,k,Xw,sc_out)
  use smearing,       ONLY:delta_rep
  use functions,      ONLY:outer,band_groups
  use LIVE_t,         ONLY:live_timing
+ use parallel_m,     ONLY:PAR_IND_Xk_bz,PAR_IND_freqs,PAR_Xk_nbz
+ use parallel_int,   ONLY:PP_redux_wait
  use y_memory_alloc
  !
  implicit none
@@ -114,7 +116,7 @@ subroutine Shift_Current(E,k,Xw,sc_out)
  YAMBO_ALLOC(Tm,(nt1:nb2,nt1:nb2))
  YAMBO_ALLOC(Dm,(nt1:nb2,nt1:nb2))
  !
- call live_timing("Shift current:",k%nbz*n_sp_pol)
+ call live_timing("Shift current:",PAR_Xk_nbz*n_sp_pol)
  !
  do i_sp=1,n_sp_pol
    !
@@ -126,6 +128,8 @@ subroutine Shift_Current(E,k,Xw,sc_out)
    YAMBO_ALLOC(r_tr,(3,nbf+1:nb2,nb1:nbf,3,2,2))
    !
    do ikbz=1,k%nbz
+     !
+     if (.not.PAR_IND_Xk_bz%element_1D(ikbz)) cycle
      !
      ik=k%sstar(ikbz,1)
      !
@@ -175,6 +179,7 @@ subroutine Shift_Current(E,k,Xw,sc_out)
          !
          ! delta(w_cv - w), same broadening as in Xhi1
          delta_w(:)=-aimag(delta_rep(Xw%p(:),cmplx(w_cv,0._SP,kind=SP),'r',Xw%damp_type))/pi
+         where(.not.PAR_IND_freqs%element_1D(:)) delta_w=0._SP      ! frequencies of this CPU
          if (all(abs(delta_w)<1.E-10_SP)) cycle
          !
          X=cZERO   ! X(a,b,c) = r^b_cv r^c_{vc;a}  (Cartesian a)
@@ -217,6 +222,9 @@ subroutine Shift_Current(E,k,Xw,sc_out)
  enddo ! i_sp
  !
  call live_timing()
+ !
+ ! Sum the (k,w) contributions of all CPUs
+ call PP_redux_wait(sc_out)
  !
  YAMBO_FREE(delta_w)
  YAMBO_FREE(blo)

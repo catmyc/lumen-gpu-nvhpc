@@ -970,6 +970,7 @@ subroutine CPU_structure_load(defs)
     if (i_s==10)possible_fields='(q,k,b) '    ! PH_SE
     if (i_s==11)possible_fields='(k,b) '      ! OSCLL
     if (i_s==12)possible_fields='(q,g,qp,b)'  ! SX
+    if (i_s==13)possible_fields='(w,k) '      ! NR (nl_response)
     !
     if (len_trim(CPU_structure(i_s)%Short_Description)==0) cycle
     name=trim(CPU_structure(i_s)%Short_Description)//"_CPU"

@@ -50,6 +50,8 @@ subroutine SHG(E,k,Xw,chi_out)
  use LIVE_t,         ONLY:live_timing
  use smearing,       ONLY:delta_rep,delta_rep_der
  use functions,      ONLY:outer,band_groups
+ use parallel_m,     ONLY:PAR_IND_Xk_bz,PAR_IND_freqs,PAR_Xk_nbz
+ use parallel_int,   ONLY:PP_redux_wait
  use y_memory_alloc
  !
  implicit none
@@ -108,7 +110,7 @@ subroutine SHG(E,k,Xw,chi_out)
  YAMBO_ALLOC(B,(b1:b2,b1:b2,3,3))      ! B(l,j,b,c) = B^{bc}_lj
  YAMBO_ALLOC(Sk,(nt1:b2,nt1:b2))
  !
- call live_timing("SHG (Berry polarization):",k%nbz*n_sp_pol)
+ call live_timing("SHG (Berry polarization):",PAR_Xk_nbz*n_sp_pol)
  !
  do i_sp=1,n_sp_pol
    !
@@ -119,6 +121,8 @@ subroutine SHG(E,k,Xw,chi_out)
    fmat=spread(f,1,nb)-spread(f,2,nb)
    !
    do ikbz=1,k%nbz
+     !
+     if (.not.PAR_IND_Xk_bz%element_1D(ikbz)) cycle
      !
      ik=k%sstar(ikbz,1)
      en(:)=E%E(b1:b2,ik,i_sp)
@@ -179,6 +183,8 @@ subroutine SHG(E,k,Xw,chi_out)
      enddo
      !
      do iw=1,Xw%n_freqs
+       !
+       if (.not.PAR_IND_freqs%element_1D(iw)) cycle
        !
        wc=Xw%p(iw)              ! w + i eta
        P1 = delta_rep    (wc,      wmat,'r',Xw%damp_type)   ! 1/D1_lj
@@ -243,6 +249,9 @@ subroutine SHG(E,k,Xw,chi_out)
  enddo ! i_sp
  !
  call live_timing()
+ !
+ ! Sum the (k,w) contributions of all CPUs
+ call PP_redux_wait(chi_out)
  !
  YAMBO_FREE(blo)
  YAMBO_FREE(bhi)
