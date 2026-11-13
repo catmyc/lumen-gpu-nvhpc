@@ -167,7 +167,7 @@ FUNCTION group_name( code )
   INTEGER :: code
   !! input: code of the group
   CHARACTER(LEN=11) :: group_name
-  !! output: name of the group
+  !! (output) name of the group
   !
   ! ... local variables
   !
@@ -210,7 +210,7 @@ FUNCTION tipo_sym( s )
   REAL(DP) :: s(3,3)
   !! input: see the function main comments
   INTEGER  :: tipo_sym
-  !! output: see the function main comments
+  !! (output) see the function main comments
   !
   ! ... local variables
   !

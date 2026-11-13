@@ -31,7 +31,7 @@ integer function io_EXCPH_SE(ID,what)
  use IO_m,           ONLY:io_sec,read_is_on,frag_ELPH,io_status
  use IO_int,         ONLY:io_connect,io_disconnect,io_elemental,io_bulk,io_header,&
 &                         def_variable_bulk,io_variable_bulk,io_fragment
- use EXCPH,          ONLY:EXCPH_Gkkp,EXCPH_Gkkp_sq,EXCPH_sum,EXCPH_states,&
+ use EXCPH,          ONLY:EXCPH_Gkkp,EXCPH_sum,EXCPH_states,&
 &                         BS_E_in,BS_Sat_E,BS_Sat_WEIGHT,BS_EXCPH_E,ph_EXCPH_E,&
 &                         BS_Sat_E_PH_abs,BS_Sat_WEIGHT_PH_abs
  use ELPH,           ONLY:ph_modes,elph_branches
@@ -138,11 +138,8 @@ integer function io_EXCPH_SE(ID,what)
  call def_variable_bulk(ID_frag,trim(VAR_name),1,VAR_size,SP,dim_names)
  call io_variable_bulk(ID_frag,1,C3=EXCPH_Gkkp)
  !
- VAR_name="EXCITON_PH_GKKP_SQUARED_Q"//trim(intc(iq))
  VAR_size_sq=(/ph_modes,EXCPH_sum(2),EXCPH_states(2)/)
  dim_names_sq = [character(schlen) :: 'PH_modes','N_exc_sum','N_exc_states']
- call def_variable_bulk(ID_frag,trim(VAR_name),1,VAR_size_sq,SP,dim_names_sq)
- call io_variable_bulk(ID_frag,1,R3=EXCPH_Gkkp_sq)
  !
  if (l_exc_SE) then
    !

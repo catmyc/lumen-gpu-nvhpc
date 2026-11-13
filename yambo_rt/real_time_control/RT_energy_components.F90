@@ -5,6 +5,32 @@
 !
 ! Authors (see AUTHORS file for details): CA AM DS
 !
+!> Evaluate electronic energy components in real-time.
+!>
+!> The total energy variation \f$\Delta E(t) = E(t) - E(0)\f$ is computed by summing:
+!> - **Kinetic Energy** (\f$\Delta E_{kin}\f$):
+!>   \f[ \Delta E_{kin} = -i \text{Tr} \left[ \frac{\hat{\mathbf{p}}^2}{2} \Delta\hat{G}^< \right] \f]
+!>   using the `P_square/2` operator.
+!> - **Hartree-Exchange-Correlation Energy**:
+!>   - Equilibrium part: Evaluated via `HARTREE0` and `XC0` operators.
+!>   - Self-consistent part: Evaluated from the Hartree (\f$V_H[\Delta\rho]\f$) and XC potentials.
+!> - **Ionic Potential** (\f$\Delta E_{ion}\f$):
+!>   \f[ \Delta E_{ion} = \text{Tr} \left[ \hat{V}_{ion} \Delta\hat{\rho} \right] \f]
+!>
+!> ### Prefactors and Normalization
+!> - All internal energies are in Hartree (a.u.).
+!> - The output array `Energies` is converted to **electron-volts (eV)** using `HA2EV`.
+!> - k-point weights are used inside `RT_average_operator`.
+!>
+!> ### Spin and Collisions
+!> - If `l_use_Hxc_collisions` is enabled, the energy is computed using the RT potential `RT_Vnl_xc`.
+!>
+!> @param[in]  en        Electronic levels.
+!> @param[in]  k         BZ sampling structure.
+!> @param[in]  dG_lesser Variation of the lesser Green's function.
+!> @param[out] Energies  Array of energy components [Kin, Ion, H, XC, Tot] in eV.
+!> @param[out] dE_IP     Energy variation at the Independent Particle level.
+!> @param[in]  what      Specific component to evaluate ('el', 'hol', 'tot').
 subroutine RT_energy_components(en,k,dG_lesser,Energies,dE_IP,what)
  !
  use pars,           ONLY:SP,cZERO

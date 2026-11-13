@@ -17,7 +17,7 @@ integer function yambo_ph(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,co
  use drivers,       ONLY:l_HF_and_locXC,l_sc_run,l_eval_collisions,l_real_time,&
 &                        l_optics,l_chi,l_em1s,l_ppa,l_mpa,l_bss,l_bse,l_em1d,l_X,&
 &                        l_gw0,l_life,l_acfdt,l_dipoles,l_nl_optics,l_elel_corr
- use drivers,       ONLY:l_elph_Hamiltonian,l_EXCPH_gkkp,l_EXCPH_optics,l_EXCPH_lifetime,l_EXCPH_gkkp
+ use drivers,       ONLY:l_elph_Hamiltonian,l_EXCPH_gkkp,l_EXCPH_optics,l_EXCPH_lifetime,l_EXCPH_gkkp,l_raman,l_raman_exc
  use gpu_m,         ONLY:GPU_test_dim
  use X_m,           ONLY:X_t,i_X_kind_existing_DB
  use DIPOLES,       ONLY:DIPOLE_t
@@ -157,7 +157,7 @@ integer function yambo_ph(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,co
  !=========
  !
  launch_me= any((/l_em1d,l_em1s,l_ppa,l_mpa,l_optics,l_life.and.l_elel_corr,l_dipoles,l_real_time,&
-&                    l_sc_run,l_nl_optics/)).and.Dip%iq(1)==1
+&                    l_sc_run,l_nl_optics,(l_raman.and..not.l_raman_exc)/)).and.Dip%iq(1)==1
  !
  if (launch_me) call DIPOLE_driver(DIPen, Xk, q, Dip)
  if (launch_me) call mem_manager_report
@@ -223,6 +223,7 @@ integer function yambo_ph(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,co
  if (l_EXCPH_gkkp)     call EXCPH_gkkp_driver(Ken,Xk,q,X(i_X_kind))
  if (l_EXCPH_optics)   call EXCPH_optics(Ken,Xk,q,X(i_X_kind),Xw(3))
  if (l_EXCPH_lifetime) call EXCPH_lifetime(Xk,q,X(i_X_kind))
+ if (l_raman)          call RAMAN_driver(Ken,Xk,q,X(i_X_kind), Dip)
  !
  ! Electron-Phonon Hamiltonian
  !=============================

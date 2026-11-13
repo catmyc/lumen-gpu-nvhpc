@@ -61,6 +61,10 @@ K_exchange_collisions.o \
 K_correlation_kernel_dir.o \
 K_correlation_kernel_std.o \
 K_exchange_kernel.o \
+K_kernel_batched.o \
+K_kernel_default.o \
+K_block_tables.o \
+K_correlation_batched.o \
 K_restart.o \
 K_solvers.o \
 K_Haydock.o \

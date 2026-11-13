@@ -7,7 +7,7 @@
 
 # Library folders of each project, in compile order
 set(HAM_LIBS         hamiltonian common_sc_rt collisions)
-set(YAMBO_PH_LIBS    el-ph exc-ph interface_ph)
+set(YAMBO_PH_LIBS    el-ph exc-ph raman interface_ph)
 set(YAMBO_SC_LIBS    sc interface_sc)
 set(YAMBO_RT_LIBS    real_time_control real_time_hamiltonian real_time_propagation real_time_initialize interface_rt)
 set(YAMBO_NL_LIBS    nloptics interface_nl collisions_nl)

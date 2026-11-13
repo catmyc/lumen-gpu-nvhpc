@@ -1196,7 +1196,7 @@ CHARACTER(LEN=5) :: name_class(12)
 CHARACTER(LEN=3) :: ir_ram(12)
 !! Representation labels
 COMPLEX(DP) :: char_mat(12,12)
-!! Output: character matrix
+!! (output) character matrix
 !
 REAL(DP) :: sqr3d2
 !

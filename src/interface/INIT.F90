@@ -152,7 +152,7 @@ integer function INIT_driver(en,q,k,X,Xw,Dip,instr,lnstr,CLOSE_Gs,FINALIZE,hook)
 &                         l_real_time,l_ppa,l_lrc_fxc,l_gw0,l_elel_corr,l_elel_scatt,l_elph_corr,l_td_sex,&
 &                         l_elph_Hamiltonian,l_elph_scatt,l_elphoton_corr,l_elphoton_scatt,l_em1d,l_eval_collisions,&
 &                         l_sc_magnetic,l_sc_electric,l_dipoles,l_pf_fxc,l_nl_optics,l_fl_optics,l_mpa,l_X,l_screen,&
-&                         l_EXCPH_optics,l_EXCPH_lifetime,l_EXCPH_gkkp
+&                         l_EXCPH_optics,l_EXCPH_lifetime,l_EXCPH_gkkp,l_raman
  use drivers,        ONLY:l_gpu_test
  use pars,           ONLY:SP
  use parser_m,       ONLY:parser
@@ -451,6 +451,7 @@ integer function INIT_driver(en,q,k,X,Xw,Dip,instr,lnstr,CLOSE_Gs,FINALIZE,hook)
        l_EXCPH_optics      =runlevel_is_on('ExcPhOptics')
        l_EXCPH_lifetime    =runlevel_is_on('ExcPhLifeT')
        l_EXCPH_gkkp        =runlevel_is_on('ExcGkkp')
+       l_raman             =runlevel_is_on('RamanTensor')
        l_sc_run            =runlevel_is_on('scrun')
        l_sc_magnetic       =runlevel_is_on('magnetic')
        l_sc_electric       =runlevel_is_on('electric')

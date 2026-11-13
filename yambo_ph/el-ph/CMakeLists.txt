@@ -4,6 +4,7 @@ set(MODULE_NAME el-ph)
 
 set(OBJS_MODULE
   mod_ELPH.F90
+  mod_RAMAN.F90
   FREQUENCIES_Green_Function_spectral.F90
   External_corrections_ph.F90
   PARALLEL_global_indexes_ph.F90

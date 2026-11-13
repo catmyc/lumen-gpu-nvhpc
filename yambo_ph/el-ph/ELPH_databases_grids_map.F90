@@ -11,6 +11,7 @@
 !
 subroutine ELPH_databases_grids_map(k,q)
  !
+ use drivers,        ONLY:l_raman,l_raman_2ph
  use pars,           ONLY:SP
  use R_lattice,      ONLY:bz_samp
  use ELPH,           ONLY:PH_qpt,PH_kpt_bz,elph_nQ,elph_nk_bz,K_io_map,Q_io_map,&
@@ -27,9 +28,14 @@ subroutine ELPH_databases_grids_map(k,q)
  !
  integer       ::i1,i2,nQ
  real(SP)      ::v(3)
+ logical       ::l_Gamma_only
+ !
+ ! 1-phonon Raman needs only q=0. 2-phonon Raman needs all q.
+ !
+ l_Gamma_only = l_raman .and. .not.l_raman_2ph
  !
  if (l_GKKP_expanded_DB_exists) then
-   if (elph_nQ   /=q%nbz) call error('Number of q-points does not match')
+   if (.not.l_Gamma_only .and. elph_nQ/=q%nbz) call error('Number of q-points does not match')
    if (elph_nk_bz/=k%nbz) call error('Number of k-points does not match')
    nQ=q%nbz
  else if (l_GKKP_DB_exists) then
@@ -71,7 +77,12 @@ subroutine ELPH_databases_grids_map(k,q)
    enddo
  enddo
  call k_ibz2bz(q,'d',.false.)
- if (any(Q_io_map==0)) call error('Q-points do not match')
+ !
+ if (l_Gamma_only) then
+   if (Q_io_map(1)==0) call error('Gamma point not found in el-ph database')
+ else
+   if (any(Q_io_map==0)) call error('Q-points do not match')
+ endif
  !
  ! K-points map
  !

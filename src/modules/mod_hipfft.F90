@@ -97,7 +97,9 @@ MODULE hipfft_m
 
   END INTERFACE
 
-CONTAINS
+#endif
+contains
+#if defined(_HIP)
 
   SUBROUTINE hipfftcheck(hiperror)
       IMPLICIT NONE
@@ -112,7 +114,6 @@ CONTAINS
   
 #else
 
-contains
 
   !
   ! dummy subroutine to avoid having an empty module

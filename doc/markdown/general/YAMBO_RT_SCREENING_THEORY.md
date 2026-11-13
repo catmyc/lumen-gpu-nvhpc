@@ -7,8 +7,8 @@ title: Screening and Dielectric Response - Theory
 **Objective**: Understand screening effects and dielectric response in real-time simulations.
 
 **Prerequisites**:
-- [NEGF Theory](YAMBO_RT_NEGF_THEORY.md)
-- [Kadanoff-Baym Equations](YAMBO_RT_KADANOFF_BAYM_THEORY.md)
+- [NEGF Theory](YAMBO_RT_NEGF_THEORY.html)
+- [Kadanoff-Baym Equations](../release/KADANOFF_BAYM_IMPLEMENTATION.html)
 
 **Reading Time**: 25-35 minutes
 
@@ -390,9 +390,9 @@ Update screening as occupation changes: $\varepsilon(q,\omega,t)$
 
 ## See Also
 
-- [NEGF Theory](YAMBO_RT_NEGF_THEORY.md): Complete NEGF framework
-- [Screening Implementation](YAMBO_RT_SCREENING_IMPLEMENTATION.md): How screening is computed
-- [NEGF Implementation](YAMBO_RT_NEGF_IMPLEMENTATION.md): Real-time implementation status
+- [NEGF Theory](YAMBO_RT_NEGF_THEORY.html): Complete NEGF framework
+- [Screening Implementation](../release/YAMBO_RT_SCREENING_IMPLEMENTATION.html): How screening is computed
+- [NEGF Implementation](../release/YAMBO_RT_NEGF_IMPLEMENTATION.html): Real-time implementation status
 
 ## References
 

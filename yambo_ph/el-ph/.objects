@@ -1,4 +1,4 @@
-objs = mod_ELPH.o FREQUENCIES_Green_Function_spectral.o \
+objs = mod_ELPH.o mod_RAMAN.o FREQUENCIES_Green_Function_spectral.o \
        External_corrections_ph.o \
        PARALLEL_global_indexes_ph.o PARALLEL_global_dimensions_elph.o \
        variables_ELPH.o io_ELPH.o io_gFsq.o $(PHEL_obj) ELPH_QP_hooks.o \

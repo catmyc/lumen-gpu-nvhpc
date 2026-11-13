@@ -13,6 +13,7 @@ ELPH_simmetrize_and_distribute_gsqF.o : mod_ELPH.o
 En_k_plus_q_interpolate.o : mod_ELPH.o
 Eval_Efermi_DbGd.o : mod_ELPH.o
 External_corrections_ph.o : mod_ELPH.o
+External_corrections_ph.o : mod_RAMAN.o
 FREQUENCIES_Green_Function_spectral.o : mod_ELPH.o
 get_ph_E_DbGd.o : mod_ELPH.o
 INIT_q_points_ph.o : mod_ELPH.o
@@ -38,6 +39,7 @@ ELPH_alloc.o : $(realpath $(includedir)/y_memory_alloc.mod)
 ELPH_alloc.o : $(realpath $(includedir)/y_memory.mod)
 ELPH_databases_check.o : $(realpath $(includedir)/io_int.mod)
 ELPH_databases_check.o : $(realpath $(includedir)/io_m.mod)
+ELPH_databases_grids_map.o : $(realpath $(includedir)/drivers.mod)
 ELPH_databases_grids_map.o : $(realpath $(includedir)/pars.mod)
 ELPH_databases_grids_map.o : $(realpath $(includedir)/r_lattice.mod)
 ELPH_databases_grids_map.o : $(realpath $(includedir)/vec_operate.mod)
@@ -197,6 +199,9 @@ mod_ELPH.o : $(realpath $(includedir)/pars.mod)
 mod_ELPH.o : $(realpath $(includedir)/r_lattice.mod)
 mod_ELPH.o : $(realpath $(includedir)/y_memory_alloc.mod)
 mod_ELPH.o : $(realpath $(includedir)/y_memory.mod)
+mod_RAMAN.o : $(realpath $(includedir)/pars.mod)
+mod_RAMAN.o : $(realpath $(includedir)/y_memory_alloc.mod)
+mod_RAMAN.o : $(realpath $(includedir)/y_memory.mod)
 PARALLEL_global_dimensions_elph.o : $(realpath $(includedir)/com.mod)
 PARALLEL_global_dimensions_elph.o : $(realpath $(includedir)/drivers.mod)
 PARALLEL_global_dimensions_elph.o : $(realpath $(includedir)/electrons.mod)

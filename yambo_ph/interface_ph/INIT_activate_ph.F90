@@ -16,7 +16,7 @@ subroutine INIT_activate_ph()
 &                         l_real_time,l_ppa,l_mpa,l_lrc_fxc,l_gw0,l_elel_corr,l_elel_scatt,l_elph_corr,l_td_sex,&
 &                         l_elph_Hamiltonian,l_elph_scatt,l_elphoton_corr,l_elphoton_scatt,l_em1d,l_eval_collisions,&
 &                         l_sc_magnetic,l_sc_electric,l_dipoles,l_pf_fxc,l_nl_optics,l_nl_p_and_p,&
-&                         l_EXCPH_gkkp,l_EXCPH_optics,l_EXCPH_lifetime,l_X
+&                         l_EXCPH_gkkp,l_EXCPH_optics,l_EXCPH_lifetime,l_X,l_raman,l_raman_exc
  use ELPH,           ONLY:elph_use_q_grid
  use drivers,        ONLY:l_gpu_test
  !
@@ -363,6 +363,20 @@ subroutine INIT_activate_ph()
  if (l_EXCPH_optics)  then
    call initactivate(1,'EXCTemp AlphaQ ElPhModes PLqres DbGdOnlyPh DbGdWEIGHTs NoMatrxEl')
    call initactivate(1,'EXCPHdEtresh DbGdOnlyPh DbGdWEIGHTs NoMatrxEl EnRngeXd DmType DmRngeXd ETStpsXd')
+ endif
+ !
+ ! Raman
+ !
+ if (l_raman) then
+   call initactivate(1,'RamanOmRange RamanBroad RamanPhTresh RamanNpol RamanBands')
+   call initactivate(1,'RamanDmRange RamanDmERange')
+   call initactivate(1,'Raman1Ph Raman2Ph RamanExc RamanIPExc')
+   call initactivate(1,'RamanSpect RamanSpectRange RamanSpectBroad RamanSpectShape')
+   call initactivate(1,'ELPhExcStates ELPhExcSum LoutPath')
+   if (.not.l_raman_exc) call initactivate(1,'DipBands')
+   ! IP Raman: expose KfnQPdb (and manual scissor/stretch) so GW QP energies
+   ! can be applied to the single-particle gap, exactly as BSE does.
+   if (.not.l_raman_exc) call INIT_QP_ctl_switch('K')
  endif
  !
 end subroutine
