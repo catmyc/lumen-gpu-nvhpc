@@ -156,7 +156,7 @@ def patch_navbar(content, version, depth, site="release"):
 
     def brand(m):
         home, ver = m.group(1), m.group(2)
-        label = f"Lumen <small>{ver}</small>" if site == "release" else "Lumen <small>general</small>"
+        label = f"Lumen <small>{ver}</small>"
         return (
             f'<div class="dropdown" id="ford-version-switch" data-version="{version}" data-root="{root}" data-site="{site}">'
             f'<a class="navbar-brand dropdown-toggle" href="{home}" role="button" data-bs-toggle="dropdown" '
