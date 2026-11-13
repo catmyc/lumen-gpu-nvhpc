@@ -34,20 +34,20 @@ MAKEFLAGS = --no-print-directory
 # Targets
 #
 ifeq ($(do_p2y),yes)
-  p2y   = p2y
+  p2y   = pw2lumen.x
 endif
 ifeq ($(do_e2y),yes)
   e2y   = e2y
 endif
-INTERFCS = a2y $(p2y) $(e2y)
-CORE     = yambo ypp $(INTERFCS)
-UTILS    = help ham-libs int_modules download
+INTERFCS = abinit2lumen.x $(p2y) $(e2y)
+CORE     = lumen.x lumen_pp.x $(INTERFCS)
+UTILS    = help hamiltonian_libs int_modules download
 CLEANS   = clean distclean
-PH_PROJ  = yambo_ph ypp_ph 
-SC_PROJ  = yambo_sc ypp_sc
-RT_PROJ  = yambo_rt ypp_rt
-NL_PROJ  = yambo_nl ypp_nl
-FL_PROJ  = yambo_fl ypp_fl
+PH_PROJ  = elph.x elph_pp.x
+SC_PROJ  = scf.x scf_pp.x
+RT_PROJ  = tdrho.x tdrho_pp.x
+NL_PROJ  = tdberry.x tdberry_pp.x
+FL_PROJ  = floquet.x floquet_pp.x
 # nl and fl need double precision: they are skipped by main/all in single precision
 ifeq ($(strip $(double)),)
   DP_PROJ =
@@ -60,8 +60,8 @@ BROKEN   =
 SCRIPTS  = ydb.pl
 EXE      = $(CORE) $(PH_PROJ) $(SC_PROJ) $(RT_PROJ) $(NL_PROJ) $(FL_PROJ) $(BROKEN) $(SCRIPTS)
 
-#folders_list = yambo yambo_ph yambo_sc yambo_rt yambo_nl ypp ypp_ph ypp_sc ypp_rt ypp_nl a2y p2y e2y c2y int_modules ham-libs include
-folders_list = src yambo_ph yambo_sc yambo_rt yambo_nl yambo_fl ypp ypp_ph ypp_sc ypp_rt ypp_nl ypp_fl a2y p2y e2y int_modules ham-libs include
+
+folders_list = src elph scf tdrho tdberry floquet lumen_pp elph_pp scf_pp tdrho_pp tdberry_pp floquet_pp abinit2lumen pw2lumen e2y int_modules hamiltonian_libs include
 
 #
 # Libraries (ordered for compiling & linking)
@@ -91,8 +91,8 @@ MAIN_LIBS_LD = $(BASIC_LIBS_LD) interpolate qp_control setup tddft dipoles pol_f
 PJ_PHLIBS    = el-ph exc-ph raman interface_ph
 PJ_PHLIBS_LD = $(MAIN_LIBS_LD) interface_ph el-ph exc-ph raman
 
-HAM_LIBS    = hamiltonian common_sc_rt collisions
-HAM_LIBS_LD = common_sc_rt hamiltonian common_sc_rt collisions
+HAM_LIBS    = hamiltonian common_scf_td collisions
+HAM_LIBS_LD = common_scf_td hamiltonian common_scf_td collisions
 
 PJ_SCLIBS    = sc interface_sc
 PJ_SCLIBS_LD = $(MAIN_LIBS_LD) $(HAM_LIBS_LD) interface_sc sc
@@ -145,9 +145,9 @@ YPPNL_MAIN_LIBS_LD = $(PJ_NLLIBS_LD)
 YPPFL_MAIN_LIBS_LD = $(PJ_FLLIBS_LD)
 
 
-#.PHONY: interfaces ham-libs ypp_sc
-.PHONY: ypp yambo yambo-libs a2y p2y e2y c2y ham-libs int_modules \
-        yambo_ph yambo_sc yambo_rt yambo_nl yambo_fl ypp_ph ypp_sc ypp_rt ypp_nl ypp_fl
+#.PHONY: interfaces hamiltonian_libs ypp_sc
+.PHONY: lumen.x lumen_pp.x yambo-libs abinit2lumen.x pw2lumen.x e2y c2y hamiltonian_libs int_modules \
+        elph.x scf.x tdrho.x tdberry.x floquet.x elph_pp.x scf_pp.x tdrho_pp.x tdberry_pp.x floquet_pp.x
 
 nothing: 
 	@$(call yambo_help)
@@ -301,8 +301,8 @@ yambo-libs:
 	@$(MAKE) int-libs
 	@+LIBS="$(MAIN_LIBS)";BASE="src";$(mk_lib_nohelper)
 
-yambo: yambo-libs
-	@+X2DO="yambo";BASE=src;XLIBS="$(MAIN_LIBS_LD)";$(mk_exe_nohelper)
+lumen.x: yambo-libs
+	@+X2DO="lumen.x";BASE=src;XLIBS="$(MAIN_LIBS_LD)";$(mk_exe_nohelper)
 
 
 #yambo_nofunc:
@@ -319,32 +319,32 @@ yambo: yambo-libs
 #	$(MAKE) VPATH=$(srcdir)/yambo yambo_libs="-L$(libdir) $(MAIN_LIBS_LD)" exe ; \
 #	cd ../
 
-yambo_ph: yambo-libs
-	@+LIBS="$(PJ_PHLIBS)";BASE="yambo_ph";$(mk_lib_nohelper)
-	@+X2DO="yambo_ph";BASE=yambo_ph;XLIBS="$(PJ_PHLIBS_LD)";$(mk_exe_nohelper)
+elph.x: yambo-libs
+	@+LIBS="$(PJ_PHLIBS)";BASE="elph";$(mk_lib_nohelper)
+	@+X2DO="elph.x";BASE=elph;XLIBS="$(PJ_PHLIBS_LD)";$(mk_exe_nohelper)
 
-ham-libs: yambo-libs
-	@+LIBS="$(HAM_LIBS)";BASE="ham-libs";$(mk_lib_nohelper)
+hamiltonian_libs: yambo-libs
+	@+LIBS="$(HAM_LIBS)";BASE="hamiltonian_libs";$(mk_lib_nohelper)
 
-yambo_sc: ham-libs
-	@+LIBS="$(PJ_SCLIBS)";BASE="yambo_sc";$(mk_lib_nohelper)
-	@+X2DO="yambo_sc";BASE=yambo_sc;XLIBS="$(PJ_SCLIBS_LD)";$(mk_exe_nohelper)
+scf.x: hamiltonian_libs
+	@+LIBS="$(PJ_SCLIBS)";BASE="scf";$(mk_lib_nohelper)
+	@+X2DO="scf.x";BASE=scf;XLIBS="$(PJ_SCLIBS_LD)";$(mk_exe_nohelper)
 
-yambo_rt: ham-libs
-	@+LIBS="$(PJ_RTLIBS)";BASE="yambo_rt";$(mk_lib_nohelper)
-	@+X2DO="yambo_rt";BASE=yambo_rt;XLIBS="$(PJ_RTLIBS_LD)";$(mk_exe_nohelper)
+tdrho.x: hamiltonian_libs
+	@+LIBS="$(PJ_RTLIBS)";BASE="tdrho";$(mk_lib_nohelper)
+	@+X2DO="tdrho.x";BASE=tdrho;XLIBS="$(PJ_RTLIBS_LD)";$(mk_exe_nohelper)
 
 ifeq ($(strip $(double)),)
-yambo_nl yambo_fl ypp_nl ypp_fl:
+tdberry.x floquet.x tdberry_pp.x floquet_pp.x:
 	@echo "$@ needs a double-precision build: reconfigure with --enable-dp"; exit 1
 else
-yambo_nl: yambo_rt
-	@+LIBS="$(PJ_NLLIBS)";BASE="yambo_nl";$(mk_lib_nohelper)
-	@+X2DO="yambo_nl";BASE=yambo_nl;XLIBS="$(PJ_NLLIBS_LD)";$(mk_exe_nohelper)
+tdberry.x: tdrho.x
+	@+LIBS="$(PJ_NLLIBS)";BASE="tdberry";$(mk_lib_nohelper)
+	@+X2DO="tdberry.x";BASE=tdberry;XLIBS="$(PJ_NLLIBS_LD)";$(mk_exe_nohelper)
 
-yambo_fl: yambo_nl yambo_sc
-	@+LIBS="$(PJ_FLLIBS)";BASE="yambo_fl";$(mk_lib_nohelper)
-	@+X2DO="yambo_fl";BASE=yambo_fl;XLIBS="$(PJ_FLLIBS_LD)";$(mk_exe_nohelper)
+floquet.x: tdberry.x scf.x
+	@+LIBS="$(PJ_FLLIBS)";BASE="floquet";$(mk_lib_nohelper)
+	@+X2DO="floquet.x";BASE=floquet;XLIBS="$(PJ_FLLIBS_LD)";$(mk_exe_nohelper)
 endif
 
 
@@ -356,16 +356,16 @@ int_modules:
 
 a2y_deps=yambo-libs int_modules
 ifeq ($(do_a2y_gkkp),yes)
-a2y_deps=yambo-libs int_modules yambo_ph
+a2y_deps=yambo-libs int_modules elph.x
 endif
 ifeq ($(do_a2y),yes)
-a2y: $(a2y_deps)
-	@+X2DO="a2y";BASE="a2y";XLIBS="$(2Y_LIBS_LD)";$(mk_exe_nohelper)
+abinit2lumen.x: $(a2y_deps)
+	@+X2DO="abinit2lumen.x";BASE="abinit2lumen";XLIBS="$(2Y_LIBS_LD)";$(mk_exe_nohelper)
 endif
 
 ifeq ($(do_p2y),yes)
-p2y: yambo-libs int_modules
-	@+X2DO="p2y";BASE="p2y";XLIBS="$(2Y_LIBS_LD)";$(mk_exe_nohelper)
+pw2lumen.x: yambo-libs int_modules
+	@+X2DO="pw2lumen.x";BASE="pw2lumen";XLIBS="$(2Y_LIBS_LD)";$(mk_exe_nohelper)
 endif
 
 ifeq ($(do_e2y),yes)
@@ -377,30 +377,30 @@ endif
 #
 # YPP 
 #
-ypp: yambo-libs
-	@+LIBS="$(YPP_LIBS)";BASE="ypp";$(mk_lib_nohelper)
-	@+X2DO="ypp";BASE=ypp;XLIBS="$(YPP_MAIN_LIBS_LD)";X_ypp_LIBS="$(YPP_LIBS_LD)";$(mk_exe_nohelper)
+lumen_pp.x: yambo-libs
+	@+LIBS="$(YPP_LIBS)";BASE="lumen_pp";$(mk_lib_nohelper)
+	@+X2DO="lumen_pp.x";BASE=lumen_pp;XLIBS="$(YPP_MAIN_LIBS_LD)";X_ypp_LIBS="$(YPP_LIBS_LD)";$(mk_exe_nohelper)
 
-ypp_ph: ypp yambo_ph
-	@+LIBS="$(YPPPH_LIBS)";BASE="ypp_ph";$(mk_lib_nohelper)
-	@+X2DO="ypp_ph";BASE=ypp_ph;XLIBS="$(YPPPH_MAIN_LIBS_LD)";X_ypp_LIBS="$(YPPPH_LIBS_LD)";$(mk_exe_nohelper)
+elph_pp.x: lumen_pp.x elph.x
+	@+LIBS="$(YPPPH_LIBS)";BASE="elph_pp";$(mk_lib_nohelper)
+	@+X2DO="elph_pp.x";BASE=elph_pp;XLIBS="$(YPPPH_MAIN_LIBS_LD)";X_ypp_LIBS="$(YPPPH_LIBS_LD)";$(mk_exe_nohelper)
 
-ypp_sc: ypp yambo_sc
-	@+LIBS="$(YPPSC_LIBS)";BASE="ypp_sc";$(mk_lib_nohelper)
-	@+X2DO="ypp_sc";BASE=ypp_sc;XLIBS="$(YPPSC_MAIN_LIBS_LD)";X_ypp_LIBS="$(YPPSC_LIBS_LD)";$(mk_exe_nohelper)
+scf_pp.x: lumen_pp.x scf.x
+	@+LIBS="$(YPPSC_LIBS)";BASE="scf_pp";$(mk_lib_nohelper)
+	@+X2DO="scf_pp.x";BASE=scf_pp;XLIBS="$(YPPSC_MAIN_LIBS_LD)";X_ypp_LIBS="$(YPPSC_LIBS_LD)";$(mk_exe_nohelper)
 
-ypp_rt: ypp yambo_rt
-	@+LIBS="$(YPPRT_LIBS)";BASE="ypp_rt";$(mk_lib_nohelper)
-	@+X2DO="ypp_rt";BASE=ypp_rt;XLIBS="$(YPPRT_MAIN_LIBS_LD)";X_ypp_LIBS="$(YPPRT_LIBS_LD)";$(mk_exe_nohelper)
+tdrho_pp.x: lumen_pp.x tdrho.x
+	@+LIBS="$(YPPRT_LIBS)";BASE="tdrho_pp";$(mk_lib_nohelper)
+	@+X2DO="tdrho_pp.x";BASE=tdrho_pp;XLIBS="$(YPPRT_MAIN_LIBS_LD)";X_ypp_LIBS="$(YPPRT_LIBS_LD)";$(mk_exe_nohelper)
 
 ifneq ($(strip $(double)),)
-ypp_nl: ypp_rt yambo_nl
-	@+LIBS="$(YPPNL_LIBS)";BASE="ypp_nl";$(mk_lib_nohelper)
-	@+X2DO="ypp_nl";BASE=ypp_nl;XLIBS="$(YPPNL_MAIN_LIBS_LD)";X_ypp_LIBS="$(YPPNL_LIBS_LD)";$(mk_exe_nohelper)
+tdberry_pp.x: tdrho_pp.x tdberry.x
+	@+LIBS="$(YPPNL_LIBS)";BASE="tdberry_pp";$(mk_lib_nohelper)
+	@+X2DO="tdberry_pp.x";BASE=tdberry_pp;XLIBS="$(YPPNL_MAIN_LIBS_LD)";X_ypp_LIBS="$(YPPNL_LIBS_LD)";$(mk_exe_nohelper)
 
-ypp_fl: ypp_nl yambo_fl
-	@+LIBS="$(YPPFL_LIBS)";BASE="ypp_fl";$(mk_lib_nohelper)
-	@+X2DO="ypp_fl";BASE=ypp_fl;XLIBS="$(YPPFL_MAIN_LIBS_LD)";X_ypp_LIBS="$(YPPFL_LIBS_LD)";$(mk_exe_nohelper)
+floquet_pp.x: tdberry_pp.x floquet.x
+	@+LIBS="$(YPPFL_LIBS)";BASE="floquet_pp";$(mk_lib_nohelper)
+	@+X2DO="floquet_pp.x";BASE=floquet_pp;XLIBS="$(YPPFL_MAIN_LIBS_LD)";X_ypp_LIBS="$(YPPFL_LIBS_LD)";$(mk_exe_nohelper)
 endif
 
 #
@@ -459,22 +459,22 @@ define yambo_help
    $(ECHO);\
   $(ECHO) "\n Brief description of the executables\n";
    $(ECHO)  "\n *** Interfaces ***\n " ; \
-   $(ECHO)  " a2y =  ABINIT to Yambo interface ";\
-   $(ECHO)  " p2y =  QuantumEspresso to Yambo interface ";\
+   $(ECHO)  " abinit2lumen.x =  ABINIT to Lumen interface ";\
+   $(ECHO)  " pw2lumen.x     =  QuantumEspresso to Lumen interface ";\
    $(ECHO)  "        http://www.yambo-code.eu/wiki/index.php?title=Bulk_material:_h-BN ";\
    $(ECHO)  "\n *** Main Components***\n" ;\
-   $(ECHO)  " yambo =  main Yambo code ";\
-   $(ECHO)  " ypp   =  Yambo Post Processing utility ";\
-   $(ECHO)  "\n *** Other projects ***\n" ;\
-   $(ECHO)  " yambo_sc =  Self-consistent (COHSEX, HF, DFT) project";\
-   $(ECHO)  " yambo_rt =  Real-time dynamics project";\
-   $(ECHO)  "             http://www.yambo-code.eu/wiki/index.php?title=Linear_response_from_real_time_simulations";\
-   $(ECHO)  " yambo_nl =  Non-linear optics project ";\
-   $(ECHO)  "             http://www.yambo-code.eu/wiki/index.php?title=Tutorials#Non_linear_response";\
-   $(ECHO)  " yambo_fl =  Floquet approach to non-linear optics project "
+   $(ECHO)  " lumen.x    =  main Lumen code ";\
+   $(ECHO)  " lumen_pp.x =  Lumen Post Processing utility ";\
+   $(ECHO)  "\n *** Other projects (xxx_pp.x are the post-processing tools) ***\n" ;\
+   $(ECHO)  " scf.x     =  Self-consistent (COHSEX, HF, DFT) project";\
+   $(ECHO)  " tdrho.x   =  Real-time dynamics project";\
+   $(ECHO)  "              http://www.yambo-code.eu/wiki/index.php?title=Linear_response_from_real_time_simulations";\
+   $(ECHO)  " tdberry.x =  Non-linear optics project ";\
+   $(ECHO)  "              http://www.yambo-code.eu/wiki/index.php?title=Tutorials#Non_linear_response";\
+   $(ECHO)  " floquet.x =  Floquet approach to non-linear optics project "
    $(ECHO)  "                                                          "
-   $(ECHO)  " yambo_ph =  Electron-phonon coupling project ";\
-   $(ECHO)  "             http://www.yambo-code.eu/wiki/index.php?title=Tutorials#Electron_phonon_coupling\n"
+   $(ECHO)  " elph.x    =  Electron-phonon coupling project ";\
+   $(ECHO)  "              http://www.yambo-code.eu/wiki/index.php?title=Tutorials#Electron_phonon_coupling\n"
 endef
 
 #
@@ -483,7 +483,7 @@ endef
 define mk_lib_nohelper
  for lib in $$LIBS; do \
    if test ! -d "$$BASE/$$lib" ; then mkdir -p "$$BASE/$$lib" ; fi ; \
-   cd $$BASE/$$lib ; $(MAKE) VPATH=$(srcdir)/$$BASE/$$lib lib || { grep Error $(compdir)/log/compile_$@.log ; \
+   cd $$BASE/$$lib ; $(MAKE) VPATH=$(srcdir)/$$BASE/$$lib lib || { grep Error $(compdir)/log/compile_$(basename $@).log ; \
     exit 1; } ; cd $(compdir); \
  done
 endef
@@ -615,20 +615,20 @@ define clean_config
  rm -fr $(prefix)/config/report;\
  rm -fr $(prefix)/config/defs;   \
  rm -fr $(prefix)/bin;\
- rm -fr $(prefix)/src/yambo;\
- rm -fr $(prefix)/ypp/ypp;\
- rm -fr $(prefix)/yambo_ph/yambo_ph;\
- rm -fr $(prefix)/yambo_sc/yambo_sc;\
- rm -fr $(prefix)/yambo_rt/yambo_rt;\
- rm -fr $(prefix)/yambo_nl/yambo_nl;\
- rm -fr $(prefix)/ypp_ph/ypp_ph;\
- rm -fr $(prefix)/ypp_sc/ypp_sc;\
- rm -fr $(prefix)/ypp_rt/ypp_rt;\
- rm -fr $(prefix)/ypp_nl/ypp_nl;\
- rm -fr $(prefix)/yambo_fl/yambo_fl;\
- rm -fr $(prefix)/ypp_fl/ypp_fl;\
- rm -fr $(prefix)/p2y/p2y;\
- rm -fr $(prefix)/a2y/a2y;\
+ rm -fr $(prefix)/src/lumen.x;\
+ rm -fr $(prefix)/lumen_pp/lumen_pp.x;\
+ rm -fr $(prefix)/elph/elph.x;\
+ rm -fr $(prefix)/scf/scf.x;\
+ rm -fr $(prefix)/tdrho/tdrho.x;\
+ rm -fr $(prefix)/tdberry/tdberry.x;\
+ rm -fr $(prefix)/floquet/floquet.x;\
+ rm -fr $(prefix)/elph_pp/elph_pp.x;\
+ rm -fr $(prefix)/scf_pp/scf_pp.x;\
+ rm -fr $(prefix)/tdrho_pp/tdrho_pp.x;\
+ rm -fr $(prefix)/tdberry_pp/tdberry_pp.x;\
+ rm -fr $(prefix)/floquet_pp/floquet_pp.x;\
+ rm -fr $(prefix)/pw2lumen/pw2lumen.x;\
+ rm -fr $(prefix)/abinit2lumen/abinit2lumen.x;\
  rm -fr $(prefix)/*.log;\
  rm -fr $(prefix)/*.status;\
  rm -fr $(prefix)/autom4te.cache;\

@@ -14,7 +14,7 @@
 #include <mpi.h>
 #endif
 
-const char *mytool = "yambo";
+const char *mytool = "lumen.x";
 const char *mytool_desc = "A shiny pot of fun and happiness [C.D.Hogan]";
 
 /*

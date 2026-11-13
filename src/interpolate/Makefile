@@ -9,7 +9,7 @@ wdir    =src/interpolate
 include ../../config/defs
 include ../../config/setup
 
-STDLOG         =../../log/compile_yambo.log
+STDLOG         =../../log/compile_lumen.log
 
 objs = mod_interpolate.o mod_interpolate_tools.o \
        INTERPOLATION_driver_seed.o INTERPOLATION_driver_do.o INTERPOLATION_driver_end.o \

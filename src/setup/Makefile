@@ -9,7 +9,7 @@ wdir    =src/setup
 include ../../config/defs
 include ../../config/setup
 
-STDLOG         =../../log/compile_yambo.log
+STDLOG         =../../log/compile_lumen.log
 
 objs = mod_debug.o \
        setup.o SET_defaults.o SET_logicals.o PARALLEL_and_IO_Setup.o check_periodic_directions.o  \

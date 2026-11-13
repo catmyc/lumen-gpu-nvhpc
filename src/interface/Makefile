@@ -9,7 +9,7 @@ wdir    =src/interface
 include ../../config/defs
 include ../../config/setup
 
-STDLOG         =../../log/compile_yambo.log
+STDLOG         =../../log/compile_lumen.log
 
 objs = INIT_C_driver_runlevels.o LEVELS_respect_degenerations.o LEVELS_mirror.o \
        INIT_load.o INIT.o INIT_read_command_line.o INIT_check_databases.o INIT_activate.o INIT_read_command_line_corr_scatt.o \

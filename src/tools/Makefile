@@ -9,7 +9,7 @@ wdir    =src/tools
 include ../../config/defs
 include ../../config/setup
 
-STDLOG         =../../log/compile_yambo.log
+STDLOG         =../../log/compile_lumen.log
 
 ifeq ($(findstring _OPENMP,$(xcpp)),_OPENMP)
   extra_timer = ct_cptimer.o

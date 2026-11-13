@@ -56,9 +56,14 @@ struct yambo_seed_struct command_line(int argc, char *argv[],
     /*
      Pre-sets
     */
-    y.in_file = malloc(strlen(t.tool) + 4);
+    /* default input file: <tool>.in, without the .x of the executable name (lumen.x -> lumen.in) */
+    size_t tool_len = strlen(t.tool);
+    if (tool_len > 2 && strcmp(t.tool + tool_len - 2, ".x") == 0)
+        tool_len -= 2;
+    y.in_file = malloc(tool_len + 4);
     y.parenv_file = NULL;
-    strcpy(y.in_file, t.tool);
+    strncpy(y.in_file, t.tool, tool_len);
+    y.in_file[tool_len] = '\0';
     strcat(y.in_file, ".in");
     y.in_dir = ".";
     y.out_dir = ".";

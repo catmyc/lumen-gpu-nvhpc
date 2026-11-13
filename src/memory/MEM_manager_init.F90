@@ -43,7 +43,7 @@ subroutine MEM_manager_init(what,adding,Sz,i_SHELF,i_COMPONENT,i_SAVE,SHELF,TRUN
 #if defined _MEM_CHECK
  !
  just_started=infile_editing
- if (index(code_bin,"ypp")==0.and.len_trim(repfile)==0) just_started=.TRUE.
+ if (index(code_bin,'_pp')==0.and.len_trim(repfile)==0) just_started=.TRUE.
  !
  ! Search the element
  !====================

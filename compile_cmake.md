@@ -1,5 +1,5 @@
 # How to Compile and Test the lumen Executable with CMake
-This guide describes the steps to compile the `yambo`, `ypp`, `p2y`, `a2y` and `e2y` executables (select them with `-DBUILD_YPP=ON`, `-DBUILD_P2Y=ON`, `-DBUILD_A2Y=ON`, `-DBUILD_E2Y=ON`; `e2y` needs ETSF_IO) using the CMake-based build system for Lumen.
+This guide describes the steps to compile the `lumen.x`, `lumen_pp.x`, `pw2lumen.x`, `abinit2lumen.x` and `e2y` executables (select them with `-DBUILD_YPP=ON`, `-DBUILD_P2Y=ON`, `-DBUILD_A2Y=ON`, `-DBUILD_E2Y=ON`; `e2y` needs ETSF_IO) using the CMake-based build system for Lumen.
 
 The former projects are built with `-DBUILD_YAMBO_PH|SC|RT|NL|FL=ON` and `-DBUILD_YPP_PH|SC|RT|NL|FL=ON` (the libraries of the projects they are built on are compiled automatically). `NL` and `FL` need `-DENABLE_DOUBLE=ON`. The `CMakeLists.txt` of the project library folders are generated from the `.objects` files with `scripts/generate_project_cmakelists.py`.
 
@@ -50,7 +50,7 @@ Main CMake file: `CMakeLists.txt` in the root folder.
 
 It includes configuration files in `config/cmake/*`.cmake which help set up paths, flags, and dependencies.
 
-Each executable (`yambo`, `ypp`, `a2y`, etc.) has its own folder and `CMakeLists.txt`.
+Each executable has its own folder and `CMakeLists.txt` (`src` for `lumen.x`, `lumen_pp`, `abinit2lumen`, `pw2lumen`, ...). The executables are named `lumen.x` (core), `lumen_pp.x` (post-processing) and, for the former projects, `elph.x`, `scf.x`, `tdrho.x`, `tdberry.x`, `floquet.x` with the post-processing tools `elph_pp.x`, `scf_pp.x`, `tdrho_pp.x`, `tdberry_pp.x`, `floquet_pp.x` (each in the folder with the same name without `.x`). They are also the names of the make targets, e.g. `make lumen.x`, `make tdrho.x`.
 
 Source directories like `src/bse/` also contain a `CMakeLists.txt` with file lists and extra build rules.
 

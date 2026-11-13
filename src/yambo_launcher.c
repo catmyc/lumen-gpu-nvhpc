@@ -87,13 +87,13 @@ void yambo_launcher(int argc, char *argv[], int np, int pid,
         if (pid == 0 && y.in_file_N == -1)
         {
             fprintf(stderr, " \n%s\n\n",
-                    "yambo: cannot access CORE database (SAVE/*db1 and/or "
+                    "lumen.x: cannot access CORE database (SAVE/*db1 and/or "
                     "SAVE/*wf)");
         };
         if (pid == 0 && y.in_file_N == -2)
         {
             fprintf(stderr, " \n%s\n\n",
-                    "yambo: invalid command line options and/or build");
+                    "lumen.x: invalid command line options and/or build");
         };
 #if defined _MPI
         if (*use_mpi == 1)

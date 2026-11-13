@@ -9,7 +9,7 @@ wdir    =src/dipoles
 include ../../config/defs
 include ../../config/setup
 
-STDLOG         =../../log/compile_yambo.log
+STDLOG         =../../log/compile_lumen.log
 
 objs = Build_Overlaps_Det_EQ.o DIPOLE_orbital_magnetization_cd.o DIPOLE_orbital_magnetization_rt.o \
        DIPOLE_setup.o OVERLAPS_IO.o \

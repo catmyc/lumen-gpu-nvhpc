@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Generate the CMakeLists.txt of the library folders of the projects
-(ham-libs, yambo_*/*, ypp_*/*) from the .objects files.
+(hamiltonian_libs, elph/*, scf/*, tdrho/*, tdberry/*, floquet/* and the *_pp/* ones) from the .objects files.
 
 Project preprocessor flags are not used anymore. The objects of optional features
 (_QED, _ELPH, _PHEL) are guarded by the cmake variables WITH_QED, WITH_ELPH, WITH_PHEL
@@ -103,6 +103,11 @@ def generate(folder, suffix):
     print("Generated", folder)
 
 
-for d in sorted(glob.glob("ham-libs/*") + glob.glob("yambo_*/*") + glob.glob("ypp_*/*")):
+SRC_PROJECTS = ["elph", "scf", "tdrho", "tdberry", "floquet"]
+YPP_PROJECTS = ["elph_pp", "scf_pp", "tdrho_pp", "tdberry_pp", "floquet_pp"]
+dirs = glob.glob("hamiltonian_libs/*")
+for proj in SRC_PROJECTS + YPP_PROJECTS:
+    dirs += glob.glob(proj + "/*")
+for d in sorted(dirs):
     if os.path.isfile(os.path.join(d, ".objects")):
-        generate(d, "ypp" if d.startswith("ypp_") else "src")
+        generate(d, "ypp" if d.split("/")[0] in YPP_PROJECTS else "src")

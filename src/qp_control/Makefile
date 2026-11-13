@@ -9,7 +9,7 @@ wdir    =src/qp_control
 include ../../config/defs
 include ../../config/setup
 
-STDLOG         =../../log/compile_yambo.log
+STDLOG         =../../log/compile_lumen.log
 
 objs= QP_apply.o QP_load_DB.o QP_apply_QP.o  QP_apply_interpolate_QP.o QP_apply_the_ACTION.o \
       QP_fit_energies.o QP_fit_widths.o QP_fit_report.o QP_eval_the_FIT.o \

@@ -9,7 +9,7 @@ wdir    =src/timing
 include ../../config/defs
 include ../../config/setup
 
-STDLOG         =../../log/compile_yambo.log
+STDLOG         =../../log/compile_lumen.log
 
 objs = TIMING_clock_write.o TIMING_overview.o
 F77_NOOPT_SRC="xerbla.o slamch.o"

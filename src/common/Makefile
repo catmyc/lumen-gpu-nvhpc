@@ -9,7 +9,7 @@ wdir    =src/common
 include ../../config/defs
 include ../../config/setup
 
-STDLOG         =../../log/compile_yambo.log
+STDLOG         =../../log/compile_lumen.log
 
 objs = eval_G_minus_G.o G_rot_grid.o G_index.o G_index_energy_factor.o eval_Gradient.o \
        FREQUENCIES_damping.o FREQUENCIES_setup.o FREQUENCIES_coarse_grid.o \

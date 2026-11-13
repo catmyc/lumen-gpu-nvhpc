@@ -9,7 +9,7 @@ wdir    =src/gpu_test_mod
 include ../../config/defs
 include ../../config/setup
 
-STDLOG         =../../log/compile_yambo.log
+STDLOG         =../../log/compile_lumen.log
 
 objs =  mod_data.o        mod_dev_memory.o  \
         mod_dev_linalg.o  mod_gpu_loc.o

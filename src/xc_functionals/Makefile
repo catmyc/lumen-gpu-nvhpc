@@ -9,7 +9,7 @@ wdir    =src/xc_functionals
 include ../../config/defs
 include ../../config/setup
 
-STDLOG         =../../log/compile_yambo.log
+STDLOG         =../../log/compile_lumen.log
 
 objs =  xc_rpa_kp.o XC_nlcc_setup.o \
         el_magnetization.o el_density_and_current.o el_density_of_states.o XC_potential_driver.o \

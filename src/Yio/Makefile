@@ -9,7 +9,7 @@ wdir    =src/Yio
 include ../../config/defs
 include ../../config/setup
 
-STDLOG         =../../log/compile_yambo.log
+STDLOG         =../../log/compile_lumen.log
 
 objs = io_connect.o io_disconnect.o io_control.o io_utilities.o io_elemental.o io_bulk.o io_fragment.o io_fragment_disconnect.o \
        def_variable_elemental.o io_variable_elemental.o def_variable_bulk.o io_variable_bulk.o \

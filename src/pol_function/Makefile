@@ -9,7 +9,7 @@ wdir    =src/pol_function
 include ../../config/defs
 include ../../config/setup
 
-STDLOG         =../../log/compile_yambo.log
+STDLOG         =../../log/compile_lumen.log
 
 objs = OPTICS_driver.o OPTICS_select_q_and_G.o \
        X_drude.o X_half_mat_check.o X_pre_setup.o X_eh_setup.o \

@@ -9,7 +9,7 @@ wdir    =src/bz_ops
 include ../../config/defs
 include ../../config/setup
 
-STDLOG         =../../log/compile_yambo.log
+STDLOG         =../../log/compile_lumen.log
 
 objs = k_lattice.o k_expand.o k_ibz2bz.o k_reduce.o k_build_up_BZ_tables.o \
        k_small_group.o bz_samp_indexes.o k_the_nearest.o k_map_nearest_by_dir.o 

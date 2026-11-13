@@ -1,12 +1,12 @@
 # config/cmake/Projects.cmake
 #
-# Helpers to build the former "projects" (ham-libs, yambo_ph/sc/rt/nl/fl and
-# ypp_ph/sc/rt/nl/fl). They are plain executables built on top of the yambo
+# Helpers to build the former "projects" (hamiltonian_libs, elph, scf, tdrho, tdberry, floquet and
+# elph_pp, scf_pp, tdrho_pp, tdberry_pp, floquet_pp). They are plain executables built on top of the yambo
 # (and ypp) object libraries, as in the Makefile build: no project-specific
 # preprocessor flag is used.
 
 # Library folders of each project, in compile order
-set(HAM_LIBS         hamiltonian common_sc_rt collisions)
+set(HAM_LIBS         hamiltonian common_scf_td collisions)
 set(YAMBO_PH_LIBS    el-ph exc-ph raman interface_ph)
 set(YAMBO_SC_LIBS    sc interface_sc)
 set(YAMBO_RT_LIBS    real_time_control real_time_hamiltonian real_time_propagation real_time_initialize interface_rt)
@@ -32,7 +32,7 @@ function(project_module_dirs out kind)
   if(kind STREQUAL "ypp")
     foreach(lib IN LISTS YPP_COMPILE_ORDER)
       if(TARGET ${lib}_ypp)
-        list(APPEND dirs ${CMAKE_BINARY_DIR}/ypp/${lib})
+        list(APPEND dirs ${CMAKE_BINARY_DIR}/lumen_pp/${lib})
       endif()
     endforeach()
   endif()
@@ -87,24 +87,25 @@ function(add_project_lib_chain folder kind first_dep)
   set(${_id}_LAST ${_prev} PARENT_SCOPE)
 endfunction()
 
-# add_project_executable(<name> LIBS <object library targets...>)
-# <name> is yambo_xx or ypp_xx; the C driver and the main Fortran file are
-# <name>_driver.c, <name>_launcher.c, <name>_options_maker.c, options_<name>.c and <name>.F90
-function(add_project_executable name)
+# add_project_executable(<name> <base> LIBS <object library targets...>)
+# <name> is the executable (elph.x, tdrho_pp.x, ...) and <base> the base name of its
+# sources (yambo_xx or ypp_xx): the C driver and the main Fortran file are
+# <base>_driver.c, <base>_launcher.c, <base>_options_maker.c, options_<base>.c and <base>.F90
+function(add_project_executable name base)
   cmake_parse_arguments(P "" "" "LIBS" ${ARGN})
   set(C_OBJS
-    ${name}_driver.c
-    ${name}_launcher.c
-    ${name}_options_maker.c
-    options_${name}.c
+    ${base}_driver.c
+    ${base}_launcher.c
+    ${base}_options_maker.c
+    options_${base}.c
   )
-  preprocess_fortran(PROCESSED_SOURCES ${name}.F90)
+  preprocess_fortran(PROCESSED_SOURCES ${base}.F90)
   add_executable(${name} ${C_OBJS} ${PROCESSED_SOURCES})
   link_executable_to_bin(${name})
 
   set(_kind src)
   set(_libs ${GLOBAL_SRC_OBJECT_LIBS})
-  if(name MATCHES "^ypp")
+  if(base MATCHES "^ypp")
     set(_kind ypp)
     list(APPEND _libs ${GLOBAL_YPP_OBJECT_LIBS})
   endif()
@@ -120,7 +121,7 @@ function(add_project_executable name)
   project_external_includes(${name})
   target_compile_definitions(${name} PRIVATE ${PRECISION_DEFINITION} _C_US _FORTRAN_US)
   # Some project libraries contain a routine that is also in a base library
-  # (e.g. electrons_bands in ypp_sc/sc). With the static
+  # (e.g. electrons_bands in scf_pp/sc). With the static
   # libraries of the Makefile build the first definition found is used and the
   # unneeded object files are not pulled in: the same is obtained here keeping
   # the first definition, which is the one of the base libraries.

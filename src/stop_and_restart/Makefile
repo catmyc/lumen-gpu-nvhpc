@@ -9,7 +9,7 @@ wdir    =src/stop_and_restart
 include ../../config/defs
 include ../../config/setup
 
-STDLOG         =../../log/compile_yambo.log
+STDLOG         =../../log/compile_lumen.log
 
 objs = STOP_now.o CLOSE_the_run.o
 F77_NOOPT_SRC="xerbla.o slamch.o"

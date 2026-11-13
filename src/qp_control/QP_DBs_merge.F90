@@ -106,7 +106,7 @@ subroutine QP_DBs_merge(n_dbs,qp2merge,plan_EWZG,n_GROUNDS,qp,OP,PRE_FAC,FILES)
    MERGED(i_db)=.TRUE.
  enddo
  !
- if (index(code_bin,"ypp")>0.and.just_COUNT) then
+ if (index(code_bin,'_pp')>0.and.just_COUNT) then
    !
    call msg('l','detected '//trim(intc(n_GROUNDS))//' family(ies) of QP databases...')
    !

@@ -19,19 +19,19 @@ lIO="\$(liotk) \$(lnetcdff) \$(lnetcdf) \$(lhdf5)"
 lextlibs="\$(llibxc) \$(lfft) \$(lfutile) \$(lyaml)  \$(ldevxlib) \$(llapack) \$(lblas) \$(lcudalib)"
 #
 case $1 in
-  yambo*)
+  src|elph|scf|tdrho|tdberry|floquet)
    ext_libs="$llocal $lSL $lPLA $lIO $lextlibs -lm"
     ;;
-  a2y|c2y)
+  abinit2lumen|c2y)
    ext_libs="$llocal $lPLA $lIO $lextlibs -lm"
     ;;
-  p2y*)
+  pw2lumen)
    ext_libs="$llocal $lSL $lPLA $lIO $lextlibs -lm"
     ;;
   e2y)
    ext_libs="$llocal $lPLA $lIO $lextlibs -lm"
     ;;
-  ypp*)
+  lumen_pp|*_pp)
    ext_libs="$llocal $lSL $lPLA $lIO $lextlibs -lm"
     ;;
 esac
@@ -43,15 +43,32 @@ echo "$ext_libs"
 define_precomp_flags () {
 
 precomp_flags="\$(xcpp) -D_\$(os)"
-if [ "$1" == "p2y" ]; then
+if [ "$1" == "pw2lumen" ]; then
   precomp_flags="\$(xcpp) \$(p2ycpp) -D_\$(os)"
 fi
-if [ "$1" == "a2y" ]; then
+if [ "$1" == "abinit2lumen" ]; then
   precomp_flags="\$(xcpp) \$(a2ycpp) -D_\$(os)"
 fi
 echo "$precomp_flags"
 }
 
+
+# executable name of a project folder (elph -> elph.x, src -> lumen.x, ...)
+exe_name () {
+  case $1 in
+    src) echo "lumen.x" ;;
+    e2y|c2y) echo "$1" ;;
+    *) echo "$1.x" ;;
+  esac
+}
+
+# name used for the compilation log: executable without .x
+log_name () {
+  case $1 in
+    src) echo "lumen" ;;
+    *) echo "$1" ;;
+  esac
+}
 
 generate_makefile1_exe () {
 #
@@ -181,16 +198,16 @@ cat config/makefileref >> $1/Makefile
 }
 
 
-folders_list="src yambo_ph yambo_sc yambo_rt yambo_nl yambo_fl"
+folders_list="src elph scf tdrho tdberry floquet"
 
 for folder in $folders_list ; do
-  target=$(basename $folder)
-  if [ "$target" == "src" ]; then target=yambo; fi
-  lib=$target
-  ext_libs="$(define_ext_libs $lib)"
-  precomp_flags="$(define_precomp_flags $lib)"
-  echo "generating makefile for $lib"
-  generate_makefile1_exe $folder $lib $target "$ext_libs"
+  name=$(basename $folder)
+  target=$(log_name $name)
+  lib=$name
+  ext_libs="$(define_ext_libs $name)"
+  precomp_flags="$(define_precomp_flags $name)"
+  echo "generating makefile for $name"
+  generate_makefile1_exe $folder $(exe_name $name) $target "$ext_libs"
   generate_makefile2 $folder "$precomp_flags"
   for dir in $folder/* ; do
     if test -d $dir; then
@@ -203,7 +220,7 @@ for folder in $folders_list ; do
 done
 
 
-folders_list="ypp ypp_ph ypp_sc ypp_rt ypp_nl ypp_fl"
+folders_list="lumen_pp elph_pp scf_pp tdrho_pp tdberry_pp floquet_pp"
 
 for folder in $folders_list ; do
   target=$(basename $folder)
@@ -211,7 +228,7 @@ for folder in $folders_list ; do
   ext_libs="$(define_ext_libs $lib)"
   precomp_flags="$(define_precomp_flags $lib)"
   echo "generating makefile for $lib"
-  generate_makefile1_exe $folder $lib $target "$ext_libs"
+  generate_makefile1_exe $folder $(exe_name $lib) $target "$ext_libs"
   generate_makefile2 $folder "$precomp_flags"
   for dir in $folder/* ; do
     if test -d $dir; then
@@ -223,7 +240,7 @@ for folder in $folders_list ; do
   done
 done
 
-folders_list="a2y p2y e2y c2y"
+folders_list="abinit2lumen pw2lumen e2y c2y"
 
 for folder in $folders_list ; do
   target=$(basename $folder)
@@ -231,12 +248,12 @@ for folder in $folders_list ; do
   ext_libs="$(define_ext_libs $lib)"
   precomp_flags="$(define_precomp_flags $lib)"
   echo "generating makefile for $lib"
-  generate_makefile1_exe $folder $lib $target "$ext_libs"
+  generate_makefile1_exe $folder $(exe_name $lib) $target "$ext_libs"
   generate_makefile2 $folder "$precomp_flags"
 done
 
 
-folder=ham-libs
+folder=hamiltonian_libs
 target=$(basename $folder)
 for dir in $folder/* ; do
   if test -d $dir; then

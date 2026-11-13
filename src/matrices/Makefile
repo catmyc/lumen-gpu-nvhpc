@@ -9,7 +9,7 @@ wdir    =src/matrices
 include ../../config/defs
 include ../../config/setup
 
-STDLOG         =../../log/compile_yambo.log
+STDLOG         =../../log/compile_lumen.log
 
 ifeq ($(scalapack),-D_SCALAPACK)
   SLK_objs = SLK_matrix_init.o

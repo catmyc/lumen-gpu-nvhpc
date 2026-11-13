@@ -9,7 +9,7 @@ wdir    =src/io_parallel
 include ../../config/defs
 include ../../config/setup
 
-STDLOG         =../../log/compile_yambo.log
+STDLOG         =../../log/compile_lumen.log
 
 objs = io_BS_header.o io_BS_PAR_init.o io_BS_PAR_free.o io_BS_PAR_block.o \
        io_DIPOLES.o io_Overlaps.o \

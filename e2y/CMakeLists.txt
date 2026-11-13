@@ -1,6 +1,6 @@
 # e2y/CMakeLists.txt
 
-add_interface_executable(e2y
+add_interface_executable(e2y e2y
   etsf_data.F90
   e2y.F90
   e2y_db1.F90

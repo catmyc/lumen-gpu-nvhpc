@@ -3,13 +3,13 @@
 # Any dire change in the file will be lost.
 # Please edit the generation script or the reference file config/makefileref
 #
-target  =yambo
+target  =lumen.x
 wdir    =src
 
 include ../config/defs
 include ../config/setup
 
-STDLOG         =../log/compile_yambo.log
+STDLOG         =../log/compile_lumen.log
 
 ext_libs=-lqe_pseudo -lmath77 -lslatec $(lslepc) $(lpetsc) $(lldiago) $(lelpa) $(lchase) $(lscalapack) $(lmagma) $(llapack) $(lblas) $(liotk) $(lnetcdff) $(lnetcdf) $(lhdf5) $(llibxc) $(lfft) $(lfutile) $(lyaml)  $(ldevxlib) $(llapack) $(lblas) $(lcudalib) -lm
 ifeq ($(do_intla),yes)

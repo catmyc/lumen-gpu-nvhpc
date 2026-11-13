@@ -20,15 +20,19 @@ extra_filetypes: c //
 preprocess: False
 include: ./doc/ford_include
 src_dir: ./src
-         ./ypp
-         ./yambo_ph
-         ./ypp_ph
-         ./yambo_sc
-         ./ypp_sc
-         ./yambo_rt
-         ./ypp_rt
-         ./yambo_nl
-         ./ypp_nl
+         ./lumen_pp
+         ./elph
+         ./elph_pp
+         ./scf
+         ./scf_pp
+         ./tdrho
+         ./tdrho_pp
+         ./tdberry
+         ./tdberry_pp
+         ./floquet
+         ./floquet_pp
+         ./abinit2lumen
+         ./pw2lumen
          ./interfaces
          ./doc/ford_programs
 exclude: src/wf_and_fft/scatter_Bamp_incl.F90

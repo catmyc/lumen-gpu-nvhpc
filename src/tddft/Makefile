@@ -9,7 +9,7 @@ wdir    =src/tddft
 include ../../config/defs
 include ../../config/setup
 
-STDLOG         =../../log/compile_yambo.log
+STDLOG         =../../log/compile_lumen.log
 
 objs =	TDDFT_BSK_2_FXC.o TDDFT_BSK_disk_2_FXC.o \
         TDDFT_do_X_W_typs.o \

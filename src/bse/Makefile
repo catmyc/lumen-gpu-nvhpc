@@ -9,7 +9,7 @@ wdir    =src/bse
 include ../../config/defs
 include ../../config/setup
 
-STDLOG         =../../log/compile_yambo.log
+STDLOG         =../../log/compile_lumen.log
 
 ifeq ($(slepc),-D_SLEPC)
   SLEPC_objects = \

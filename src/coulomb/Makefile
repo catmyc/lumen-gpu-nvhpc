@@ -9,7 +9,7 @@ wdir    =src/coulomb
 include ../../config/defs
 include ../../config/setup
 
-STDLOG         =../../log/compile_yambo.log
+STDLOG         =../../log/compile_lumen.log
 
 objs = mod_cutoff_ws.o \
        col_driver.o rim.o rim_integrate_v.o rim_integrate_w.o rim_spherical.o \

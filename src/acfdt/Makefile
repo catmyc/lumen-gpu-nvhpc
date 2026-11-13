@@ -9,7 +9,7 @@ wdir    =src/acfdt
 include ../../config/defs
 include ../../config/setup
 
-STDLOG         =../../log/compile_yambo.log
+STDLOG         =../../log/compile_lumen.log
 
 objs = acfdt_tot_energy.o gauss_leg_grid.o
 F77_NOOPT_SRC="xerbla.o slamch.o"

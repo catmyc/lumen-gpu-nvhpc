@@ -9,7 +9,7 @@ wdir    =src/io
 include ../../config/defs
 include ../../config/setup
 
-STDLOG         =../../log/compile_yambo.log
+STDLOG         =../../log/compile_lumen.log
 
 objs = ver_is_gt_or_eq.o \
        io_E_SOC_map.o \

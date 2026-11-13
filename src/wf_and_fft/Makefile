@@ -9,7 +9,7 @@ wdir    =src/wf_and_fft
 include ../../config/defs
 include ../../config/setup
 
-STDLOG         =../../log/compile_yambo.log
+STDLOG         =../../log/compile_lumen.log
 
 FFT_more = fft_1d.o fft_singleton.o
 FFT_object = fft_3d_qe.o fft_desc_init.o

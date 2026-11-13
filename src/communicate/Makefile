@@ -9,7 +9,7 @@ wdir    =src/communicate
 include ../../config/defs
 include ../../config/setup
 
-STDLOG         =../../log/compile_yambo.log
+STDLOG         =../../log/compile_lumen.log
 
 objs = mod_logo.o acknowledge_yambo.o REPORT_Occupations.o section.o REPORT_Energies.o \
        com_compose_msg.o com_utilities_subroutines.o com_utilities_functions.o com_utilities_netcdf.o \

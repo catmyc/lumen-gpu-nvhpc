@@ -9,7 +9,7 @@ wdir    =src/io_serial
 include ../../config/defs
 include ../../config/setup
 
-STDLOG         =../../log/compile_yambo.log
+STDLOG         =../../log/compile_lumen.log
 
 objs = io_BS.o io_DIPOLES.o variables_BS.o io_Overlaps.o
 F77_NOOPT_SRC="xerbla.o slamch.o"

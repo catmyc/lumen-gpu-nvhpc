@@ -1,14 +1,15 @@
 # config/cmake/DriverShared.cmake
 #
-# Helper to build one of the *2y interface executables (a2y, e2y, p2y).
+# Helper to build one of the *2y interface executables (abinit2lumen.x, e2y, pw2lumen.x).
 # Each interface folder contains its own C driver (<name>_driver.c, launcher.c,
 # options_interfaces.c, options_maker.c) and its Fortran sources; the common
 # driver and the basic Yambo libraries are taken from the src/ object libraries.
 #
-#   add_interface_executable(<name> <fortran sources...>)
-function(add_interface_executable name)
+#   add_interface_executable(<name> <base> <fortran sources...>)
+# <name> is the executable (pw2lumen.x, ...), <base> the base name of its C driver (p2y_driver.c)
+function(add_interface_executable name base)
   set(C_OBJS
-    ${CMAKE_CURRENT_SOURCE_DIR}/${name}_driver.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/${base}_driver.c
     ${CMAKE_CURRENT_SOURCE_DIR}/launcher.c
     ${CMAKE_CURRENT_SOURCE_DIR}/options_interfaces.c
     ${CMAKE_CURRENT_SOURCE_DIR}/options_maker.c

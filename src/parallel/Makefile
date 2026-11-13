@@ -9,7 +9,7 @@ wdir    =src/parallel
 include ../../config/defs
 include ../../config/setup
 
-STDLOG         =../../log/compile_yambo.log
+STDLOG         =../../log/compile_lumen.log
 
 objs =  check_for_a_redundant_IO.o \
         PARALLEL_live_message.o PARALLEL_set_the_active_structures.o PARALLEL_check_phase_space.o \

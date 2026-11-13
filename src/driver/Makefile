@@ -9,7 +9,7 @@ wdir    =src/driver
 include ../../config/defs
 include ../../config/setup
 
-STDLOG         =../../log/compile_yambo.log
+STDLOG         =../../log/compile_lumen.log
 
 objs = command_line.o \
        get_libraries.o get_runlevel.o get_running_tool.o get_version.o \

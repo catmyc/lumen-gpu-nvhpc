@@ -9,7 +9,7 @@ wdir    =src/output
 include ../../config/defs
 include ../../config/setup
 
-STDLOG         =../../log/compile_yambo.log
+STDLOG         =../../log/compile_lumen.log
 
 objs = OUTPUT_driver.o X_OUTPUT_messages.o OUTPUT_utilities.o \
        EPS_extend.o EPS_2_trasmission_and_reflection.o EPS_2_moke.o

@@ -298,7 +298,7 @@ subroutine setup(en,q,Xen,Ken,k,Xk)
    if (i_err/=0) call error('Impossible to determine the K-grid lattice')
  endif
  !
- if (l_setup.or.fat_log.or.index(code_bin,'ypp')>0) call REPORT_Energies(en%E,k,Xk,en%nb,(/1,k%nibz/),'K',.TRUE.,.FALSE.)
+ if (l_setup.or.fat_log.or.index(code_bin,'_pp')>0) call REPORT_Energies(en%E,k,Xk,en%nb,(/1,k%nibz/),'K',.TRUE.,.FALSE.)
  ! 
  ! E_dbgd
  !
@@ -372,7 +372,7 @@ subroutine setup(en,q,Xen,Ken,k,Xk)
  !
  ! Energies report
  !
- if (l_setup.or.fat_log.or.index(code_bin,'ypp')>0) then
+ if (l_setup.or.fat_log.or.index(code_bin,'_pp')>0) then
    K_LOOP: do ik=1,k%nibz
      call REPORT_Energies(en%E,k,Xk,en%nb,(/ik,ik/),'E',.FALSE.,.TRUE.)
      call REPORT_Energies(en%f/HA2EV,k,Xk,en%nb,(/ik,ik/),'occ',.FALSE.,.TRUE.)

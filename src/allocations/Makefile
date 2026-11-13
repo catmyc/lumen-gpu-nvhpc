@@ -9,7 +9,7 @@ wdir    =src/allocations
 include ../../config/defs
 include ../../config/setup
 
-STDLOG         =../../log/compile_yambo.log
+STDLOG         =../../log/compile_lumen.log
 
 objs = mod_ALLOC.o \
 X_ALLOC_parallel.o X_ALLOC_global.o X_ALLOC_elemental.o MPA_ALLOC_parallel.o DIPOLE_ALLOC_elemental.o DIPOLE_ALLOC_global.o
