@@ -143,12 +143,9 @@ def patch_navbar(content, version, depth, site="release"):
 
     def tabs(m):
         base = m.group(1)   # relative path of the page/ folder
-        if site == "release":
-            doc_link, rel_link = f"{root}general/page/index.html", f"{base}index.html"
-        else:
-            doc_link, rel_link = f"{base}index.html", f"{root}{version}/page/index.html"
+        rel_link = f"{base}index.html" if site == "release" else f"{root}{version}/page/index.html"
         return (
-            f'<li class="nav-item"><a class="nav-link" href="{doc_link}">Documentation</a></li>'
+            f'<li class="nav-item"><a class="nav-link" href="{root}{version}/index.html">Main page</a></li>'
             f'<li class="nav-item"><a class="nav-link" href="{rel_link}">Release</a></li>'
         )
 
@@ -156,6 +153,7 @@ def patch_navbar(content, version, depth, site="release"):
         home, ver = m.group(1), m.group(2)
         label = f"Lumen <small>{ver}</small>"
         return (
+            f'<a class="nav-link text-white me-3" href="{root}general/page/index.html">Documentation</a>'
             f'<div class="dropdown" id="ford-version-switch" data-version="{version}" data-root="{root}" data-site="{site}">'
             f'<a class="navbar-brand dropdown-toggle" href="{home}" role="button" data-bs-toggle="dropdown" '
             f'aria-expanded="false" title="Switch the version of the documentation">{label}</a>'
