@@ -9,6 +9,7 @@ doc_license: gpl
 github: https://gitlab.com/lumen-code/lumen
 website: https://www.lumen-code.org/
 favicon: ./doc/media/lumen_favicon.png
+mathjax_config: ./doc/mathjax_config.js
 summary: <p align="center"><img alt="logo" src="media/lumen_logo.png"></p>
 media_dir: ./doc/media
 extensions: f90
@@ -118,4 +119,4 @@ See the AUTHORS and COPYING files for details.
 
 ---
 
-**Version**: 2.2 | **Status**: Production | **Last Updated**: 2025
+**Version**: 2.2 | **Status**: Production | **Last Updated**: 2026
