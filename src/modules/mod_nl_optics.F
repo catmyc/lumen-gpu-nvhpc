@@ -154,6 +154,11 @@ module nl_optics
  logical  :: l_use_DIPOLES   ! Use standard dipoles (valid only for linear response)
  logical  :: l_eval_CURRENT  ! Evaluate current using the commutator v=[H,r] and the IP formulation
  logical  :: l_Berry_current_new ! Length-gauge current with the k-derivative on H (NL_Berry_current_new)
+ !
+ ! Non-local part of the time-dependent Hamiltonian (TD-SEX/HF collisions, LSEX/LHF) on all the IBZ
+ ! k-points, needed by NL_Berry_current_new for the i[Sigma,r] term of the velocity.
+ ! Allocated only if the current is evaluated with BerryCurrNew and Sigma is non-local.
+ complex(SP), allocatable :: NL_Sigma_nl(:,:,:,:)
  logical  :: l_test_OSCLL    ! Test collisions built using OSCLLs vs standard Collisions
  !
  ! IO variables
@@ -210,6 +215,15 @@ module nl_optics
      !
      if(.not.l_use_DIPOLES) then
        call  ELECTRIC_alloc(en)
+     endif
+     !
+     ! Non-local Sigma for the current (only if the current is required)
+     !
+     ! (l_use_DIPOLES is forced to .true. in the velocity gauge: here only the length gauge)
+     if(l_eval_CURRENT.and.l_Berry_current_new.and..not.l_use_DIPOLES.and. &
+&       (l_use_Hxc_collisions.or.Correlation==LSEX.or.Correlation==LHF)) then
+       YAMBO_ALLOC(NL_Sigma_nl,(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2),QP_nk,n_sp_pol))
+       NL_Sigma_nl=(0._SP,0._SP)
      endif
      !
      YAMBO_ALLOC(NL_P_t,(NE_steps,3))
@@ -286,6 +300,10 @@ module nl_optics
      !
      if(Correlation==LSEX.or.Correlation==LHF) then
        YAMBO_FREE(Sigma_SEX_EQ)
+     endif
+     !
+     if(allocated(NL_Sigma_nl)) then
+       YAMBO_FREE(NL_Sigma_nl)
      endif
      !  
    end subroutine NL_free

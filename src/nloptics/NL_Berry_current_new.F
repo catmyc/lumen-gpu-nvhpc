@@ -41,19 +41,32 @@ subroutine NL_Berry_current_new(en,Xk,k_map,V_bands,NL_J)
  ! The polar factor of the whole window is basis independent: band crossings inside the
  ! window are handled automatically.
  !
- ! In IPA H_k = diag(E_k) is time-independent: the velocity is computed once and stored.
- ! (For non-local self-energies, e.g. SEX, H_k(t) must be used and the velocity rebuilt
- !  when H changes: this requires H at the neighbours, not implemented here.)
+ ! H_k = diag(E_k) + DeltaSigma_k(t)
+ !
+ ! * diag(E_k): time independent, its derivative v0_k is computed once and stored.
+ ! * DeltaSigma_k(t): non-local part of the time-dependent Hamiltonian (TD-SEX, TD-HF with
+ !   collisions, LSEX/LHF with oscillators), stored by NL_Hamiltonian in NL_Sigma_nl for all
+ !   the IBZ k-points (allocated only if the current is evaluated with BerryCurrNew and the
+ !   Hamiltonian contains a non-local self-energy). Its derivative gives the term
+ !   i[Sigma,r] of the velocity, missing in the current from the dipoles DIP_v.
+ !   Local potentials (Hartree, local xc) commute with r and are not included; the
+ !   macroscopic terms (JGM, LRC) act as an electric field and are not included either.
+ !   As for V_bands, DeltaSigma at a point of the star of k is the one at the IBZ point
+ !   (only the symmetries compatible with the field are used).
+ !
+ ! Storage (only for the BZ points of this CPU, PAR_Xk_bz_index):
+ !   v0_k(nb,nb,3,PAR_Xk_nbz)                  always
+ !   T_k(nb,nb,2 (+/-),2 (step),3,PAR_Xk_nbz)  only with a non-local self-energy
  !
  use pars,           ONLY:SP,cZERO,cONE,pi
  use electrons,      ONLY:n_sp_pol,levels,spin_occ
  use R_lattice,      ONLY:bz_samp,bz_map,nXkbz
  use D_lattice,      ONLY:a
  use vec_operate,    ONLY:k_periodic_idx
- use parallel_m,     ONLY:PAR_COM_Xk_ibz_INDEX,PAR_IND_Xk_bz
+ use parallel_m,     ONLY:PAR_COM_Xk_ibz_INDEX,PAR_IND_Xk_bz,PAR_Xk_bz_index,PAR_Xk_nbz
  use parallel_int,   ONLY:PP_redux_wait
  use QP_m,           ONLY:QP_nk
- use nl_optics,      ONLY:NL_bands
+ use nl_optics,      ONLY:NL_bands,NL_Sigma_nl
  use electric,       ONLY:l_no_res_symms,l_force_SndOrd
  use DIPOLES,        ONLY:DIP_S
  !
@@ -67,17 +80,20 @@ subroutine NL_Berry_current_new(en,Xk,k_map,V_bands,NL_J)
  !
  ! Work Space
  !
- integer       :: ik,ikbz,iv,isp,id,id_red,istep,max_step,nb1,nb2,ikp,ikm,ikp_ibz,ikm_ibz,idx(3),i1
+ integer       :: ik,ikbz,ik_loc,iv,isp,id,id_red,istep,is,nb1,nb2,ikn,i1,idx(3),isg
  complex(SP)   :: Smat(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2))
- complex(SP)   :: Tp(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2))
- complex(SP)   :: Tm(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2))
- complex(SP)   :: Hp(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2))
- complex(SP)   :: Hm(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2))
+ complex(SP)   :: Tn(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2))
+ complex(SP)   :: Hn(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2),2)
  complex(SP)   :: Dk(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2),2)
+ complex(SP)   :: vtot(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2),3)
  complex(SP)   :: vV(NL_bands(1):NL_bands(2))
  complex(SP)   :: NL_J_loc(3)
+ logical       :: l_sigma
  !
- complex(SP), allocatable, save :: v_k(:,:,:,:)   ! d_k H in the band basis at k, (nb1:nb2,nb1:nb2,3,nXkbz)
+ complex(SP), allocatable, save :: v0_k(:,:,:,:)         ! d_k diag(E) in the band basis at k
+ complex(SP), allocatable, save :: T_k(:,:,:,:,:,:)      ! transport k <- k +/- s dk
+ integer,     allocatable, save :: ik_nb(:,:,:,:)        ! IBZ index of k +/- s dk
+ integer,                  save :: max_step(3)
  logical,                  save :: l_v_done=.false.
  !
  if (n_sp_pol==2) call error("NL_Berry_current_new not coded for n_sp_pol==2")
@@ -85,72 +101,77 @@ subroutine NL_Berry_current_new(en,Xk,k_map,V_bands,NL_J)
  isp=1
  nb1=NL_bands(1)
  nb2=NL_bands(2)
+ l_sigma=allocated(NL_Sigma_nl)
  !
- ! Velocity operator from the transported Hamiltonian (once)
- ! =========================================================
+ ! Static part: transport and velocity from the transported energies (once)
+ ! ==========================================================================
  if(.not.l_v_done) then
    !
-   allocate(v_k(nb1:nb2,nb1:nb2,3,nXkbz))
-   v_k=cZERO
+   ! Same stencil of Build_W_operator / Build_Overlaps_det_NEQ
+   max_step=1
+   do id_red=1,3
+     if(k_map%max_kdir(id_red)>=6.and..not.l_force_SndOrd) max_step(id_red)=2
+   enddo
+   !
+   allocate(v0_k(nb1:nb2,nb1:nb2,3,max(PAR_Xk_nbz,1)))
+   v0_k=cZERO
+   if (l_sigma) then
+     allocate(T_k(nb1:nb2,nb1:nb2,2,2,3,max(PAR_Xk_nbz,1)))
+     allocate(ik_nb(2,2,3,max(PAR_Xk_nbz,1)))
+     T_k=cZERO
+     ik_nb=0
+   endif
    !
    do ikbz=1,nXkbz
      !
      if(.not.PAR_IND_Xk_bz%element_1D(ikbz)) cycle
+     ik_loc=PAR_Xk_bz_index(ikbz)
      !
      do id_red=1,3
        !
        if(k_map%max_kdir(id_red)==1) cycle   ! non-periodic direction
        !
-       ! Same stencil of Build_W_operator / Build_Overlaps_det_NEQ
-       max_step=1
-       if(k_map%max_kdir(id_red)>=6.and..not.l_force_SndOrd) max_step=2
-       !
-       do istep=1,max_step
-         !
-         idx=k_map%k_map_inv(ikbz,:)
-         idx(id_red)=idx(id_red)+istep*k_map%step
-         idx=k_periodic_idx(idx,k_map)
-         ikp=k_map%k_map_dir(idx(1),idx(2),idx(3))
-         !
-         idx=k_map%k_map_inv(ikbz,:)
-         idx(id_red)=idx(id_red)-istep*k_map%step
-         idx=k_periodic_idx(idx,k_map)
-         ikm=k_map%k_map_dir(idx(1),idx(2),idx(3))
-         !
-         ikp_ibz=Xk%sstar(ikp,1)
-         ikm_ibz=Xk%sstar(ikm,1)
-         !
-         ! S(k,k+s dk) and S(k,k-s dk) = S(k-s dk,k)^+
-         Smat=DIP_S(nb1:nb2,nb1:nb2,id_red+(istep-1)*3,ikbz,isp)
-         call polar_factor(Smat,Tp)
-         Smat=conjg(transpose(DIP_S(nb1:nb2,nb1:nb2,id_red+(istep-1)*3,ikm,isp)))
-         call polar_factor(Smat,Tm)
-         !
-         ! H~(k') = T diag(E_k') T^+
-         do i1=nb1,nb2
-           Hp(:,i1)=Tp(:,i1)*en%E(i1,ikp_ibz,isp)
-           Hm(:,i1)=Tm(:,i1)*en%E(i1,ikm_ibz,isp)
+       do istep=1,max_step(id_red)
+         do is=1,2
+           isg=3-2*is                         ! is=1: k+s dk, is=2: k-s dk
+           idx=k_map%k_map_inv(ikbz,:)
+           idx(id_red)=idx(id_red)+isg*istep*k_map%step
+           idx=k_periodic_idx(idx,k_map)
+           ikn=k_map%k_map_dir(idx(1),idx(2),idx(3))
+           !
+           ! S(k,k+s dk) = DIP_S(k) ;  S(k,k-s dk) = S(k-s dk,k)^+ = DIP_S(k-s dk)^+
+           if (isg==1) then
+             Smat=DIP_S(nb1:nb2,nb1:nb2,id_red+(istep-1)*3,ikbz,isp)
+           else
+             Smat=conjg(transpose(DIP_S(nb1:nb2,nb1:nb2,id_red+(istep-1)*3,ikn,isp)))
+           endif
+           call polar_factor(Smat,Tn)
+           !
+           do i1=nb1,nb2
+             Hn(:,i1,is)=Tn(:,i1)*en%E(i1,Xk%sstar(ikn,1),isp)
+           enddo
+           Hn(:,:,is)=matmul(Hn(:,:,is),conjg(transpose(Tn)))
+           !
+           if (l_sigma) then
+             T_k(:,:,is,istep,id_red,ik_loc)=Tn
+             ik_nb(is,istep,id_red,ik_loc)=Xk%sstar(ikn,1)
+           endif
          enddo
-         Hp=matmul(Hp,conjg(transpose(Tp)))
-         Hm=matmul(Hm,conjg(transpose(Tm)))
-         !
-         ! derivative with respect to the reduced coordinate along id_red
-         Dk(:,:,istep)=(Hp-Hm)*real(k_map%max_kdir(id_red),SP)/real(2*istep*k_map%step,SP)
-         !
+         Dk(:,:,istep)=(Hn(:,:,1)-Hn(:,:,2))*real(k_map%max_kdir(id_red),SP)/real(2*istep*k_map%step,SP)
        enddo
        !
-       if(max_step==2) Dk(:,:,1)=(4._SP*Dk(:,:,1)-Dk(:,:,2))/3._SP
+       if(max_step(id_red)==2) Dk(:,:,1)=(4._SP*Dk(:,:,1)-Dk(:,:,2))/3._SP
        !
        ! Cartesian components: d_k = sum_d a_d/(2pi) d_kappa_d
        do id=1,3
-         v_k(:,:,id,ikbz)=v_k(:,:,id,ikbz)+Dk(:,:,1)*a(id_red,id)/(2._SP*pi)
+         v0_k(:,:,id,ik_loc)=v0_k(:,:,id,ik_loc)+Dk(:,:,1)*a(id_red,id)/(2._SP*pi)
        enddo
        !
      enddo
      !
      ! Hermitian part (the transported H~ are Hermitian, this only removes round-off)
      do id=1,3
-       v_k(:,:,id,ikbz)=0.5_SP*(v_k(:,:,id,ikbz)+conjg(transpose(v_k(:,:,id,ikbz))))
+       v0_k(:,:,id,ik_loc)=0.5_SP*(v0_k(:,:,id,ik_loc)+conjg(transpose(v0_k(:,:,id,ik_loc))))
      enddo
      !
    enddo
@@ -159,19 +180,41 @@ subroutine NL_Berry_current_new(en,Xk,k_map,V_bands,NL_J)
    !
  endif
  !
- ! J = - spin_occ < Tr[ rho_k v_k ] >_BZ ,  rho_k = sum_v |V_v><V_v|
- ! =========================================================
+ ! J = - spin_occ < Tr[ rho_k (v0_k + d_k DeltaSigma_k) ] >_BZ ,  rho_k = sum_v |V_v><V_v|
+ ! ==========================================================================================
  NL_J_loc=cZERO
  !
  do ikbz=1,nXkbz
    !
    if(.not.PAR_IND_Xk_bz%element_1D(ikbz)) cycle
+   ik_loc=PAR_Xk_bz_index(ikbz)
    !
    ik = Xk%sstar(ikbz,1)
    !
+   vtot=v0_k(:,:,:,ik_loc)
+   !
+   if (l_sigma) then
+     do id_red=1,3
+       if(k_map%max_kdir(id_red)==1) cycle
+       do istep=1,max_step(id_red)
+         do is=1,2
+           Hn(:,:,is)=matmul(matmul(T_k(:,:,is,istep,id_red,ik_loc), &
+&                     NL_Sigma_nl(nb1:nb2,nb1:nb2,ik_nb(is,istep,id_red,ik_loc),isp)), &
+&                     conjg(transpose(T_k(:,:,is,istep,id_red,ik_loc))))
+         enddo
+         Dk(:,:,istep)=(Hn(:,:,1)-Hn(:,:,2))*real(k_map%max_kdir(id_red),SP)/real(2*istep*k_map%step,SP)
+       enddo
+       if(max_step(id_red)==2) Dk(:,:,1)=(4._SP*Dk(:,:,1)-Dk(:,:,2))/3._SP
+       Dk(:,:,1)=0.5_SP*(Dk(:,:,1)+conjg(transpose(Dk(:,:,1))))
+       do id=1,3
+         vtot(:,:,id)=vtot(:,:,id)+Dk(:,:,1)*a(id_red,id)/(2._SP*pi)
+       enddo
+     enddo
+   endif
+   !
    do id=1,3
      do iv=1,en%nbf(isp)
-       vV=matmul(v_k(:,:,id,ikbz),V_bands(nb1:nb2,iv,ik,isp))
+       vV=matmul(vtot(:,:,id),V_bands(nb1:nb2,iv,ik,isp))
        NL_J_loc(id)=NL_J_loc(id)+sum(conjg(V_bands(nb1:nb2,iv,ik,isp))*vV)
      enddo
    enddo

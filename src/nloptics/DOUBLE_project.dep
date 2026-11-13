@@ -4,6 +4,7 @@
  EXP_step.o
  INVINT_step.o
  NL_Berry_current.o
+ NL_Berry_current_new.o
  NL_Hamiltonian.o
  NL_Integrator.o
  NL_average_operator.o

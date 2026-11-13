@@ -18,6 +18,7 @@
  PARALLEL_get_user_structure.o
  PARALLEL_global_BZINDX.o
  PARALLEL_global_DIPOLES.o
+ PARALLEL_global_NL_Response.o
  PARALLEL_global_Non_Linear.o
  PARALLEL_global_Oscillators.o
  PARALLEL_global_Real_Time.o
