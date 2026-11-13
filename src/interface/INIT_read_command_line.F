@@ -423,8 +423,8 @@ subroutine INIT_read_command_line(rstr,init_)
      if (current_arg == 'excph') then
        !
        call initactivate(1,'ExcGkkp')
-       if ( trim(rstr_piece(i1+1)) == 'o'   ) call initactivate(1,'ExcPhOptics') 
-       if ( trim(rstr_piece(i1+1)) == 'l'   ) call initactivate(1,'ExcPhLifeT')  
+       if ( trim(rstr_piece(i1+1)) == 'o'   ) call initactivate(1,'ExcPhOptics')
+       if ( trim(rstr_piece(i1+1)) == 'l'   ) call initactivate(1,'ExcPhLifeT')
        !
      endif
      !

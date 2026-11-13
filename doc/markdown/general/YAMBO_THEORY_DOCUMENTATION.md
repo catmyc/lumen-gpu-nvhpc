@@ -4,7 +4,7 @@ title: YAMBO Theory Documentation
 
 # YAMBO Theory Documentation: GW, BSE, Basis Sets, and Symmetries {#yambo_theory_doc}
 
-**Version:** 1.0  
+**Version:** @VERSION@  
 **Date:** 2025  
 **Author:** Generated from YAMBO source code analysis
 

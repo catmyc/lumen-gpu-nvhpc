@@ -9,6 +9,33 @@
 !
 #include<y_memory.h>
 !
+!> Haydock (recursion) solver of the BSE for a single observable.
+!>
+!> Instead of diagonalizing the BSE Hamiltonian \f$H\f$, the routine builds a tridiagonal
+!> representation of it in the Krylov basis \f$\{|V_n\rangle\}\f$ starting from the
+!> initial vector \f$|V_0\rangle\propto\sum_T \sqrt{f_T}\,d_T|T\rangle\f$ (built from the dipoles of the chosen observable):
+!> \f[ |V_{n+1}\rangle = H|V_n\rangle - A_n|V_n\rangle - B_n|V_{n-1}\rangle,\quad
+!>     A_n=\langle V_n|H|V_n\rangle,\quad B_{n+1}=\langle V_{n+1}|V_{n+1}\rangle^{1/2}. \f]
+!> The response function is then obtained as a continued fraction of the coefficients
+!> \f$A_n,B_n\f$ (see `K_Haydock_response`), which is cheap and can be converged
+!> to the requested `Haydock_threshold` while iterating (up to `Haydock_iterMAX` iterations).
+!>
+!> Two schemes are used:
+!> - `hermitian`: standard Lanczos for the Tamm-Dancoff (resonant) Hamiltonian;
+!> - `pseudo-herm`: pseudo-Hermitian scheme for the full resonant+coupling Hamiltonian (or when
+!>   `ImposePseudoHerm` is set). In this case the coefficients \f$C_n\f$ are also stored.
+!>
+!> For observables requiring left and right vectors (`kerr`, `dichroism`, `mespin`, `meorb`) an additional vector
+!> \f$|W_0\rangle\f$ and the coefficients \f$C_n=\langle W_0|V_n\rangle\f$ are propagated.
+!> In the velocity gauge the starting vector is corrected by the inverse transition energy.
+!> The routine supports the double grid (`BSS_uses_DbGd`), the Haydock terminator,
+!> and restarts from the coefficients and vectors saved on disk (`io_BSS_Haydock`).
+!> The routine stops with an error if \f$B_n\f$ is NaN/Inf, which usually signals negative BSE eigenvalues.
+!>
+!> @param[in] iq  Index of the transferred momentum.
+!> @param[in] W   Frequency grid of the spectrum.
+!> @param[in] OBS Observable: `optics`, `kerr`, `magnons`, `dichroism`, `mespin`, `meorb` (or `jdos`).
+!> @param[in] Xk  Brillouin-zone sampling.
 subroutine K_Haydock(iq,W,OBS,Xk)
  !
  use pars,           ONLY:SP,schlen,cI,cZERO,cONE

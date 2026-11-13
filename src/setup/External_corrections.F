@@ -21,8 +21,10 @@ subroutine External_corrections(en,Xen,Ken,DIPen,Xk,k,X)
 #if defined _ELPH
  use IO_int,        ONLY:io_control
  use IO_m,          ONLY:OP_IF_START_RD_CL_IF_END,manage_action,NONE,DUMP,OP_RD_CL
- use drivers,       ONLY:l_elph_corr
+ use drivers,       ONLY:l_elph_corr,l_raman,l_raman_exc
  use ELPH,          ONLY:GKKP,elph_nQ,elph_branches,QP_PH_n_G_bands
+ use RAMAN,         ONLY:RAMAN_bands
+ use QP_CTL_m,      ONLY:QP_ctl_DB_user,QP_CTL_is_active
 #endif
  !
  implicit none
@@ -44,6 +46,7 @@ subroutine External_corrections(en,Xen,Ken,DIPen,Xk,k,X)
 #if defined _ELPH
  integer           :: ID,io_err,io_ELPH_err(2)
  integer, external :: io_ELPH
+ logical           :: l_raman_QP
 #endif
  !
  logical       ::l_apply_QP_corrections,l_dynamical
@@ -78,6 +81,24 @@ subroutine External_corrections(en,Xen,Ken,DIPen,Xk,k,X)
  !
  l_apply_QP_corrections=(l_optics.and.l_bse.and..not.l_ppa).or.l_bss
  if (l_apply_QP_corrections) call QP_apply(BS_bands,Ken,Xk,"K",msg_fmt='rs',main_section=.TRUE.)
+ !
+#if defined _ELPH
+ ! 2b) IP Raman: apply GW QP energies to the same Ken structure.
+ ! Energies only (broadening stays RamanBroad). Fires only for a standalone IP
+ ! Raman run with a configured K QP correction (KfnQPdb or scissor), and only
+ ! when BSE has not already corrected Ken.
+ l_raman_QP = (l_raman.and..not.l_raman_exc)                                   &
+&             .and. .not.((l_optics.and.l_bse.and..not.l_ppa).or.l_bss)        &
+&             .and. ( QP_CTL_is_active(2,1).or.QP_CTL_is_active(2,2).or.QP_CTL_is_active(2,3) &
+&                     .or. (len_trim(QP_ctl_DB_user(2)%action)>0 .and.         &
+&                           trim(QP_ctl_DB_user(2)%action)/="none") )
+ if (l_raman_QP) then
+   if (RAMAN_bands(1)==1.and.RAMAN_bands(2)==1) &
+&    call error('[RAMAN] GW correction (KfnQPdb) requested but RamanBands is at its (1 1) '//&
+&               'default. Set RamanBands to the band window Raman loops over.')
+   call QP_apply(RAMAN_bands,Ken,Xk,"K",msg_fmt='rs',main_section=.TRUE.)
+ endif
+#endif
  !
 #if defined _RT
  l_apply_RT_corrections=l_apply_QP_corrections.and..not.l_real_time

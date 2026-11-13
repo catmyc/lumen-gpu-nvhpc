@@ -5,6 +5,35 @@
 !
 ! Authors (see AUTHORS file for details): AM CA DS
 !
+!> Add the external electromagnetic field to the Hamiltonian.
+!>
+!> The interaction is implemented in either the velocity or length gauge 
+!> depending on the `global_gauge` parameter.
+!>
+!> ### 1. Velocity Gauge
+!> The interaction Hamiltonian is:
+!> \f[ H_{int}(t) = \frac{1}{c} \mathbf{A}(t) \cdot \hat{\mathbf{p}} \f]
+!> - Vector potential: \f$\mathbf{A}(t) = A\_input\%vecpot / c\f$ (Gaussian units).
+!> - Operator: \f$\hat{\mathbf{v}}\f$ is represented by `DIP_v` or `DIP_P` (momentum).
+!> - Intraband and interband terms are evaluated.
+!>
+!> ### 2. Length Gauge
+!> The interaction Hamiltonian is:
+!> \f[ H_{int}(t) = \mathbf{E}(t) \cdot \hat{\mathbf{r}} \f]
+!> - Electric field: \f$\mathbf{E}(t) = - \frac{1}{c} \partial_t \mathbf{A}(t)\f$.
+!> - Dipole operator: \f$\hat{\mathbf{r}}\f$ is represented by `cI * DIP_iR`.
+!> - **Spin-Orbit Coupling (SOC) Correction**: An additional term 
+!>   \f$\frac{1}{4c^2} \sigma \cdot (\mathbf{E} \times \hat{\mathbf{p}})\f$ 
+!>   is included if `l_update_SOC` is active (prefactor 0.25).
+!>
+!> ### 3. Prefactors and Constants
+!> - `SPEED_OF_LIGHT` (\f$c \approx 137.036\f$ a.u.) is used for gauge scaling.
+!> - Signs account for electron charge \f$e = -1\f$.
+!>
+!> @param[in]     ik       K-point index in the IBZ.
+!> @param[in]     i_sp_pol Spin polarization index.
+!> @param[in,out] H_nl_sc  Non-local part of the Hamiltonian to be updated.
+!> @param[in]     A_input  External field (vector potential).
 subroutine RT_apply_field(ik,i_sp_pol,H_nl_sc,A_input)
  !
  ! This subroutine adds the external field to the Hamiltonian,

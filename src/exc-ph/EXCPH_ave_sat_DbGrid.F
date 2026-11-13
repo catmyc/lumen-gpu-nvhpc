@@ -14,7 +14,7 @@ subroutine EXCPH_ave_sat_DbGrid(iq_bz,q)
  use R_lattice,      ONLY:bz_samp
  use ELPH,           ONLY:elph_branches,FAN_deltaE_treshold,Q_io_map,PH_freqs,PH_freqs_sq
  use EXCPH,          ONLY:BS_Sat_E,BS_Sat_E_PH_abs,BS_Sat_WEIGHT,BS_Sat_WEIGHT_PH_abs,EXCPH_deltaE_treshold, &
-&                         BS_E_in,EXCPH_Gkkp_sq,EXCPH_sum,EXCPH_states,L_damping,EXC_E_DbGd
+&                         BS_E_in,EXCPH_sum,EXCPH_states,L_damping,EXC_E_DbGd
  !
  use y_memory_alloc
  !

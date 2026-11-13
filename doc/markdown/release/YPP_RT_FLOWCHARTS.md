@@ -973,7 +973,7 @@ ndb.Nonlinear
 
 ---
 
-**Flowcharts Version**: 1.0  
+**Flowcharts Version**: @VERSION@  
 **For YAMBO**: 5.x  
 **Last Updated**: 2025
 

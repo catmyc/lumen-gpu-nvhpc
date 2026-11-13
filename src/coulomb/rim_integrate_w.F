@@ -52,7 +52,7 @@
 !!    element); for `metal` the \(\mathbf{q}'\to 0\) limit is treated separately, using the non-analytic behaviour of \(f\) along the
 !!    directions of the q-grid basis (`q_grid_b_iku`).
 !!
-!! @note The file needs a cleanup, see the comment at the top. Quantities named `rlu` are in reduced (lattice) units,
+!! **Note:** The file needs a cleanup, see the comment at the top. Quantities named `rlu` are in reduced (lattice) units,
 !! quantities named `iku` in internal Cartesian units (\(2\pi/\)`alat`).
 subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
  !
@@ -158,6 +158,9 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
  endif
  !
  !
+ ! empty i1 range (RIM_W_ng<i1min) must not enter a collapse(2) loop (SIGFPE with nvfortran)
+ if (RIM_W_ng>=i1min) then
+ !
  !$omp parallel do default(shared), private(i1,i2,slab_vz1,slab_vplane1,pre_factor), &
  !$omp &           collapse(2)
  !
@@ -201,6 +204,8 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
    !
  enddo
  !$omp end parallel do
+ !
+ endif
  !
  ! Here I rescale vslab by a constant dielectric function due to the environment.
  ! A similar rescaling is also done in col_driver for bare_qpg and RIM_qpg
@@ -267,6 +272,8 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
    !
    do iw=1,Xw%n_freqs
      !
+     if (RIM_W_ng>=i1min) then
+     !
      !DEV_OMP parallel do default(shared), private(i1,i2,i3,func,RIM_acc), &
      !DEV_OMP & collapse(2)
      !
@@ -309,6 +316,8 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
      enddo
      !
      !DEV_OMP end parallel do
+     !
+     endif
      !
    enddo
    !
