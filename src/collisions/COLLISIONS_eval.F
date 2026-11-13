@@ -10,6 +10,14 @@
 #include<collisions.h>
 #include<y_memory.h>
 !
+!> Main routine for evaluating the scattering integral $I^<$.
+!>
+!> It handles various collision types:
+!> - HXC (Hartree-Exchange-Correlation) e-e correlations
+!> - NEQ GW (e-e scattering)
+!> - Electron-Photon momentum scattering (QED)
+!>
+!> The routine supports loading collisions from BSE kernels or pre-computed databases.
 subroutine COLLISIONS_eval(E,X,k,xk,q,Xw)
  !
  ! The EOM looks like:

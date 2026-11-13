@@ -5,6 +5,34 @@
 !
 ! Authors (see AUTHORS file for details): AM CA DS
 !
+!> Main real-time propagation routine.
+!>
+!> Performs time-integration of the density matrix \f$\hat{\rho}(t)\f$ from \f$t\f$ to \f$t+\Delta t\f$.
+!> The evolution is governed by the Liouville-von Neumann equation:
+!> \f[ i \partial_t \hat{\rho}(t) = [\hat{H}(t), \hat{\rho}(t)] + i \hat{I}_{coll}[\hat{\rho}(t)] \f]
+!>
+!> ### 1. Integration Methods
+!> - **Explicit**: Euler, Exponential expansion (up to 6th order).
+!> - **Implicit**: Inversion method for better stability.
+!> - **Multi-step**: RK2, HEUN, RK4 schemes are supported using Butcher tableaus (`a_tableau`, `b_tableau`, `c_tableau`).
+!>
+!> ### 2. Time-Dependent Potentials
+!> At each sub-step of the integrator, the Hamiltonian is updated:
+!> \f[ \hat{H}(t) = \hat{H}_0 + \hat{V}_H[\Delta\rho(t)] + \hat{V}_{xc}[\rho(t)] + \hat{V}_{ext}(t) \f]
+!> This is handled by `RT_Hamiltonian`.
+!>
+!> ### 3. Collisions and Relaxation
+!> If scattering is enabled (`_RT_SCATT`), the collision integral \f$\hat{I}_{coll}\f$ is 
+!> evaluated in `RT_relaxation`, accounting for electron-phonon and electron-electron scattering.
+!>
+!> @param[in,out] G_new    Density matrix at the end of the step.
+!> @param[out]    dG_new   Variation of the density matrix.
+!> @param[in]     dG_old   Variation of the density matrix at the start.
+!> @param[out]    A_new    Vector potential at the end.
+!> @param[in]     A_old    Vector potential at the start.
+!> @param[in,out] E        Electronic levels.
+!> @param[in]     k        BZ sampling.
+!> @param[in]     q        Q-grid sampling.
 subroutine RT_Integrator(G_new,dG_new,dG_old,A_new,A_old,E,k,q)
  !
  !  This subroutine perform integration using different methods: EULER / EXP / INV

@@ -208,8 +208,18 @@ module fields
        end select
        !
    end function Divide_by_Field
-   !
-   real(SP) function Efield_strength(Intensity,unit_system)
+  !
+  !> Extraction of the Electric Field strength $E_0$ from the intensity $I$.
+  !>
+  !> In atomic units (unit_system="AU"), the relationship between the field 
+  !> strength $E_0$ and the intensity $I$ is:
+  !> $$ I = \frac{c}{4\pi} E_0^2 \implies E_0 = \sqrt{\frac{4\pi I}{c}} $$
+  !> where $c$ is the speed of light in atomic units (~137.036).
+  !>
+  !> Conversion for intensity from $kW/cm^2$: 
+  !> $1 \text{ Hartree} / (a_0^2 \text{ atomic\_time}) = 6.4364086 \times 10^{12} kW/cm^2$
+  !> In Yambo AU2KWCMm2=6.4364086e+12 and it represents energy density flux over time
+  real(SP) function Efield_strength(Intensity,unit_system)
      ! 
      ! From Octopus ( http://www.tddft.org/programs/octopus )
      !
@@ -217,7 +227,7 @@ module fields
      ! rather than using the electric field amplitude. In atomic units, the relationship 
      ! between instantaneous electric field and intensity is:
      !
-     ! I(t) = \frac{c}{8\pi} E^2(t)
+     ! I(t) = \frac{c}{4\pi} E^2(t)
      !
      ! It is common to read intensities in kW cm^-2. The dimensions of intensities are [W]/(L^2T), 
      ! where [W] are the dimensions of energy. The relevant conversion factors are:

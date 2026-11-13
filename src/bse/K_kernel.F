@@ -10,6 +10,28 @@
 #include<dev_defs.h>
 #include<y_memory.h>
 !
+!> Build the BSE kernel in the e-h transition space.
+!>
+!> \f[ K = \langle 2\bar v - W\rangle \quad (n_{\rm spin}=1), \qquad K=\langle \bar v - W\rangle \quad (n_{\rm spin}>1) \f]
+!> The routine loops over the kernel blocks (`BS_blk`, created by `K_blocks`) and fills them with
+!> \f[ K^{\rm x}_{(vck)(v'c'k')} = \frac{4\pi}{V\,N_q}\sum_{G}\frac{\rho^*_{vck}(G)\,\rho_{v'c'k'}(G)}{|q+G|^2},\qquad
+!>     K^{\rm c}_{(vck)(v'c'k')} = -\frac{4\pi}{V\,N_q}\sum_{GG'} \rho^*_{cc'}(k-k',G)\, W_{GG'}(k-k')\,\rho_{vv'}(k-k',G') \f]
+!> (prefactor `Co`), where \f$\rho\f$ are the oscillators and \f$W\f$ the static screened interaction
+!> (`K_screened_interaction`). The \f$G\f$-sums are performed by the exchange and correlation kernels
+!> (`K_exchange_kernel`, `K_correlation_kernel_*`, or GPU batched versions), or by the
+!> TDDFT/ALDA kernel when `BS_K_is_ALDA` is set.
+!>
+!> The kernel can be computed in memory, written to / read from disk (`BSK_IO_mode`, `l_BSE_restart`)
+!> and restarted when only a partial kernel is found. A cutoff `BS_K_cutoff` may be applied to the matrix elements.
+!> The resonant, coupling and anti-resonant blocks are controlled by `BS_res_K_*`/`BS_cpl_K_*`.
+!>
+!> @param[in]    iq    Index of the transferred momentum.
+!> @param[in]    Ken   Energy levels.
+!> @param[in]    Xk    Brillouin-zone sampling.
+!> @param[in]    q     Transferred-momentum sampling.
+!> @param[inout] X     Static screening (\f$\epsilon^{-1}\f$) used to build \f$W\f$.
+!> @param[in]    Xw    Frequency descriptor of the screening.
+!> @param[inout] W_bss Frequency grid of the BSE spectra.
 subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
  !
  ! K = <2V-W> for n_spin=1; K=<V-W> for n_spin>1

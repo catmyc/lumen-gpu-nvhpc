@@ -2,10 +2,10 @@
 title: Input Flags Reference
 ---
 
-# Yambo Input Flags Reference {#input_flags}
+# Lumen Input Flags {#input_flags}
 
 
-This document provides a comprehensive reference for all input flags and command-line options available in Yambo/Yambo. The flags are organized by category for easy navigation.
+This document provides a comprehensive reference for all input flags and command-line options available in Lumen. The flags are organized by category for easy navigation.
 
 ---
 
@@ -41,7 +41,7 @@ This document provides a comprehensive reference for all input flags and command
 
 ## Command-Line Options
 
-Yambo/Yambo calculations are initiated using command-line options that specify the calculation type and parameters. These options can be combined to perform complex calculations.
+Lumen calculations are initiated using command-line options that specify the calculation type and parameters. These options can be combined to perform complex calculations.
 
 ### Self-Energy Calculations
 
@@ -684,7 +684,7 @@ Parameters for ACFDT (Adiabatic Connection Fluctuation-Dissipation Theorem) calc
 
 ## Units
 
-Yambo/Yambo uses the following unit conventions:
+Lumen uses the following unit conventions:
 
 - **Energy**: Hartree (Ha), Rydberg (Ry), or eV depending on input
 - **Temperature**: Kelvin (K)
@@ -701,7 +701,7 @@ Units can be specified in the input file. Common unit specifications:
 
 ## Input File Format
 
-Input files in Yambo/Yambo follow this general format:
+Input files in Lumen follow this general format:
 
 ```
 # Comments start with #
@@ -759,7 +759,7 @@ X_Threads = 4                    # OpenMP threads
 
 1. **Flag vs Parameter**: Flags (marked with `%` in input files) are boolean switches that don't take values. Parameters require values.
 
-2. **Conditional Compilation**: Some flags are only available if Yambo/Yambo was compiled with specific options (e.g., `_ELPH`, `_RT`, `_NL`, `_SC`, `_QED`).
+2. **Conditional Compilation**: Some flags are only available if Lumen was compiled with specific options (e.g., `_ELPH`, `_RT`, `_NL`, `_SC`, `_QED`).
 
 3. **Default Values**: Many parameters have sensible defaults. Only specify parameters you need to change.
 

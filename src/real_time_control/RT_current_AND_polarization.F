@@ -5,9 +5,42 @@
 !
 ! Authors (see AUTHORS file for details): AM CA DS
 !                  
+!> Evaluate current, polarization, and magnetization.
+!>
+!> ### 1. Current (\f$\mathbf{j}(t)\f$)
+!> The total current density is computed as:
+!> \f[ \mathbf{j}(t) = \frac{1}{\Omega} \text{Tr}[\hat{\rho}(t) \hat{\mathbf{v}}] \f]
+!> where \f$\Omega\f$ is `DL_vol`.
+!>
+!> In the **velocity gauge**, the current includes the diamagnetic term:
+!> \f[ \mathbf{j}(t) = \mathbf{j}_{para}(t) + \frac{n_e}{c} \mathbf{A}(t) \f]
+!> - Paramagnetic current \f$\mathbf{j}_{para}\f$: Computed using \f$\hat{\mathbf{v}} = - \hat{\mathbf{p}}\f$ 
+!>   (the minus sign is because \f$e = -1\f$).
+!> - Diamagnetic current: The prefactor `nel_effect / (2 * SPEED_OF_LIGHT)` accounts for 
+!>   the \f$1/c\f$ factor and spin conventions.
+!>
+!> ### 2. Polarization (\f$\mathbf{P}(t)\f$)
+!> - **Length Gauge** (`l_P_integrating_J=.false.`):
+!>   \f[ \mathbf{P}(t) = \frac{1}{\Omega} \text{Tr}[\hat{\rho}(t) \hat{\mathbf{r}}] \f]
+!>   Evaluated using the \f$cI \cdot \text{DIP\_iR}\f$ matrices.
+!> - **Velocity Gauge** (`l_P_integrating_J=.true.`):
+!>   \f[ \mathbf{P}(t) = \int_0^t \mathbf{j}(t') dt' \f]
+!>
+!> ### 3. Spin and Magnetization
+!> - **Spin Magnetization**: Computed from `DIP_spin` matrices.
+!> - **Orbital Magnetization**: Computed from `DIP_orbital` matrices.
+!> - **Spin Cases**:
+!>   - `n_sp_pol=1`: Closed-shell or non-collinear systems.
+!>   - `n_sp_pol=2`: Collinear spin systems (spin-up and spin-down treated separately).
+!>
+!> @param[in] k         BZ sampling structure.
+!> @param[in] E         Electronic levels.
+!> @param[in] G_input   Lesser Green's function.
+!> @param[in] A_input   Vector potential.
+!> @param[in] Ncarr     Carrier populations.
 subroutine RT_current_AND_polarization(k,E,G_input,A_input,Ncarr)
  !
- ! Evalute current and polarization.
+ ! Evaluate current and polarization.
  ! The current includes the diamagnetic contribution only in the velocity gauge.
  !
  ! j(r,t) = -\sum_ijk e/(2m) \psi^*_i(k) p \psi_j(k) - e^2/(cm) n(r) A(r,t)

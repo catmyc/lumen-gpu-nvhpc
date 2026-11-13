@@ -13,6 +13,12 @@
 #   -c, --clean      Clean previous documentation before generating
 #   -v, --verbose    Verbose output
 #   -s, --serve      Serve documentation locally after generation
+#   -V, --version X  Documentation version (default: "version:" of .ford)
+#   -g, --general    Also regenerate the general documentation (default: only for the newest release)
+#   -G, --no-general Do not regenerate the general documentation
+#
+# The documentation of each release is generated in its own folder,
+# doc/ford_output/<version>/ , and listed in doc/ford_output/versions.json.
 ################################################################################
 
 set -e
@@ -29,6 +35,8 @@ OPEN_BROWSER=false
 CLEAN_FIRST=false
 VERBOSE=false
 SERVE_DOCS=false
+DOC_VERSION=""
+GENERAL_MODE="auto"
 
 # Get script directory
 SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
@@ -40,7 +48,7 @@ cd "$SCRIPT_DIR"
 
 print_header() {
     echo -e "${BLUE}╔════════════════════════════════════════════════════════════════╗${NC}"
-echo -e "${BLUE}║${NC}  🌊 Lumen Documentation Generator (FORD)                     ${BLUE}║${NC}"
+    echo -e "${BLUE}║${NC}  🌊 Lumen Documentation Generator (FORD)                       ${BLUE}║${NC}"
     echo -e "${BLUE}╚════════════════════════════════════════════════════════════════╝${NC}"
     echo ""
 }
@@ -73,12 +81,25 @@ Options:
   -c, --clean      Clean previous documentation before generating
   -v, --verbose    Verbose output (show all FORD messages)
   -s, --serve      Serve documentation locally on http://localhost:8000
+  -V, --version X  Version of the documentation, e.g. 2.2 or dev
+                   (default: the "version:" entry of the .ford file)
+  -g, --general    Also regenerate the general documentation (default: only when
+                   the version is the newest release)
+  -G, --no-general Do not regenerate the general documentation
+
+The documentation of each release is written to doc/ford_output/<version>/.
+The general (version independent) documentation is written to doc/ford_output/general/.
+Folders of other versions are kept, and doc/ford_output/versions.json and
+doc/ford_output/index.html are updated (the latest numbered version is the default).
+To publish, copy the whole doc/ford_output/ folder on the web server (do not delete
+the other versions there).
 
 Examples:
   ./generate_docs.sh                    # Generate documentation
   ./generate_docs.sh -o                 # Generate and open in browser
   ./generate_docs.sh -c -v              # Clean and generate with verbose output
   ./generate_docs.sh -s                 # Generate and serve locally
+  ./generate_docs.sh -V 2.3             # Generate the documentation of release 2.3
 
 EOF
 }
@@ -126,43 +147,88 @@ check_dependencies() {
 clean_documentation() {
     print_info "Cleaning previous documentation..."
     
-    if [ -d "doc/ford_output" ]; then
-        rm -rf doc/ford_output
-        print_success "Removed doc/ford_output/"
+    if [ -d "$OUTPUT_DIR" ]; then
+        rm -rf "$OUTPUT_DIR"
+        print_success "Removed $OUTPUT_DIR/"
     fi
     
     echo ""
+}
+
+# Build one FORD site: run_ford <release|general> <output folder>
+# release: the documentation of one release (code + release pages)   -> doc/ford_output/<version>/
+# general: the version independent pages (no source code)             -> doc/ford_output/general/
+run_ford() {
+    local site="$1" out="$2"
+    local pages_dir=".ford.pages.$site" config=".ford.build.$site"
+    local general_root release_root
+    python3 doc/ford/assemble_pages.py "$site" "$DOC_VERSION" doc/markdown "$pages_dir" || return 1
+
+    if [ "$site" = "release" ]; then
+        general_root="../general/"; release_root=""
+        sed -e "s|^version:.*|version: $DOC_VERSION|" \
+            -e "s|^output_dir:.*|output_dir: ./$out|" \
+            -e "s|^page_dir:.*|page_dir: ./$pages_dir|" .ford > "$config"
+    else
+        general_root=""; release_root="../$DOC_VERSION/"
+        # no source code in the general site: src_dir is a folder with a placeholder file (FORD needs one source file)
+        mkdir -p ".ford.empty_src"
+        printf 'module general_docs_placeholder\n  !! Placeholder: the general documentation has no source code.\nend module general_docs_placeholder\n' > .ford.empty_src/placeholder.f90
+        awk '/^src_dir:/ {print "src_dir: ./.ford.empty_src"; skip=1; next}
+             skip && /^[ \t]/ {next}
+             {skip=0; print}' .ford | \
+        sed -e "s|^version:.*|version: $DOC_VERSION|" \
+            -e "s|^output_dir:.*|output_dir: ./$out|" \
+            -e "s|^page_dir:.*|page_dir: ./$pages_dir|" \
+            -e "/^exclude:/,/^macro:/{/^macro:/!d}" > "$config"
+    fi
+    sed -i -e "s|@GENERAL@|$general_root|g" -e "s|@RELEASE@|$release_root|g" "$config"
+
+    if ! ford "$config"; then
+        rm -rf "$config" "$pages_dir" .ford.empty_src
+        print_error "FORD failed ($site)"
+        return 1
+    fi
+    rm -rf "$config" "$pages_dir" .ford.empty_src
+
+    print_info "Adding custom navigation menu ($site)..."
+    python3 doc/ford/add_nav_menu.py "$out" "$DOC_VERSION" "$site"
 }
 
 generate_documentation() {
     print_info "Generating documentation with FORD..."
     echo ""
-    
+
     START_TIME=$(date +%s)
-    
-    if [ "$VERBOSE" = true ]; then
-        ford .ford
-    else
-        ford .ford 
+
+    # general (version independent) pages: built together with the newest release, unless -g/-G are given
+    if [ "$GENERAL_MODE" = "auto" ]; then
+        GENERAL_MODE=$(python3 doc/ford/update_versions.py "$OUTPUT_ROOT" "$DOC_VERSION" --general-needed)
     fi
-    
+
+    run_ford release "$OUTPUT_DIR" || exit 1
+    if [ "$GENERAL_MODE" = "yes" ]; then
+        print_info "Generating the general documentation..."
+        run_ford general "$OUTPUT_ROOT/general" || exit 1
+    else
+        print_info "General documentation not regenerated ($DOC_VERSION is not the newest release; use -g to force)"
+    fi
+
     END_TIME=$(date +%s)
     DURATION=$((END_TIME - START_TIME))
-    
+
     echo ""
     print_success "Documentation generated in ${DURATION} seconds"
-    
-    # Add custom navigation menu
-    if [ -f "doc/ford/add_nav_menu.py" ]; then
-        print_info "Adding custom navigation menu..."
-        python3 doc/ford/add_nav_menu.py
+
+    # Update the list of versions and the landing page
+    if [ -f "doc/ford/update_versions.py" ]; then
+        print_info "Updating the list of documentation versions..."
+        python3 doc/ford/update_versions.py "$OUTPUT_ROOT" "$DOC_VERSION"
     fi
 }
 
 show_statistics() {
     print_info "Documentation statistics:"
-    
-    OUTPUT_DIR="doc/ford_output"
     
     if [ -d "$OUTPUT_DIR" ]; then
         NUM_HTML_FILES=$(find "$OUTPUT_DIR" -name "*.html" 2>/dev/null | wc -l | tr -d ' ')
@@ -180,7 +246,7 @@ show_statistics() {
 open_documentation() {
     print_info "Opening documentation in browser..."
     
-    INDEX_FILE="doc/ford_output/index.html"
+    INDEX_FILE="$OUTPUT_DIR/index.html"
     
     if [ ! -f "$INDEX_FILE" ]; then
         print_error "Documentation index file not found!"
@@ -216,14 +282,14 @@ serve_documentation() {
     echo "Press Ctrl+C to stop the server"
     echo ""
     
-    OUTPUT_DIR="doc/ford_output"
-    
     if [ ! -d "$OUTPUT_DIR" ]; then
         print_error "Documentation not found! Generate it first."
         exit 1
     fi
     
-    cd "$OUTPUT_DIR"
+    # serve the root folder, so that the version switcher finds versions.json
+    echo "Documentation version $DOC_VERSION: http://localhost:8000/$DOC_VERSION/index.html"
+    cd "$OUTPUT_ROOT"
     python3 -m http.server 8000 --bind 127.0.0.1
 }
 
@@ -253,6 +319,22 @@ while [[ $# -gt 0 ]]; do
             SERVE_DOCS=true
             shift
             ;;
+        -g|--general)
+            GENERAL_MODE=yes
+            shift
+            ;;
+        -G|--no-general)
+            GENERAL_MODE=no
+            shift
+            ;;
+        -V|--version)
+            if [ -z "$2" ]; then
+                print_error "Option $1 needs an argument"
+                exit 1
+            fi
+            DOC_VERSION="$2"
+            shift 2
+            ;;
         *)
             print_error "Unknown option: $1"
             echo "Use -h or --help for usage information"
@@ -266,6 +348,19 @@ done
 ################################################################################
 
 print_header
+
+# Documentation version and output folders
+if [ -z "$DOC_VERSION" ]; then
+    DOC_VERSION=$(sed -n 's/^version: *//p' .ford | head -n1 | tr -d ' \r')
+fi
+if ! [[ "$DOC_VERSION" =~ ^[A-Za-z0-9._-]+$ ]]; then
+    print_error "Invalid documentation version: '$DOC_VERSION'"
+    exit 1
+fi
+OUTPUT_ROOT="doc/ford_output"
+OUTPUT_DIR="$OUTPUT_ROOT/$DOC_VERSION"
+print_info "Documentation version: $DOC_VERSION  ->  $OUTPUT_DIR"
+echo ""
 
 # Check dependencies
 check_dependencies
@@ -297,10 +392,10 @@ python3 "$DOC_DIR/inject-sidebar-script.py"
 
 # Final message
 echo -e "${GREEN}╔════════════════════════════════════════════════════════════════╗${NC}"
-echo -e "${GREEN}║${NC}  ✅ Documentation generation complete!                        ${GREEN}║${NC}"
+echo -e "${GREEN}║${NC}  ✅ Documentation generation complete!                         ${GREEN}║${NC}"
 echo -e "${GREEN}╚════════════════════════════════════════════════════════════════╝${NC}"
 echo ""
-echo "📖 View documentation at: doc/ford_output/index.html"
+echo "📖 View documentation at: $OUTPUT_DIR/index.html"
 echo ""
 echo "📝 To serve documentation locally:"
 echo "   ./generate_docs.sh -s"

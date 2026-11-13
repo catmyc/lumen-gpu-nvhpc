@@ -5,6 +5,30 @@
 !
 ! Authors (see AUTHORS file for details): DS
 !
+!> Evaluate electronic entropy and thermodynamic temperature in real-time.
+!>
+!> ### 1. Entropy Calculation (\f$S(t)\f$)
+!> The entropy is computed from the time-dependent occupations \f$n_{nk}(t)\f$:
+!> \f[ S(t) = - \sum_{nk} w_k [n_{nk} \ln(n_{nk}/s) + (s-n_{nk}) \ln(1-n_{nk}/s)] \f]
+!> where \f$s\f$ is the `spin_occ` (typically 2 for non-magnetic systems).
+!> Electron (\f$S_e\f$) and hole (\f$S_h\f$) entropies are computed separately.
+!>
+!> ### 2. Thermodynamic Temperature (\f$T\f$)
+!> The temperature is derived from the relation:
+!> \f[ \frac{1}{T} = \frac{\Delta S}{\Delta E} \f]
+!> where \f$\Delta S\f$ and \f$\Delta E\f$ are the variations of entropy and energy 
+!> between two consecutive time steps.
+!>
+!> ### Prefactors
+!> - Temperatures are converted from a.u. to Kelvin using `HA2KEL`.
+!>
+!> @param[in]    en        Electronic levels.
+!> @param[in]    k         BZ sampling structure.
+!> @param[in]    dG_lesser Variation of the lesser Green's function.
+!> @param[out]   Entr      Array of entropy values [Total, Electron, Hole].
+!> @param[out]   TEntr     Array of derived temperatures [Total, Electron, Hole].
+!> @param[inout] EnEntr    Energy components used for temperature calculation.
+!> @param[in]    E_IP      Independent particle energy variation.
 subroutine RT_entropy(en,k,dG_lesser,Entr,TEntr,EnEntr,E_IP)
  !
  use pars,           ONLY:SP,cZERO,rZERO

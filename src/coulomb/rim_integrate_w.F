@@ -52,7 +52,7 @@
 !!    element); for `metal` the \(\mathbf{q}'\to 0\) limit is treated separately, using the non-analytic behaviour of \(f\) along the
 !!    directions of the q-grid basis (`q_grid_b_iku`).
 !!
-!! @note The file needs a cleanup, see the comment at the top. Quantities named `rlu` are in reduced (lattice) units,
+!! **Note:** The file needs a cleanup, see the comment at the top. Quantities named `rlu` are in reduced (lattice) units,
 !! quantities named `iku` in internal Cartesian units (\(2\pi/\)`alat`).
 subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
  !
