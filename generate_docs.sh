@@ -14,6 +14,8 @@
 #   -v, --verbose    Verbose output
 #   -s, --serve      Serve documentation locally after generation
 #   -V, --version X  Documentation version (default: "version:" of .ford)
+#   -g, --general    Also regenerate the general documentation (default: only for the newest release)
+#   -G, --no-general Do not regenerate the general documentation
 #
 # The documentation of each release is generated in its own folder,
 # doc/ford_output/<version>/ , and listed in doc/ford_output/versions.json.
@@ -34,6 +36,7 @@ CLEAN_FIRST=false
 VERBOSE=false
 SERVE_DOCS=false
 DOC_VERSION=""
+GENERAL_MODE="auto"
 
 # Get script directory
 SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
@@ -80,8 +83,12 @@ Options:
   -s, --serve      Serve documentation locally on http://localhost:8000
   -V, --version X  Version of the documentation, e.g. 2.2 or dev
                    (default: the "version:" entry of the .ford file)
+  -g, --general    Also regenerate the general documentation (default: only when
+                   the version is the newest release)
+  -G, --no-general Do not regenerate the general documentation
 
 The documentation of each release is written to doc/ford_output/<version>/.
+The general (version independent) documentation is written to doc/ford_output/general/.
 Folders of other versions are kept, and doc/ford_output/versions.json and
 doc/ford_output/index.html are updated (the latest numbered version is the default).
 To publish, copy the whole doc/ford_output/ folder on the web server (do not delete
@@ -148,36 +155,71 @@ clean_documentation() {
     echo ""
 }
 
+# Build one FORD site: run_ford <release|general> <output folder>
+# release: the documentation of one release (code + release pages)   -> doc/ford_output/<version>/
+# general: the version independent pages (no source code)             -> doc/ford_output/general/
+run_ford() {
+    local site="$1" out="$2"
+    local pages_dir=".ford.pages.$site" config=".ford.build.$site"
+    local general_root release_root
+    python3 doc/ford/assemble_pages.py "$site" "$DOC_VERSION" doc/markdown "$pages_dir" || return 1
+
+    if [ "$site" = "release" ]; then
+        general_root="../general/"; release_root=""
+        sed -e "s|^version:.*|version: $DOC_VERSION|" \
+            -e "s|^output_dir:.*|output_dir: ./$out|" \
+            -e "s|^page_dir:.*|page_dir: ./$pages_dir|" .ford > "$config"
+    else
+        general_root=""; release_root="../$DOC_VERSION/"
+        # no source code in the general site: src_dir is a folder with a placeholder file (FORD needs one source file)
+        mkdir -p ".ford.empty_src"
+        printf 'module general_docs_placeholder\n  !! Placeholder: the general documentation has no source code.\nend module general_docs_placeholder\n' > .ford.empty_src/placeholder.f90
+        awk '/^src_dir:/ {print "src_dir: ./.ford.empty_src"; skip=1; next}
+             skip && /^[ \t]/ {next}
+             {skip=0; print}' .ford | \
+        sed -e "s|^version:.*|version: $DOC_VERSION|" \
+            -e "s|^output_dir:.*|output_dir: ./$out|" \
+            -e "s|^page_dir:.*|page_dir: ./$pages_dir|" \
+            -e "/^exclude:/,/^macro:/{/^macro:/!d}" > "$config"
+    fi
+    sed -i -e "s|@GENERAL@|$general_root|g" -e "s|@RELEASE@|$release_root|g" "$config"
+
+    if ! ford "$config"; then
+        rm -rf "$config" "$pages_dir" .ford.empty_src
+        print_error "FORD failed ($site)"
+        return 1
+    fi
+    rm -rf "$config" "$pages_dir" .ford.empty_src
+
+    print_info "Adding custom navigation menu ($site)..."
+    python3 doc/ford/add_nav_menu.py "$out" "$DOC_VERSION" "$site"
+}
+
 generate_documentation() {
     print_info "Generating documentation with FORD..."
     echo ""
-    
+
     START_TIME=$(date +%s)
-    
-    # FORD configuration of this build: .ford with version and output folder replaced
-    FORD_BUILD_CONFIG=".ford.build"
-    sed -e "s|^version:.*|version: $DOC_VERSION|" \
-        -e "s|^output_dir:.*|output_dir: ./$OUTPUT_DIR|" .ford > "$FORD_BUILD_CONFIG"
-    
-    if ! ford "$FORD_BUILD_CONFIG"; then
-        rm -f "$FORD_BUILD_CONFIG"
-        print_error "FORD failed"
-        exit 1
+
+    # general (version independent) pages: built together with the newest release, unless -g/-G are given
+    if [ "$GENERAL_MODE" = "auto" ]; then
+        GENERAL_MODE=$(python3 doc/ford/update_versions.py "$OUTPUT_ROOT" "$DOC_VERSION" --general-needed)
     fi
-    rm -f "$FORD_BUILD_CONFIG"
-    
+
+    run_ford release "$OUTPUT_DIR" || exit 1
+    if [ "$GENERAL_MODE" = "yes" ]; then
+        print_info "Generating the general documentation..."
+        run_ford general "$OUTPUT_ROOT/general" || exit 1
+    else
+        print_info "General documentation not regenerated ($DOC_VERSION is not the newest release; use -g to force)"
+    fi
+
     END_TIME=$(date +%s)
     DURATION=$((END_TIME - START_TIME))
-    
+
     echo ""
     print_success "Documentation generated in ${DURATION} seconds"
-    
-    # Add custom navigation menu
-    if [ -f "doc/ford/add_nav_menu.py" ]; then
-        print_info "Adding custom navigation menu..."
-        python3 doc/ford/add_nav_menu.py "$OUTPUT_DIR" "$DOC_VERSION"
-    fi
-    
+
     # Update the list of versions and the landing page
     if [ -f "doc/ford/update_versions.py" ]; then
         print_info "Updating the list of documentation versions..."
@@ -275,6 +317,14 @@ while [[ $# -gt 0 ]]; do
             ;;
         -s|--serve)
             SERVE_DOCS=true
+            shift
+            ;;
+        -g|--general)
+            GENERAL_MODE=yes
+            shift
+            ;;
+        -G|--no-general)
+            GENERAL_MODE=no
             shift
             ;;
         -V|--version)

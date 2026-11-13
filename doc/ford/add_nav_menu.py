@@ -20,7 +20,9 @@ VERSION_SWITCH_JS = r"""
   if (!box || !window.fetch) return;
   var menu = box.querySelector('.dropdown-menu');
   var current = box.dataset.version, root = new URL(box.dataset.root, location.href);
+  var general = box.dataset.site === 'general';   // general pages: valid for all the releases
   function go(v) {
+    if (general) { location.href = new URL(v + '/index.html', root); return; }
     var here = location.pathname.slice(root.pathname.length + current.length + 1);
     var target = new URL(v + '/' + here, root), fallback = new URL(v + '/index.html', root);
     fetch(target, {method: 'HEAD'}).then(function (r) { location.href = r.ok ? target : fallback; })
@@ -32,13 +34,13 @@ VERSION_SWITCH_JS = r"""
     menu.appendChild(hr);
     db.versions.forEach(function (v) {
       var li = document.createElement('li'), a = document.createElement('a');
-      a.className = 'dropdown-item' + (v === current ? ' active' : '');
+      a.className = 'dropdown-item' + (!general && v === current ? ' active' : '');
       a.href = '#';
       a.textContent = 'Lumen ' + v + (v === db.latest ? ' (latest)' : '');
-      a.onclick = function (e) { e.preventDefault(); if (v !== current) go(v); };
+      a.onclick = function (e) { e.preventDefault(); if (general || v !== current) go(v); };
       li.appendChild(a); menu.appendChild(li);
     });
-    if (db.latest && current !== db.latest && /^[0-9]/.test(current)) {
+    if (!general && db.latest && current !== db.latest && /^[0-9]/.test(current)) {
       var b = document.createElement('div');
       b.style.cssText = 'background:#FEF3C7;color:#92400E;border:1px solid #F59E0B;padding:8px 12px;margin:0 0 12px 0;text-align:center;';
       b.innerHTML = 'You are reading the documentation of Lumen ' + current + '. The latest release is ' +
@@ -50,7 +52,7 @@ VERSION_SWITCH_JS = r"""
 </script>
 """
 
-def get_nav_menu_html(depth, version):
+def get_nav_menu_html(depth, version, site="release"):
     """Get navigation menu HTML with correct relative paths based on file depth."""
     # Calculate relative path prefix based on depth
     if depth == 0:
@@ -58,6 +60,15 @@ def get_nav_menu_html(depth, version):
     else:
         prefix = "../" * depth
     
+    # prefixes of the general pages, of the release pages and of the release site (lists/, ...)
+    if site == "release":
+        gen = f"{prefix}../general/page/"
+        rel = f"{prefix}page/"
+        site_rel = prefix
+    else:
+        gen = f"{prefix}page/"
+        rel = f"{prefix}../{version}/page/"
+        site_rel = f"{prefix}../{version}/"
     nav_menu = f'''
 <!-- Documentation Navigation Menu -->
 <div class="ford-doc-nav" style="background-color: #F9FAFB; border-top: 2px solid #D1D5DB; padding: 12px 20px; margin-top: 20px;">
@@ -66,35 +77,35 @@ def get_nav_menu_html(depth, version):
       <div>
         <strong style="color: #1F2937;">📚 General documentation</strong>
         <ul style="list-style: none; padding: 8px 0 0 0; margin: 0;">
-          <li><a href="{prefix}page/general/index.html" style="color: #3B82F6;">Overview</a></li>
-          <li><a href="{prefix}page/general/YAMBO_THEORY_DOCUMENTATION.html" style="color: #3B82F6;">Theory Guide</a></li>
-          <li><a href="{prefix}page/general/YAMBO_PAPER_2019_THEORY.html" style="color: #3B82F6;">Yambo 2019 Paper</a></li>
+          <li><a href="{gen}index.html" style="color: #3B82F6;">Overview</a></li>
+          <li><a href="{gen}YAMBO_THEORY_DOCUMENTATION.html" style="color: #3B82F6;">Theory Guide</a></li>
+          <li><a href="{gen}YAMBO_PAPER_2019_THEORY.html" style="color: #3B82F6;">Yambo 2019 Paper</a></li>
         </ul>
       </div>
       <div>
         <strong style="color: #1F2937;">🛠️ Release documentation</strong>
         <ul style="list-style: none; padding: 8px 0 0 0; margin: 0;">
-          <li><a href="{prefix}page/release/index.html" style="color: #3B82F6;">Overview</a></li>
-          <li><a href="{prefix}page/release/INPUT_FLAGS.html" style="color: #3B82F6;">Input Flags</a></li>
-          <li><a href="{prefix}page/release/IO_System_Architecture.html" style="color: #3B82F6;">I/O System</a></li>
-          <li><a href="{prefix}page/release/YAMBO_ALLOC_DOCUMENTATION.html" style="color: #3B82F6;">Memory Mgmt</a></li>
+          <li><a href="{rel}index.html" style="color: #3B82F6;">Overview</a></li>
+          <li><a href="{rel}INPUT_FLAGS.html" style="color: #3B82F6;">Input Flags</a></li>
+          <li><a href="{rel}IO_System_Architecture.html" style="color: #3B82F6;">I/O System</a></li>
+          <li><a href="{rel}YAMBO_ALLOC_DOCUMENTATION.html" style="color: #3B82F6;">Memory Mgmt</a></li>
         </ul>
       </div>
       <div>
         <strong style="color: #1F2937;">⏱️ Real-Time</strong>
         <ul style="list-style: none; padding: 8px 0 0 0; margin: 0;">
-          <li><a href="{prefix}page/general/YAMBO_RT_THEORY_DOCUMENTATION.html" style="color: #3B82F6;">RT Theory</a></li>
-          <li><a href="{prefix}page/release/YAMBO_RT_NEGF_QUICK_REFERENCE.html" style="color: #3B82F6;">RT Reference</a></li>
-          <li><a href="{prefix}page/release/YPP_RT_DOCUMENTATION.html" style="color: #3B82F6;">YPP Tool</a></li>
+          <li><a href="{gen}YAMBO_RT_THEORY_DOCUMENTATION.html" style="color: #3B82F6;">RT Theory</a></li>
+          <li><a href="{rel}YAMBO_RT_NEGF_QUICK_REFERENCE.html" style="color: #3B82F6;">RT Reference</a></li>
+          <li><a href="{rel}YPP_RT_DOCUMENTATION.html" style="color: #3B82F6;">YPP Tool</a></li>
         </ul>
       </div>
       <div>
         <strong style="color: #1F2937;">🔗 Code API</strong>
         <ul style="list-style: none; padding: 8px 0 0 0; margin: 0;">
-          <li><a href="{prefix}lists/modules.html" style="color: #3B82F6;">Modules</a></li>
-          <li><a href="{prefix}lists/procedures.html" style="color: #3B82F6;">Procedures</a></li>
-          <li><a href="{prefix}lists/files.html" style="color: #3B82F6;">Source Files</a></li>
-          <li><a href="{prefix}lists/types.html" style="color: #3B82F6;">Types</a></li>
+          <li><a href="{site_rel}lists/modules.html" style="color: #3B82F6;">Modules</a></li>
+          <li><a href="{site_rel}lists/procedures.html" style="color: #3B82F6;">Procedures</a></li>
+          <li><a href="{site_rel}lists/files.html" style="color: #3B82F6;">Source Files</a></li>
+          <li><a href="{site_rel}lists/types.html" style="color: #3B82F6;">Types</a></li>
         </ul>
       </div>
     </div>
@@ -104,11 +115,14 @@ def get_nav_menu_html(depth, version):
 '''
     return nav_menu
 
-NAVBAR_ITEM = re.compile(r'<li class="nav-item"><a class="nav-link" href="([^"]*)index\.html">Documentation Pages</a></li>')
+NAVBAR_ITEM = re.compile(r'<li class="nav-item"><a class="nav-link" href="([^"]*)index\.html">[^<]*</a></li>')
+# entries of the code lists (source files, modules, ...) in the navbar and the code panel of the main page
+CODE_NAV_ITEM = re.compile(r'<li class="nav-item">\s*<a class="nav-link" href="[^"]*(?:lists|sourcefile)/[^"]*">[^<]*</a>\s*</li>\s*')
+CODE_PANEL = re.compile(r'<div class="row">\s*<hr>.*?(?=\s*<hr>\s*</div> <!-- /container -->)', re.S)
 NAVBAR_BRAND = re.compile(r'<a class="navbar-brand" href="([^"]*)">Lumen <small>([^<]*)</small></a>')
 
 
-def patch_navbar(content, version, depth):
+def patch_navbar(content, version, depth, site="release"):
     """Navbar: "Documentation" (general) and "Release" tabs, and the version menu on "Lumen <version>"."""
     if 'ford-version-switch' in content:
         return content
@@ -116,24 +130,32 @@ def patch_navbar(content, version, depth):
 
     def tabs(m):
         base = m.group(1)   # relative path of the page/ folder
+        if site == "release":
+            doc_link, rel_link = f"{root}general/page/index.html", f"{base}index.html"
+        else:
+            doc_link, rel_link = f"{base}index.html", f"{root}{version}/page/index.html"
         return (
-            f'<li class="nav-item"><a class="nav-link" href="{base}general/index.html">Documentation</a></li>'
-            f'<li class="nav-item"><a class="nav-link" href="{base}release/index.html">Release</a></li>'
+            f'<li class="nav-item"><a class="nav-link" href="{doc_link}">Documentation</a></li>'
+            f'<li class="nav-item"><a class="nav-link" href="{rel_link}">Release</a></li>'
         )
 
     def brand(m):
         home, ver = m.group(1), m.group(2)
+        label = f"Lumen <small>{ver}</small>" if site == "release" else "Lumen <small>general</small>"
         return (
-            f'<div class="dropdown" id="ford-version-switch" data-version="{version}" data-root="{root}">'
+            f'<div class="dropdown" id="ford-version-switch" data-version="{version}" data-root="{root}" data-site="{site}">'
             f'<a class="navbar-brand dropdown-toggle" href="{home}" role="button" data-bs-toggle="dropdown" '
-            f'aria-expanded="false" title="Switch the version of the documentation">Lumen <small>{ver}</small></a>'
+            f'aria-expanded="false" title="Switch the version of the documentation">{label}</a>'
             f'<ul class="dropdown-menu"><li><a class="dropdown-item" href="{home}">Main page</a></li></ul></div>'
         )
+    if site == "general":      # no source code in the general site
+        content = CODE_NAV_ITEM.sub('', content)
+        content = CODE_PANEL.sub('', content, count=1) if depth == 0 else content
     content = NAVBAR_ITEM.sub(tabs, content, count=1)
     return NAVBAR_BRAND.sub(brand, content, count=1)
 
 
-def add_menu_to_file(filepath, doc_dir, version):
+def add_menu_to_file(filepath, doc_dir, version, site="release"):
     """Add navigation menu to HTML file."""
     try:
         with open(filepath, 'r', encoding='utf-8') as f:
@@ -141,7 +163,7 @@ def add_menu_to_file(filepath, doc_dir, version):
         
         # Navbar: general/release split and version selector
         rel_path = os.path.relpath(filepath, doc_dir)
-        patched = patch_navbar(content, version, rel_path.count(os.sep))
+        patched = patch_navbar(content, version, rel_path.count(os.sep), site)
         changed = patched != content
         content = patched
 
@@ -158,7 +180,7 @@ def add_menu_to_file(filepath, doc_dir, version):
         depth = rel_path.count(os.sep)
         
         # Get navigation menu with correct relative paths
-        nav_menu = get_nav_menu_html(depth, version)
+        nav_menu = get_nav_menu_html(depth, version, site)
         
         # Find footer or body closing tag
         if '</body>' in content:
@@ -172,14 +194,14 @@ def add_menu_to_file(filepath, doc_dir, version):
     
     return False
 
-def process_directory(doc_dir, version):
+def process_directory(doc_dir, version, site="release"):
     """Process all HTML files in documentation directory."""
     count = 0
     for root, dirs, files in os.walk(doc_dir):
         for file in files:
             if file.endswith('.html'):
                 filepath = os.path.join(root, file)
-                if add_menu_to_file(filepath, doc_dir, version):
+                if add_menu_to_file(filepath, doc_dir, version, site):
                     count += 1
     return count
 
@@ -200,8 +222,9 @@ def replace_version_token(doc_dir, version):
 
 
 if __name__ == '__main__':
-    # usage: add_nav_menu.py [<documentation folder of one release> <version>]
-    if len(sys.argv) == 3:
+    # usage: add_nav_menu.py [<documentation folder> <version> [release|general]]
+    site = sys.argv[3] if len(sys.argv) == 4 else "release"
+    if len(sys.argv) >= 3:
         doc_path = Path(sys.argv[1])
         version = sys.argv[2]
     else:
@@ -213,7 +236,7 @@ if __name__ == '__main__':
         exit(1)
 
     print(f"Adding navigation menu to {doc_path} (version {version})")
-    count = process_directory(str(doc_path), version)
+    count = process_directory(str(doc_path), version, site)
     print(f"✓ Updated {count} HTML files with navigation menu")
     count = replace_version_token(str(doc_path), version)
     print(f"✓ Version number set in {count} HTML files")

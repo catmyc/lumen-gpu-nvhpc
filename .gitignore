@@ -147,3 +147,6 @@ git_nmd.sh
 .vscode/*.json
 
 .ford.build
+.ford.pages.*
+.ford.build.*
+.ford.empty_src

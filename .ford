@@ -47,12 +47,12 @@ Lumen @VERSION@ is built on top of Yambo 5.4.
 ## Documentation Guide
 
 ### Quick Navigation
-- **[Theory Guide](page/general/YAMBO_THEORY_DOCUMENTATION.html)** - Theoretical foundations
-- **[Input Flags Reference](page/release/INPUT_FLAGS.html)** - All configuration options
-- **[I/O System](page/release/IO_Quick_Reference.html)** - File formats and architecture
-- **[Memory Management](page/release/YAMBO_ALLOC_DOCUMENTATION.html)** - Allocation system
-- **[Real-Time Simulations](page/release/YAMBO_RT_NEGF_QUICK_REFERENCE.html)** - Time-dependent calculations
-- **[API Reference](lists/modules.html)** - Code modules and procedures
+- **[Theory Guide](@GENERAL@page/YAMBO_THEORY_DOCUMENTATION.html)** - Theoretical foundations
+- **[Input Flags Reference](@RELEASE@page/INPUT_FLAGS.html)** - All configuration options
+- **[I/O System](@RELEASE@page/IO_Quick_Reference.html)** - File formats and architecture
+- **[Memory Management](@RELEASE@page/YAMBO_ALLOC_DOCUMENTATION.html)** - Allocation system
+- **[Real-Time Simulations](@RELEASE@page/YAMBO_RT_NEGF_QUICK_REFERENCE.html)** - Time-dependent calculations
+- **[API Reference](@RELEASE@lists/modules.html)** - Code modules and procedures
 
 ## Key Features
 
@@ -64,37 +64,37 @@ Lumen @VERSION@ is built on top of Yambo 5.4.
 
 ## Theory & Methods
 
-- [Yambo 2019 Paper: Theory and Methods](page/general/YAMBO_PAPER_2019_THEORY.html) - Summary of the main Yambo paper
-- [YAMBO Theory Documentation](page/general/YAMBO_THEORY_DOCUMENTATION.html) - Complete theory reference
-- [YAMBO Theory Visual Guide](page/general/YAMBO_THEORY_VISUAL_GUIDE.html) - Visual representations
-- [YAMBO Theory Code Examples](page/general/YAMBO_THEORY_CODE_EXAMPLES.html) - Implementation examples
+- [Yambo 2019 Paper: Theory and Methods](@GENERAL@page/YAMBO_PAPER_2019_THEORY.html) - Summary of the main Yambo paper
+- [YAMBO Theory Documentation](@GENERAL@page/YAMBO_THEORY_DOCUMENTATION.html) - Complete theory reference
+- [YAMBO Theory Visual Guide](@GENERAL@page/YAMBO_THEORY_VISUAL_GUIDE.html) - Visual representations
+- [YAMBO Theory Code Examples](@GENERAL@page/YAMBO_THEORY_CODE_EXAMPLES.html) - Implementation examples
 
 ## Real-Time Capabilities
 
-- [Real-Time Theory Documentation](page/general/YAMBO_RT_THEORY_DOCUMENTATION.html) - Real-time propagation theory
-- [Real-Time NEGF Quick Reference](page/release/YAMBO_RT_NEGF_QUICK_REFERENCE.html) - Real-time simulation guide
-- [YPP Real-Time Documentation](page/release/YPP_RT_DOCUMENTATION.html) - Post-processing tool guide
-- [YPP Real-Time Flowcharts](page/release/YPP_RT_FLOWCHARTS.html) - Processing workflows
+- [Real-Time Theory Documentation](@GENERAL@page/YAMBO_RT_THEORY_DOCUMENTATION.html) - Real-time propagation theory
+- [Real-Time NEGF Quick Reference](@RELEASE@page/YAMBO_RT_NEGF_QUICK_REFERENCE.html) - Real-time simulation guide
+- [YPP Real-Time Documentation](@RELEASE@page/YPP_RT_DOCUMENTATION.html) - Post-processing tool guide
+- [YPP Real-Time Flowcharts](@RELEASE@page/YPP_RT_FLOWCHARTS.html) - Processing workflows
 
 ## I/O & Data Management
 
-- [IO System Architecture](page/release/IO_System_Architecture.html) - Complete I/O infrastructure design
-- [IO System Flowchart](page/release/IO_System_Flowchart.html) - Visual workflow diagrams
-- [Input Flags Reference](page/release/INPUT_FLAGS.html) - Complete input flags listing
-- [IO Quick Reference](page/release/IO_Quick_Reference.html) - Common I/O procedures
+- [IO System Architecture](@RELEASE@page/IO_System_Architecture.html) - Complete I/O infrastructure design
+- [IO System Flowchart](@RELEASE@page/IO_System_Flowchart.html) - Visual workflow diagrams
+- [Input Flags Reference](@RELEASE@page/INPUT_FLAGS.html) - Complete input flags listing
+- [IO Quick Reference](@RELEASE@page/IO_Quick_Reference.html) - Common I/O procedures
 
 ## Memory & Allocation System
 
-- [YAMBO Allocation Architecture](page/release/YAMBO_ALLOC_ARCHITECTURE.html) - Memory management design
-- [YAMBO Allocation Documentation](page/release/YAMBO_ALLOC_DOCUMENTATION.html) - Complete API reference
-- [YAMBO Allocation Examples](page/release/YAMBO_ALLOC_EXAMPLES.html) - Practical usage examples
-- [YAMBO Allocation Quick Reference](page/release/YAMBO_ALLOC_QUICK_REFERENCE.html) - Quick lookup card
+- [YAMBO Allocation Architecture](@RELEASE@page/YAMBO_ALLOC_ARCHITECTURE.html) - Memory management design
+- [YAMBO Allocation Documentation](@RELEASE@page/YAMBO_ALLOC_DOCUMENTATION.html) - Complete API reference
+- [YAMBO Allocation Examples](@RELEASE@page/YAMBO_ALLOC_EXAMPLES.html) - Practical usage examples
+- [YAMBO Allocation Quick Reference](@RELEASE@page/YAMBO_ALLOC_QUICK_REFERENCE.html) - Quick lookup card
 
 ## Advanced Topics
 
-- [Two-Time Green Functions](page/general/TWO_TIME_GREEN_FUNCTION_RECONSTRUCTION.html) - Advanced correlation methods
-- [Kadanoff-Baym Implementation](page/release/KADANOFF_BAYM_IMPLEMENTATION.html) - Integro-differential solvers
-- [Formula Quick Reference](page/general/YAMBO_FORMULAS_QUICK_REFERENCE.html) - Essential equations
+- [Two-Time Green Functions](@GENERAL@page/TWO_TIME_GREEN_FUNCTION_RECONSTRUCTION.html) - Advanced correlation methods
+- [Kadanoff-Baym Implementation](@RELEASE@page/KADANOFF_BAYM_IMPLEMENTATION.html) - Integro-differential solvers
+- [Formula Quick Reference](@GENERAL@page/YAMBO_FORMULAS_QUICK_REFERENCE.html) - Essential equations
 
 ## Support & Resources
 

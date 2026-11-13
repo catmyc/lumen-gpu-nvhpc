@@ -2,7 +2,7 @@
 """
 Maintain the list of published documentation versions.
 
-Usage: update_versions.py <ford_output_root> <version>
+Usage: update_versions.py <ford_output_root> <version> [--general-needed]
 
 The documentation of every release is generated in its own folder
 <ford_output_root>/<version>/ . This script
@@ -33,12 +33,28 @@ def sort_versions(versions):
     return numbered + others
 
 
+def release_versions(root):
+    """Release folders: every sub-folder with the structure of a FORD site (index.html and lists/) but "general"."""
+    return [p.name for p in Path(root).iterdir()
+            if p.name != "general" and (p / "index.html").is_file() and (p / "lists").is_dir()]
+
+
+def general_needed(root, version):
+    """'yes' if the general documentation has to be (re)generated together with release <version>:
+    it does not exist yet, or <version> is the newest numbered release."""
+    root = Path(root)
+    if not (root / "general" / "index.html").is_file():
+        return "yes"
+    numbered = [v for v in release_versions(root) + [version] if numeric_key(v)]
+    return "yes" if numeric_key(version) and version == max(numbered, key=numeric_key) else "no"
+
+
 def main(root, version):
     root = Path(root)
     root.mkdir(parents=True, exist_ok=True)
     db = root / "versions.json"
     # every sub-folder with the structure of a FORD site (index.html and lists/) is a published version
-    versions = [p.name for p in root.iterdir() if (p / "index.html").is_file() and (p / "lists").is_dir()]
+    versions = release_versions(root)
     if version not in versions:
         sys.exit(f"{root / version / 'index.html'} not found: generate the documentation first")
     versions = sort_versions(versions)
@@ -46,6 +62,9 @@ def main(root, version):
     latest = numbered[0] if numbered else (versions[0] if versions else version)
     db.write_text(json.dumps({"latest": latest, "versions": versions}, indent=2) + "\n")
 
+    general = ('  <p><a href="general/page/index.html">General documentation</a> '
+               '(theory and methods, valid for all releases)</p>\n'
+               if (root / "general" / "index.html").is_file() else "")
     items = "\n".join(
         f'      <li><a href="{html.escape(v)}/index.html">Lumen {html.escape(v)}</a>'
         f'{" (latest)" if v == latest else ""}</li>'
@@ -65,7 +84,7 @@ def main(root, version):
   <h1>Lumen documentation</h1>
   <p>Redirecting to the documentation of the latest release,
      <a href="{html.escape(latest)}/index.html">Lumen {html.escape(latest)}</a>.</p>
-  <h2>Available versions</h2>
+{general}  <h2>Release documentation</h2>
   <ul>
 {items}
   </ul>
@@ -76,6 +95,9 @@ def main(root, version):
 
 
 if __name__ == "__main__":
+    if len(sys.argv) == 4 and sys.argv[3] == "--general-needed":
+        print(general_needed(sys.argv[1], sys.argv[2]))
+        sys.exit(0)
     if len(sys.argv) != 3:
         sys.exit(__doc__)
     main(sys.argv[1], sys.argv[2])
