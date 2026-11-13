@@ -69,9 +69,11 @@ subroutine NL_build_dG_lesser(en,V_bands,dG)
  !
  call PP_redux_wait(dG,COMM=PAR_COM_Xk_ibz_INDEX%COMM )
  !
-!$omp parallel do default(shared), private(i1)
- do i1=NL_bands(1),en%nbf(1)
-   dG(i1,i1,:,:)=dG(i1,i1,:,:)-cI*spin_occ
+!$omp parallel do default(shared), private(is,i1)
+ do is=1,n_sp_pol
+ do i1=NL_bands(1),en%nbf(is)
+   dG(i1,i1,:,is)=dG(i1,i1,:,is)-cI*spin_occ
+ enddo
  enddo
 !$omp end parallel do
  !

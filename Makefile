@@ -5,13 +5,18 @@
 #
 # Authors (see AUTHORS file for details): AM DS
 #
-ifeq ($(wildcard config/mk/global/defs.mk),config/mk/global/defs.mk)
- include config/mk/global/defs.mk
- include config/mk/defs.mk
-else ifeq ($(MAKECMDGOALS), download)
-else ifeq ($(MAKECMDGOALS), veryclean)
+ifeq ($(MAKECMDGOALS), download)
 else ifeq ($(MAKECMDGOALS), check-files)
 else ifeq ($(MAKECMDGOALS), check-packages)
+else ifeq ($(wildcard config/mk/global/defs.mk),config/mk/global/defs.mk)
+ include config/mk/global/defs.mk
+ include config/mk/defs.mk
+ ifeq ($(MAKECMDGOALS), clean)
+ else ifeq ($(MAKECMDGOALS), distclean)
+ else ifeq ($(MAKECMDGOALS), veryclean)
+ else ifeq ($(findstring no,$(do_any_intlib)),)
+   include config/mk/global/missing_library_help.mk
+ endif
 else
  include config/mk/global/no_configure_help.mk
 endif

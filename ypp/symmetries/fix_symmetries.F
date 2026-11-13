@@ -231,7 +231,6 @@ subroutine fix_symmetries(old_nsym,old_dl_sop,old_dl_tra,old_spin_sop,old_sop_in
    mag_syms=.false.
  endif
  !
- non_symmorphic_syms=any((/abs(dl_tra)>0.01/))
  !
  ! Remap Inversion symmetry index
  !
@@ -248,10 +247,18 @@ subroutine fix_symmetries(old_nsym,old_dl_sop,old_dl_tra,old_spin_sop,old_sop_in
    i_time_rev=1
    do is=1,nsym
      dl_sop(:,:,is+nsym)=-dl_sop(:,:,is)
+     ! The fractional translation is not affected by time-reversal
+     dl_tra(:,is+nsym)=dl_tra(:,is)
    enddo
    inv_index=nsym+1
    nsym=2*nsym
  endif
+ !
+ ! rl_sop must be defined for all the symmetries, including the time-reversal derived ones
+ ! (added above). Used by k_reduce.
+ do is=1,nsym
+   forall (i1=1:3,i2=1:3) rl_sop(i1,i2,is)=dl_sop(i1,i2,is)*alat(i1)/alat(i2)
+ enddo
  !
  if(i_time_rev==1 .and. inv_index>0) then
    if(inv_index<=spatial_nsym) then
@@ -262,6 +269,10 @@ subroutine fix_symmetries(old_nsym,old_dl_sop,old_dl_tra,old_spin_sop,old_sop_in
    endif
  endif
    !
+ !
+ ! Only the active symmetries (after the possible addition of time-reversal) must be considered
+ non_symmorphic_syms=any((/abs(dl_tra(:,1:nsym))>0.01/))
+ !
    YAMBO_ALLOC(dl_sop_tmp,(3,3,nsym*n_spinor))
    YAMBO_ALLOC(dl_tra_tmp,(3,nsym*n_spinor))
    dl_sop_tmp(1:3,1:3,1:nsym)=dl_sop(1:3,1:3,1:nsym)

@@ -19,7 +19,7 @@ subroutine SET_defaults(INSTR,IND,OD,COM_DIR)
 &                     l_X_terminator,X_terminator_E,global_gauge,&
 &                     Chi_linalg_mode,X_use_lin_sys,X_use_gpu,X_DbGd_percentual
  use QP_m,       ONLY:QP_dSc_steps,QP_n_W_freqs,QP_G_Zoom_treshold,&
-&                     QP_dSc_test,QP_solver,QP_G_damp,QP_dSc_delta,&
+&                     QP_dSc_test,QP_solver,QP_G_damp,QP_G_mprop,QP_dSc_delta,&
 &                     QP_cg_percent,QP_n_states,SC_E_threshold, &
 &                     QP_Sc_steps,QP_G_er,QP_G_ir,QP_G_dr,SC_band_mixing,QP_G_solver,&
 &                     COHSEX_use_empties,On_Mass_Shell_approx,&
@@ -70,6 +70,8 @@ subroutine SET_defaults(INSTR,IND,OD,COM_DIR)
 &                     elph_bands
  use EXCPH,      ONLY:Lin_path,Lout_path,EXCPH_states,EXCPH_sum,L_damping,EXC_q0,alphaQ, &
 &                     EXCPH_deltaE_treshold,EXCPH_kthresh,DmType
+ use RAMAN,      ONLY:RAMAN_omega_range,RAMAN_broadening,RAMAN_ph_freq_threshold,RAMAN_npol,RAMAN_bands,&
+&                     RAMAN_spect_range,RAMAN_spect_broad,RAMAN_spect_shape,RAMAN_dr,RAMAN_der,RAMAN_dm_flat
 #endif
  use zeros,      ONLY:zero_norm,k_iku_zero,k_rlu_zero,G_iku_zero,G_mod_zero,zero_dfl
  use y_memory,   ONLY:MEMs,LARGE_MEMs,N_MEM_max,N_MEM_SAVE_max,MEM_element_init
@@ -120,7 +122,7 @@ subroutine SET_defaults(INSTR,IND,OD,COM_DIR)
 #if defined _SC
  use magnetic,    ONLY:MAG_B,MAG_radius,MAG_hamiltonian_type,MAG_landau,MAG_pauli,&
 &                      MAG_gauge,MAG_psi,MAG_theta,phase_trick
- use electric,    ONLY:l_force_SndOrd
+ use electric,    ONLY:l_force_SndOrd,l_no_periodic_P
 #endif
 #if defined _YAML_OUTPUT
  use com,         ONLY:depth_yaml
@@ -301,7 +303,7 @@ subroutine SET_defaults(INSTR,IND,OD,COM_DIR)
  ! RIM-W
  !
  RIM_W_ng=0
- RIMW_type="default"
+ rimw_type='semiconductor'
  !
  ! CUTOFF
  !
@@ -400,6 +402,7 @@ subroutine SET_defaults(INSTR,IND,OD,COM_DIR)
  QP_dSc_test=.FALSE.
  QP_solver=' '
  QP_G_damp=0.1/HA2EV
+ QP_G_mprop=1
  QP_dSc_delta=0.1/HA2EV
  QP_G_solver='ra'
  QP_G_er=(/-10._SP/HA2EV,10._SP/HA2EV/)
@@ -577,6 +580,20 @@ subroutine SET_defaults(INSTR,IND,OD,COM_DIR)
  EXCPH_kthresh=-1. ! If negative, use all kpoints (turn positive only for debug)
  DmType="Lorentzian" 
  !
+ ! RAMAN
+ !
+ RAMAN_omega_range=(/1.5, 3.0, 10.0/)  ! min, max, npoints (eV)
+ RAMAN_broadening=0.01/HA2EV           ! 10 meV broadening in Hartree
+ RAMAN_dr =(/0.0, 0.0/)                ! Damping FWHM at E1,E2 (all 0 = flat RAMAN_broadening)
+ RAMAN_der=(/0.0, 0.0/)                ! Damping ramp energies E1,E2
+ RAMAN_dm_flat=.false.                 ! set by RAMAN_damping_setup on the flat fallback
+ RAMAN_ph_freq_threshold=5.0*0.12398e-3/HA2EV ! 5 cm-1 in Hartree
+ RAMAN_npol=3
+ RAMAN_bands=(/1,1/)                   ! Default: will be overridden by elph_bands if not set
+ RAMAN_spect_range=(/0.0, 0.0, 0.0/)   ! Stokes axis min, max [cm-1], npts (all 0 = auto)
+ RAMAN_spect_broad=0.1                 ! Peak FWHM [cm-1] (yambopy default)
+ RAMAN_spect_shape="lorentzian"        ! Peak shape (yambopy default)
+ !
 #endif
  !
 #if defined _SC || defined _RT || defined _QED || defined _NL || defined _FL
@@ -630,7 +647,8 @@ subroutine SET_defaults(INSTR,IND,OD,COM_DIR)
  !
  call IO_desc_reset(SC_desc)
  !
- l_force_SndOrd =.FALSE.
+ l_force_SndOrd  =.FALSE.
+ l_no_periodic_P =.FALSE.
  !
 #endif
  !

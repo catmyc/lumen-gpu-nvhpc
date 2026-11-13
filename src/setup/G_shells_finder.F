@@ -104,7 +104,7 @@ subroutine G_shells_finder()
  ! De-finining the g-phase for fractional translations
  !====================================================
  YAMBO_ALLOC(g_phs,(ng_closed,nsym*n_spinor))
- g_phs=0
+ g_phs=0._SP
  do ig_1=1,ng_closed
    call c2a(b,g_vec(ig_1,:),G_cc,'ki2c')
    do i_s=1,nsym

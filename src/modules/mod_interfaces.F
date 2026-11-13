@@ -147,6 +147,12 @@ module interfaces
      complex(SP),      intent(out), optional :: E_cmpl(neig)
    end subroutine ODIAGO_driver
 
+   subroutine K_stored_in_a_blacs_matrix_yambo(M_blacs,ncpu_blacs,i_BS_mat,BS_mat_dim,iq)
+     use matrix,        ONLY:PAR_matrix
+     implicit none
+     integer,          intent(in)  :: ncpu_blacs,i_BS_mat,BS_mat_dim,iq
+     type(PAR_matrix), intent(out) :: M_blacs
+   end subroutine K_stored_in_a_blacs_matrix_yambo
 
    subroutine el_density_and_current(E,k,rho,drho,J,bands,force_spatial_inversion)
      use pars,           ONLY:SP
@@ -174,10 +180,11 @@ module interfaces
      integer,  optional, intent(in) ::bands(2)
    end subroutine el_magnetization
    !
-   subroutine el_density_of_states(Xk,Xen,dos_E,DOS_broadening,DOS_bands,dos_value,&
-&                                  USE_the_DbGd,USE_Eo,USE_W,USE_occupations,WF_fac,PDOS_fac)
-     use pars,           ONLY:SP
+   subroutine el_density_of_states(Xk,Xen,dos_E,DOS_broadening,DOS_bands,dos_value,damp_type,&
+&                     USE_the_DbGd,USE_Eo,USE_W,USE_occupations,WF_fac,PDOS_fac)
+     use pars,           ONLY:SP,schlen
      use electrons,      ONLY:levels
+     use smearing,       ONLY:smear_r
      use R_lattice,      ONLY:bz_samp 
      use electrons,      ONLY:n_spin
      type(bz_samp), intent(in)  :: Xk
@@ -185,6 +192,7 @@ module interfaces
      real(SP),      intent(in)  :: dos_E,DOS_broadening
      integer,       intent(in)  :: DOS_bands(2)
      real(SP),      intent(out) :: dos_value(n_spin)
+     character(schlen), intent(in) :: damp_type
      logical,  optional, intent(in) :: USE_Eo,USE_W,USE_occupations,USE_the_DbGd
      real(SP), pointer, optional, intent(in) :: WF_fac(:,:,:)
      real(SP), pointer, optional, intent(in) :: PDOS_fac(:,:,:)

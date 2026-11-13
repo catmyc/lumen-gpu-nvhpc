@@ -114,6 +114,7 @@ subroutine QP_fit_energies(i_ACTION,bands,en,qp)
    QP_action(i_ACTION)%CTL(i_spin)%E_new_ref  =(/Eoc_new,Eov_new/)
    QP_action(i_ACTION)%CTL(i_spin)%db_scissor = (Ec-Eoc)-(Ev-Eov)
    QP_action(i_ACTION)%CTL(i_spin)%fit_scissor= M_con(1)-M_val(1)
+   !
    QP_action(i_ACTION)%CTL(i_spin)%E(1:2)     =(/M_con(1)+Ec-Eoc,M_con(2)/)
    QP_action(i_ACTION)%CTL(i_spin)%E(3:4)     =(/M_val(1)+Ev-Eov,M_val(2)/)
    !

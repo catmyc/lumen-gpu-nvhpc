@@ -32,8 +32,8 @@ BASIC_LIBS_LD= driver tools memory allocations communicate modules matrices line
 MAIN_LIBS    = $(BASIC_LIBS) interpolate qp_control setup tddft dipoles pol_function qp acfdt bse
 MAIN_LIBS_LD = $(BASIC_LIBS_LD) interpolate qp_control setup tddft dipoles pol_function qp acfdt bse
 
-PJ_PHLIBS    = $(BASIC_LIBS) interpolate qp_control setup tddft dipoles pol_function el-ph exc-ph qp acfdt bse
-PJ_PHLIBS_LD = $(BASIC_LIBS_LD) interpolate qp_control setup tddft dipoles pol_function el-ph bse exc-ph qp acfdt
+PJ_PHLIBS    = $(BASIC_LIBS) interpolate qp_control setup tddft dipoles pol_function el-ph exc-ph raman qp acfdt bse
+PJ_PHLIBS_LD = $(BASIC_LIBS_LD) interpolate qp_control setup tddft dipoles pol_function el-ph bse exc-ph raman qp acfdt
 
 PJ_SCLIBS    = $(MAIN_LIBS) collisions hamiltonian sc
 PJ_SCLIBS_LD = $(MAIN_LIBS_LD) hamiltonian collisions sc
@@ -72,14 +72,14 @@ PJ_FLLIBS_LD = $(PJ_NLLIBS_LD) floquet
 #
 YPP_BASIC_LIBS     = YPPmodules interface qp plotting k-points symmetries bits electrons dipoles
 YPP_BASIC_LIBS_LD  = YPPmodules interface qp plotting k-points symmetries bits electrons dipoles 
-YPP_LIBS           = $(YPP_BASIC_LIBS) excitons
-YPP_LIBS_LD        = $(YPP_BASIC_LIBS_LD) excitons
+YPP_LIBS           = $(YPP_BASIC_LIBS) excitons post_bse
+YPP_LIBS_LD        = $(YPP_BASIC_LIBS_LD) excitons post_bse
 YPPSC_LIBS         = $(YPP_LIBS)
 YPPSC_LIBS_LD      = $(YPP_LIBS_LD)
-YPPPH_LIBS         = $(YPP_BASIC_LIBS) el-ph excitons
-YPPPH_LIBS_LD      = $(YPP_BASIC_LIBS_LD) el-ph excitons
-YPPRT_LIBS         = $(YPP_BASIC_LIBS) real_time excitons
-YPPRT_LIBS_LD      = $(YPP_BASIC_LIBS_LD) real_time excitons
+YPPPH_LIBS         = $(YPP_BASIC_LIBS) el-ph excitons post_bse
+YPPPH_LIBS_LD      = $(YPP_BASIC_LIBS_LD) el-ph excitons post_bse
+YPPRT_LIBS         = $(YPP_BASIC_LIBS) real_time excitons post_bse
+YPPRT_LIBS_LD      = $(YPP_BASIC_LIBS_LD) real_time excitons post_bse
 YPPNL_LIBS         = $(YPPRT_LIBS)
 YPPNL_LIBS_LD      = $(YPPRT_LIBS_LD)
 #

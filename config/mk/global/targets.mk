@@ -5,13 +5,16 @@
 #
 # Authors (see AUTHORS file for details): AM
 #
+ifeq ($(do_a2y),yes)
+  a2y   = a2y
+endif
 ifeq ($(do_p2y),yes)
   p2y   = p2y
 endif
 ifeq ($(do_e2y),yes)
   e2y   = e2y
 endif
-INTERFCS = a2y $(p2y) $(e2y)
+INTERFCS = $(a2y) $(p2y) $(e2y)
 CORE     = yambo ypp $(INTERFCS)
 UTILS    = help changelog dependencies
 CLEANS   = clean distclean clean_all gitclean

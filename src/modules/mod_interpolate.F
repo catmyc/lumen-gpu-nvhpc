@@ -153,13 +153,13 @@ module interpolate
      type(levels),  intent(out), optional  :: CIRCUIT_dE
    end subroutine electrons_bands_interpolate
    !
+   subroutine INTERPOLATION_driver_seed(operation,ID,dims,SEED_k,SEED_E,&
 #if defined _RT
-   subroutine INTERPOLATION_driver_seed(operation,ID,dims,SEED_k,SEED_E,SEED_RT,SEED_QP,SEED_R3,&
-&                                       NEAREST,QUIET,SERIAL)
+&                                       SEED_RT,&
+#endif
+&                                       SEED_QP,SEED_R3,NEAREST,QUIET,SERIAL)
+#if defined _RT
      use real_time,   ONLY:RT_t
-#else
-   subroutine INTERPOLATION_driver_seed(operation,ID,dims,SEED_k,SEED_E,        SEED_QP,SEED_R3,&
-&                                       NEAREST,QUIET,SERIAL)
 #endif
      use pars,        ONLY:SP
      use R_lattice,   ONLY:bz_samp

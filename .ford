@@ -1,16 +1,16 @@
 ---
 project: Lumen
-summary: A Many-Body Physics Code for Excited States and Spectroscopic Properties
 author: Lumen Team
-version: 1.0
+version: 2.2
 output_dir: ./doc/ford_output
 page_dir: ./doc/markdown
 license: gpl
 doc_license: gpl
 github: https://gitlab.com/lumen-code/lumen
 website: https://www.lumen-code.org/
-favicon: ./doc/media/yambo_favicon.png
-summary: <p align="center"><img alt="logo" src="media/yambo_logo.png"></p>
+favicon: ./doc/media/lumen_favicon.png
+mathjax_config: ./doc/mathjax_config.js
+summary: <p align="center"><img alt="logo" src="media/lumen_logo.png"></p>
 media_dir: ./doc/media
 extensions: f90
             F
@@ -18,6 +18,7 @@ fixed_extensions: f
 fpp_extensions: F
 extra_filetypes: c //
 preprocess: False
+include: ./doc/ford_include
 src_dir: ./src
          ./driver
          ./ypp
@@ -26,21 +27,33 @@ src_dir: ./src
 exclude: src/wf_and_fft/scatter_Bamp_incl.F
          src/wf_and_fft/scatter_Gamp_incl.F
          src/wf_and_fft/WF_apply_symm_incl.F
-         src/wf_and_fft/WF_symm_kpoint_incl.F
+         src/wf_and_fft/scatter_Bamp.F
+         src/wf_and_fft/scatter_Gamp.F
+         src/wf_and_fft/WF_apply_symm.F
+         src/modules/mod_mklfft_gpu.F
 macro: DEV_SUB(x)=x
        DEV_VAR(x)=x
        DEV_ATTR= 
 ---
 
+<style>
+  /* smaller project title in the main page */
+  #text h1 { font-size: 1.6rem; }
+</style>
+
+**A Many-Body Physics Code for Excited States and Spectroscopic Properties**, to calculate excited states and response properties from first-principles based on many-body theory.
+
+Lumen @VERSION@ is built on top of Yambo 5.4.
+
 ## Documentation Guide
 
 ### Quick Navigation
-- **[Theory Guide](page/YAMBO_THEORY_README.html)** - Theoretical foundations
-- **[Input Flags Reference](page/INPUT_FLAGS.html)** - All configuration options
-- **[I/O System](page/IO_Quick_Reference.html)** - File formats and architecture
-- **[Memory Management](page/YAMBO_ALLOC_DOCUMENTATION.html)** - Allocation system
-- **[Real-Time Simulations](page/YAMBO_RT_QUICK_REFERENCE.html)** - Time-dependent calculations
-- **[API Reference](modules/index.html)** - Code modules and procedures
+- **[Theory Guide](@GENERAL@page/theory/YAMBO_THEORY_DOCUMENTATION.html)** - Theoretical foundations
+- **[Input Flags Reference](@RELEASE@page/io/INPUT_FLAGS.html)** - All configuration options
+- **[I/O System](@RELEASE@page/io/IO_Quick_Reference.html)** - File formats and architecture
+- **[Memory Management](@RELEASE@page/memory/YAMBO_ALLOC_DOCUMENTATION.html)** - Allocation system
+- **[Real-Time Simulations](@RELEASE@page/realtime/YAMBO_RT_NEGF_QUICK_REFERENCE.html)** - Time-dependent calculations
+- **[API Reference](@RELEASE@lists/modules.html)** - Code modules and procedures
 
 ## Key Features
 
@@ -52,37 +65,37 @@ macro: DEV_SUB(x)=x
 
 ## Theory & Methods
 
-- [YAMBO Theory Documentation](page/YAMBO_THEORY_DOCUMENTATION.html) - Complete theory reference
-- [YAMBO Theory README](page/YAMBO_THEORY_README.html) - Introduction to theoretical framework
-- [YAMBO Theory Visual Guide](page/YAMBO_THEORY_VISUAL_GUIDE.html) - Visual representations
-- [YAMBO Theory Code Examples](page/YAMBO_THEORY_CODE_EXAMPLES.html) - Implementation examples
+- [Yambo 2019 Paper: Theory and Methods](@GENERAL@page/theory/YAMBO_PAPER_2019_THEORY.html) - Summary of the main Yambo paper
+- [YAMBO Theory Documentation](@GENERAL@page/theory/YAMBO_THEORY_DOCUMENTATION.html) - Complete theory reference
+- [YAMBO Theory Visual Guide](@GENERAL@page/theory/YAMBO_THEORY_VISUAL_GUIDE.html) - Visual representations
+- [YAMBO Theory Code Examples](@GENERAL@page/theory/YAMBO_THEORY_CODE_EXAMPLES.html) - Implementation examples
 
 ## Real-Time Capabilities
 
-- [Real-Time Theory Documentation](page/YAMBO_RT_THEORY_DOCUMENTATION.html) - Real-time propagation theory
-- [Real-Time Quick Reference](page/YAMBO_RT_QUICK_REFERENCE.html) - Real-time simulation guide
-- [YPP Real-Time Documentation](page/YPP_RT_DOCUMENTATION.html) - Post-processing tool guide
-- [YPP Real-Time Flowcharts](page/YPP_RT_FLOWCHARTS.html) - Processing workflows
+- [Real-Time Theory Documentation](@GENERAL@page/realtime/YAMBO_RT_THEORY_DOCUMENTATION.html) - Real-time propagation theory
+- [Real-Time NEGF Quick Reference](@RELEASE@page/realtime/YAMBO_RT_NEGF_QUICK_REFERENCE.html) - Real-time simulation guide
+- [YPP Real-Time Documentation](@RELEASE@page/realtime/YPP_RT_DOCUMENTATION.html) - Post-processing tool guide
+- [YPP Real-Time Flowcharts](@RELEASE@page/realtime/YPP_RT_FLOWCHARTS.html) - Processing workflows
 
 ## I/O & Data Management
 
-- [IO System Architecture](page/IO_System_Architecture.html) - Complete I/O infrastructure design
-- [IO System Flowchart](page/IO_System_Flowchart.html) - Visual workflow diagrams
-- [Input Flags Reference](page/INPUT_FLAGS.html) - Complete input flags listing
-- [IO Quick Reference](page/IO_Quick_Reference.html) - Common I/O procedures
+- [IO System Architecture](@RELEASE@page/io/IO_System_Architecture.html) - Complete I/O infrastructure design
+- [IO System Flowchart](@RELEASE@page/io/IO_System_Flowchart.html) - Visual workflow diagrams
+- [Input Flags Reference](@RELEASE@page/io/INPUT_FLAGS.html) - Complete input flags listing
+- [IO Quick Reference](@RELEASE@page/io/IO_Quick_Reference.html) - Common I/O procedures
 
 ## Memory & Allocation System
 
-- [YAMBO Allocation Architecture](page/YAMBO_ALLOC_ARCHITECTURE.html) - Memory management design
-- [YAMBO Allocation Documentation](page/YAMBO_ALLOC_DOCUMENTATION.html) - Complete API reference
-- [YAMBO Allocation Examples](page/YAMBO_ALLOC_EXAMPLES.html) - Practical usage examples
-- [YAMBO Allocation Quick Reference](page/YAMBO_ALLOC_QUICK_REFERENCE.html) - Quick lookup card
+- [YAMBO Allocation Architecture](@RELEASE@page/memory/YAMBO_ALLOC_ARCHITECTURE.html) - Memory management design
+- [YAMBO Allocation Documentation](@RELEASE@page/memory/YAMBO_ALLOC_DOCUMENTATION.html) - Complete API reference
+- [YAMBO Allocation Examples](@RELEASE@page/memory/YAMBO_ALLOC_EXAMPLES.html) - Practical usage examples
+- [YAMBO Allocation Quick Reference](@RELEASE@page/memory/YAMBO_ALLOC_QUICK_REFERENCE.html) - Quick lookup card
 
 ## Advanced Topics
 
-- [Two-Time Green Functions](page/TWO_TIME_GREEN_FUNCTION_RECONSTRUCTION.html) - Advanced correlation methods
-- [Kadanoff-Baym Implementation](page/KADANOFF_BAYM_IMPLEMENTATION.html) - Integro-differential solvers
-- [Formula Quick Reference](page/YAMBO_FORMULAS_QUICK_REFERENCE.html) - Essential equations
+- [Two-Time Green Functions](@GENERAL@page/realtime/TWO_TIME_GREEN_FUNCTION_RECONSTRUCTION.html) - Advanced correlation methods
+- [Kadanoff-Baym Implementation](@RELEASE@page/realtime/KADANOFF_BAYM_IMPLEMENTATION.html) - Integro-differential solvers
+- [Formula Quick Reference](@GENERAL@page/theory/YAMBO_FORMULAS_QUICK_REFERENCE.html) - Essential equations
 
 ## Support & Resources
 
@@ -93,17 +106,17 @@ macro: DEV_SUB(x)=x
 
 ## Citation
 
-If you use Yambo in your research, please cite:
+If you use Lumen in your research, please cite the main Yambo reference paper, on which Lumen is built:
 
-> Yambo: An ab initio tool for excited state calculations of solids and nanostructures  
-> A. Marini, C. Hogan, M. Grüning, D. Varsano  
-> Computer Physics Communications, 180, 1392 (2009)
+> Many-body perturbation theory calculations using the yambo code  
+> D. Sangalli, A. Ferretti, H. Miranda, C. Attaccalite, I. Marri, E. Cannuccia, P. Melo, M. Marsili, F. Paleari, A. Marrazzo, G. Prandini, P. Bonfà, M. O. Atambo, F. Affinito, M. Palummo, A. Molina-Sánchez, C. Hogan, M. Grüning, D. Varsano, A. Marini  
+> Journal of Physics: Condensed Matter, 31, 325902 (2019), [doi:10.1088/1361-648X/ab15d0](https://doi.org/10.1088/1361-648X/ab15d0)
 
 ## License & Authors
 
-Yambo is distributed under the **GNU General Public License v2.0 (GPL-2.0)**.  
+Lumen is distributed under the **GNU General Public License v2.0 (GPL-2.0)**.  
 See the AUTHORS and COPYING files for details.
 
 ---
 
-**Version**: 5.3 | **Status**: Production | **Last Updated**: 2025
+**Version**: 2.2 | **Status**: Production | **Last Updated**: 2026

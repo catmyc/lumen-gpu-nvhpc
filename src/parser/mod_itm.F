@@ -39,9 +39,10 @@ module it_m
  integer, parameter :: V_nl_optics=10
  integer, parameter :: V_ph=11
  integer, parameter :: V_fl_optics=12
+ integer, parameter :: V_coul=13 
  integer, parameter :: V_all=99
  !
- integer, parameter :: maxrnlvls=60
+ integer, parameter :: maxrnlvls=70
  integer, parameter :: maxflags =70
  integer, parameter :: maxi1vars=100
  integer, parameter :: maxi2vars=50

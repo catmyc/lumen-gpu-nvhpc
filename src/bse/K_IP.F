@@ -9,9 +9,33 @@
 !
 #include<y_memory.h>
 !
+!> Independent-particle (IP) optical response in the e-h transition space.
+!>
+!> Loops over the transition groups of the BSE (`BS_T_grp`) and accumulates, for the
+!> requested observables, the IP residuals \f$R_T\f$ of each transition \f$T=(v,c,k)\f$.
+!> The (e.g. absorption) spectrum is built as
+!> \f[ \epsilon_2^{\rm IP}(\omega) \propto \sum_T f_T\,\frac{|\langle v|\mathbf{d}\cdot\hat e|c\rangle|^2}{\omega-E_T+i\Gamma_T}\f]
+!> with Lorentzian or Gaussian broadening (`BSS_damp_type`). The prefactor contains
+!> \f$ s_{\rm occ}/(2\pi)^3\, d^3k\, 4\pi \f$ (`Co_factor`) and the occupation factor \f$f_T\f$ of the transition.
+!>
+!> Optional pieces:
+!> - Drude intraband term (`X_Drude`) for the absorption.
+!> - Perturbative spin-orbit correction of the transition energies (`BS_perturbative_SOC`).
+!> - Double-grid energies (`BSS_uses_DbGd`) stored as differences from the coarse grid.
+!> - Dipoles in the length (`global_gauge="length"`) or velocity gauge.
+!> - Other observables: JDOS, KERR, magnons, dichroism, spin/orbital magnetization, photoluminescence.
+!> - Sorting of the IP transition energies (`l_BS_esort`).
+!>
+!> The routine returns immediately for pure-TDDFT calculations (`l_bs_fxc`).
+!>
+!> @param[in]    iq    Index of the transferred momentum.
+!> @param[in]    Ken   Energy levels.
+!> @param[in]    Xk    Brillouin-zone sampling.
+!> @param[in]    Dip   Dipole matrix elements.
+!> @param[inout] W_bss Frequency grid and response arrays of the BSE spectra.
 subroutine K_IP(iq,Ken,Xk,Dip,W_bss)
  !
- use pars,          ONLY:SP,IP,pi,cZERO,cONE,cI
+ use pars,          ONLY:SP,IP,pi,cZERO,cONE,cI,schlen
  use frequency,     ONLY:w_samp
  use LIVE_t,        ONLY:live_timing
  use drivers,       ONLY:l_rpa_IP,l_bs_fxc
@@ -36,6 +60,7 @@ subroutine K_IP(iq,Ken,Xk,Dip,W_bss)
  use BS_solvers,    ONLY:B_Hall
  use PHOTOLUM,      ONLY:PL,PL_prefactor,PL_weights
  use units,         ONLY:SPEED_OF_LIGHT
+ use smearing,      ONLY:delta_rep
  use stderr,        ONLY:STRING_same
  use y_memory_alloc
  !
@@ -52,6 +77,7 @@ subroutine K_IP(iq,Ken,Xk,Dip,W_bss)
  integer           ::i_T_g,i_T,n_SOC,i_pert_SOC,i_res_ares,i_sort,nVAR,Indexes(5)
  real(SP)          ::f_eh,f_eh_PL(2),res_PL(2)
  logical           ::dip_r_gspace
+ character(schlen) ::OBS
  complex(SP)       ::res_abs,E_plus_W0,E_plus_W(2/n_sp_pol),Z_eh,E_eh,g_fac
  !
  integer       :: i_ColFG
@@ -77,6 +103,11 @@ subroutine K_IP(iq,Ken,Xk,Dip,W_bss)
  !
  !...Drude
  if(l_BS_abs) call X_Drude(1,Ken,Xk,W_bss,BSS_Wd,X_drude_term)
+ !
+ ! Check Damping
+ !---------------
+ if(trim(W_bss%damp_type)/="Lorentzian".and.trim(W_bss%damp_type)/="Gaussian")  &
+&  call error("Unknown damping model")
  !
  ! Prefactors
  !------------
@@ -296,17 +327,19 @@ subroutine K_IP(iq,Ken,Xk,Dip,W_bss)
        if(trim(global_gauge)=='velocity') g_fac=Co_factor/E_plus_W(i_pert_SOC)**2
        !
        if (l_BS_jdos) then
-         Joint_DOS(:,3) =Joint_DOS(:,3)+(-1._SP)**(i_res_ares)/(W_bss%p(:)-E_plus_W(i_pert_SOC))
+         Joint_DOS(:,3) =Joint_DOS(:,3)+(-1._SP)**(i_res_ares)*delta_rep(W_bss%p(:),E_plus_W(i_pert_SOC),'r'& 
+&  ,W_bss%damp_type)
          if (BS_K_anti_resonant.and.l_BS_ares_from_res) then
-           Joint_DOS(:,3) =Joint_DOS(:,3) +    1._SP/(W_bss%p(:)+conjg(E_plus_W(i_pert_SOC)))
+           Joint_DOS(:,3) =Joint_DOS(:,3) - delta_rep(W_bss%p(:),E_plus_W(i_pert_SOC),'Ra',W_bss%damp_type)
          endif
        endif
        !
        if (l_BS_abs) then
          do i_ColFG=1,BS_nkFGbz_in_Tgrp(i_T_g)
-           Resp_ii(:,3)=Resp_ii(:,3)-res_abs/(W_bss%p(:)-E_plus_W(i_pert_SOC)-E_DbGd(i_ColFG))
+           Resp_ii(:,3)=Resp_ii(:,3)-res_abs*delta_rep(W_bss%p(:),E_plus_W(i_pert_SOC)+E_DbGd(i_ColFG),'r',W_bss%damp_type)
            if (BS_K_anti_resonant.and.l_BS_ares_from_res) then
-             Resp_ii(:,3)=Resp_ii(:,3)+conjg(res_abs)/(W_bss%p(:)+conjg(E_plus_W(i_pert_SOC)+E_DbGd(i_ColFG)))
+             Resp_ii(:,3)=Resp_ii(:,3)-conjg(res_abs)*delta_rep(W_bss%p(:),E_plus_W(i_pert_SOC)+E_DbGd(i_ColFG),'Ra' &
+&	,W_bss%damp_type)
            endif
          enddo
        endif
@@ -320,9 +353,9 @@ subroutine K_IP(iq,Ken,Xk,Dip,W_bss)
        !
        if (l_BS_kerr) then
          !
-         Resp_ij(:,3)=Resp_ij(:,3)-  res_kerr/(W_bss%p(:)-E_plus_W(i_pert_SOC))
+         Resp_ij(:,3)=Resp_ij(:,3) - res_kerr*delta_rep(W_bss%p(:),E_plus_W(i_pert_SOC),'r',W_bss%damp_type)
          if (BS_K_anti_resonant.and.l_BS_ares_from_res) then
-           Resp_ij(:,3)=Resp_ij(:,3)+conjg(res_kerr)/(W_bss%p(:)+conjg(E_plus_W(i_pert_SOC)))
+           Resp_ij(:,3)=Resp_ij(:,3)-conjg(res_kerr)*delta_rep(W_bss%p(:),E_plus_W(i_pert_SOC),'Ra',W_bss%damp_type)
          endif
          !
          ! Anomalous Hal term, Eq.(1.12) PRB 48, 11705 (1993)
@@ -341,32 +374,32 @@ subroutine K_IP(iq,Ken,Xk,Dip,W_bss)
        endif
        !
        if (l_BS_dichroism) then
-         X_dichroism(:,3)=X_dichroism(:,3)-res_dich/(W_bss%p(:)-E_plus_W(i_pert_SOC)) 
+         X_dichroism(:,3)=X_dichroism(:,3)-res_dich*delta_rep(W_bss%p(:),E_plus_W(i_pert_SOC),'r',W_bss%damp_type) 
          if (BS_K_anti_resonant.and.l_BS_ares_from_res) then
-           X_dichroism(:,3)=X_dichroism(:,3)+res_dich/(W_bss%p(:)+conjg(E_plus_W(i_pert_SOC))) ! DS to check conjg factor
+           X_dichroism(:,3)=X_dichroism(:,3)-res_dich*delta_rep(W_bss%p(:),E_plus_W(i_pert_SOC),'Ra',W_bss%damp_type) ! DS to check conjg factor
          endif
        endif
        !
        if (l_BS_magnons) then
-         X_magnons(:,1,3)=X_magnons(:,1,3)-res_magn(1)/(W_bss%p(:)-E_plus_W(i_pert_SOC))
-         X_magnons(:,2,3)=X_magnons(:,2,3)-res_magn(2)/(W_bss%p(:)-E_plus_W(i_pert_SOC))
+         X_magnons(:,1,3)=X_magnons(:,1,3)-res_magn(1)*delta_rep(W_bss%p(:),E_plus_W(i_pert_SOC),'r',W_bss%damp_type)
+         X_magnons(:,2,3)=X_magnons(:,2,3)-res_magn(2)*delta_rep(W_bss%p(:),E_plus_W(i_pert_SOC),'r',W_bss%damp_type)
          if (BS_K_anti_resonant.and.l_BS_ares_from_res) then
-           X_magnons(:,1,3)=X_magnons(:,1,3)+conjg(res_magn(2))/(W_bss%p(:)+conjg(E_plus_W(i_pert_SOC)))
-           X_magnons(:,2,3)=X_magnons(:,2,3)+conjg(res_magn(1))/(W_bss%p(:)+conjg(E_plus_W(i_pert_SOC)))
+           X_magnons(:,1,3)=X_magnons(:,1,3)-conjg(res_magn(2))*delta_rep(W_bss%p(:),E_plus_W(i_pert_SOC),'Ra',W_bss%damp_type)
+           X_magnons(:,2,3)=X_magnons(:,2,3)-conjg(res_magn(1))*delta_rep(W_bss%p(:),E_plus_W(i_pert_SOC),'Ra',W_bss%damp_type)
          endif
        endif
        !
        if (l_BS_mespin) then
-           X_mespin(:,3)=X_mespin(:,3)-res_mespin/(W_bss%p(:)-E_plus_W(i_pert_SOC))
+           X_mespin(:,3)=X_mespin(:,3)-res_mespin*delta_rep(W_bss%p(:),E_plus_W(i_pert_SOC),'r',W_bss%damp_type)
            if (BS_K_anti_resonant.and.l_BS_ares_from_res) then
-             X_mespin(:,3)=X_mespin(:,3)+conjg(res_mespin)/(W_bss%p(:)+conjg(E_plus_W(i_pert_SOC)))
+             X_mespin(:,3)=X_mespin(:,3)-conjg(res_mespin)*delta_rep(W_bss%p(:),E_plus_W(i_pert_SOC),'Ra',W_bss%damp_type)
            endif
        endif
        !
        if (l_BS_meorb) then
-           X_meorb(:,3)=X_meorb(:,3)-res_meorb/(W_bss%p(:)-E_plus_W(i_pert_SOC))
+           X_meorb(:,3)=X_meorb(:,3)-res_meorb*delta_rep(W_bss%p(:),E_plus_W(i_pert_SOC),'r',W_bss%damp_type)
            if (BS_K_anti_resonant.and.l_BS_ares_from_res) then
-             X_meorb(:,3)=X_meorb(:,3)+conjg(res_meorb)/(W_bss%p(:)+conjg(E_plus_W(i_pert_SOC)))
+             X_meorb(:,3)=X_meorb(:,3)-conjg(res_meorb)*delta_rep(W_bss%p(:),E_plus_W(i_pert_SOC),'Ra',W_bss%damp_type)
            endif
        endif
      enddo
@@ -467,9 +500,19 @@ subroutine K_IP(iq,Ken,Xk,Dip,W_bss)
  !
  if (l_BS_meorb) X_meorb(:,3)=X_meorb(:,3)*(-1._SP*Co_factor/(8._SP*pi))
  !
- if (     l_rpa_IP) call K_OUTPUT(iq,W_bss,"open dump IP close reset","optics kerr magnons PL dichroism &
-&                                                                      mespin meorb")
- call K_OUTPUT(iq,W_bss,"open dump close reset bare","E_IP E_INDX_IP")
+ if (     l_rpa_IP) then
+   OBS="optics kerr magnons PL dichroism mespin meorb"
+   call K_output_init(iq,"open","IP",OBS)
+   call K_output_dump(iq,W_bss,"IP",OBS)
+   call K_output_fins("close",OBS)
+   call K_output_fins("reset",OBS)
+ endif
+ !
+ OBS="E_IP E_INDX_IP"
+ call K_output_init(iq,"open","bare",OBS)
+ call K_output_dump(iq,W_bss,"bare",OBS)
+ call K_output_fins("close",OBS)
+ call K_output_fins("reset",OBS)
  !
  ! Clean
  ! 

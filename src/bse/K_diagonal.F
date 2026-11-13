@@ -9,6 +9,19 @@
 !
 #include<y_memory.h>
 !
+!> Manipulate the diagonal and the normalization of the BSE matrix.
+!>
+!> Depending on the keywords contained in the string `what` the routine
+!> - `add_E` (ScaLAPACK storage) / `rm_E` (standard storage): adds or removes the e-h
+!>   energies \f$E_T - i\Gamma_T\f$ on the diagonal of the BSE matrix (with
+!>   \f$-(E_T-i\Gamma_T)^*\f$ for the anti-resonant block when coupling is included);
+!> - `rm_OCC`: removes the occupation factors, i.e. divides the matrix elements by
+!>   \f$\sqrt{f_T f_{T'}}\f$ and fixes the phase factor of the resonant/coupling blocks;
+!> - `DIAG`: moves the diagonal of the kernel into `BS_diagonal` and zeroes it in the matrix
+!>   (unless `BSSInvKdiag` is set), as needed by the inversion/perturbative solvers.
+!>
+!> @param[in] iq   Index of the transferred momentum.
+!> @param[in] what String with one or more of the keywords above.
 subroutine K_diagonal(iq,what)
  !
  use pars,           ONLY:SP,cZERO,cI
@@ -155,7 +168,16 @@ subroutine K_diagonal(iq,what)
 end subroutine K_diagonal
 !
 !
+!> Add the e-h energies on the diagonal of a distributed (BLACS/ScaLAPACK) BSE matrix.
+!>
+!> Each local diagonal element receives \f$E_T - i\Gamma_T\f$ (the damping
+!> \f$\Gamma_T\f$ is used only if `BSS_eh_W` is allocated); for the coupling
+!> block \f$(E_T - i\Gamma_T)^*\f$ is added when `BSE_mode` contains `coupling`.
+!>
+!> @param[inout] M_blacs Distributed BSE matrix.
 subroutine K_add_E_diagonal_slk(M_blacs)
+ !
+ ! Add eh energies on the diagonal of a distributed SLK BSE matrix.
  !
  use pars,           ONLY:SP,cI
  use BS_solvers,     ONLY:BSS_eh_E,BSS_eh_W
@@ -173,7 +195,7 @@ subroutine K_add_E_diagonal_slk(M_blacs)
  complex(SP)      :: E_plus_W
  !
  rows=(/max(M_blacs%rows(1),M_blacs%cols(1)),min(M_blacs%rows(2),M_blacs%cols(2))/)
- l_cpl=index(BSE_mode,'coupling')
+ l_cpl=index(BSE_mode,'coupling')>0
  !
  do i_r=rows(1),rows(2)
    !

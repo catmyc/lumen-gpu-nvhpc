@@ -73,17 +73,18 @@ subroutine EXCPH_lifetime(k,q,X)
  use parser_m,       ONLY:parser
  use com,            ONLY:msg,of_open_close
  use X_m,            ONLY:X_t
+ use smearing,       ONLY:smear_r
  use IO_int,         ONLY:io_control
  use IO_m,           ONLY:manage_action,OP_RD,REP,RD_CL_IF_END,DUMP, VERIFY
  use EXCPH,          ONLY:EXCPH_sum,EXCPH_states,BS_E,BS_all_E,BS_E_in,L_damping,n_exc_in, &
-&                         EXC_LifeTime,min_EXC_E,EXCPH_Gkkp_sq,DB_Q_map,l_no_matrix_elements, &
+&                         EXC_LifeTime,min_EXC_E,DB_Q_map,l_no_matrix_elements, &
 &                         RESIDUALS_and_EIGENVALUES_alloc,RESIDUALS_and_EIGENVALUES_free,alphaQ, &
-&                         l_EXCPH_offdiago,EXCPH_Gkkp,EXC_LineWidth 
+&                         l_EXCPH_offdiago,EXCPH_Gkkp,EXC_LineWidth,DmType
  use ELPH,           ONLY:use_PH_DbGd,elph_branches,FAN_deltaE_treshold,Q_io_map
  use BS_solvers,     ONLY:deg_exc_thrshld
  use vec_operate,    ONLY:degeneration_finder,iku_v_norm,iku_v_2D_norm,degeneration_average
  use frequency,      ONLY:w_samp
- use stderr,         ONLY:intc
+ use stderr,         ONLY:intc,STRING_match
  use parallel_m,     ONLY:PP_indexes,myid,PP_indexes_reset
  use parallel_int,   ONLY:PP_redux_wait,PARALLEL_index
  use LIVE_t,         ONLY:live_timing
@@ -129,7 +130,10 @@ subroutine EXCPH_lifetime(k,q,X)
  ! Allocations 
  !
  call RESIDUALS_and_EIGENVALUES_alloc(q)
-
+ !
+ !Check daming
+ if(trim(DmType)/="Lorentzian".and.trim(DmType)/="Gaussian".and.trim(DmType)/="FermiDer")  &
+&  call error("Unknown damping model")
  !
  ! Load excitonic energies 
  !
@@ -217,7 +221,7 @@ subroutine EXCPH_lifetime(k,q,X)
        do il=elph_branches(1),elph_branches(2)
          !
          ! Intraband terms only (lifetimes)
-         ExcPhM=EXCPH_Gkkp_sq(il,i_beta,i_alpha)
+         ExcPhM=REAL(EXCPH_Gkkp(il,i_beta,i_alpha),SP)**2+AIMAG(EXCPH_Gkkp(il,i_beta,i_alpha))**2
          ! Including interband terms (linewidths)
          if (l_EXCPH_offdiago) then
            !
@@ -355,7 +359,7 @@ subroutine EXCPH_lifetime(k,q,X)
   function Simple_pole()
     use EXCPH,          ONLY:min_EXC_E,DB_Q_map
     use ELPH,           ONLY:FAN_deltaE_treshold,PH_freqs_sq,Q_io_map
-    use functions,      ONLY:bose_f,boltzman_f,Lorentzian_func
+    use functions,      ONLY:bose_f,boltzman_f
     use units,          ONLY:HA2EV
     implicit none
     !
@@ -386,8 +390,9 @@ subroutine EXCPH_lifetime(k,q,X)
     !
     F_boltz=boltzman_f(E_beta-min_EXC_E)  ! Bose function? Boltzman function?
     !
-    Simple_pole=(1._SP+N_bose+F_boltz)*Lorentzian_func(E_alpha-E_beta-ph_E,L_damping) &
-&                    +(N_bose-F_boltz)*Lorentzian_func(E_alpha-E_beta+ph_E,L_damping)
+    Simple_pole=(1._SP+N_bose+F_boltz)*smear_r(E_alpha-E_beta-ph_E,L_damping,DmType) &
+&                    +(N_bose-F_boltz)*smear_r(E_alpha-E_beta+ph_E,L_damping,DmType)
+     
     !
     ! DEBUG <
     ! write(200+i_alpha,*) E_alpha*HA2EV,E_beta*HA2EV,ph_E*HA2EV
@@ -398,7 +403,7 @@ subroutine EXCPH_lifetime(k,q,X)
   function DbGrid_pole()
     use EXCPH,          ONLY:min_EXC_E_DbGd,EXC_E_DbGd
     use ELPH,           ONLY:FAN_deltaE_treshold,PH_freqs,PH_freqs_sq,Q_io_map
-    use functions,      ONLY:bose_f,boltzman_f,Lorentzian_func
+    use functions,      ONLY:bose_f,boltzman_f
     implicit none
     !
     real(SP) :: DbGrid_pole
@@ -454,8 +459,8 @@ subroutine EXCPH_lifetime(k,q,X)
       N_bose  =bose_f(ph_E)
       F_boltz=boltzman_f(E_beta-min_EXC_E_DbGd)  ! Bose function? Boltzman function?
       !
-      DbGrid_pole=DbGrid_pole+(1._SP+N_bose+F_boltz)*Lorentzian_func(E_alpha-E_beta-ph_E,L_damping) &
-&                                  +(N_bose-F_boltz)*Lorentzian_func(E_alpha-E_beta+ph_E,L_damping)
+      DbGrid_pole=DbGrid_pole+(1._SP+N_bose+F_boltz)*smear_r(E_alpha-E_beta-ph_E,L_damping,DmType) &
+&                                  +(N_bose-F_boltz)*smear_r(E_alpha-E_beta+ph_E,L_damping,DmType)
       !
     enddo
     !

@@ -9,6 +9,26 @@
 !
 #include<y_memory.h>
 !
+!> Dispatcher of the BSE solvers.
+!>
+!> After making sure that the BSE kernel is available in memory (otherwise it is read from disk with `K_restart`),
+!> the routine runs, according to the `BSEmode`/`BSSmod` input, one or more of
+!> - **Diagonalization** (`run_Diago`, `run_Diagx`, `run_Chase`, `run_Slepc`): LAPACK/ScaLAPACK, ChASE or SLEPC
+!>   solvers, called through `K_diago_driver`. They give the excitonic eigenvalues and eigenvectors;
+!> - **Inversion** (`run_inversion`): direct inversion of \f$\omega-H\f$ at each frequency (`K_inversion_driver`);
+!> - **Haydock** (`run_Haydock`): iterative Lanczos-like algorithm (`K_Haydock`), called once for every
+!>   requested observable (optics, KERR, magnons, dichroism, spin/orbital magnetization).
+!>   The Haydock solver and the inversion can run in the same job, but perturbative SOC needs eigenvectors
+!>   and is therefore incompatible with them.
+!>
+!> Workspace of the solvers and the kernel blocks are freed at the end.
+!>
+!> @param[in]    iq       Index of the transferred momentum.
+!> @param[in]    Ken      Energy levels.
+!> @param[in]    Xk       Brillouin-zone sampling.
+!> @param[in]    q        Transferred-momentum sampling.
+!> @param[inout] X_static Static screening.
+!> @param[inout] W_bss    Frequency grid and spectra of the BSE.
 subroutine K_solvers(iq,Ken,Xk,q,X_static,W_bss)
  !
  use stderr,         ONLY:intc

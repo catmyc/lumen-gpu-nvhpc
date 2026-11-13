@@ -8,7 +8,7 @@
 !
 #include<y_memory.h>
 !
-subroutine EXCPH_gkkp_eval(iq_s,iq_bz,il,k,q,ID_gkkp)
+subroutine EXCPH_gkkp_eval(iq_s,iq_bz,il,k,q,beta_range)
  !! **EXCPH_gkkp_eval - Core Exciton-Phonon Matrix Element Computation**
  !!
  !! Computes the exciton-phonon matrix element for a specific q-point and phonon
@@ -26,12 +26,15 @@ subroutine EXCPH_gkkp_eval(iq_s,iq_bz,il,k,q,ID_gkkp)
  !!   1. Compute xi Terms (intermediate results):
  !!      - \xi^{hole}: Hole scattering contribution
  !!        \xi^{hole}_H = \sum_{v'} g_{c,v'}(k,q) * A*_{H'}(\beta)
- !!      - \xi^{elec}: Electron scattering contribution  
+ !!      - \xi^{elec}: Electron scattering contribution
  !!        \xi^{elec}_H = \sum_{c'} g_{c',c}(k+q,q) * A*_{H'}(\beta)
  !!      where g are electron-phonon matrix elements normalized by \sqrt{(2\omega_\nu)}
+ !!      Both contributions are accumulated with opposite signs into a single
+ !!      Xi(H,beta)=\xi^{hole}-\xi^{elec}, and g is looked up once per scattering
+ !!      channel and reused for all beta states.
  !!
- !!   2. Compute Final Coupling:
- !!      G^{exc}_{\alpha,\beta} = \sum_H A_{H}(\alpha) * [\xi^{hole}_H - \xi^{elec}_H]
+ !!   2. Compute Final Coupling (single GEMM over the H index):
+ !!      G^{exc}_{\alpha,\beta} = \sum_H A_{H}(\alpha) * Xi(H,\beta)
  !!
  !! **Input Parameters**:
  !!   - iq_s: Symmetry-related q-point index
@@ -39,13 +42,18 @@ subroutine EXCPH_gkkp_eval(iq_s,iq_bz,il,k,q,ID_gkkp)
  !!   - il: Phonon branch index
  !!   - k: k-point grid
  !!   - q: q-point grid
- !!   - ID_gkkp: I/O identifier for electron-phonon database
+ !!   - beta_range: first/last scattered exciton state (beta) handled by this MPI
+ !!                 task; the union over tasks must cover EXCPH_sum, and
+ !!                 EXCPH_Gkkp must be reduced (PP_redux) afterwards.
+ !!                 An empty range (beta_range(2)<beta_range(1)) returns at once.
  !!
  !! **Output**:
  !!   - Updates module array EXCPH_gkkp with computed matrix elements
- !!   - Updates EXCPH_gkkp_sq with squared magnitudes for lifetime calculations
  !!
  !! **Key Implementation Details**:
+ !!   - The gkkp fragment for iq_bz (GKKP%dVc) and the phonon frequencies must be
+ !!     read by the CALLER before this routine is invoked (once per q-point,
+ !!     not once per branch as in earlier versions - no I/O happens here).
  !!   - Handles asymmetric momentum transfers: electrons gain q, holes lose q
  !!   - Uses inverse BSS table for efficient index lookups
  !!   - Normalizes by √(2ω_ν) to account for phonon zero-point motion
@@ -54,183 +62,203 @@ subroutine EXCPH_gkkp_eval(iq_s,iq_bz,il,k,q,ID_gkkp)
  !! **References**:
  !!   - Paleari PhD thesis
  !
- use pars,           ONLY:SP,cZERO,rZERO,cONE
- !use D_lattice,      ONLY:sop_inv,sop_tab
- use R_lattice,      ONLY:bz_samp!,qindx_C
- use BS_solvers,     ONLY:io_BSS_diago,BSS_eh_table_m1,BSS_eh_table,BSS_free
- use IO_m,           ONLY:NONE,OP_APP_CL,OP_RD_CL,DUMP,OP_RD,RD_CL_IF_END,OP_WR_CL, &
-&                         deliver_IO_error_message,manage_action,RD
- use IO_int,         ONLY:io_control
+ use pars,           ONLY:SP,cZERO,cONE
+ use R_lattice,      ONLY:bz_samp
+ use BS_solvers,     ONLY:BSS_eh_table_m1,BSS_eh_table
  use BS,             ONLY:BS_H_dim,BS_bands
- use ELPH,           ONLY:ph_freqs_sq,elph_branches,FAN_deltaE_treshold,GKKP,Q_io_map,K_io_map
- use EXCPH,          ONLY:BS_mat_in,BS_mat_out,EXCPH_gkkp,EXCPH_gkkp_sq,Xi,BSS_eh_table_in,&
-&                         EXCPH_states,EXCPH_sum,k_plus_q_table,EXCPH_kthresh,&
+ use ELPH,           ONLY:ph_freqs_sq,FAN_deltaE_treshold,GKKP,Q_io_map,K_io_map
+ use EXCPH,          ONLY:BS_mat_in,BS_mat_out,EXCPH_gkkp,BSS_eh_table_in,&
+&                         EXCPH_states,k_plus_q_table,EXCPH_kthresh,&
 &                         l_const_elph,l_abs_elph,l_abs_exc,l_elec_only,l_hole_only
+ use wrapper,        ONLY:M_by_M
  !
  use y_memory_alloc
  !
  implicit none
  !
  type(bz_samp) ::k,q
- integer, intent(in)    :: iq_s,iq_bz,il!,iq
- integer, intent(inout) :: ID_gkkp
+ integer, intent(in)    :: iq_s,iq_bz,il
+ integer, intent(in)    :: beta_range(2)
  !
  ! Work Space
  !
- integer                 :: io_err,i_H,i_Hp,i_alpha,iq_db,ik_db,&
-&                           iv,ic,ik_bz,ivp,icp,i_beta,ik_plus_iq_bz,IO_ACT, &
-&                           iv_in,ic_in,ik_bz_in,i_sp_c,i_sp_v,i_sp_c_in,i_sp_v_in
- real(SP)                :: ph_E
- complex(SP)             :: elph_gkkp,EXC_out,EXC_in
- integer, external       :: io_ELPH
+ integer                 :: i_H,i_Hp,i_alpha,iq_db,ik_db,&
+&                           iv,ic,ik_bz,ivp,icp,i_beta,ik_plus_iq_bz,&
+&                           i_sp_c,i_sp_v,n_beta,n_alpha,ib1,ib2,nb_here,nb_alloc
+ real(SP)                :: ph_E,sq2E_m1
+ complex(SP)             :: elph_gkkp,EXC_out
+ complex(SP),allocatable :: Xi(:,:),Gkkp_blk(:,:)
+ logical, save           :: l_tables_checked=.FALSE.
  !
- ! Loop scheme: 
- !  for each (iq_bz, il) from gkkp_driver:
- !  -> i_beta  ->i_H
- !             ->ivp [Calculate Xi(1), sum over ivp, hole contribution]
- !             ->icp [Calculate Xi(2), sum over icp, elec contribution]
- !             ->i_alpha ->i_H [Calculate Gkkp(iq,il;i_beta,i_alpha), sum over i_H]
- Xi=cZERO
+ ! Beta block width: the local beta states are processed in blocks of (at
+ ! most) n_beta_blk, so that the Xi work array stays bounded to
+ ! BS_H_dim*n_beta_blk complex numbers whatever the number of MPI tasks.
+ ! The el-ph elements are still fetched once per scattering channel and
+ ! reused for all the states of a block, and the final contraction stays
+ ! BLAS-3 (one GEMM per block).
  !
- elph_gkkp=cONE
+ integer, parameter      :: n_beta_blk=32
  !
+ ! Loop scheme, for each (iq_bz,il) coming from the caller:
+ !  -> beta blocks of (at most) n_beta_blk states:
+ !     -> i_H (OpenMP)  ->ivp [hole contribution,     Xi(i_H,b)+=g*A*(beta)]
+ !                      ->icp [electron contribution, Xi(i_H,b)-=g*A*(beta)]
+ !     -> GEMM: Gkkp(il,beta,alpha) = sum_H A_in(H,alpha)*Xi(H,b)
+ !
+ n_beta =beta_range(2)-beta_range(1)+1
+ n_alpha=EXCPH_states(2)-EXCPH_states(1)+1
+ if (n_beta<=0) return
  !
  ! elph_gkkp(:,ib,ob,ik_bz) = < ib k | dV_ql | ob k - q >
  !
  ! with k and q in the BZ
  !
- ! El-ph rotated or nosym. The wfc gauge and rotation phases must match WF_phases. 
+ ! El-ph rotated or nosym. The wfc gauge and rotation phases must match WF_phases.
  !
  iq_db=Q_io_map(iq_bz)
- IO_ACT=RD
- if(il==elph_branches(2)) IO_ACT=manage_action(RD_CL_IF_END,iq_bz,1,q%nbz)
- !
- call io_control(ACTION=IO_ACT,SEC=(/iq_db+1/),ID=ID_gkkp)
- io_err=io_ELPH(ID_gkkp,'gkkp_expanded')
- if(io_err/=0) call error(" Error reading gkkp_expanded") 
  !
  ph_E=sqrt(abs(ph_freqs_sq(iq_db,il)))
  !
  if (ph_E<FAN_deltaE_treshold) return
  !
- do i_beta=EXCPH_sum(1),EXCPH_sum(2)
-   !
-   Xi=cZERO
-   !
-   !write(iq_bz*1000+i_beta,*) iq_bz,i_beta,iq_s
-   !
+ sq2E_m1=1._SP/sqrt(2._SP*ph_E)
+ !
+ ! One-time consistency check between the Lin and Lout transition tables
+ ! (was previously repeated for every matrix element)
+ !
+ if (.not.l_tables_checked) then
    do i_H=1,BS_H_dim
-     !
-     ! K = (ik_bz,iv,ic)
-     !
-     ik_bz = BSS_eh_table(i_H,1)
-     iv    = BSS_eh_table(i_H,2)
-     ic    = BSS_eh_table(i_H,3)
-     i_sp_c= BSS_eh_table(i_H,4)
-     i_sp_v= BSS_eh_table(i_H,5)
-     !
-     ! only sum k-points up to the shell with radius EXCPH_kthresh (debug only)
-     if (EXCPH_kthresh>0._SP) then
-       if (norm2(k%ptbz(ik_bz,:)) > EXCPH_kthresh ) cycle
-     endif
-     !
-     !ik_minus_iq_bz = qindx_C(ik_bz,iq_bz,1)      ! K_bz-Q_bz
-     !
-     ik_plus_iq_bz  = k_plus_q_table(ik_bz,iq_bz) ! K_bz+Q_bz
-     !
-     ! 1=DOWN (hole contribution)
-     !========
-     !
+     if (any(BSS_eh_table(i_H,1:5)/=BSS_eh_table_in(i_H,1:5))) &
+&      call error(" Wrong Lin/Lout transition correspondence")
+   enddo
+   l_tables_checked=.TRUE.
+ endif
+ !
+ nb_alloc=min(n_beta,n_beta_blk)
+ YAMBO_ALLOC(Xi,(BS_H_dim,nb_alloc))
+ YAMBO_ALLOC(Gkkp_blk,(nb_alloc,n_alpha))
+ !
+ ! Loop over the beta blocks: [ib1:ib2] global state indices,
+ ! stored in the local columns 1:nb_here of Xi
+ !
+ do ib1=beta_range(1),beta_range(2),n_beta_blk
+ !
+ ib2=min(ib1+n_beta_blk-1,beta_range(2))
+ nb_here=ib2-ib1+1
+ !
+ Xi(:,1:nb_here)=cZERO
+ !
+ !$omp parallel do default(shared), schedule(dynamic), &
+ !$omp &   private(i_H,ik_bz,iv,ic,i_sp_c,i_sp_v,ik_plus_iq_bz, &
+ !$omp &           ivp,icp,i_Hp,ik_db,elph_gkkp,i_beta,EXC_out)
+ do i_H=1,BS_H_dim
+   !
+   ! K = (ik_bz,iv,ic)
+   !
+   ik_bz = BSS_eh_table(i_H,1)
+   iv    = BSS_eh_table(i_H,2)
+   ic    = BSS_eh_table(i_H,3)
+   i_sp_c= BSS_eh_table(i_H,4)
+   i_sp_v= BSS_eh_table(i_H,5)
+   !
+   ! only sum k-points up to the shell with radius EXCPH_kthresh (debug only)
+   if (EXCPH_kthresh>0._SP) then
+     if (norm2(k%ptbz(ik_bz,:)) > EXCPH_kthresh ) cycle
+   endif
+   !
+   ik_plus_iq_bz  = k_plus_q_table(ik_bz,iq_bz) ! K_bz+Q_bz
+   !
+   ! 1=DOWN (hole contribution, sign +)
+   !========
+   !
+   if (.not.l_elec_only) then
      do ivp=BS_bands(1),BS_bands(2)
-       !
-       if (l_elec_only) exit
        !
        i_Hp=BSS_eh_table_m1(ik_bz,ivp,ic,i_sp_c,i_sp_v)
        if (i_Hp==0) cycle
        !
+       elph_gkkp=cONE
        if (.not.l_const_elph) then
          ik_db=K_io_map(ik_bz)
-         if(.not.l_abs_elph) elph_gkkp=    GKKP%dVc(il,iv,ivp,ik_db,1) /sqrt(2._SP*ph_E)
-         if(     l_abs_elph) elph_gkkp=abs(GKKP%dVc(il,iv,ivp,ik_db,1))/sqrt(2._SP*ph_E)
+         if(.not.l_abs_elph) elph_gkkp=    GKKP%dVc(il,iv,ivp,ik_db,1) *sq2E_m1
+         if(     l_abs_elph) elph_gkkp=abs(GKKP%dVc(il,iv,ivp,ik_db,1))*sq2E_m1
        endif
        !
-       if (     l_abs_exc) EXC_OUT=  abs(BS_mat_out(i_Hp,i_beta))
-       if (.not.l_abs_exc) EXC_OUT=conjg(BS_mat_out(i_Hp,i_beta))
-       !
-       Xi(i_H,1)=Xi(i_H,1)+elph_gkkp*EXC_OUT
+       do i_beta=ib1,ib2
+         if (     l_abs_exc) EXC_out=  abs(BS_mat_out(i_Hp,i_beta))
+         if (.not.l_abs_exc) EXC_out=conjg(BS_mat_out(i_Hp,i_beta))
+         Xi(i_H,i_beta-ib1+1)=Xi(i_H,i_beta-ib1+1)+elph_gkkp*EXC_out
+       enddo
        !
      enddo
-     !
-     ! 2=UP (electron contribution)
-     !======
-     !
+   endif
+   !
+   ! 2=UP (electron contribution, sign -)
+   !======
+   !
+   if (.not.l_hole_only) then
      do icp=BS_bands(1),BS_bands(2)
-       !
-       if (l_hole_only) exit
        !
        i_Hp=BSS_eh_table_m1(ik_plus_iq_bz,iv,icp,i_sp_c,i_sp_v)
        if (i_Hp==0) cycle
+       !
+       elph_gkkp=cONE
        if (.not.l_const_elph) then
          ik_db=K_io_map(ik_plus_iq_bz)
-         if(.not.l_abs_elph) elph_gkkp=    GKKP%dVc(il,icp,ic,ik_db,1) /sqrt(2._SP*ph_E)
-         if(     l_abs_elph) elph_gkkp=abs(GKKP%dVc(il,icp,ic,ik_db,1))/sqrt(2._SP*ph_E)
+         if(.not.l_abs_elph) elph_gkkp=    GKKP%dVc(il,icp,ic,ik_db,1) *sq2E_m1
+         if(     l_abs_elph) elph_gkkp=abs(GKKP%dVc(il,icp,ic,ik_db,1))*sq2E_m1
        endif
        !
-       if (     l_abs_exc) EXC_OUT=  abs(BS_mat_out(i_Hp,i_beta))
-       if (.not.l_abs_exc) EXC_OUT=conjg(BS_mat_out(i_Hp,i_beta)) 
-       !
-       Xi(i_H,2)=Xi(i_H,2)+elph_gkkp*exc_out 
+       do i_beta=ib1,ib2
+         if (     l_abs_exc) EXC_out=  abs(BS_mat_out(i_Hp,i_beta))
+         if (.not.l_abs_exc) EXC_out=conjg(BS_mat_out(i_Hp,i_beta))
+         Xi(i_H,i_beta-ib1+1)=Xi(i_H,i_beta-ib1+1)-elph_gkkp*EXC_out
+       enddo
        !
      enddo
-     !
-   enddo
+   endif
    !
-   ! Gkkp m.e.
-   !=============
+ enddo
+ !$omp end parallel do
+ !
+ ! Gkkp m.e.
+ !=============
+ !
+ ! EXC_IN: "Left" part of exciton-phonon coupling. The "right" part is its conjugate
+ !
+ ! FIX ME ! Any reason why we use hole-electron instead of the standard elec-hole?
+ !
+ if (.not.l_abs_exc) then
+   !
+   ! Gkkp_blk(beta,alpha) = sum_H Xi(H,beta)*BS_mat_in(H,alpha)
+   !
+   call M_by_M('T','N',nb_here,n_alpha,BS_H_dim,cONE,Xi,BS_H_dim,&
+&              BS_mat_in,BS_H_dim,cZERO,Gkkp_blk,nb_alloc)
    !
    do i_alpha=EXCPH_states(1),EXCPH_states(2)
-     !
-     do i_H=1,BS_H_dim
-       !
-       ! K = (ik_bz,iv,ic)
-       !
-       ik_bz = BSS_eh_table(i_H,1)
-       iv    = BSS_eh_table(i_H,2)
-       ic    = BSS_eh_table(i_H,3)
-       i_sp_c= BSS_eh_table(i_H,4)
-       i_sp_v= BSS_eh_table(i_H,5)
-       !
-       ! K_in = (ik_bz,iv,ic)
-       !
-       ik_bz_in = BSS_eh_table_in(i_H,1)
-       iv_in    = BSS_eh_table_in(i_H,2)
-       ic_in    = BSS_eh_table_in(i_H,3)
-       i_sp_c_in= BSS_eh_table_in(i_H,4)
-       i_sp_v_in= BSS_eh_table_in(i_H,5)
-       !
-       if (ik_bz /= ik_bz_in) call error(" Wrong k correspondence")
-       if (iv    /= iv_in   ) call error(" Wrong iv correspondence")
-       if (ic    /= ic_in   ) call error(" Wrong ic correspondence")
-       if (i_sp_c/= i_sp_c_in) call error(" Wrong i_sp_c correspondence")
-       if (i_sp_v/= i_sp_v_in) call error(" Wrong i_sp_v correspondence")
-       !
-       ! EXC_IN: "Left" part of exciton-phonon coupling. The "right" part is its conjugate
-       !
-       if (     l_abs_exc) EXC_IN=  abs(BS_mat_in(i_H,i_alpha))
-       if (.not.l_abs_exc) EXC_IN=      BS_mat_in(i_H,i_alpha)
-       !
-       ! FIX ME ! Any reason why we use hole-electron instead of the standard elec-hole?
-       !
-       EXCPH_Gkkp(il,i_beta,i_alpha)=EXCPH_Gkkp(il,i_beta,i_alpha)+EXC_IN*(Xi(i_H,1)-Xi(i_H,2))
-       !
+     do i_beta=ib1,ib2
+       EXCPH_Gkkp(il,i_beta,i_alpha)=Gkkp_blk(i_beta-ib1+1,i_alpha-EXCPH_states(1)+1)
      enddo
    enddo
    !
- enddo !Loop i_beta
+ else
+   !
+   ! Debug fallback (AbsExc): |A_in| replaces A_in, no BLAS
+   !
+   do i_alpha=EXCPH_states(1),EXCPH_states(2)
+     do i_beta=ib1,ib2
+       do i_H=1,BS_H_dim
+         EXCPH_Gkkp(il,i_beta,i_alpha)=EXCPH_Gkkp(il,i_beta,i_alpha)+&
+&                                      abs(BS_mat_in(i_H,i_alpha))*Xi(i_H,i_beta-ib1+1)
+       enddo
+     enddo
+   enddo
+   !
+ endif
  !
- ! Compute the squared couplings (to be removed)
+ enddo ! ib1 (beta blocks)
  !
- forall (i_alpha=EXCPH_states(1):EXCPH_states(2),i_beta=EXCPH_sum(1):EXCPH_sum(2)) &
- &  EXCPH_Gkkp_sq(il,i_beta,i_alpha)=REAL(EXCPH_Gkkp(il,i_beta,i_alpha),SP)**2 + AIMAG(EXCPH_Gkkp(il,i_beta,i_alpha))**2
+ YAMBO_FREE(Gkkp_blk)
+ YAMBO_FREE(Xi)
  !
 end subroutine

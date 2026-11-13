@@ -18,7 +18,7 @@ subroutine X_OUTPUT(iq,Xen,Xk,wv,X,spectra)
  use R_lattice,     ONLY:bz_samp,q_norm,bare_qpg,FineGd_desc
  use parallel_m,    ONLY:master_cpu
  use X_m,           ONLY:X_t,Epsilon_ii,EEL,Alpha,X_fxc,&
-&                        eps_2_alpha,X_OUTPUT_messages,X_OUTPUT_driver,X_do_obs,&
+&                        eps_2_alpha,X_OUTPUT_messages,OUTPUT_write_data,X_do_obs,&
 &                        i_G_shift,Q_plus_G_pt,Q_plus_G_sq_modulus
  !
  implicit none
@@ -39,7 +39,7 @@ subroutine X_OUTPUT(iq,Xen,Xk,wv,X,spectra)
  !
  ! Output files init 
  !===================
- call X_OUTPUT_driver("DEF INIT")
+ call OUTPUT_init("")
  !
  ! Observables allocation
  call X_ALLOC_global("ALLOC",wv)
@@ -60,13 +60,13 @@ subroutine X_OUTPUT(iq,Xen,Xk,wv,X,spectra)
  l_eels_from_ext_eps=.not.(trim(X%ordering)=='R'.or.trim(X%ordering)=="T") .and. l_3D
  !
  ! OutPut files...
- if (.not.l_rpa_IP) call X_OUTPUT_driver("keys ALL",IQ=iq,keys="inv "//trim(FXC_type)//" dyson",IG=i_G_shift)
- if (     l_rpa_IP) call X_OUTPUT_driver("keys ALL",IQ=iq,keys="ip",IG=i_G_shift)
+ if (.not.l_rpa_IP) call OUTPUT_refine_filename("ALL","inv "//trim(FXC_type)//" dyson",iq,i_G_shift)
+ if (     l_rpa_IP) call OUTPUT_refine_filename("ALL","ip",iq,i_G_shift)
  !
  ! ... open ...
  ! For some reasons all CPUs go thorugh q=1, even if they should not
  ! See OPTICS_driver. This should be probably changed
- if(iq/=1.or.master_cpu) call X_OUTPUT_driver("open ALL")
+ if(iq/=1.or.master_cpu) call OUTPUT_open_or_close("open","ALL")
  !
  ! Initial Messages
  call X_OUTPUT_messages(iq,Q_plus_G=Q_plus_G_pt,ig=i_G_shift,MORE="X_size")
@@ -98,7 +98,7 @@ subroutine X_OUTPUT(iq,Xen,Xk,wv,X,spectra)
    !
    ! Epsilon. Procedure to get epsilon from Lfull
    if (X_do_obs("eps")) then 
-     Epsilon_ii(:,2)=1._SP-spectra(:,2)/(spectra(:,2)+1._SP)!*fac
+     Epsilon_ii(:,2)=1._SP-spectra(:,2)/(spectra(:,2)+1._SP)! *fac
    endif
    !
    ! Alpha
@@ -163,9 +163,9 @@ subroutine X_OUTPUT(iq,Xen,Xk,wv,X,spectra)
  call X_OUTPUT_messages(iq,GF=allocated(Xen%GreenF),Vnl=X%Vnl_included,ordering=X%ordering)
  !
  ! Descriptors 
- call X_OUTPUT_driver("DESC",DESC=DIP_desc)
- call X_OUTPUT_driver("DESC",DESC=FineGd_desc)
- if (l_bs_fxc) call X_OUTPUT_driver("DESC",DESC=FXC_desc)
+ call OUTPUT_write_desc("",DIP_desc)
+ call OUTPUT_write_desc("",FineGd_desc)
+ if (l_bs_fxc) call OUTPUT_write_desc("",FXC_desc)
  !
  if (     l_rpa_IP) n_data=3
  if (.not.l_rpa_IP) n_data=5
@@ -175,7 +175,7 @@ subroutine X_OUTPUT(iq,Xen,Xk,wv,X,spectra)
    do iw=1,wv%n_freqs
      output_data=(/real(wv%p(iw)),aimag(Epsilon_ii(iw,2)),real(Epsilon_ii(iw,2)),&
 &                  aimag(Epsilon_ii(iw,1)),real(Epsilon_ii(iw,1))/)
-     call X_OUTPUT_driver("WRITE eps",data=output_data(:n_data))
+     call OUTPUT_write_data("eps",data=output_data(:n_data))
    enddo
  endif
  !
@@ -184,7 +184,7 @@ subroutine X_OUTPUT(iq,Xen,Xk,wv,X,spectra)
    Alpha=Alpha*eps_2_alpha
    do iw=1,wv%n_freqs
      output_data=(/real(wv%p(iw)),aimag(Alpha(iw,2)),real(Alpha(iw,2)),aimag(Alpha(iw,1)),real(Alpha(iw,1))/)
-     call X_OUTPUT_driver("WRITE alpha",data=output_data(:n_data))
+     call OUTPUT_write_data("alpha",data=output_data(:n_data))
    enddo
  endif
  !
@@ -192,7 +192,7 @@ subroutine X_OUTPUT(iq,Xen,Xk,wv,X,spectra)
  if (X_do_obs("eel")) then
    do iw=1,wv%n_freqs
      output_data=(/real(wv%p(iw)),aimag(EEL(iw,2)),real(EEL(iw,2)),aimag(EEL(iw,1)),real(EEL(iw,1))/)
-     call X_OUTPUT_driver("WRITE eel",data=output_data(:n_data))
+     call OUTPUT_write_data("eel",data=output_data(:n_data))
    enddo
  endif
  !
@@ -200,11 +200,11 @@ subroutine X_OUTPUT(iq,Xen,Xk,wv,X,spectra)
  if (l_bs_fxc) then
    do iw=1,wv%n_freqs
      output_data(1:3)=(/real(wv%p(iw)),real(X_fxc(iw)*q_norm(iq)**2),aimag(X_fxc(iw)*q_norm(iq)**2)/)
-     call X_OUTPUT_driver("WRITE fxc",data=output_data(:3))
+     call OUTPUT_write_data("fxc",data=output_data(:3))
    enddo
  endif
  !
- call X_OUTPUT_driver("close ALL")
+ call OUTPUT_open_or_close("close","ALL")
  !
  call X_ALLOC_global("FREE",wv)
  !
