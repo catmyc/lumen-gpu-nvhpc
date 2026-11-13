@@ -70,6 +70,8 @@ subroutine SET_defaults(INSTR,IND,OD,COM_DIR)
 &                     elph_bands
  use EXCPH,      ONLY:Lin_path,Lout_path,EXCPH_states,EXCPH_sum,L_damping,EXC_q0,alphaQ, &
 &                     EXCPH_deltaE_treshold,EXCPH_kthresh,DmType
+ use RAMAN,      ONLY:RAMAN_omega_range,RAMAN_broadening,RAMAN_ph_freq_threshold,RAMAN_npol,RAMAN_bands,&
+&                     RAMAN_spect_range,RAMAN_spect_broad,RAMAN_spect_shape,RAMAN_dr,RAMAN_der,RAMAN_dm_flat
 #endif
  use zeros,      ONLY:zero_norm,k_iku_zero,k_rlu_zero,G_iku_zero,G_mod_zero,zero_dfl
  use y_memory,   ONLY:MEMs,LARGE_MEMs,N_MEM_max,N_MEM_SAVE_max,MEM_element_init
@@ -577,6 +579,20 @@ subroutine SET_defaults(INSTR,IND,OD,COM_DIR)
  alphaQ=rZERO
  EXCPH_kthresh=-1. ! If negative, use all kpoints (turn positive only for debug)
  DmType="Lorentzian" 
+ !
+ ! RAMAN
+ !
+ RAMAN_omega_range=(/1.5, 3.0, 10.0/)  ! min, max, npoints (eV)
+ RAMAN_broadening=0.01/HA2EV           ! 10 meV broadening in Hartree
+ RAMAN_dr =(/0.0, 0.0/)                ! Damping FWHM at E1,E2 (all 0 = flat RAMAN_broadening)
+ RAMAN_der=(/0.0, 0.0/)                ! Damping ramp energies E1,E2
+ RAMAN_dm_flat=.false.                 ! set by RAMAN_damping_setup on the flat fallback
+ RAMAN_ph_freq_threshold=5.0*0.12398e-3/HA2EV ! 5 cm-1 in Hartree
+ RAMAN_npol=3
+ RAMAN_bands=(/1,1/)                   ! Default: will be overridden by elph_bands if not set
+ RAMAN_spect_range=(/0.0, 0.0, 0.0/)   ! Stokes axis min, max [cm-1], npts (all 0 = auto)
+ RAMAN_spect_broad=0.1                 ! Peak FWHM [cm-1] (yambopy default)
+ RAMAN_spect_shape="lorentzian"        ! Peak shape (yambopy default)
  !
 #endif
  !

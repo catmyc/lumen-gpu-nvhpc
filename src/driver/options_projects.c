@@ -86,6 +86,12 @@ void options_projects(struct options_struct *options, int *i_opt)
     options[*i_opt].bin="yambo_ph";
     options[*i_opt].yambo_string="excph";
     options[*i_opt].section=desc;
+    *i_opt=*i_opt+1;
+    options[*i_opt].short_desc="Raman Tensor";
+    options[*i_opt].long_opt="raman";
+    options[*i_opt].bin="yambo_ph";
+    options[*i_opt].yambo_string="RamanTensor";
+    options[*i_opt].section=desc;
 
     desc = "Real-Time";
     *i_opt = *i_opt + 1;
