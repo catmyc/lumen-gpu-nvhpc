@@ -105,11 +105,11 @@ Lumen @VERSION@ is built on top of Yambo 5.4.
 
 ## Citation
 
-If you use Yambo in your research, please cite:
+If you use Lumen in your research, please cite the main Yambo reference paper, on which Lumen is built:
 
-> Yambo: An ab initio tool for excited state calculations of solids and nanostructures  
-> A. Marini, C. Hogan, M. Grüning, D. Varsano  
-> Computer Physics Communications, 180, 1392 (2009)
+> Many-body perturbation theory calculations using the yambo code  
+> D. Sangalli, A. Ferretti, H. Miranda, C. Attaccalite, I. Marri, E. Cannuccia, P. Melo, M. Marsili, F. Paleari, A. Marrazzo, G. Prandini, P. Bonfà, M. O. Atambo, F. Affinito, M. Palummo, A. Molina-Sánchez, C. Hogan, M. Grüning, D. Varsano, A. Marini  
+> Journal of Physics: Condensed Matter, 31, 325902 (2019), [doi:10.1088/1361-648X/ab15d0](https://doi.org/10.1088/1361-648X/ab15d0)
 
 ## License & Authors
 
