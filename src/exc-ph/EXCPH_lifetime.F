@@ -77,7 +77,7 @@ subroutine EXCPH_lifetime(k,q,X)
  use IO_int,         ONLY:io_control
  use IO_m,           ONLY:manage_action,OP_RD,REP,RD_CL_IF_END,DUMP, VERIFY
  use EXCPH,          ONLY:EXCPH_sum,EXCPH_states,BS_E,BS_all_E,BS_E_in,L_damping,n_exc_in, &
-&                         EXC_LifeTime,min_EXC_E,EXCPH_Gkkp_sq,DB_Q_map,l_no_matrix_elements, &
+&                         EXC_LifeTime,min_EXC_E,DB_Q_map,l_no_matrix_elements, &
 &                         RESIDUALS_and_EIGENVALUES_alloc,RESIDUALS_and_EIGENVALUES_free,alphaQ, &
 &                         l_EXCPH_offdiago,EXCPH_Gkkp,EXC_LineWidth,DmType
  use ELPH,           ONLY:use_PH_DbGd,elph_branches,FAN_deltaE_treshold,Q_io_map
@@ -221,7 +221,7 @@ subroutine EXCPH_lifetime(k,q,X)
        do il=elph_branches(1),elph_branches(2)
          !
          ! Intraband terms only (lifetimes)
-         ExcPhM=EXCPH_Gkkp_sq(il,i_beta,i_alpha)
+         ExcPhM=REAL(EXCPH_Gkkp(il,i_beta,i_alpha),SP)**2+AIMAG(EXCPH_Gkkp(il,i_beta,i_alpha))**2
          ! Including interband terms (linewidths)
          if (l_EXCPH_offdiago) then
            !
