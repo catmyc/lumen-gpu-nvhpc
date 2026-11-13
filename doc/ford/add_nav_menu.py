@@ -32,9 +32,7 @@ VERSION_SWITCH_JS = r"""
                                    .catch(function () { location.href = fallback; });
   }
   fetch(new URL('versions.json', root)).then(function (r) { return r.json(); }).then(function (db) {
-    var hr = document.createElement('li');
-    hr.innerHTML = '<hr class="dropdown-divider">';
-    menu.appendChild(hr);
+    menu.innerHTML = '';
     db.versions.forEach(function (v) {
       var li = document.createElement('li'), a = document.createElement('a');
       a.className = 'dropdown-item' + (!general && v === current ? ' active' : '');
@@ -161,7 +159,7 @@ def patch_navbar(content, version, depth, site="release"):
             f'<div class="dropdown" id="ford-version-switch" data-version="{version}" data-root="{root}" data-site="{site}">'
             f'<a class="navbar-brand dropdown-toggle" href="{home}" role="button" data-bs-toggle="dropdown" '
             f'aria-expanded="false" title="Switch the version of the documentation">{label}</a>'
-            f'<ul class="dropdown-menu"><li><a class="dropdown-item" href="{home}">Main page</a></li></ul></div>'
+            f'<ul class="dropdown-menu"><li><a class="dropdown-item active" href="{root}{version}/index.html">Lumen {version}</a></li></ul></div>'
         )
     if site == "general":      # no source code in the general site
         content = CODE_NAV_ITEM.sub('', content)
