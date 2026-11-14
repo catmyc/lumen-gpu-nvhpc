@@ -332,11 +332,12 @@ subroutine K_correlation_batched(iq,i_block,i_Tgrp_k,i_Tgrp_p,H_pos_start,mode_n
      !
      if (iq_W_bz/=iq_W_bz_mq.or.iq_W/=iq_W_mq.or.iq_W_s/=iq_W_s_mq) call error("Wrong transferred momentum")
      !
-     if ( (.not.BS_W_is_diagonal) .and. S_contains_TR(iq_W_s) .and. i_space_inv == 0 ) iq_W=q%nibz+iq_W
-     !
      ! q of the screened interaction in the BZ frame of the oscillators, R_W q_W (Cartesian)
+     ! (q%pt only spans the IBZ: this must be done before iq_W is shifted to address the TR copy of W)
      q_W_rot=matmul(rl_sop(:,:,iq_W_s),q%pt(iq_W,:))
      call c2a(v_in=q_W_rot,mode='ki2c')
+     !
+     if ( (.not.BS_W_is_diagonal) .and. S_contains_TR(iq_W_s) .and. i_space_inv == 0 ) iq_W=q%nibz+iq_W
      !
      sb_k_bz(i)=i_k_bz ; sb_p_bz(i)=i_p_bz ; sb_k_s(i)=i_k_s ; sb_p_s(i)=i_p_s
      sb_k_s_m1(i)=i_k_s_m1 ; sb_kp_s(i)=i_kp_s ; sb_kmq_s(i)=i_kmq_s ; sb_pmq_s(i)=i_pmq_s
