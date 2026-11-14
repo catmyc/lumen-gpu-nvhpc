@@ -309,3 +309,79 @@ subroutine K_block_assemble(i_block,i_Tgrp_k,i_Tgrp_p,H_pos_start,coef,mode_now,
  deallocate(sqrt_f_k)
  !
 end subroutine K_block_assemble
+!
+!
+subroutine K_kernel_batched(iq,Xk,q,iHxc,i_block,i_Tgrp_k,i_Tgrp_p,H_pos_start,Co,mode_now,&
+&                           l_matrix_init,l_write_kernel,l_std_alg,win1_ID,win2_ID)
+ !
+ ! Batched counterpart of K_kernel_default: the matrix elements of the exchange (iHxc=1),
+ ! G-space ALDA (iHxc=2) or correlation (iHxc=3) kernel are computed for the whole block
+ ! i_block with a single GEMM (K_exchange_batched, K_tddft_batched, K_correlation_batched)
+ ! and then stored in the block with K_block_assemble.
+ ! Called by K_kernel.
+ !
+ use pars,           ONLY:SP
+ use R_lattice,      ONLY:bz_samp
+ use drivers,        ONLY:l_tddft
+ use global_XC,      ONLY:WF_exx_fraction
+ use BS,             ONLY:BS_T_grp,BS_n_g_exch,BS_n_g_fxc
+ use y_memory_alloc
+ !
+ implicit none
+ !
+ integer,       intent(in) :: iq,iHxc,i_block,i_Tgrp_k,i_Tgrp_p,H_pos_start(2)
+ type(bz_samp), intent(in) :: Xk,q
+ complex(SP),   intent(in) :: Co
+ character(1),  intent(in) :: mode_now
+ logical,       intent(in) :: l_matrix_init,l_write_kernel,l_std_alg
+ integer,       intent(in) :: win1_ID,win2_ID
+ !
+ ! Work Space
+ !
+ complex(SP), allocatable :: H_kernel_batched(:,:)
+ complex(SP)              :: H_coef
+ !
+ external :: K_correlation_batched,K_block_tables,K_block_assemble
+ !
+ interface
+   subroutine K_exchange_batched(iq,mode,BS_n_g,BS_T_grp_k,BS_T_grp_p,H_x_batched)
+     use pars,         ONLY:SP
+     use BS,           ONLY:BS_T_group
+     integer,                  intent(in)  :: iq,BS_n_g
+     character(*),             intent(in)  :: mode
+     type(BS_T_group), target, intent(in)  :: BS_T_grp_k,BS_T_grp_p
+     complex(SP),              intent(out) :: H_x_batched(BS_T_grp_k%size,BS_T_grp_p%size)
+   end subroutine K_exchange_batched
+   subroutine K_tddft_batched(mode,BS_n_g,BS_T_grp_k,BS_T_grp_p,H_tddft_batched)
+     use pars,         ONLY:SP
+     use BS,           ONLY:BS_T_group
+     integer,                  intent(in)  :: BS_n_g
+     character(*),             intent(in)  :: mode
+     type(BS_T_group), target, intent(in)  :: BS_T_grp_k,BS_T_grp_p
+     complex(SP),              intent(out) :: H_tddft_batched(BS_T_grp_k%size,BS_T_grp_p%size)
+   end subroutine K_tddft_batched
+ end interface
+ !
+ YAMBO_ALLOC(H_kernel_batched,(BS_T_grp(i_Tgrp_k)%size,BS_T_grp(i_Tgrp_p)%size))
+ !
+ if (iHxc==1) call K_exchange_batched(iq,mode_now,BS_n_g_exch,BS_T_grp(i_Tgrp_k),BS_T_grp(i_Tgrp_p),H_kernel_batched)
+ if (iHxc==2) call K_tddft_batched(mode_now,BS_n_g_fxc,BS_T_grp(i_Tgrp_k),BS_T_grp(i_Tgrp_p),H_kernel_batched)
+ if (iHxc==3) call K_correlation_batched(iq,i_block,i_Tgrp_k,i_Tgrp_p,H_pos_start,mode_now,Xk,q,l_std_alg,&
+&                                         win1_ID,win2_ID,H_kernel_batched)
+ !
+ call K_block_tables(i_block,i_Tgrp_k,i_Tgrp_p,H_pos_start,mode_now)
+ !
+ ! Matrix element = sqrt(f_k) (H_x*Co-H_c) sqrt(f_p), with H_x=0 for the correlation
+ !
+ H_coef=Co
+ if (iHxc==3) then
+   H_coef=-cmplx(1._SP,0._SP,SP)
+   if (l_tddft.and.WF_exx_fraction>0._SP) H_coef=-cmplx(WF_exx_fraction,0._SP,SP)
+ endif
+ !
+ call K_block_assemble(i_block,i_Tgrp_k,i_Tgrp_p,H_pos_start,H_coef,mode_now,&
+&                      l_matrix_init,l_write_kernel,H_kernel_batched)
+ !
+ YAMBO_FREE(H_kernel_batched)
+ !
+end subroutine K_kernel_batched
