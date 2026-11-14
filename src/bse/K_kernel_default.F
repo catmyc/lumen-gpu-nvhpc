@@ -316,7 +316,8 @@ subroutine K_kernel_default(iq,Xk,q,iHxc,i_block,i_Tgrp_k,i_Tgrp_p,H_pos_start,C
          ! Correlations
          if (iHxc==3) then
            ! q of the screened interaction in the BZ frame of the oscillators, R_W q_W (Cartesian)
-           q_W_rot=matmul(rl_sop(:,:,iq_W_s),q%pt(iq_W,:))
+           ! (q%pt only spans the IBZ, while iq_W can be shifted by q%nibz to address the TR copy of W)
+           q_W_rot=matmul(rl_sop(:,:,iq_W_s),q%pt(modulo(iq_W-1,q%nibz)+1,:))
            call c2a(v_in=q_W_rot,mode='ki2c')
            if (l_std_alg)       H_c=K_correlation_kernel_std(i_block,i_p,i_pmq, &
 &                                   i_k_s,i_kp_s,i_c_k,i_c_p,i_kmq_s,i_kp_mq_s,i_v_k,i_v_p,     &
@@ -358,7 +359,8 @@ subroutine K_kernel_default(iq,Xk,q,iHxc,i_block,i_Tgrp_k,i_Tgrp_p,H_pos_start,C
            ! When doing correlation i invert i_c_p and i_v_p
            ! Here also i_p_sp_pol_c and i_p_sp_pol_v are inverted ...
            ! q of the screened interaction in the BZ frame of the oscillators, R_W q_W (Cartesian)
-           q_W_rot=matmul(rl_sop(:,:,iq_W_s),q%pt(iq_W,:))
+           ! (q%pt only spans the IBZ, while iq_W can be shifted by q%nibz to address the TR copy of W)
+           q_W_rot=matmul(rl_sop(:,:,iq_W_s),q%pt(modulo(iq_W-1,q%nibz)+1,:))
            call c2a(v_in=q_W_rot,mode='ki2c')
            if (l_std_alg)       H_c=K_correlation_kernel_std(i_block,i_p,i_pmq, &
 &                                 i_k_s,i_kp_s,i_c_k,i_v_p,i_kmq_s,i_kp_mq_s,i_v_k,i_c_p,    &
