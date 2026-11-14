@@ -166,7 +166,7 @@ subroutine INIT_barriers()
  if ( (l_ppa.and.trim(QP_solver)=='s').or.l_cohsex ) QP_solver='n'
  !
  ! Non-symmorphic symmetries are supported only for the linear-response/BSE and HF/COHSEX/PPA/MPA/real-axis GW runlevels
- ! (the BSE correlation kernel uses the direct algorithm). The others are not yet coded.
+ ! (the BSE correlation kernel uses the standard algorithm by default). The others are not yet coded.
  ! The user is warned in setup.
  if (non_symmorphic_syms) then
    on_runlevels='optics chi bse bss em1s dipoles HF_and_locXC ppa mpa cohsex em1s gw0 em1d dyson el_el_corr'

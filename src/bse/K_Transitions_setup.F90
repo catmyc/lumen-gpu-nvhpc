@@ -29,11 +29,12 @@ subroutine K_Transitions_setup(iq,Ken,Xk,Dip,V_bands,C_bands,l_neq_carriers_in_u
  use BS_solvers,   ONLY:BSS_mode,BSS_uses_DbGd
  use BS,           ONLY:T_group,BS_bands,BS_T_grp,BS_nT_grps,BS_n_eh_spaces,&
 &                       BS_Blocks_and_Transitions_alloc,BS_perturbative_SOC,&
-&                       BS_nkFGbz_in_Tgrp
+&                       BS_nkFGbz_in_Tgrp,BS_res_K_corr,WF_phase_grp
  use DIPOLES,      ONLY:DIPOLE_t
  use parallel_m,   ONLY:PAR_IND_WF_b_and_k,PAR_IND_T_ordered,PAR_IND_T_groups,&
 &                       PAR_IND_T_Haydock,PP_indexes_reset
  use electrons,    ONLY:levels,n_sp_pol,i_spin_majority
+ use D_lattice,    ONLY:nsym
  use com,          ONLY:msg
  use R_lattice,    ONLY:qindx_X,bz_samp
  use BS,           ONLY:l_BS_magnons,l_BS_photolum
@@ -54,7 +55,7 @@ subroutine K_Transitions_setup(iq,Ken,Xk,Dip,V_bands,C_bands,l_neq_carriers_in_u
  logical      :: l_trans_in_group,l_grp_to_grp
  integer      :: ikbz,ikpbz,iv,ic,ik,ikp,i_sp_v,i_sp_c,i_star,ib1,ib2,  &
 &                i_T_now,i_T_group_now,i_T_group_last,i_T_group_start,i_g,n_loops,i_loop,i_T_in_the_grp,i_res_ares,&
-&                nColFG_in_T_group_now,i_ColFG,ikFGbz,ikFG
+&                nColFG_in_T_group_now,i_ColFG,ikFGbz,ikFG,i_sp_pol,i_b
  !
  logical, external :: K_Transition_check,check_state_frozen
  !
@@ -222,6 +223,24 @@ subroutine K_Transitions_setup(iq,Ken,Xk,Dip,V_bands,C_bands,l_neq_carriers_in_u
    enddo ! i_res_ares
    !
  enddo ! loop
+ !
+ ! The correlation collisions are evaluated in the degenerate sub-spaces
+ ! (see K_WF_phases): all the WFs of a degenerate group are needed at once.
+ !
+ if (BS_res_K_corr.and.nsym>1) then
+   !
+   call K_WF_phases_groups(Ken,Xk)
+   !
+   do i_sp_pol=1,n_sp_pol
+     do ik=1,Xk%nibz
+       do i_b=BS_bands(1),BS_bands(2)
+         if (.not.PAR_IND_WF_b_and_k%element_2D(i_b,ik)) cycle
+         PAR_IND_WF_b_and_k%element_2D(WF_phase_grp(1,i_b,ik,i_sp_pol):WF_phase_grp(2,i_b,ik,i_sp_pol),ik)=.TRUE.
+       enddo
+     enddo
+   enddo
+   !
+ endif
  !
 end subroutine K_Transitions_setup
 !

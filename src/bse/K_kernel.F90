@@ -18,8 +18,30 @@
 !>     K^{\rm c}_{(vck)(v'c'k')} = -\frac{4\pi}{V\,N_q}\sum_{GG'} \rho^*_{cc'}(k-k',G)\, W_{GG'}(k-k')\,\rho_{vv'}(k-k',G') \f]
 !> (prefactor `Co`), where \f$\rho\f$ are the oscillators and \f$W\f$ the static screened interaction
 !> (`K_screened_interaction`). The \f$G\f$-sums are performed by the exchange and correlation kernels
-!> (`K_exchange_kernel`, `K_correlation_kernel_*`, or GPU batched versions), or by the
+!> (`K_exchange_kernel`, `K_correlation_kernel_*`), or by the
 !> TDDFT/ALDA kernel when `BS_K_is_ALDA` is set.
+!>
+!> Evaluation of the matrix elements of a block
+!>
+!> By default the exchange, the G-space ALDA and the correlation matrix elements of a block are
+!> computed for the whole block at once with a single matrix product (`K_kernel_batched`, i.e.
+!> `K_exchange_batched`, `K_tddft_batched` or `K_correlation_batched`) and then stored in the block
+!> (`K_block_assemble`). The input flag `KernelNoBatch` selects instead the evaluation element by
+!> element (`K_kernel_default`). The batched evaluation is not used for the ALDA kernel when
+!> `n_sp_pol=2` or when the G-space sums are not requested, and not for the correlation kernel of the
+!> magnons.
+!>
+!> Correlation: algorithm and degenerate sub-spaces
+!>
+!> The correlation oscillators are built with the standard algorithm (`K_correlation_collisions_std`)
+!> unless the direct one is requested with the input flag `ImposeDirAlg` (`K_correlation_collisions_dir`).
+!> With the standard algorithm the oscillators are evaluated in the degenerate sub-spaces of the bands
+!> using the phase matrices computed by `K_WF_phases`, which are applied in the batched
+!> kernel by summing the terms of a degenerate group into the oscillator columns before the
+!> contraction with \f$W\f$, and in the element-by-element kernel term by term.
+!> The input flag `SkipPhases` discards the phase matrices (`WF_phase=-99`): the oscillators are then
+!> evaluated directly with the symmetry S' of each pair. It is a diagnostic switch, and does not
+!> select a faster or a more accurate evaluation.
 !>
 !> The kernel can be computed in memory, written to / read from disk (`BSK_IO_mode`, `l_BSE_restart`)
 !> and restarted when only a partial kernel is found. A cutoff `BS_K_cutoff` may be applied to the matrix elements.
@@ -62,7 +84,7 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
 &                        O_ng,BS_n_g_exch,BS_n_g_fxc,BS_identifier,BS_LiveTiming_steps,&
 &                        BS_K_dim,BS_K_is_ALDA,BS_K_coupling,BS_cpl_K_exchange,&
 &                        BS_cpl_K_corr,K_EXCH_collision,K_CORR_collision,&
-&                        WF_phase,n_BS_blks,BS_blk,BS_T_grp,BSK_IO_mode,BSK_IO_sum_value,&
+&                        WF_phase,WF_phase_mat,WF_phase_grp,WF_phase_idG,WF_phase_dG_list,WF_phase_dG_map,DEV_VAR(WF_phase_dG_map),n_BS_blks,BS_blk,BS_T_grp,BSK_IO_mode,BSK_IO_sum_value,&
 &                        BS_nT_grps,BS_n_eh_spaces,BS_K_has_been_calculated_loaded,&
 &                        l_BSE_minimize_memory,l_BSE_restart,l_BSE_kernel_complete,&
 &                        BS_perturbative_SOC,BS_K_cutoff,BS_max_val,l_BS_magnons,&
@@ -106,8 +128,6 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
  !
  ! GPU: matrix elements of the exchange and G-space ALDA kernels for the whole block
  logical           :: l_batched,l_no_batched,l_iHxc_batched
- complex(SP), allocatable :: H_kernel_batched(:,:)
- complex(SP)       :: H_coef
  !
  ! ... Kernel loop
  !
@@ -119,7 +139,7 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
  !
  real(SP),    allocatable :: BS_max_val_CPU(:),rho(:)
  !
- external :: K_exchange_batched,K_tddft_batched,K_correlation_batched,K_correlation_batched_free,K_block_tables,K_block_assemble
+ external :: K_kernel_batched,K_correlation_batched_free
  !
  interface
    subroutine K_kernel_default(iq,Xk,q,iHxc,i_block,i_Tgrp_k,i_Tgrp_p,H_pos_start,Co,mode_now,&
@@ -249,15 +269,10 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
  !
  if (l_bs_corr) then
    O_ng_shift=qindx_B_max
-   if ( non_symmorphic_syms .and. nsym>1) then
-     ! Default is direct algorithm. The standard one can be imposed from input
-     call parser('ImposeStdAlg',l_std_alg)
-     l_dir_alg=.not.l_std_alg
-   else
-     ! Default is standard algorithm, unless imposed from input
-     call parser('ImposeDirAlg',l_dir_alg)
-     l_std_alg=.not.l_dir_alg
-   endif
+   ! Default is standard algorithm (also with non-symmorphic symmetries),
+   ! unless the direct one is imposed from input
+   call parser('ImposeDirAlg',l_dir_alg)
+   l_std_alg=.not.l_dir_alg
    call parser('SkipPhases',l_skip_phases)
    call msg('r','[BSE] Correlation components ',(/BS_n_g_W,O_ng/))
  endif
@@ -537,7 +552,7 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
    ! Wave Functions Phases
    !=======================
    if (iHxc==3.and.l_std_alg) then
-     call K_WF_phases(Xk)
+     call K_WF_phases(Xk,Ken)
      if (l_skip_phases) then
        WF_phase=-99._SP
        call msg('r','[BSE] WF phases ignored as imposed in input')
@@ -690,43 +705,15 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
    !
    call timing(trim(section_title)//' sum',OPR='start')
    !
-   ! Exchange and G-space ALDA: the matrix elements of the whole block are computed
-   ! with a single GEMM instead of one by one
+   ! Matrix elements of the block: batched (whole block with a single GEMM) or one by one
    !
    if (l_iHxc_batched) then
-     YAMBO_ALLOC(H_kernel_batched,(BS_T_grp(i_Tgrp_k)%size,BS_T_grp(i_Tgrp_p)%size))
-     if (iHxc==1) call K_exchange_batched(iq,mode_now,BS_n_g_exch,BS_T_grp(i_Tgrp_k),BS_T_grp(i_Tgrp_p),H_kernel_batched)
-     if (iHxc==2) call K_tddft_batched(mode_now,BS_n_g_fxc,BS_T_grp(i_Tgrp_k),BS_T_grp(i_Tgrp_p),H_kernel_batched)
-     if (iHxc==3) call K_correlation_batched(iq,i_block,i_Tgrp_k,i_Tgrp_p,H_pos_start,mode_now,Xk,q,l_std_alg,&
-&                                             win1_ID,win2_ID,H_kernel_batched)
-   endif
-   !
-   ! Transition Loops
-   !------------------
-   !
-   if (l_iHxc_batched) then
-     !
-     ! exchange, G-space ALDA or correlation: the matrix elements of the whole block are already available
-     call K_block_tables(i_block,i_Tgrp_k,i_Tgrp_p,H_pos_start,mode_now)
-     ! Matrix element = sqrt(f_k) (H_x*Co-H_c) sqrt(f_p), with H_x=0 for the correlation
-     H_coef=Co
-     if (iHxc==3) then
-       H_coef=-cmplx(1._SP,0._SP,SP)
-       if (l_tddft.and.WF_exx_fraction>0._SP) H_coef=-cmplx(WF_exx_fraction,0._SP,SP)
-     endif
-     call K_block_assemble(i_block,i_Tgrp_k,i_Tgrp_p,H_pos_start,H_coef,mode_now,&
-&                          l_matrix_init,l_write_kernel,H_kernel_batched)
-     !
+     call K_kernel_batched(iq,Xk,q,iHxc,i_block,i_Tgrp_k,i_Tgrp_p,H_pos_start,Co,mode_now,&
+&                          l_matrix_init,l_write_kernel,l_std_alg,win1_ID,win2_ID)
    else
-     !
      call K_kernel_default(iq,Xk,q,iHxc,i_block,i_Tgrp_k,i_Tgrp_p,H_pos_start,Co,mode_now,&
 &                          l_matrix_init,l_write_kernel,l_tddft_gsum,l_tddft_rsum,l_std_alg,l_dir_alg,&
 &                          win1_ID,win2_ID,tddft_wf)
-     !
-   endif
-   !
-   if (l_iHxc_batched) then
-     YAMBO_FREE(H_kernel_batched)
    endif
    !
    call timing(trim(section_title)//' sum',OPR='stop')
@@ -795,7 +782,13 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
  if(iHxc==3) then
    if (l_std_alg) then
      YAMBO_FREE(WF_phase)
+     YAMBO_FREE(WF_phase_mat)
+     YAMBO_FREE(WF_phase_idG)
+     YAMBO_FREE(WF_phase_dG_list)
+     YAMBO_FREE_GPU(DEV_VAR(WF_phase_dG_map))
+     YAMBO_FREE(WF_phase_dG_map)
    endif
+   YAMBO_FREE(WF_phase_grp)
    !
    if(trim(PARALLEL_default_mode)=="KQmemory") then
      ! Free the window
