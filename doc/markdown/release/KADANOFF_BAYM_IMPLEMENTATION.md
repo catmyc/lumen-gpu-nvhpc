@@ -508,7 +508,7 @@ For systems where these approximations break down, the two-time reconstruction i
 ### Documentation
 - @ref yambo_rt_theory_main "Real-Time Theory Documentation"
 - @ref ypp_rt_main "YPP Real-Time Post-Processing"
-- @ref yambo_rt_theory_doc "Kadanoff-Baym Equations Details"
+- [Kadanoff-Baym Equations Details](../general/YAMBO_RT_THEORY_DOCUMENTATION.html)
 
 ### Key Papers
 - Marques et al., "Time-dependent density functional theory", Annu. Rev. Phys. Chem. (2004)

@@ -13,7 +13,7 @@ NL_objects = variables_NL.o io_NL.o io_RT_components_V_bands.o
 FL_objects = io_FL.o
 #endif
 #if defined _ELPH 
-ELPH_objects = variables_ELPH.o io_ELPH.o io_gFsq.o io_EXCPH_gkkp.o
+ELPH_objects = variables_ELPH.o io_ELPH.o io_gFsq.o io_EXCPH_gkkp.o io_RAMAN_1ph_exc.o
 #endif
 #if defined _PHEL 
 PHEL_objects = io_PH.o

@@ -60,6 +60,14 @@ module drivers
  logical :: l_EXCPH_lifetime     =.FALSE.
  logical :: l_EXCPH_offdiago     =.FALSE.
  !
+ ! Raman specific flags
+ !
+ logical :: l_raman              =.FALSE.
+ logical :: l_raman_1ph          =.FALSE.
+ logical :: l_raman_2ph          =.FALSE.
+ logical :: l_raman_exc          =.FALSE.
+ logical :: l_raman_ipexc        =.FALSE.
+ !
  ! Real Axis non SC Self-energies
  !
  logical :: l_HF_and_locXC       =.FALSE.

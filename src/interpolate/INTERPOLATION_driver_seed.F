@@ -5,13 +5,11 @@
 !
 ! Authors (see AUTHORS file for details): AM DS
 !
+subroutine INTERPOLATION_driver_seed(operation,ID,dims,SEED_k,SEED_E,&
 #if defined _RT
-subroutine INTERPOLATION_driver_seed(operation,ID,dims,SEED_k,SEED_E,SEED_RT,SEED_QP,SEED_R3,&
-&                                    NEAREST,QUIET,SERIAL)
-#else
-subroutine INTERPOLATION_driver_seed(operation,ID,dims,SEED_k,SEED_E,        SEED_QP,SEED_R3,&
-&                                    NEAREST,QUIET,SERIAL)
+&                                    SEED_RT,&
 #endif
+&                                    SEED_QP,SEED_R3,NEAREST,QUIET,SERIAL)
  !
  !  INTERPOLATION_driver_seed at present interpolates only from a single grid, not from both
  !  Defines the coefficients to be used for the interpolation starting from SEED_k
