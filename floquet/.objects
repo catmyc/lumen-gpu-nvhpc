@@ -1,1 +1,1 @@
-objs = yambo_fl_driver.o yambo_fl_launcher.o yambo_fl_options_maker.o options_yambo_fl.o yambo_fl.o 
+objs = floquet_driver.o floquet_launcher.o floquet_options_maker.o options_floquet.o floquet_main.o 

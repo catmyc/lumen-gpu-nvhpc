@@ -89,8 +89,8 @@ endfunction()
 
 # add_project_executable(<name> <base> LIBS <object library targets...>)
 # <name> is the executable (elph.x, tdrho_pp.x, ...) and <base> the base name of its
-# sources (yambo_xx or ypp_xx): the C driver and the main Fortran file are
-# <base>_driver.c, <base>_launcher.c, <base>_options_maker.c, options_<base>.c and <base>.F90
+# sources (elph, tdrho_pp, ...): the C driver and the main Fortran file are
+# <base>_driver.c, <base>_launcher.c, <base>_options_maker.c, options_<base>.c and <base>_main.F90
 function(add_project_executable name base)
   cmake_parse_arguments(P "" "" "LIBS" ${ARGN})
   set(C_OBJS
@@ -99,13 +99,13 @@ function(add_project_executable name base)
     ${base}_options_maker.c
     options_${base}.c
   )
-  preprocess_fortran(PROCESSED_SOURCES ${base}.F90)
+  preprocess_fortran(PROCESSED_SOURCES ${base}_main.F90)
   add_executable(${name} ${C_OBJS} ${PROCESSED_SOURCES})
   link_executable_to_bin(${name})
 
   set(_kind src)
   set(_libs ${GLOBAL_SRC_OBJECT_LIBS})
-  if(base MATCHES "^ypp")
+  if(base MATCHES "_pp$")
     set(_kind ypp)
     list(APPEND _libs ${GLOBAL_YPP_OBJECT_LIBS})
   endif()

@@ -12,7 +12,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <wrapper.h>
-#include <yambo_driver.h>
+#include <lumen_driver.h>
 #if defined _MPI
 #include <mpi.h>
 #endif

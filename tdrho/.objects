@@ -1,1 +1,1 @@
-objs = yambo_rt_driver.o yambo_rt_launcher.o yambo_rt_options_maker.o options_yambo_rt.o yambo_rt.o 
+objs = tdrho_driver.o tdrho_launcher.o tdrho_options_maker.o options_tdrho.o tdrho_main.o 

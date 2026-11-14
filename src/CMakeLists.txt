@@ -1,14 +1,14 @@
 # yambo/CMakeLists.txt
 
 set(C_OBJS
-yambo_driver.c
-yambo_launcher.c
-yambo_options_maker.c
-options_yambo.c
+lumen_driver.c
+lumen_launcher.c
+lumen_options_maker.c
+options_lumen.c
 )
 
 set(F_OBJS
-yambo.F90
+lumen_main.F90
 )
 
 #file(GLOB F90_SOURCES
@@ -26,8 +26,8 @@ preprocess_fortran(PROCESSED_SOURCES ${F_OBJS})
 #add_driver_executable(yambo _yambo "${C_OBJS}" "${F_OBJS}")
 add_executable(lumen.x ${C_OBJS} ${PROCESSED_SOURCES})
 link_executable_to_bin(lumen.x)
-#add_executable(yambo yambo_driver.c)
-#add_executable(yambo ${CMAKE_SOURCE_DIR}/yambo/yambo_driver.c)
+#add_executable(yambo lumen_driver.c)
+#add_executable(yambo ${CMAKE_SOURCE_DIR}/yambo/lumen_driver.c)
 
 target_sources(lumen.x PRIVATE ${C_OBJS} ${PROCESSED_SOURCES})
 

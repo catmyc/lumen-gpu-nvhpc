@@ -609,7 +609,7 @@ PACKAGE_BUGREPORT='https://gitlab.com/lumen-code/lumen/-/issues'
 PACKAGE_URL='www.lumen-code.org'
 
 ac_default_prefix=$PWD
-ac_unique_file="src/yambo.F90"
+ac_unique_file="src/lumen_main.F90"
 # Factoring default headers for most tests.
 ac_includes_default="\
 #include <stddef.h>

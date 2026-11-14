@@ -1,14 +1,14 @@
 # lumen_pp/CMakeLists.txt
 
 set(C_OBJS
-ypp_driver.c
-ypp_launcher.c
-ypp_options_maker.c
-options_ypp.c
+lumen_pp_driver.c
+lumen_pp_launcher.c
+lumen_pp_options_maker.c
+options_lumen_pp.c
 )
 
 set(F_OBJS
-ypp.F90
+lumen_pp_main.F90
 )
 
 preprocess_fortran(PROCESSED_SOURCES ${F_OBJS})

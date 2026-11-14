@@ -12,8 +12,8 @@ numrec_polcof.o : numrec_module.o
 numrec_polint.o : numrec_kinds.o
 p2y_atmproj.o : atmproj_tools.o
 p2y_db1.o : mod_p2y.o
-p2y.o : mod_p2y.o
-p2y.o : qexml.o
+pw2lumen_main.o : mod_p2y.o
+pw2lumen_main.o : qexml.o
 p2y_pseudo.o : mod_pw_data.o
 p2y_pseudo.o : pw_atoms_module.o
 p2y_pseudo.o : pw_basis_module.o
@@ -87,23 +87,23 @@ p2y_db1.o : $(realpath $(includedir)/wave_func.mod)
 p2y_db1.o : $(realpath $(includedir)/xc_functionals.mod)
 p2y_db1.o : $(realpath $(includedir)/y_memory_alloc.mod)
 p2y_db1.o : $(realpath $(includedir)/y_memory.mod)
-p2y.o : $(realpath $(includedir)/com.mod)
-p2y.o : $(realpath $(includedir)/electrons.mod)
-p2y.o : $(realpath $(includedir)/io_int.mod)
-p2y.o : $(realpath $(includedir)/io_m.mod)
-p2y.o : $(realpath $(includedir)/it_m.mod)
-p2y.o : $(realpath $(includedir)/live_t.mod)
-p2y.o : $(realpath $(includedir)/logo.mod)
-p2y.o : $(realpath $(includedir)/mod_com2y.mod)
-p2y.o : $(realpath $(includedir)/mod_wf2y.mod)
-p2y.o : $(realpath $(includedir)/parallel_int.mod)
-p2y.o : $(realpath $(includedir)/parallel_m.mod)
-p2y.o : $(realpath $(includedir)/pars.mod)
-p2y.o : $(realpath $(includedir)/r_lattice.mod)
-p2y.o : $(realpath $(includedir)/stderr.mod)
-p2y.o : $(realpath $(includedir)/wave_func.mod)
-p2y.o : $(realpath $(includedir)/y_memory_alloc.mod)
-p2y.o : $(realpath $(includedir)/y_memory.mod)
+pw2lumen_main.o : $(realpath $(includedir)/com.mod)
+pw2lumen_main.o : $(realpath $(includedir)/electrons.mod)
+pw2lumen_main.o : $(realpath $(includedir)/io_int.mod)
+pw2lumen_main.o : $(realpath $(includedir)/io_m.mod)
+pw2lumen_main.o : $(realpath $(includedir)/it_m.mod)
+pw2lumen_main.o : $(realpath $(includedir)/live_t.mod)
+pw2lumen_main.o : $(realpath $(includedir)/logo.mod)
+pw2lumen_main.o : $(realpath $(includedir)/mod_com2y.mod)
+pw2lumen_main.o : $(realpath $(includedir)/mod_wf2y.mod)
+pw2lumen_main.o : $(realpath $(includedir)/parallel_int.mod)
+pw2lumen_main.o : $(realpath $(includedir)/parallel_m.mod)
+pw2lumen_main.o : $(realpath $(includedir)/pars.mod)
+pw2lumen_main.o : $(realpath $(includedir)/r_lattice.mod)
+pw2lumen_main.o : $(realpath $(includedir)/stderr.mod)
+pw2lumen_main.o : $(realpath $(includedir)/wave_func.mod)
+pw2lumen_main.o : $(realpath $(includedir)/y_memory_alloc.mod)
+pw2lumen_main.o : $(realpath $(includedir)/y_memory.mod)
 p2y_pseudo.o : $(realpath $(includedir)/d_lattice.mod)
 p2y_pseudo.o : $(realpath $(includedir)/io_int.mod)
 p2y_pseudo.o : $(realpath $(includedir)/io_m.mod)

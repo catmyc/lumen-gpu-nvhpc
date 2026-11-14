@@ -4,7 +4,7 @@
 ! Copyright (C) 2008 The Yambo Team
 ! Copyright (C) 2025 The Lumen Team
 !
-! Authors (see AUTHORS file for details): AM,AC
+! Authors (see AUTHORS file for details): AM AC
 !
 module LOGO
  !

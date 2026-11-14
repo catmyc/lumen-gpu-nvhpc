@@ -77,7 +77,7 @@ ifeq ($(do_magma_fmodules),yes)
 endif
 
 #
-# Yambo folders 
+# Project folders
 #===============
 #
 BASIC_LIBS   = driver tools modules parser memory matrices allocations linear_algebra parallel communicate output common timing Yio io $(IO_MODE) \
@@ -111,7 +111,7 @@ PJ_FLLIBS    = floptics interface_fl
 PJ_FLLIBS_LD = $(PJ_NLLIBS_LD) sc interface_fl floptics
 
 #
-# Yambo folders needed by Interfaces
+# Project folders needed by Interfaces
 #=====================================
 #
 2Y_LIBS_LD    = $(MAIN_LIBS_LD) int_modules stop_and_restart bz_ops
@@ -135,7 +135,7 @@ YPPNL_LIBS_LD      = $(YPPRT_LIBS_LD) nloptics interface_nl
 YPPFL_LIBS         = floptics interface_fl
 YPPFL_LIBS_LD      = $(YPPNL_LIBS_LD) floptics interface_fl
 #
-# YAMBO sources needed by YPP
+# Sources needed by lumen_pp.x
 #
 YPP_MAIN_LIBS_LD   = $(MAIN_LIBS_LD)
 YPPSC_MAIN_LIBS_LD = $(PJ_SCLIBS_LD)
@@ -146,13 +146,13 @@ YPPFL_MAIN_LIBS_LD = $(PJ_FLLIBS_LD)
 
 
 #.PHONY: interfaces hamiltonian_libs ypp_sc
-.PHONY: lumen.x lumen_pp.x yambo-libs abinit2lumen.x pw2lumen.x e2y c2y hamiltonian_libs int_modules \
+.PHONY: lumen.x lumen_pp.x lumen-libs abinit2lumen.x pw2lumen.x e2y c2y hamiltonian_libs int_modules \
         elph.x scf.x tdrho.x tdberry.x floquet.x elph_pp.x scf_pp.x tdrho_pp.x tdberry_pp.x floquet_pp.x
 
 nothing: 
-	@$(call yambo_help)
+	@$(call lumen_help)
 help:           
-	@$(call yambo_help)
+	@$(call lumen_help)
 interfaces:
 	@for target in $(INTERFCS) ; do $(MAKE) $$target; if test ! -f "$(bindir)/$$target"; then echo "$$target build failed"; exit 1;fi ; done
 core:
@@ -292,38 +292,23 @@ magma_fmodules:
 libs: ext-libs int-libs
 
 #
-# Yambo 
+# Lumen
 #
-# yambo-libs: external and internal libraries needed by yambo and by all the other executables
-# (no linking of the yambo executable, which is done only for the yambo target)
-yambo-libs:
+# lumen-libs: external and internal libraries needed by lumen.x and by all the other executables
+# (no linking of the lumen.x executable, which is done only for the lumen.x target)
+lumen-libs:
 	@$(MAKE) ext-libs
 	@$(MAKE) int-libs
 	@+LIBS="$(MAIN_LIBS)";BASE="src";$(mk_lib_nohelper)
 
-lumen.x: yambo-libs
+lumen.x: lumen-libs
 	@+X2DO="lumen.x";BASE=src;XLIBS="$(MAIN_LIBS_LD)";$(mk_exe_nohelper)
 
-
-#yambo_nofunc:
-#	@$(MAKE) ext-libs
-#	@$(MAKE) int-libs
-#	@+for target in $(MAIN_LIBS) ; do \
-#		cd yambo/$$target; \
-#		$(MAKE) lib; \
-#		cd ../../; \
-#		if test ! -f "lib/lib_Y_$$target.a"; then echo "$$target build failed"; exit 1;fi ; \
-#	done
-#	@+X2DO="yambo";BASE=yambo;$(mk_driver_nohelper)
-#	@cd yambo/; \
-#	$(MAKE) VPATH=$(srcdir)/yambo yambo_libs="-L$(libdir) $(MAIN_LIBS_LD)" exe ; \
-#	cd ../
-
-elph.x: yambo-libs
+elph.x: lumen-libs
 	@+LIBS="$(PJ_PHLIBS)";BASE="elph";$(mk_lib_nohelper)
 	@+X2DO="elph.x";BASE=elph;XLIBS="$(PJ_PHLIBS_LD)";$(mk_exe_nohelper)
 
-hamiltonian_libs: yambo-libs
+hamiltonian_libs: lumen-libs
 	@+LIBS="$(HAM_LIBS)";BASE="hamiltonian_libs";$(mk_lib_nohelper)
 
 scf.x: hamiltonian_libs
@@ -354,9 +339,9 @@ endif
 int_modules:
 	@+LIBS="int_modules";BASE="./";$(mk_lib_nohelper)
 
-a2y_deps=yambo-libs int_modules
+a2y_deps=lumen-libs int_modules
 ifeq ($(do_a2y_gkkp),yes)
-a2y_deps=yambo-libs int_modules elph.x
+a2y_deps=lumen-libs int_modules elph.x
 endif
 ifeq ($(do_a2y),yes)
 abinit2lumen.x: $(a2y_deps)
@@ -364,12 +349,12 @@ abinit2lumen.x: $(a2y_deps)
 endif
 
 ifeq ($(do_p2y),yes)
-pw2lumen.x: yambo-libs int_modules
+pw2lumen.x: lumen-libs int_modules
 	@+X2DO="pw2lumen.x";BASE="pw2lumen";XLIBS="$(2Y_LIBS_LD)";$(mk_exe_nohelper)
 endif
 
 ifeq ($(do_e2y),yes)
-e2y: yambo-libs int_modules
+e2y: lumen-libs int_modules
 	@+X2DO="e2y";BASE="e2y";XLIBS="$(2Y_LIBS_LD)";$(mk_exe_nohelper)
 endif
 
@@ -377,7 +362,7 @@ endif
 #
 # YPP 
 #
-lumen_pp.x: yambo-libs
+lumen_pp.x: lumen-libs
 	@+LIBS="$(YPP_LIBS)";BASE="lumen_pp";$(mk_lib_nohelper)
 	@+X2DO="lumen_pp.x";BASE=lumen_pp;XLIBS="$(YPP_MAIN_LIBS_LD)";X_ypp_LIBS="$(YPP_LIBS_LD)";$(mk_exe_nohelper)
 
@@ -432,7 +417,7 @@ endef
 #
 # Messages
 #
-define yambo_help
+define lumen_help
   $(ECHO) "\n This is the lumen project\n";
   $(ECHO) "\n Available compilation options\n";
    $(ECHO) "\n *** Collective components *** ";\
@@ -461,20 +446,16 @@ define yambo_help
    $(ECHO)  "\n *** Interfaces ***\n " ; \
    $(ECHO)  " abinit2lumen.x =  ABINIT to Lumen interface ";\
    $(ECHO)  " pw2lumen.x     =  QuantumEspresso to Lumen interface ";\
-   $(ECHO)  "        http://www.yambo-code.eu/wiki/index.php?title=Bulk_material:_h-BN ";\
    $(ECHO)  "\n *** Main Components***\n" ;\
    $(ECHO)  " lumen.x    =  main Lumen code ";\
    $(ECHO)  " lumen_pp.x =  Lumen Post Processing utility ";\
    $(ECHO)  "\n *** Other projects (xxx_pp.x are the post-processing tools) ***\n" ;\
    $(ECHO)  " scf.x     =  Self-consistent (COHSEX, HF, DFT) project";\
    $(ECHO)  " tdrho.x   =  Real-time dynamics project";\
-   $(ECHO)  "              http://www.yambo-code.eu/wiki/index.php?title=Linear_response_from_real_time_simulations";\
    $(ECHO)  " tdberry.x =  Non-linear optics project ";\
-   $(ECHO)  "              http://www.yambo-code.eu/wiki/index.php?title=Tutorials#Non_linear_response";\
    $(ECHO)  " floquet.x =  Floquet approach to non-linear optics project "
    $(ECHO)  "                                                          "
-   $(ECHO)  " elph.x    =  Electron-phonon coupling project ";\
-   $(ECHO)  "              http://www.yambo-code.eu/wiki/index.php?title=Tutorials#Electron_phonon_coupling\n"
+   $(ECHO)  " elph.x    =  Electron-phonon coupling project ";
 endef
 
 #
@@ -507,7 +488,7 @@ define mk_exe_nohelper
  LLIBS=" ";for lib in $$XLIBS; do if test -f $(compdir)/lib/lib_Y_$$lib.a; then LLIBS=" -l_Y_$$lib$$LLIBS" ; fi; done ; \
  for lib in $$X_ypp_LIBS; do if test -f $(compdir)/lib/lib_YPP_$$lib.a; then LLIBS=" -l_YPP_$$lib$$LLIBS" ; fi ; done ; \
  for exe in $$X2DO; do \
-   cd $$BASE ; $(MAKE) VPATH=$(srcdir)/$$BASE yambo_libs="-L$(libdir) $$LLIBS" $$exe || exit 1 ; cd $(compdir); \
+   cd $$BASE ; $(MAKE) VPATH=$(srcdir)/$$BASE lumen_libs="-L$(libdir) $$LLIBS" $$exe || exit 1 ; cd $(compdir); \
  done
 endef
 
@@ -634,7 +615,7 @@ define clean_config
  rm -fr $(prefix)/autom4te.cache;\
  rm -fr $(prefix)/include/version/version.h;\
  rm -fr $(prefix)/lib/archive/Makefile;\
- rm -fr $(prefix)/yambo/wf_and_fft/sgfft.F90;\
+ rm -fr $(prefix)/src/wf_and_fft/sgfft.F90;\
  rm -fr $(prefix)/lib/archive/git.list
 endef
 define clean_bins

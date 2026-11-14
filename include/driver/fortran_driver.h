@@ -20,19 +20,19 @@ typedef int FortranDriverFn(int *, int *, int *, int *, int *, int *, int *,
                             int out_dir_N, int com_dir_N, int job_N);
 
 // Declare driver functions
-extern FortranDriverFn F90_FUNC(yambo);
-extern FortranDriverFn F90_FUNC(yambo_sc);
-extern FortranDriverFn F90_FUNC(yambo_rt);
-extern FortranDriverFn F90_FUNC(yambo_ph);
-extern FortranDriverFn F90_FUNC(yambo_nl);
-extern FortranDriverFn F90_FUNC(yambo_fl);
-extern FortranDriverFn F90_FUNC(ypp);
-extern FortranDriverFn F90_FUNC(ypp_sc);
-extern FortranDriverFn F90_FUNC(ypp_rt);
-extern FortranDriverFn F90_FUNC(ypp_ph);
-extern FortranDriverFn F90_FUNC(ypp_nl);
-extern FortranDriverFn F90_FUNC(ypp_fl);
-extern FortranDriverFn F90_FUNC(a2y);
-extern FortranDriverFn F90_FUNC(p2y);
+extern FortranDriverFn F90_FUNC(lumen_main);
+extern FortranDriverFn F90_FUNC(scf_main);
+extern FortranDriverFn F90_FUNC(tdrho_main);
+extern FortranDriverFn F90_FUNC(elph_main);
+extern FortranDriverFn F90_FUNC(tdberry_main);
+extern FortranDriverFn F90_FUNC(floquet_main);
+extern FortranDriverFn F90_FUNC(lumen_pp_main);
+extern FortranDriverFn F90_FUNC(scf_pp_main);
+extern FortranDriverFn F90_FUNC(tdrho_pp_main);
+extern FortranDriverFn F90_FUNC(elph_pp_main);
+extern FortranDriverFn F90_FUNC(tdberry_pp_main);
+extern FortranDriverFn F90_FUNC(floquet_pp_main);
+extern FortranDriverFn F90_FUNC(abinit2lumen_main);
+extern FortranDriverFn F90_FUNC(pw2lumen_main);
 extern FortranDriverFn F90_FUNC(c2y);
 extern FortranDriverFn F90_FUNC(e2y);

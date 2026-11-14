@@ -1,1 +1,1 @@
-objs = yambo_nl_driver.o yambo_nl_launcher.o yambo_nl_options_maker.o options_yambo_nl.o yambo_nl.o 
+objs = tdberry_driver.o tdberry_launcher.o tdberry_options_maker.o options_tdberry.o tdberry_main.o 

@@ -8,7 +8,7 @@
 */
 #include <stdio.h>
 #include <kind.h>
-#include <p2y_driver.h>
+#include <pw2lumen_driver.h>
 #include <string.h>
 #include <driver.h>
 #include <stdlib.h>

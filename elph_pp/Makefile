@@ -16,7 +16,7 @@ ifeq ($(do_intla),yes)
   ext_libs="intla $(ext_libs)"
 endif
 
-objs = ypp_ph_driver.o ypp_ph_launcher.o ypp_ph_options_maker.o options_ypp_ph.o ypp_ph.o 
+objs = elph_pp_driver.o elph_pp_launcher.o elph_pp_options_maker.o options_elph_pp.o elph_pp_main.o 
 F77_NOOPT_SRC="xerbla.o slamch.o"
 FC_LOCAL_SRC="sgfft.o"
 FC_NOOPT_SRC="mod_parser_m.o mod_logo.o"
@@ -45,8 +45,8 @@ $(target): $(objs)
 	$(mk_lib)
 else
 # executable folder: relinked only if an object or one of the yambo libraries is newer
-yambo_lib_files=$(patsubst -l%,$(libdir)/lib%.a,$(filter -l_Y_% -l_YPP_%,$(yambo_libs)))
-$(target): $(objs) $(yambo_lib_files)
+lumen_lib_files=$(patsubst -l%,$(libdir)/lib%.a,$(filter -l_Y_% -l_YPP_%,$(lumen_libs)))
+$(target): $(objs) $(lumen_lib_files)
 	$(mk_exe)
 endif
 #
@@ -89,8 +89,8 @@ $(FC_LOCAL_SRC):
 # Linking
 #---------
 define mk_exe
- $(PREFIX)(echo "$(fc) $(fcflags) $(lf90include) $(lf90libinclude) -o $(target) $(objs) $(yambo_libs) $(ext_libs)" >> $(STDLOG); \
-  eval $(fc) $(fcflags) $(lf90include) $(lf90libinclude) -o $(target) $(objs) $(yambo_libs) $(ext_libs) || exit 1; \
+ $(PREFIX)(echo "$(fc) $(fcflags) $(lf90include) $(lf90libinclude) -o $(target) $(objs) $(lumen_libs) $(ext_libs)" >> $(STDLOG); \
+  eval $(fc) $(fcflags) $(lf90include) $(lf90libinclude) -o $(target) $(objs) $(lumen_libs) $(ext_libs) || exit 1; \
   if test ! -d $(exec_prefix); then mkdir $(exec_prefix); fi; \
   if test ! -L $(exec_prefix)/$(target); then ln -s $$(pwd)/$(target) $(exec_prefix); fi; \
   $(ECHO) "\t[$(wdir)] $(target) (link)" )

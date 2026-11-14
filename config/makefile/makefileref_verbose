@@ -57,7 +57,7 @@ $(FC_LOCAL_SRC):
 # Linking
 #---------
 define link
- eval $(fc) $(fcflags) $(lf90include) $(lf90libinclude) -o $(target) $(objs) $(yambo_libs) $(ext_libs)
+ eval $(fc) $(fcflags) $(lf90include) $(lf90libinclude) -o $(target) $(objs) $(lumen_libs) $(ext_libs)
 endef
 
 #

@@ -10,9 +10,9 @@
 #include <stdio.h>
 
 #include "kind.h"
-#include "yambo_driver.h"
-#include "ypp_driver.h"
-#include "p2y_driver.h"
+#include "lumen_driver.h"
+#include "lumen_pp_driver.h"
+#include "pw2lumen_driver.h"
 
 struct yambo_seed_struct command_line(int argc, char *argv[],
                                       struct options_struct *options,

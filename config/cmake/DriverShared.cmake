@@ -6,7 +6,7 @@
 # driver and the basic Yambo libraries are taken from the src/ object libraries.
 #
 #   add_interface_executable(<name> <base> <fortran sources...>)
-# <name> is the executable (pw2lumen.x, ...), <base> the base name of its C driver (p2y_driver.c)
+# <name> is the executable (pw2lumen.x, ...), <base> the base name of its C driver (pw2lumen_driver.c)
 function(add_interface_executable name base)
   set(C_OBJS
     ${CMAKE_CURRENT_SOURCE_DIR}/${base}_driver.c

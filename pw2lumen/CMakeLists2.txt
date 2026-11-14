@@ -32,7 +32,7 @@ PP_PWscf_comp.F90
 PP_PWscf_comp_nlcc.F90 
 p2y_db1.F90 
 p2y_wf.F90 
-p2y.F90
+pw2lumen_main.F90
 )
 
 file(GLOB MODULE_SOURCES

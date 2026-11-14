@@ -1,6 +1,6 @@
 # pw2lumen/CMakeLists.txt
 
-add_interface_executable(pw2lumen.x p2y
+add_interface_executable(pw2lumen.x pw2lumen
   mod_pw_data.F90
   qexml.F90
   qexsd_p2y.F90
@@ -30,5 +30,5 @@ add_interface_executable(pw2lumen.x p2y
   PP_PWscf_comp_nlcc.F90
   p2y_db1.F90
   p2y_wf.F90
-  p2y.F90
+  pw2lumen_main.F90
 )

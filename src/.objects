@@ -1,1 +1,1 @@
-objs = yambo_driver.o yambo_launcher.o yambo_options_maker.o options_yambo.o yambo.o 
+objs = lumen_driver.o lumen_launcher.o lumen_options_maker.o options_lumen.o lumen_main.o 
