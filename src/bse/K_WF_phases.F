@@ -74,6 +74,44 @@ subroutine K_WF_phases_groups(En,Xk)
  !
 end subroutine K_WF_phases_groups
 !
+!> @brief Marks the wave-functions needed by K_WF_phases on this task.
+!>
+!> K_WF_phases computes the overlaps between all the bands of a degenerate group
+!> for each band of the group that belongs to this task (`PAR_IND_WF_linear`).
+!> The other bands of the group may not be in the set of states loaded on this task
+!> (random/unbalanced parallel structures): they are added to `states_to_load`.
+!> It must be called before `WF_load`.
+!
+subroutine K_WF_phases_load_groups(En,Xk)
+ !
+ use R_lattice,     ONLY:bz_samp
+ use electrons,     ONLY:levels,n_sp_pol
+ use BS,            ONLY:BS_bands,WF_phase_grp
+ use wave_func,     ONLY:states_to_load
+ use parallel_m,    ONLY:PAR_IND_WF_linear
+ !
+ implicit none
+ !
+ type(levels),  intent(in) :: En
+ type(bz_samp), intent(in) :: Xk
+ !
+ integer :: i_sp_pol,i_k,i_b
+ !
+ if (.not.allocated(states_to_load)) return
+ !
+ call K_WF_phases_groups(En,Xk)
+ !
+ do i_sp_pol=1,n_sp_pol
+   do i_k=1,Xk%nibz
+     do i_b=BS_bands(1),BS_bands(2)
+       if (.not.PAR_IND_WF_linear%element_2D(i_b,i_k)) cycle
+       states_to_load(WF_phase_grp(1,i_b,i_k,i_sp_pol):WF_phase_grp(2,i_b,i_k,i_sp_pol),i_k,i_sp_pol)=.TRUE.
+     enddo
+   enddo
+ enddo
+ !
+end subroutine K_WF_phases_load_groups
+!
 !
 !> @brief Reciprocal lattice shift between the k-points reached with S' and S_star
 !>

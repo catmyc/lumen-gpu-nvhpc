@@ -139,7 +139,7 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
  !
  real(SP),    allocatable :: BS_max_val_CPU(:),rho(:)
  !
- external :: K_kernel_batched,K_correlation_batched_free
+ external :: K_kernel_batched,K_correlation_batched_free,K_WF_phases_load_groups
  !
  interface
    subroutine K_kernel_default(iq,Xk,q,iHxc,i_block,i_Tgrp_k,i_Tgrp_p,H_pos_start,Co,mode_now,&
@@ -545,6 +545,9 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
    ! DS this is used only for iq==1
    call fft_setup(NG(1),NG(2),.true.)
  else
+   !
+   ! The WFs of the degenerate groups are needed by K_WF_phases
+   if (iHxc==3.and.l_std_alg) call K_WF_phases_load_groups(Ken,Xk)
    !
    call WF_load(WF,NG(1),NG(2),BS_bands,(/1,Xk%nibz/),space='R',&
    &            title=trim(section_title),keep_states_to_load=.true.)
