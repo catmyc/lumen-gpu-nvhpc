@@ -547,20 +547,14 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
  else
    !
    ! The WFs of the degenerate groups are needed by K_WF_phases
-   if (iHxc==3.and.l_std_alg) call K_WF_phases_load_groups(Ken,Xk)
+   if (iHxc==3.and.l_std_alg.and..not.l_skip_phases) call K_WF_phases_load_groups(Ken,Xk)
    !
    call WF_load(WF,NG(1),NG(2),BS_bands,(/1,Xk%nibz/),space='R',&
    &            title=trim(section_title),keep_states_to_load=.true.)
    !
    ! Wave Functions Phases
    !=======================
-   if (iHxc==3.and.l_std_alg) then
-     call K_WF_phases(Xk,Ken)
-     if (l_skip_phases) then
-       WF_phase=-99._SP
-       call msg('r','[BSE] WF phases ignored as imposed in input')
-     endif
-   endif
+   if (iHxc==3.and.l_std_alg) call K_WF_phases(Xk,Ken,l_skip_phases)
    !
  endif
  !

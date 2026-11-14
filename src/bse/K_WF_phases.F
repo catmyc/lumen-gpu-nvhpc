@@ -3,7 +3,7 @@
 !
 ! Copyright (C) 2014 The Yambo Team
 !
-! Authors (see AUTHORS file for details): AM
+! Authors (see AUTHORS file for details): AM DS
 !
 ! headers
 !
@@ -254,6 +254,7 @@ end subroutine K_WF_phases_dG
 !>
 !> @param[in] Xk  k-points
 !> @param[in] En  band energies
+!> @param[in] l_skip  do not compute the matrices (input flag `SkipPhases`)
 !>
 !> Output (module `BS`), with ik in the IBZ, S' running on the symmetries (including the spinor ones)
 !> and ib on `BS_bands`:
@@ -270,10 +271,11 @@ end subroutine K_WF_phases_dG
 !> Nothing is done if the correlation kernel is not requested (`BS_res_K_corr`).
 !>
 !> The routine is called by `K_kernel` with the standard correlation algorithm only (not with
-!> `ImposeDirAlg`). With the input flag `SkipPhases` the output `WF_phase` is overwritten by -99 after
-!> the call, so that the collisions never use the phase matrices; this is meant as a diagnostic
-!> of the phase treatment.
-subroutine K_WF_phases(Xk,En)
+!> `ImposeDirAlg`). With `l_skip` (input flag `SkipPhases`) no matrix is computed: `WF_phase` is set
+!> to -99, so that the collisions never use the phase matrices, and no WF is needed. The group and dG
+!> tables are still set up (the routine returns before the WF rotations and overlaps). This is meant as a
+!> diagnostic of the phase treatment.
+subroutine K_WF_phases(Xk,En,l_skip)
  !
  use pars,          ONLY:SP,cZERO,cONE
  use FFT_m,         ONLY:fft_size
@@ -298,6 +300,7 @@ subroutine K_WF_phases(Xk,En)
  !
  type(bz_samp) :: Xk
  type(levels)  :: En
+ logical       :: l_skip
  !
  complex(SP) :: wf_cmp,WF_symm1(fft_size,n_spinor)
  complex(SP), allocatable :: WF_symm2(:,:,:)
@@ -319,8 +322,6 @@ subroutine K_WF_phases(Xk,En)
  !
  call K_WF_phases_groups(En,Xk)
  call K_WF_phases_dG(Xk)
- allocate(phase_r(fft_size))
- !
  n_max_grp=maxval(WF_phase_grp(2,:,:,:)-WF_phase_grp(1,:,:,:))+1
  !
  YAMBO_FREE(WF_phase)
@@ -330,6 +331,15 @@ subroutine K_WF_phases(Xk,En)
  YAMBO_ALLOC(WF_phase_mat,(n_max_grp,Xk%nibz,nsym*n_spinor,BS_bands(1):BS_bands(2),n_sp_pol))
  WF_phase_mat=cZERO
  !
+ if (l_skip) then
+   ! SkipPhases: no matrices, S' is used directly. No WF is needed here.
+   WF_phase=-99._SP
+   call msg('r','[BSE] WF phases ignored as imposed in input')
+   call timing("K_WF_phases","stop")
+   return
+ endif
+ !
+ allocate(phase_r(fft_size))
  allocate(WF_symm2(fft_size,n_spinor,n_max_grp))
  allocate(lab(n_max_grp),Mtmp(n_max_grp,n_max_grp))
  !
