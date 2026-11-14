@@ -10,7 +10,7 @@
 #include<y_memory.h>
 !
 subroutine PARALLEL_add_Q_to_K_list(ZONE,IND_in,IND_in_ID,IND_k_out,IND_k_out_ID,&
-&                                   IND_q,COMM,q_range,k,q)
+&                                   IND_q,COMM,q_range,Xk,q)
  !
  use parallel_m,    ONLY:PP_indexes,yMPI_comm
  use R_lattice,     ONLY:qindx_X,nkbz,nkibz,bz_samp,nqbz,qindx_S,qindx_B
@@ -25,7 +25,7 @@ subroutine PARALLEL_add_Q_to_K_list(ZONE,IND_in,IND_in_ID,IND_k_out,IND_k_out_ID
  type(PP_indexes)       ::IND_in,IND_k_out,IND_q
  integer                ::IND_in_ID,IND_k_out_ID,q_range(2)
  type(yMPI_comm)         ::COMM
- type(bz_samp)          ::k,q
+ type(bz_samp)          ::Xk,q
  !
  integer :: iq,ikp,ikbz,ik,ikpbz,iqp,iqbz
  integer :: id,istep,idx_kp(3),idx_k(3),max_step,ikbzp
@@ -33,18 +33,18 @@ subroutine PARALLEL_add_Q_to_K_list(ZONE,IND_in,IND_in_ID,IND_k_out,IND_k_out_ID
  IND_k_out_ID=IND_in_ID
  !
  YAMBO_ALLOC(IND_k_out%n_of_elements,(COMM%n_CPU))
- YAMBO_ALLOC(IND_k_out%element_1D,(nkibz))
+ YAMBO_ALLOC(IND_k_out%element_1D,(Xk%nibz))
  !
  IND_k_out%n_of_elements(IND_k_out_ID+1)=0
  IND_k_out%element_1D(:)=.FALSE.
  !
  if (ZONE=="k_bz_q_ibz") then
    !
-   do ikbz=1,nkbz
+   do ikbz=1,Xk%nbz
      !
      if (.not.IND_in%element_1D(ikbz)) cycle
      !
-     ik  =k%sstar(ikbz,1)
+     ik  =Xk%sstar(ikbz,1)
      !
      if (.not.IND_k_out%element_1D(ik)) then
        IND_k_out%element_1D(ik)=.TRUE.
@@ -56,7 +56,7 @@ subroutine PARALLEL_add_Q_to_K_list(ZONE,IND_in,IND_in_ID,IND_k_out,IND_k_out_ID
        if (.not.IND_q%element_1D(iq)) cycle
        !
        ikpbz=qindx_X(iq,ikbz,1)
-       ikp  =k%sstar(ikpbz,1)
+       ikp  =Xk%sstar(ikpbz,1)
        !
        if (.not.IND_k_out%element_1D(ikp)) then
          IND_k_out%element_1D(ikp)=.TRUE.
@@ -69,11 +69,11 @@ subroutine PARALLEL_add_Q_to_K_list(ZONE,IND_in,IND_in_ID,IND_k_out,IND_k_out_ID
    !
  else if (ZONE=="k_bz_q_bz".or.ZONE=="k_bz_q_bz_p_bz") then
    !
-   do ikbz=1,nkbz
+   do ikbz=1,Xk%nbz
      !
      if (.not.IND_in%element_1D(ikbz)) cycle
      !
-     ik=k%sstar(ikbz,1)
+     ik=Xk%sstar(ikbz,1)
      if (ZONE=="k_bz_q_bz_p_bz") ik=ikbz
      !
      if (.not.IND_k_out%element_1D(ik)) then
@@ -88,7 +88,7 @@ subroutine PARALLEL_add_Q_to_K_list(ZONE,IND_in,IND_in_ID,IND_k_out,IND_k_out_ID
        ! This is strange qindx_B is allocated nK,nK, why ranging over q ?
        !
        ikpbz=qindx_B(ikbz,iq,1)
-       ikp  =k%sstar(ikpbz,1)
+       ikp  =Xk%sstar(ikpbz,1)
        if (ZONE=="k_bz_q_bz_p_bz") ikp=ikpbz
        !
        if (.not.IND_k_out%element_1D(ikp)) then
@@ -124,7 +124,7 @@ subroutine PARALLEL_add_Q_to_K_list(ZONE,IND_in,IND_in_ID,IND_k_out,IND_k_out_ID
        endif
        !
        ikpbz=qindx_S(ik,iqbz,1)
-       ikp  =k%sstar(ikpbz,1)
+       ikp  =Xk%sstar(ikpbz,1)
        !
        if (.not.IND_k_out%element_1D(ikp)) then
          IND_k_out%element_1D(ikp)=.TRUE.
@@ -140,13 +140,13 @@ subroutine PARALLEL_add_Q_to_K_list(ZONE,IND_in,IND_in_ID,IND_k_out,IND_k_out_ID
    ! K-sampling
    ! ===========
    !
-   if(.not.allocated(k_map%k_map_dir)) call k_map_nearest_by_dir(k,k_map)
+   if(.not.allocated(k_map%k_map_dir)) call k_map_nearest_by_dir(Xk,k_map)
    !
-   do ikbz=1,nkbz
+   do ikbz=1,Xk%nbz
      !
      if (.not.IND_in%element_1D(ikbz)) cycle
      !
-     ik=k%sstar(ikbz,1)
+     ik=Xk%sstar(ikbz,1)
      !
      if (.not.IND_k_out%element_1D(ik)) then
        IND_k_out%element_1D(ik)=.TRUE.
@@ -171,7 +171,7 @@ subroutine PARALLEL_add_Q_to_K_list(ZONE,IND_in,IND_in_ID,IND_k_out,IND_k_out_ID
          !
          ikbzp=k_map%k_map_dir(idx_kp(1),idx_kp(2),idx_kp(3))
          !
-         ikp = k%sstar(ikbzp,1)
+         ikp = Xk%sstar(ikbzp,1)
          !
          if (.not.IND_k_out%element_1D(ikp)) then
            IND_k_out%element_1D(ikp)=.TRUE.
