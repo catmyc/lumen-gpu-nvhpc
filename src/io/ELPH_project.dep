@@ -2,6 +2,7 @@
  io_ELPH.o
  io_EXCPH_gkkp.o
  io_QP_and_GF.o
+ io_RAMAN_1ph_exc.o
  io_RT_components.o
  io_RT_components_Reference.o
  io_SC_components.o
