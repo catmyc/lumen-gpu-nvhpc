@@ -84,7 +84,9 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
 &                        O_ng,BS_n_g_exch,BS_n_g_fxc,BS_identifier,BS_LiveTiming_steps,&
 &                        BS_K_dim,BS_K_is_ALDA,BS_K_coupling,BS_cpl_K_exchange,&
 &                        BS_cpl_K_corr,K_EXCH_collision,K_CORR_collision,&
-&                        WF_phase,WF_phase_mat,WF_phase_grp,WF_phase_idG,WF_phase_dG_list,WF_phase_dG_map,DEV_VAR(WF_phase_dG_map),n_BS_blks,BS_blk,BS_T_grp,BSK_IO_mode,BSK_IO_sum_value,&
+&                        WF_phase,WF_phase_mat,WF_phase_grp,WF_phase_idG,WF_phase_dG_list,&
+&                        WF_phase_dG_map,DEV_VAR(WF_phase_dG_map),n_BS_blks,BS_blk,&
+&                        BS_T_grp,BSK_IO_mode,BSK_IO_sum_value,&
 &                        BS_nT_grps,BS_n_eh_spaces,BS_K_has_been_calculated_loaded,&
 &                        l_BSE_minimize_memory,l_BSE_restart,l_BSE_kernel_complete,&
 &                        BS_perturbative_SOC,BS_K_cutoff,BS_max_val,l_BS_magnons,&
@@ -137,9 +139,10 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
  !
  complex(SP) :: Co
  !
- real(SP),    allocatable :: BS_max_val_CPU(:),rho(:)
+ real(SP),    allocatable :: BS_max_val_CPU(:)
  !
- external :: K_kernel_batched,K_correlation_batched_free,K_WF_phases_load_groups
+ external :: K_kernel_batched,K_WF_phases_load_groups,K_kernel_tddft_setup,K_kernel_corr_setup,&
+ &            K_kernel_exch_clean,K_kernel_tddft_clean,K_kernel_corr_clean
  !
  interface
    subroutine K_kernel_default(iq,Xk,q,iHxc,i_block,i_Tgrp_k,i_Tgrp_p,H_pos_start,Co,mode_now,&
@@ -167,13 +170,9 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
  integer, external ::io_BS,io_BS_header
  integer, external ::io_BS_PAR_init
  !
- ! MPI window
+ ! MPI window (KQmemory)
  !
- integer(kind=MPI_ADDRESS_KIND) :: mpi_size
- integer  :: mpi_info_nolocks
- integer  :: mpi_err
  integer  :: win1_ID,win2_ID
- integer  :: N2
  !
  ! Timing and restart
  !
@@ -407,79 +406,9 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
  !
  ! ALDA
  !======
- if (iHxc==2) then
-   !
-   call WF_load(WF,NG(1),NG(2),(/1,Ken%nbm/),(/1,Xk%nibz/),space='R',title="-TDDFT",keep_states_to_load=.true.)
-   !
-   ! This part could be done just by the master bypassing the PAR_IND_WF_linear ...
-   !
-   if(rho_map_thresh>0._SP) then
-     YAMBO_ALLOC(rho,(fft_size))
-     call el_density_and_current(Ken,Xk,rho=rho)
-     call compute_rho_map(rho)
-     YAMBO_FREE(rho)
-   endif
-   !
-   YAMBO_ALLOC(F_xc,(fft_size,n_spin,n_spin))
-   if(l_BS_magnons .or. n_spinor==2 .or. l_Fxc_from_Vxc) then
-     YAMBO_ALLOC(V_xc,(fft_size,n_spin))
-     V_xc=0._SP
-   endif
-   !
-   if(n_spin>1) then
-     YAMBO_ALLOC(magn,(fft_size,3))
-   endif
-   !
-   ! In principle here there is a factor 4 between the energy cutoff on the potential and the one of the kernel
-   ! The following line, or something similar, should be used here and before
-   !QP_nG=G_index_energy_factor(BS_n_g_fxc,0.25_SP)
-   ! However in practice the one on the kernel is never set 4 the potential, i.e. 16 times the one onf the WFs
-   !
-   QP_ng_Vxc=BS_n_g_fxc
-   call XC_potential_driver(Ken,Xk,WF_kind,WF_xc_functional,2)
-   !
-   YAMBO_ALLOC(F_xc_mat,(fft_size,n_spin,n_spin,n_spin,n_spin))
-   call Build_F_xc_mat(V_xc,F_xc,F_xc_mat)
-   YAMBO_FREE(F_xc)
-#if defined _GPU
-   if (have_gpu) then
-     YAMBO_ALLOC_GPU_SOURCE(DEV_VAR(F_xc_mat),F_xc_mat)
-   endif
-#endif
-   if(l_BS_magnons .or. n_spinor==2 .or. l_Fxc_from_Vxc) then
-     YAMBO_FREE(V_xc)
-   endif
-   if(n_spin>1) then
-     YAMBO_FREE(magn)
-   endif
-   !
-   call TDDFT_ALDA_lower_cutoff(FXC_mode)
-   !
-   call WF_free(WF,keep_states_to_load=.true.)
-   !
- endif
+ if (iHxc==2) call K_kernel_tddft_setup(Ken,Xk,NG)
  !
- if(iHxc==3 .and. trim(PARALLEL_default_mode)=="KQmemory") then
-   !
-   call msg("s","Buffering qindx_B in memory via MPI_Win_create ")
-   !
-   call MPI_Info_create(mpi_info_nolocks, mpi_err)
-   call MPI_Info_set(mpi_info_nolocks, "no_locks",  "true", mpi_err)  ! Disable locking
-   call MPI_Info_set(mpi_info_nolocks, "read_only", "true", mpi_err)  ! Read_only_mode
-   !
-   ! MPI_Win_create will duplicate in memory qindx_B
-   ! If I want to avoid this, I need to use MPI_Win_Alloc ...
-   mpi_size=size(qindx_B(:,:,1))
-   N2=sizeof(qindx_B(1,1,1))
-   call MPI_Win_create(qindx_B(:,:,1), mpi_size*N2, N2, mpi_info_nolocks, mpi_comm_world, win1_ID, mpi_err)
-   call MPI_Win_create(qindx_B(:,:,2), mpi_size*N2, N2, mpi_info_nolocks, mpi_comm_world, win2_ID, mpi_err)
-   call MPI_Win_fence(0, win1_ID, mpi_err)
-   call MPI_Win_fence(0, win2_ID, mpi_err)
-   !
-   ! Free the MPI_Info object as it's no longer needed
-   call MPI_Info_free(mpi_info_nolocks, mpi_err)
-   !
- endif
+ if (iHxc==3) call K_kernel_corr_setup(win1_ID,win2_ID)
  !
  ! Timing
  !========
@@ -753,53 +682,11 @@ subroutine K_kernel(iq,Ken,Xk,q,X,Xw,W_bss)
  ! GLOBAL CLEANING 
  !=================
  !
- if(iHxc==1) call BS_exchange_oscillators_free(BS_nT_grps)
+ if(iHxc==1) call K_kernel_exch_clean()
  !
- if(iHxc==2) then
-   !
-   if (l_tddft_gsum) then
-     call TDDFT_oscillators_free_L(BS_nT_grps)
-     call TDDFT_oscillators_free_R(BS_nT_grps)
-   endif
-   !
-   if(rho_map_thresh>0._SP) deallocate(rho_map)
-   !
-   if (l_bs_fxc) then
-     YAMBO_FREE(F_xc_gspace)
-     YAMBO_FREE(FXC_K_diagonal)
-   else if (BS_K_is_ALDA) then
-     if (have_gpu) then
-       YAMBO_FREE_GPU(DEV_VAR(F_xc_mat))
-     endif
-     YAMBO_FREE(F_xc_mat)
-   endif
-   !
- endif
+ if(iHxc==2) call K_kernel_tddft_clean(l_tddft_gsum)
  !
- if(iHxc==3) then
-   if (l_std_alg) then
-     YAMBO_FREE(WF_phase)
-     YAMBO_FREE(WF_phase_mat)
-     YAMBO_FREE(WF_phase_idG)
-     YAMBO_FREE(WF_phase_dG_list)
-     YAMBO_FREE_GPU(DEV_VAR(WF_phase_dG_map))
-     YAMBO_FREE(WF_phase_dG_map)
-   endif
-   YAMBO_FREE(WF_phase_grp)
-   !
-   if(trim(PARALLEL_default_mode)=="KQmemory") then
-     ! Free the window
-     call MPI_Win_free(win1_ID, mpi_err)
-     call MPI_Win_free(win2_ID, mpi_err)
-   endif
-   !
-   YAMBO_FREE_GPU(BS_W)
-   YAMBO_FREE(BS_W)
-   !
-   YAMBO_FREE_GPU(DEV_VAR(RIM_W)) 
-   YAMBO_FREE(RIM_W)
-   call K_correlation_batched_free()
- endif
+ if(iHxc==3) call K_kernel_corr_clean(l_std_alg,win1_ID,win2_ID)
  !
  if ( (iHxc==1 .and. l_bs_exch_wf_in_loop) .or. (iHxc==2.and.l_bs_tddft_wf_in_loop.and.l_tddft_gsum)) then
    call fft_free()
