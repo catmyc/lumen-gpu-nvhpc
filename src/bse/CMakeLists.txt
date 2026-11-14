@@ -76,6 +76,7 @@ set(OBJS_MODULE
   K_correlation_kernel_std.F90
   K_exchange_kernel.F90
   K_kernel_batched.F90
+  K_kernel_terms.F90
   K_kernel_default.F90
   K_block_tables.F90
   K_correlation_batched.F90
