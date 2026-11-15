@@ -22,5 +22,6 @@ module nl_resp
  real(SP) :: NR_dr(2)
  character(schlen) :: NR_damp_type
  character(schlen) :: NR_resp_func
+ character(schlen) :: NR_units      ! output units: esu (default), au, SI
  !
 end module nl_resp

@@ -90,7 +90,7 @@ use D_lattice,     ONLY:Tel,non_periodic_directions,molecule_position,Bose_Temp,
 &                        FL_solver_mode,FL_S_inv_mode,FL_max_iterations,FL_beta,FL_add_mode,&
 &                        FL_ild,FL_Pade_damping
 #endif 
- use nl_resp,       ONLY:NR_n_freqs,NR_er,NR_dr,NR_resp_func,NR_bands,NR_damp_type
+ use nl_resp,       ONLY:NR_n_freqs,NR_er,NR_dr,NR_resp_func,NR_bands,NR_damp_type,NR_units
 #if defined _NL | defined _SC
  use fields,        ONLY:Efield
 #endif 
@@ -336,6 +336,7 @@ call it(defs,'ElPhRndNq',  '[ELPH] Read random Q-points',elph_nQ_used,verb_level
  call it(defs,'NRDmType',  '[NLRESP] Damping type (Lorentzian | Gaussian)',NR_damp_type)
  call it(defs,'NRDmRange',  '[NLRESP] Damping range',NR_dr,E_unit)
  call it(defs,'NREnSteps',  '[NLRESP] Energy steps',NR_n_freqs)
+ call it(defs,'NRUnits',    '[NLRESP] Output units (esu|au|SI)',NR_units)
  !
  ! BSE/BSK
  !
