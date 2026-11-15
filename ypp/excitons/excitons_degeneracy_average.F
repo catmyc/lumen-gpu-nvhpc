@@ -29,7 +29,9 @@ subroutine excitons_degeneracy_average(N,BS_E_degs,R,C,VERB)
    !
    if (BS_E_degs(i_l)/=i_l) cycle
    !
-   n_deg=count(BS_E_degs==i_l)
+   ! Only the N states passed are averaged: a degenerate group may extend beyond N
+   ! (BS_E_degs is defined for all the BSS_n_eig states)
+   n_deg=count(BS_E_degs(1:N)==i_l)
    !
    if (present(VERB)) then
      if (n_deg>1.and.VERB) call msg('s',' State '//trim(intc(i_l))//' Merged with states '//&
