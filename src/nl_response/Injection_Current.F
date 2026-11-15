@@ -79,6 +79,8 @@ subroutine Injection_Current(E,k,Xw,inj_out)
  YAMBO_ALLOC(Tm,(nt1:b2,nt1:b2))
  YAMBO_ALLOC(Dm,(nt1:b2,nt1:b2))
  !
+ call warning(" *** Injection current implemented but never tested, use at your own risk ***)
+ 1
  call live_timing("Injection current:",PAR_Xk_nbz*n_sp_pol)
  !
  do i_sp=1,n_sp_pol
