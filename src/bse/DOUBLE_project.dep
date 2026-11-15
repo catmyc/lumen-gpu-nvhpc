@@ -42,6 +42,7 @@
  K_inversion_restart.o
  K_kernel.o
  K_kernel_batched.o
+ K_kernel_terms.o
  K_kernel_default.o
  K_multiply_by_V.o
  K_multiply_by_V_slepc.o

@@ -126,10 +126,16 @@ subroutine K_correlation_batched(iq,i_block,i_Tgrp_k,i_Tgrp_p,H_pos_start,mode_n
  !  - W^T O1 is evaluated only once per column, with one GEMM for all the columns sharing the same W,
  !  - the elements are dot products between a column of O2 and a column of W^T O1.
  !
+ ! In a degenerate sub-space the state (n,S') is a combination of the stored states of the group, with the
+ ! coefficients of the phase matrix (see K_WF_phases). A column of O1 (O2) is then the sum of
+ ! several terms, one for each state of the group with a non zero coefficient. Each term is a stored
+ ! oscillator, rotated and dephased as above, with its coefficient and with the G components shifted
+ ! by dG (see K_WF_phases_dG).
+ !
  ! The sub-blocks are processed in chunks, to limit the memory used (device memory on GPU).
  !
  use pars,          ONLY:SP,cZERO,cONE
- use BS,            ONLY:BS_blk,BS_T_grp,BS_W_is_diagonal,WF_phase,BS_n_g_W,l_BSE_kernel_full
+ use BS,            ONLY:BS_blk,BS_T_grp,BS_W_is_diagonal,WF_phase,WF_phase_mat,WF_phase_grp,WF_phase_idG,BS_n_g_W,l_BSE_kernel_full
  use D_lattice,     ONLY:sop_inv,sop_tab,S_contains_TR,dl_tra,dl_sop,i_space_inv
  use R_lattice,     ONLY:bz_samp,qindx_X,qindx_B,rl_sop,k_pt,g_rot,g_phs
  use vec_operate,   ONLY:c2a
@@ -179,10 +185,12 @@ subroutine K_correlation_batched(iq,i_block,i_Tgrp_k,i_Tgrp_p,H_pos_start,mode_n
  ! Chunks
  !
  integer :: n_chunk_max,max_cols_sb,max_rows,max_cols,nsub_chunk,i_sub,i_sub_start,i_sub_end,i_o
- integer :: n1,n2,ne
- integer, allocatable :: c_iO1(:),c_sb1(:),c_p1(:,:),c_cj1(:),c_iq1(:)
- integer, allocatable :: c_iO2(:),c_sb2(:),c_p2(:,:),c_cj2(:)
- complex(SP), allocatable :: c_ph1(:),c_ph2(:)
+ integer :: n1,n2,ne,nt1,nt2,n_grp_max
+ ! columns n1 (n2) of O1 (O2), each the sum of the terms t_*1 (t_*2): stored oscillator and its block,
+ ! (iq_W_s,ig_W,S^-1,idG), conjugation, target column, position in the sum, coefficient
+ integer, allocatable :: t_iO1(:),t_sb1(:),t_p1(:,:),t_cj1(:),t_tg1(:),t_lv1(:),c_iq1(:)
+ integer, allocatable :: t_iO2(:),t_sb2(:),t_p2(:,:),t_cj2(:),t_tg2(:),t_lv2(:)
+ complex(SP), allocatable :: t_ph1(:),t_ph2(:)
  integer, allocatable :: e_row(:),e_col(:),e_c1(:),e_c2(:)
  integer, allocatable :: id1(:,:),id2(:,:)
  complex(SP), allocatable DEV_ATTR :: H_g(:,:)
@@ -332,11 +340,12 @@ subroutine K_correlation_batched(iq,i_block,i_Tgrp_k,i_Tgrp_p,H_pos_start,mode_n
      !
      if (iq_W_bz/=iq_W_bz_mq.or.iq_W/=iq_W_mq.or.iq_W_s/=iq_W_s_mq) call error("Wrong transferred momentum")
      !
-     if ( (.not.BS_W_is_diagonal) .and. S_contains_TR(iq_W_s) .and. i_space_inv == 0 ) iq_W=q%nibz+iq_W
-     !
      ! q of the screened interaction in the BZ frame of the oscillators, R_W q_W (Cartesian)
+     ! (q%pt only spans the IBZ: this must be done before iq_W is shifted to address the TR copy of W)
      q_W_rot=matmul(rl_sop(:,:,iq_W_s),q%pt(iq_W,:))
      call c2a(v_in=q_W_rot,mode='ki2c')
+     !
+     if ( (.not.BS_W_is_diagonal) .and. S_contains_TR(iq_W_s) .and. i_space_inv == 0 ) iq_W=q%nibz+iq_W
      !
      sb_k_bz(i)=i_k_bz ; sb_p_bz(i)=i_p_bz ; sb_k_s(i)=i_k_s ; sb_p_s(i)=i_p_s
      sb_k_s_m1(i)=i_k_s_m1 ; sb_kp_s(i)=i_kp_s ; sb_kmq_s(i)=i_kmq_s ; sb_pmq_s(i)=i_pmq_s
@@ -371,10 +380,15 @@ subroutine K_correlation_batched(iq,i_block,i_Tgrp_k,i_Tgrp_p,H_pos_start,mode_n
  n_chunk_max=max(max_cols_sb,(2**27)/(8*nG))
  nsub_chunk=max(1,n_chunk_max/max(1,max_cols_sb))
  !
- allocate(c_iO1(nsub_chunk*nA_k*nA_p),c_sb1(nsub_chunk*nA_k*nA_p),c_p1(3,nsub_chunk*nA_k*nA_p),&
-&         c_cj1(nsub_chunk*nA_k*nA_p),c_iq1(nsub_chunk*nA_k*nA_p),c_ph1(nsub_chunk*nA_k*nA_p))
- allocate(c_iO2(nsub_chunk*nB_k*nB_p),c_sb2(nsub_chunk*nB_k*nB_p),c_p2(3,nsub_chunk*nB_k*nB_p),&
-&         c_cj2(nsub_chunk*nB_k*nB_p),c_ph2(nsub_chunk*nB_k*nB_p))
+ n_grp_max=1
+ if (allocated(WF_phase_mat)) n_grp_max=size(WF_phase_mat,1)
+ allocate(c_iq1(nsub_chunk*nA_k*nA_p))
+ allocate(t_iO1(n_grp_max*nsub_chunk*nA_k*nA_p),t_sb1(n_grp_max*nsub_chunk*nA_k*nA_p),&
+&         t_p1(4,n_grp_max*nsub_chunk*nA_k*nA_p),t_cj1(n_grp_max*nsub_chunk*nA_k*nA_p),&
+&         t_tg1(n_grp_max*nsub_chunk*nA_k*nA_p),t_lv1(n_grp_max*nsub_chunk*nA_k*nA_p),t_ph1(n_grp_max*nsub_chunk*nA_k*nA_p))
+ allocate(t_iO2(n_grp_max*nsub_chunk*nB_k*nB_p),t_sb2(n_grp_max*nsub_chunk*nB_k*nB_p),&
+&         t_p2(4,n_grp_max*nsub_chunk*nB_k*nB_p),t_cj2(n_grp_max*nsub_chunk*nB_k*nB_p),&
+&         t_tg2(n_grp_max*nsub_chunk*nB_k*nB_p),t_lv2(n_grp_max*nsub_chunk*nB_k*nB_p),t_ph2(n_grp_max*nsub_chunk*nB_k*nB_p))
  allocate(e_row(nsub_chunk*max_rows*max_cols),e_col(nsub_chunk*max_rows*max_cols),&
 &         e_c1(nsub_chunk*max_rows*max_cols),e_c2(nsub_chunk*max_rows*max_cols))
  allocate(id1(nA_k,nA_p),id2(nB_k,nB_p))
@@ -386,7 +400,7 @@ subroutine K_correlation_batched(iq,i_block,i_Tgrp_k,i_Tgrp_p,H_pos_start,mode_n
  do while (i_sub_start<=nS)
    !
    i_sub_end=min(nS,i_sub_start+nsub_chunk-1)
-   n1=0 ; n2=0 ; ne=0
+   n1=0 ; n2=0 ; ne=0 ; nt1=0 ; nt2=0
    !
    do i_sub=i_sub_start,i_sub_end
      !
@@ -428,8 +442,9 @@ subroutine K_correlation_batched(iq,i_block,i_Tgrp_k,i_Tgrp_p,H_pos_start,mode_n
      !
    enddo
    !
-   if (ne>0) call K_correlation_batched_chunk(l_std_alg,nG,n1,n2,ne,nTk,nTp,c_iO1,c_sb1,c_p1,c_cj1,c_iq1,c_ph1,&
-&                                               c_iO2,c_sb2,c_p2,c_cj2,c_ph2,e_row,e_col,e_c1,e_c2,i_block,H_g)
+   if (ne>0) call K_correlation_batched_chunk(l_std_alg,nG,n1,n2,nt1,nt2,ne,nTk,nTp,&
+&                                               t_iO1,t_sb1,t_p1,t_cj1,t_tg1,t_lv1,c_iq1,t_ph1,&
+&                                               t_iO2,t_sb2,t_p2,t_cj2,t_tg2,t_lv2,t_ph2,e_row,e_col,e_c1,e_c2,i_block,H_g)
    !
    i_sub_start=i_sub_end+1
    !
@@ -462,88 +477,149 @@ subroutine K_correlation_batched(iq,i_block,i_Tgrp_k,i_Tgrp_p,H_pos_start,mode_n
    subroutine new_column_1(c,isb)
      ! Column of O1 for the bands/spin (i_n_k,i_n_p) of the transitions (i_Tk,i_Tp) of the sub-block isb
      integer, intent(in) :: c,isb
-     integer :: i_n_k,i_n_p,i_sp,iO,iblk,i_gW1
-     complex(SP) :: PHASE,W_G_phase
+     integer :: i_n_k,i_n_p,i_sp,iO,iblk,i_gW1,i_m,i_f,i_l,idG,i_lv
+     complex(SP) :: PHASE,W_G_phase,coef
      real(SP) :: L1(3),pk(3),sgn_k,arg1,arg_q
+     logical :: l_dir
      !
      i_n_k=kA(1,ra(i_Tk))
      i_n_p=pA(1,ca(i_Tp))
      i_sp =kA(2,ra(i_Tk))
+     c_iq1(c)=sb_iq_W(isb)
      !
      if (l_std_alg) then
-       iO  =BS_blk(i_block)%O_table(1,sb_kp_s(isb),1,1,i_n_k,i_n_p,i_sp)
-       iblk=BS_blk(i_block)%O_table(2,sb_kp_s(isb),1,1,i_n_k,i_n_p,i_sp)
-       PHASE=WF_phase(block_ip(isb),sb_kp_s(isb),i_n_p,pA(2,ca(i_Tp)))
-       if (PHASE==cZERO  ) PHASE=1._SP
-       if (PHASE==-99._SP) PHASE=1._SP
+       !
+       ! WF phases/phase matrix: (i_n_p,S') is the combination sum_m coef(m) (m,S_star) of the group of i_n_p.
+       ! Without a matrix (-99) S' is used directly: a single term, with no phase.
+       l_dir=WF_phase(block_ip(isb),sb_kp_s(isb),i_n_p,i_sp)==-99._SP.or.WF_phase(block_ip(isb),sb_kp_s(isb),i_n_p,i_sp)==cZERO
+       i_f=i_n_p ; i_l=i_n_p ; idG=1
+       if (.not.l_dir) then
+         idG=max(WF_phase_idG(block_ip(isb),sb_kp_s(isb)),1)
+         i_f=WF_phase_grp(1,i_n_p,block_ip(isb),i_sp)
+         i_l=WF_phase_grp(2,i_n_p,block_ip(isb),i_sp)
+       endif
+       !
        sgn_k=1._SP
        if (S_contains_TR(sb_k_s(isb))) sgn_k=-1._SP
        L1=sgn_k*matmul(dl_sop(:,:,sb_k_s_m1(isb)),dl_tra(:,sb_p_s(isb))-dl_tra(:,sb_k_s(isb)))-dl_tra(:,sb_kp_s(isb))
        pk=matmul(rl_sop(:,:,sb_kp_s(isb)),k_pt(block_ip(isb),:))
        call c2a(v_in=pk,mode='ki2c')
-       PHASE=PHASE*cmplx(cos(dot_product(pk,L1)),sin(dot_product(pk,L1)))
+       PHASE=cmplx(cos(dot_product(pk,L1)),sin(dot_product(pk,L1)))
        arg_q=-sgn_k*dot_product(sb_q_W_rot(:,isb),dl_tra(:,sb_k_s(isb)))
        PHASE=PHASE*cmplx(cos(arg_q),sin(arg_q),SP)
        i_gW1=g_rot(sb_ig_W(isb),sb_k_s_m1(isb))
        arg1=g_phs(sb_ig_W(isb),sb_iq_W_s(isb))+g_phs(i_gW1,sb_k_s_m1(isb))
        W_G_phase=cmplx(cos(arg1),-sin(arg1))
-       c_ph1(c)=PHASE*W_G_phase
-       c_p1(:,c)=(/sb_iq_W_s(isb),sb_ig_W(isb),sb_k_s_m1(isb)/)
-       c_cj1(c)=0
-       if (S_contains_TR(sb_k_s(isb))) c_cj1(c)=1
+       PHASE=PHASE*W_G_phase
+       !
+       i_lv=0
+       do i_m=i_f,i_l
+         coef=cONE
+         if (.not.l_dir) coef=WF_phase_mat(i_m-i_f+1,block_ip(isb),sb_kp_s(isb),i_n_p,i_sp)
+         if (coef==cZERO) cycle
+         i_lv=i_lv+1
+         nt1=nt1+1
+         t_iO1(nt1)=BS_blk(i_block)%O_table(1,sb_kp_s(isb),1,1,i_n_k,i_m,i_sp)
+         t_sb1(nt1)=BS_blk(i_block)%O_table(2,sb_kp_s(isb),1,1,i_n_k,i_m,i_sp)
+         t_ph1(nt1)=PHASE*coef
+         t_p1(:,nt1)=(/sb_iq_W_s(isb),sb_ig_W(isb),sb_k_s_m1(isb),idG/)
+         t_cj1(nt1)=0
+         if (S_contains_TR(sb_k_s(isb))) t_cj1(nt1)=1
+         t_tg1(nt1)=c
+         t_lv1(nt1)=i_lv
+       enddo
+       if (i_lv==0) then
+         ! no state: the column is zero
+         nt1=nt1+1
+         t_iO1(nt1)=1 ; t_sb1(nt1)=i_block ; t_ph1(nt1)=cZERO
+         t_p1(:,nt1)=(/sb_iq_W_s(isb),sb_ig_W(isb),sb_k_s_m1(isb),1/)
+         t_cj1(nt1)=0 ; t_tg1(nt1)=c ; t_lv1(nt1)=1
+       endif
+       !
      else
        iO  =BS_blk(i_block)%O_table(sb_k_s(isb),sb_p_s(isb),1,1,i_n_k,i_n_p,i_sp)
        iblk=i_block
-       c_ph1(c)=cONE
-       c_p1(:,c)=(/sb_iq_W_s(isb),sb_ig_W(isb),sop_inv(sb_iq_W_s(isb))/)
-       c_cj1(c)=0
+       nt1=nt1+1
+       t_iO1(nt1)=iO
+       t_sb1(nt1)=iblk
+       t_ph1(nt1)=cONE
+       t_p1(:,nt1)=(/sb_iq_W_s(isb),sb_ig_W(isb),sop_inv(sb_iq_W_s(isb)),1/)
+       t_cj1(nt1)=0
+       t_tg1(nt1)=c
+       t_lv1(nt1)=1
      endif
-     c_iO1(c)=iO
-     c_sb1(c)=iblk
-     c_iq1(c)=sb_iq_W(isb)
    end subroutine new_column_1
    !
    subroutine new_column_2(c,isb)
      ! Column of O2 for the bands/spin (i_m_k,i_m_p) of the transitions (i_Tk,i_Tp) of the sub-block isb
      integer, intent(in) :: c,isb
-     integer :: i_m_k,i_m_p,i_sp,iO,iblk,i_gW2
-     complex(SP) :: PHASE,W_G_phase
+     integer :: i_m_k,i_m_p,i_sp,iO,iblk,i_gW2,i_m,i_f,i_l,idG,i_lv
+     complex(SP) :: PHASE,W_G_phase,coef
      real(SP) :: L2(3),pk(3),sgn_kmq,arg2,arg_q
+     logical :: l_dir
      !
      i_m_k=kB(1,rb(i_Tk))
      i_m_p=pB(1,cb(i_Tp))
      i_sp =kB(2,rb(i_Tk))
      !
      if (l_std_alg) then
-       iO  =BS_blk(i_block)%O_table(1,sb_kp_mq_s(isb),sb_kmq_t(isb),sb_pmq_t(isb),i_m_k,i_m_p,i_sp)
-       iblk=BS_blk(i_block)%O_table(2,sb_kp_mq_s(isb),sb_kmq_t(isb),sb_pmq_t(isb),i_m_k,i_m_p,i_sp)
-       PHASE=WF_phase(sb_pmq(isb),sb_kp_mq_s(isb),i_m_p,pB(2,cb(i_Tp)))
-       if (PHASE==cZERO  ) PHASE=1._SP
-       if (PHASE==-99._SP) PHASE=1._SP
+       !
+       l_dir=WF_phase(sb_pmq(isb),sb_kp_mq_s(isb),i_m_p,i_sp)==-99._SP.or.WF_phase(sb_pmq(isb),sb_kp_mq_s(isb),i_m_p,i_sp)==cZERO
+       i_f=i_m_p ; i_l=i_m_p ; idG=1
+       if (.not.l_dir) then
+         idG=max(WF_phase_idG(sb_pmq(isb),sb_kp_mq_s(isb)),1)
+         i_f=WF_phase_grp(1,i_m_p,sb_pmq(isb),i_sp)
+         i_l=WF_phase_grp(2,i_m_p,sb_pmq(isb),i_sp)
+       endif
+       !
        sgn_kmq=1._SP
        if (S_contains_TR(sb_kmq_s(isb))) sgn_kmq=-1._SP
        L2=sgn_kmq*matmul(dl_sop(:,:,sb_kmq_s_m1(isb)),dl_tra(:,sb_pmq_s(isb))-dl_tra(:,sb_kmq_s(isb)))-dl_tra(:,sb_kp_mq_s(isb))
        pk=matmul(rl_sop(:,:,sb_kp_mq_s(isb)),k_pt(sb_pmq(isb),:))
        call c2a(v_in=pk,mode='ki2c')
-       PHASE=PHASE*cmplx(cos(dot_product(pk,L2)),sin(dot_product(pk,L2)))
+       PHASE=cmplx(cos(dot_product(pk,L2)),sin(dot_product(pk,L2)))
        arg_q=-sgn_kmq*dot_product(sb_q_W_rot(:,isb),dl_tra(:,sb_kmq_s(isb)))
        PHASE=PHASE*cmplx(cos(arg_q),sin(arg_q),SP)
        i_gW2=g_rot(sb_ig_W_mq(isb),sb_kmq_s_m1(isb))
        arg2=g_phs(sb_ig_W_mq(isb),sb_iq_W_s_mq(isb))+g_phs(i_gW2,sb_kmq_s_m1(isb))
        W_G_phase=cmplx(cos(arg2),-sin(arg2))
-       c_ph2(c)=PHASE*W_G_phase
-       c_p2(:,c)=(/sb_iq_W_s_mq(isb),sb_ig_W_mq(isb),sb_kmq_s_m1(isb)/)
-       c_cj2(c)=0
-       if (S_contains_TR(sb_kmq_s(isb))) c_cj2(c)=1
+       PHASE=PHASE*W_G_phase
+       !
+       i_lv=0
+       do i_m=i_f,i_l
+         coef=cONE
+         if (.not.l_dir) coef=WF_phase_mat(i_m-i_f+1,sb_pmq(isb),sb_kp_mq_s(isb),i_m_p,i_sp)
+         if (coef==cZERO) cycle
+         i_lv=i_lv+1
+         nt2=nt2+1
+         t_iO2(nt2)=BS_blk(i_block)%O_table(1,sb_kp_mq_s(isb),sb_kmq_t(isb),sb_pmq_t(isb),i_m_k,i_m,i_sp)
+         t_sb2(nt2)=BS_blk(i_block)%O_table(2,sb_kp_mq_s(isb),sb_kmq_t(isb),sb_pmq_t(isb),i_m_k,i_m,i_sp)
+         t_ph2(nt2)=PHASE*coef
+         t_p2(:,nt2)=(/sb_iq_W_s_mq(isb),sb_ig_W_mq(isb),sb_kmq_s_m1(isb),idG/)
+         t_cj2(nt2)=0
+         if (S_contains_TR(sb_kmq_s(isb))) t_cj2(nt2)=1
+         t_tg2(nt2)=c
+         t_lv2(nt2)=i_lv
+       enddo
+       if (i_lv==0) then
+         nt2=nt2+1
+         t_iO2(nt2)=1 ; t_sb2(nt2)=i_block ; t_ph2(nt2)=cZERO
+         t_p2(:,nt2)=(/sb_iq_W_s_mq(isb),sb_ig_W_mq(isb),sb_kmq_s_m1(isb),1/)
+         t_cj2(nt2)=0 ; t_tg2(nt2)=c ; t_lv2(nt2)=1
+       endif
+       !
      else
        iO  =BS_blk(i_block)%O_table(sb_kmq_s(isb),sb_pmq_s(isb),sb_kmq_t(isb),sb_pmq_t(isb),i_m_k,i_m_p,i_sp)
        iblk=i_block
-       c_ph2(c)=cONE
-       c_p2(:,c)=(/sb_iq_W_s_mq(isb),sb_ig_W_mq(isb),sop_inv(sb_iq_W_s_mq(isb))/)
-       c_cj2(c)=0
+       nt2=nt2+1
+       t_iO2(nt2)=iO
+       t_sb2(nt2)=iblk
+       t_ph2(nt2)=cONE
+       t_p2(:,nt2)=(/sb_iq_W_s_mq(isb),sb_ig_W_mq(isb),sop_inv(sb_iq_W_s_mq(isb)),1/)
+       t_cj2(nt2)=0
+       t_tg2(nt2)=c
+       t_lv2(nt2)=1
      endif
-     c_iO2(c)=iO
-     c_sb2(c)=iblk
    end subroutine new_column_2
    !
    integer function block_ip(isb)
@@ -556,11 +632,12 @@ end subroutine K_correlation_batched
 !
 !
 !
-subroutine K_correlation_batched_chunk(l_std_alg,nG,n1,n2,ne,nTk,nTp,c_iO1,c_sb1,c_p1,c_cj1,c_iq1,c_ph1,&
-&                                      c_iO2,c_sb2,c_p2,c_cj2,c_ph2,e_row,e_col,e_c1,e_c2,i_block,H_g)
+subroutine K_correlation_batched_chunk(l_std_alg,nG,n1,n2,nt1,nt2,ne,nTk,nTp,t_iO1,t_sb1,t_p1,t_cj1,t_tg1,t_lv1,c_iq1,t_ph1,&
+&                                      t_iO2,t_sb2,t_p2,t_cj2,t_tg2,t_lv2,t_ph2,e_row,e_col,e_c1,e_c2,i_block,H_g)
  !
  ! Chunk of sub-blocks of K_correlation_batched:
- !  - builds the n1 columns of O1 and the n2 columns of O2,
+ !  - builds the n1 columns of O1 and the n2 columns of O2. Each column is the sum of terms
+ !    (nt1 for O1 and nt2 for O2): t_tg is the column of the term and t_lv its position in the sum,
  !  - applies W to O1,
  !  - evaluates the ne matrix elements H_g(e_row,e_col) = 4 pi conj(O2(:,e_c2)) . (W^T O1)(:,e_c1)
  !
@@ -576,111 +653,124 @@ subroutine K_correlation_batched_chunk(l_std_alg,nG,n1,n2,ne,nTk,nTp,c_iO1,c_sb1
  implicit none
  !
  logical,     intent(in) :: l_std_alg
- integer,     intent(in) :: nG,n1,n2,ne,nTk,nTp,i_block
- integer,     intent(in) :: c_iO1(*),c_sb1(*),c_p1(3,*),c_cj1(*),c_iq1(*),c_iO2(*),c_sb2(*),c_p2(3,*),c_cj2(*)
+ integer,     intent(in) :: nG,n1,n2,nt1,nt2,ne,nTk,nTp,i_block
+ integer,     intent(in) :: t_iO1(*),t_sb1(*),t_p1(4,*),t_cj1(*),t_tg1(*),t_lv1(*),c_iq1(*)
+ integer,     intent(in) :: t_iO2(*),t_sb2(*),t_p2(4,*),t_cj2(*),t_tg2(*),t_lv2(*)
  integer,     intent(in) :: e_row(*),e_col(*),e_c1(*),e_c2(*)
- complex(SP), intent(in) :: c_ph1(*),c_ph2(*)
+ complex(SP), intent(in) :: t_ph1(*),t_ph2(*)
  complex(SP), intent(inout) DEV_ATTR :: H_g(nTk,nTp)
  !
  ! Work Space
  !
- integer :: c,c0,c1,iq_W,nc,nl,sb,i,ig1,ig2,ip,n_int
- integer :: o_iO1,o_p1,o_cj1,o_iO2,o_p2,o_cj2,o_row,o_col,o_c1,o_c2,o_l1,o_l2
+ integer :: c,c0,c1,iq_W,nc,nl,sb,i,ig1,ig2,ip,n_int,i_lv
+ integer :: o_iO1,o_p1,o_cj1,o_tg1,o_iO2,o_p2,o_cj2,o_tg2,o_row,o_col,o_c1,o_c2,o_l1,o_l2
  logical, allocatable :: l_done(:)
- integer, allocatable :: ipack(:),g1_sb(:),g1_n(:),g1_o(:),g2_sb(:),g2_n(:),g2_o(:)
+ integer, allocatable :: ipack(:),g1_sb(:),g1_n(:),g1_o(:),g1_lv(:),g2_sb(:),g2_n(:),g2_o(:),g2_lv(:)
  complex(SP), allocatable :: cpack(:)
  !
  ! Offsets in the packed integer array
  o_iO1=1
- o_p1 =o_iO1+n1
- o_cj1=o_p1+3*n1
- o_iO2=o_cj1+n1
- o_p2 =o_iO2+n2
- o_cj2=o_p2+3*n2
- o_row=o_cj2+n2
+ o_p1 =o_iO1+nt1
+ o_cj1=o_p1+4*nt1
+ o_tg1=o_cj1+nt1
+ o_iO2=o_tg1+nt1
+ o_p2 =o_iO2+nt2
+ o_cj2=o_p2+4*nt2
+ o_tg2=o_cj2+nt2
+ o_row=o_tg2+nt2
  o_col=o_row+ne
  o_c1 =o_col+ne
  o_c2 =o_c1+ne
  o_l1 =o_c2+ne
- o_l2 =o_l1+n1
- n_int=o_l2+n2-1
+ o_l2 =o_l1+nt1
+ n_int=o_l2+nt2-1
  !
- allocate(ipack(n_int),cpack(n1+n2),l_done(max(n1,n2)),g1_sb(n1),g1_n(n1),g1_o(n1),g2_sb(n2),g2_n(n2),g2_o(n2))
+ allocate(ipack(n_int),cpack(nt1+nt2),l_done(max(nt1,nt2)),g1_sb(nt1),g1_n(nt1),g1_o(nt1),g1_lv(nt1),&
+&         g2_sb(nt2),g2_n(nt2),g2_o(nt2),g2_lv(nt2))
  !
- ipack(o_iO1:o_iO1+n1-1)=c_iO1(1:n1)
- ipack(o_p1:o_p1+3*n1-1)=reshape(c_p1(1:3,1:n1),(/3*n1/))
- ipack(o_cj1:o_cj1+n1-1)=c_cj1(1:n1)
- ipack(o_iO2:o_iO2+n2-1)=c_iO2(1:n2)
- ipack(o_p2:o_p2+3*n2-1)=reshape(c_p2(1:3,1:n2),(/3*n2/))
- ipack(o_cj2:o_cj2+n2-1)=c_cj2(1:n2)
+ ipack(o_iO1:o_iO1+nt1-1)=t_iO1(1:nt1)
+ ipack(o_p1:o_p1+4*nt1-1)=reshape(t_p1(1:4,1:nt1),(/4*nt1/))
+ ipack(o_cj1:o_cj1+nt1-1)=t_cj1(1:nt1)
+ ipack(o_tg1:o_tg1+nt1-1)=t_tg1(1:nt1)
+ ipack(o_iO2:o_iO2+nt2-1)=t_iO2(1:nt2)
+ ipack(o_p2:o_p2+4*nt2-1)=reshape(t_p2(1:4,1:nt2),(/4*nt2/))
+ ipack(o_cj2:o_cj2+nt2-1)=t_cj2(1:nt2)
+ ipack(o_tg2:o_tg2+nt2-1)=t_tg2(1:nt2)
  ipack(o_row:o_row+ne-1)=e_row(1:ne)
  ipack(o_col:o_col+ne-1)=e_col(1:ne)
  ipack(o_c1:o_c1+ne-1)=e_c1(1:ne)
  ipack(o_c2:o_c2+ne-1)=e_c2(1:ne)
- cpack(1:n1)=c_ph1(1:n1)
- cpack(n1+1:n1+n2)=c_ph2(1:n2)
+ cpack(1:nt1)=t_ph1(1:nt1)
+ cpack(nt1+1:nt1+nt2)=t_ph2(1:nt2)
  !
- ! Columns grouped by the block that stores the oscillator, O1 first
+ ! Terms grouped by the position in the sum (the first one of a column sets it, the others are added)
+ ! and by the block that stores the oscillator, O1 first. Inside a group each column appears once.
  !
- l_done=.false.
  ig1=0
  ip=o_l1-1
- do c0=1,n1
-   if (l_done(c0)) cycle
-   ig1=ig1+1
-   g1_sb(ig1)=c_sb1(c0)
-   g1_o(ig1)=ip+1
-   nl=0
-   do c=c0,n1
-     if (c_sb1(c)==g1_sb(ig1)) then
-       nl=nl+1
-       ip=ip+1
-       ipack(ip)=c
-       l_done(c)=.true.
-     endif
+ do i_lv=1,maxval(t_lv1(1:nt1))
+   l_done=.false.
+   do c0=1,nt1
+     if (l_done(c0).or.t_lv1(c0)/=i_lv) cycle
+     ig1=ig1+1
+     g1_sb(ig1)=t_sb1(c0)
+     g1_lv(ig1)=i_lv
+     g1_o(ig1)=ip+1
+     nl=0
+     do c=c0,nt1
+       if (t_sb1(c)==g1_sb(ig1).and.t_lv1(c)==i_lv) then
+         nl=nl+1
+         ip=ip+1
+         ipack(ip)=c
+         l_done(c)=.true.
+       endif
+     enddo
+     g1_n(ig1)=nl
    enddo
-   g1_n(ig1)=nl
  enddo
- l_done=.false.
  ig2=0
  ip=o_l2-1
- do c0=1,n2
-   if (l_done(c0)) cycle
-   ig2=ig2+1
-   g2_sb(ig2)=c_sb2(c0)
-   g2_o(ig2)=ip+1
-   nl=0
-   do c=c0,n2
-     if (c_sb2(c)==g2_sb(ig2)) then
-       nl=nl+1
-       ip=ip+1
-       ipack(ip)=c
-       l_done(c)=.true.
-     endif
+ do i_lv=1,maxval(t_lv2(1:nt2))
+   l_done=.false.
+   do c0=1,nt2
+     if (l_done(c0).or.t_lv2(c0)/=i_lv) cycle
+     ig2=ig2+1
+     g2_sb(ig2)=t_sb2(c0)
+     g2_lv(ig2)=i_lv
+     g2_o(ig2)=ip+1
+     nl=0
+     do c=c0,nt2
+       if (t_sb2(c)==g2_sb(ig2).and.t_lv2(c)==i_lv) then
+         nl=nl+1
+         ip=ip+1
+         ipack(ip)=c
+         l_done(c)=.true.
+       endif
+     enddo
+     g2_n(ig2)=nl
    enddo
-   g2_n(ig2)=nl
  enddo
  !
  call ensure_i1(d_ipack,n_int)
- call ensure_c1(d_cpack,n1+n2)
+ call ensure_c1(d_cpack,nt1+nt2)
  call ensure_c2(O1mat,nG,n1)
  call ensure_c2(O2mat,nG,n2)
  call ensure_c2(Amat,nG,n1)
  !
  call h2d_int(d_ipack,ipack,n_int)
- call h2d_cmp(d_cpack,cpack,n1+n2)
+ call h2d_cmp(d_cpack,cpack,nt1+nt2)
  !
  ! O1 and O2, from the stored oscillators (possibly of different blocks)
  !
  do i=1,ig1
    sb=g1_sb(i)
-   call K_gather_batched(l_std_alg,nG,g1_n(i),d_ipack(g1_o(i)),d_ipack(o_iO1),d_ipack(o_p1),d_ipack(o_cj1),&
-&                        d_cpack(1),O1mat,n1,DEV_VAR(BS_blk(sb)%O_c),size(DEV_VAR(BS_blk(sb)%O_c),1))
+   call K_gather_batched(l_std_alg,g1_lv(i)>1,nG,g1_n(i),d_ipack(g1_o(i)),d_ipack(o_iO1),d_ipack(o_p1),d_ipack(o_cj1),&
+&                        d_ipack(o_tg1),d_cpack(1),O1mat,n1,DEV_VAR(BS_blk(sb)%O_c),size(DEV_VAR(BS_blk(sb)%O_c),1))
  enddo
  do i=1,ig2
    sb=g2_sb(i)
-   call K_gather_batched(l_std_alg,nG,g2_n(i),d_ipack(g2_o(i)),d_ipack(o_iO2),d_ipack(o_p2),d_ipack(o_cj2),&
-&                        d_cpack(n1+1),O2mat,n2,DEV_VAR(BS_blk(sb)%O_c),size(DEV_VAR(BS_blk(sb)%O_c),1))
+   call K_gather_batched(l_std_alg,g2_lv(i)>1,nG,g2_n(i),d_ipack(g2_o(i)),d_ipack(o_iO2),d_ipack(o_p2),d_ipack(o_cj2),&
+&                        d_ipack(o_tg2),d_cpack(nt1+1),O2mat,n2,DEV_VAR(BS_blk(sb)%O_c),size(DEV_VAR(BS_blk(sb)%O_c),1))
  enddo
  !
  ! W^T O1: the columns with the same W are contiguous
@@ -706,7 +796,7 @@ subroutine K_correlation_batched_chunk(l_std_alg,nG,n1,n2,ne,nTk,nTp,c_iO1,c_sb1
  !
  call K_dot_batched(nG,ne,nTk,nTp,n1,n2,d_ipack(o_row),d_ipack(o_col),d_ipack(o_c1),d_ipack(o_c2),O2mat,Amat,H_g)
  !
- deallocate(ipack,cpack,l_done,g1_sb,g1_n,g1_o,g2_sb,g2_n,g2_o)
+ deallocate(ipack,cpack,l_done,g1_sb,g1_n,g1_o,g1_lv,g2_sb,g2_n,g2_o,g2_lv)
  !
  contains
    !
@@ -728,33 +818,37 @@ subroutine K_correlation_batched_chunk(l_std_alg,nG,n1,n2,ne,nTk,nTp,c_iO1,c_sb1
 end subroutine K_correlation_batched_chunk
 !
 !
-subroutine K_gather_batched(l_std_alg,nG,nl,lst,iO,p,cj,ph,Omat,ncol,O_c,ldO)
+subroutine K_gather_batched(l_std_alg,l_add,nG,nl,lst,iO,p,cj,tg,ph,Omat,ncol,O_c,ldO)
  !
- ! Columns lst(1:nl) of Omat(nG,ncol): O(G)=O_c(G',iO) rotated, with the phases, as done element by
- ! element in K_correlation_kernel_std (l_std_alg) and K_correlation_kernel_dir
+ ! Terms lst(1:nl) of the columns of Omat(nG,ncol): O(G)=O_c(G',iO) rotated, with the phases, as done element by
+ ! element in K_correlation_kernel_std (l_std_alg) and K_correlation_kernel_dir.
+ ! The term is written in the column tg (l_add=.false.) or added to it (l_add=.true.).
+ ! In the standard algorithm the G components of the stored oscillator are shifted by dG, p(4,:)
+ ! (see K_WF_phases_dG).
  !
  use pars,          ONLY:SP
  use R_lattice,     ONLY:DEV_VAR(G_m_G),DEV_VAR(g_rot),DEV_VAR(g_phs)
+ use BS,            ONLY:DEV_VAR(WF_phase_dG_map)
  !
  implicit none
  !
- logical,     intent(in) :: l_std_alg
+ logical,     intent(in) :: l_std_alg,l_add
  integer,     intent(in) :: nG,nl,ncol,ldO
- integer,     intent(in) DEV_ATTR :: lst(nl),iO(*),p(3,*),cj(*)
+ integer,     intent(in) DEV_ATTR :: lst(nl),iO(*),p(4,*),cj(*),tg(*)
  complex(SP), intent(in) DEV_ATTR :: ph(*),O_c(ldO,*)
  complex(SP), intent(inout) DEV_ATTR :: Omat(nG,ncol)
  !
- integer     :: jj,c,g,i_g2,i_g2p,i_g3,i_g4
+ integer     :: jj,c,g,i_g2,i_g2p,i_g2s,i_g3,i_g4
  complex(SP) :: gphase,val
  !
  if (l_std_alg) then
    !
-   !DEV_ACC_DEBUG data present(lst,iO,p,cj,ph,O_c,Omat,G_m_G,g_rot,g_phs)
-   !DEV_ACC parallel loop collapse(2) private(c,i_g2,i_g2p,gphase,val)
+   !DEV_ACC_DEBUG data present(lst,iO,p,cj,tg,ph,O_c,Omat,G_m_G,g_rot,g_phs,WF_phase_dG_map)
+   !DEV_ACC parallel loop collapse(2) private(c,i_g2,i_g2p,i_g2s,gphase,val)
    !DEV_CUF kernel do(2) <<<*,*>>>
-   !DEV_OMPGPU target map(present,alloc:lst,iO,p,cj,ph,O_c,Omat,G_m_G,g_rot,g_phs)
-   !DEV_OMPGPU teams loop collapse(2) private(c,i_g2,i_g2p,gphase,val)
-   !DEV_OMP parallel do default(shared), private(jj,g,c,i_g2,i_g2p,gphase,val) collapse(2)
+   !DEV_OMPGPU target map(present,alloc:lst,iO,p,cj,tg,ph,O_c,Omat,G_m_G,g_rot,g_phs,WF_phase_dG_map)
+   !DEV_OMPGPU teams loop collapse(2) private(c,i_g2,i_g2p,i_g2s,gphase,val)
+   !DEV_OMP parallel do default(shared), private(jj,g,c,i_g2,i_g2p,i_g2s,gphase,val) collapse(2)
    do jj=1,nl
      do g=1,nG
        c=lst(jj)
@@ -762,9 +856,13 @@ subroutine K_gather_batched(l_std_alg,nG,nl,lst,iO,p,cj,ph,Omat,ncol,O_c,ldO)
        gphase=cmplx(cos(DEV_VAR(g_phs)(i_g2,p(1,c))),-sin(DEV_VAR(g_phs)(i_g2,p(1,c))))
        i_g2p=DEV_VAR(g_rot)(i_g2,p(3,c))
        gphase=cmplx(cos(DEV_VAR(g_phs)(i_g2p,p(3,c))),-sin(DEV_VAR(g_phs)(i_g2p,p(3,c))))*gphase
-       val=O_c(i_g2p,iO(c))*ph(c)*gphase
+       ! O_{S'}(G) = O_{S_star}(G-dG)
+       i_g2s=DEV_VAR(WF_phase_dG_map)(i_g2p,p(4,c))
+       val=cmplx(0._SP,0._SP,SP)
+       if (i_g2s>0) val=O_c(i_g2s,iO(c))*ph(c)*gphase
        if (cj(c)==1) val=conjg(val)
-       Omat(g,c)=val
+       if (l_add) val=val+Omat(g,tg(c))
+       Omat(g,tg(c))=val
      enddo
    enddo
    !DEV_OMPGPU end target
@@ -772,10 +870,10 @@ subroutine K_gather_batched(l_std_alg,nG,nl,lst,iO,p,cj,ph,Omat,ncol,O_c,ldO)
    !
  else
    !
-   !DEV_ACC_DEBUG data present(lst,iO,p,O_c,Omat,G_m_G,g_rot,g_phs)
+   !DEV_ACC_DEBUG data present(lst,iO,p,tg,O_c,Omat,G_m_G,g_rot,g_phs)
    !DEV_ACC parallel loop collapse(2) private(c,i_g3,i_g4,gphase)
    !DEV_CUF kernel do(2) <<<*,*>>>
-   !DEV_OMPGPU target map(present,alloc:lst,iO,p,O_c,Omat,G_m_G,g_rot,g_phs)
+   !DEV_OMPGPU target map(present,alloc:lst,iO,p,tg,O_c,Omat,G_m_G,g_rot,g_phs)
    !DEV_OMPGPU teams loop collapse(2) private(c,i_g3,i_g4,gphase)
    !DEV_OMP parallel do default(shared), private(jj,g,c,i_g3,i_g4,gphase) collapse(2)
    do jj=1,nl
@@ -784,7 +882,7 @@ subroutine K_gather_batched(l_std_alg,nG,nl,lst,iO,p,cj,ph,Omat,ncol,O_c,ldO)
        i_g3=DEV_VAR(g_rot)(g,p(1,c))
        i_g4=DEV_VAR(G_m_G)(i_g3,p(2,c))
        gphase=cmplx(cos(DEV_VAR(g_phs)(g,p(3,c))),sin(DEV_VAR(g_phs)(g,p(3,c))))
-       Omat(g,c)=O_c(i_g4,iO(c))*gphase
+       Omat(g,tg(c))=O_c(i_g4,iO(c))*gphase
      enddo
    enddo
    !DEV_OMPGPU end target

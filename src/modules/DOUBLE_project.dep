@@ -23,6 +23,7 @@
  mod_POL_FIT.o
  mod_QP.o
  mod_QP_CTL.o
+ mod_RAMAN.o
  mod_RT_control.o
  mod_RT_iterative.o
  mod_RT_lifetimes.o
