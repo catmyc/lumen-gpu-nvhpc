@@ -26,8 +26,8 @@ subroutine PARALLEL_global_dimensions(E,Xk,q,ENVIRONMENT)
 #endif
 #if defined _NL
  use nl_optics,     ONLY:n_runs
- use nl_resp,       ONLY:NR_n_freqs
 #endif
+ use nl_resp,       ONLY:NR_n_freqs
 #if defined _RT
  use real_time,     ONLY:RT_bands
 #endif
@@ -164,7 +164,7 @@ subroutine PARALLEL_global_dimensions(E,Xk,q,ENVIRONMENT)
  !
 #if defined _NL
  if (ENVIRONMENT=="Non_Linear"                      ) PAR_n_freqs =n_runs
- if (ENVIRONMENT=="NL_Response"                     ) PAR_n_freqs =NR_n_freqs
 #endif
+ if (ENVIRONMENT=="NL_Response"                     ) PAR_n_freqs =NR_n_freqs
  !
 end subroutine PARALLEL_global_dimensions
