@@ -1,0 +1,210 @@
+!
+! License-Identifier: GPL
+!
+! Copyright (C) 2026 The Lumen Team
+!
+! Authors (see AUTHORS file for details): CA
+!
+#include<y_memory.h>
+!
+subroutine NR_operator_derivative(ikbz,i_sp,E,k,nt1,nbf,nb2,r_k,rd,xiV,xiC,vel)
+ !
+ ! k-derivatives at the BZ point ikbz needed by the second-order responses (Shift_Current, SHG),
+ ! with the operator method (no band matching). See the shift_current_analytic notes,
+ ! Sec. "Operator method".
+ !
+ ! The window [nt1,nb2] is split in the valence V=[nt1,nbf] and conduction C=[nbf+1,nb2] blocks.
+ ! Quantities at k' = k +/- s dk are transported to k with the unitary (polar) part of the
+ ! overlap blocks, T_V = polar S_VV(k,k'), T_C = polar S_CC(k,k'):
+ !
+ !   X~^b(k') = T_C r^b_CV(k') T_V^+        (interband operator)
+ !   H~_V(k') = T_V diag E_V(k') T_V^+,  H~_C(k') = T_C diag E_C(k') T_C^+
+ !
+ ! and differentiated with the same finite-difference stencil (4-point if >= 6 k-points along
+ ! the direction, 2-point otherwise). This gives the covariant derivatives D^a X^b, D^a H with the
+ ! Berry connection restricted to the two blocks. Then
+ !
+ !   xi^a_nm  = (D^a H)_nm / (i w_nm)        n/=m in the same block, |w_nm| > deg_thr
+ !   v^a_n    = Re (D^a H)_nn = d_a E_n
+ !   r^b_{cv;a} = (D^a X^b)_cv + i sum_c' xi^a_cc' r^b_c'v - i sum_v' r^b_cv' xi^a_v'v
+ !
+ ! Inside a block xi^a_nm (n/=m) is the intra-block interband position r^a_nm.
+ ! Pairs inside a degenerate group (|w_nm| <= deg_thr) are left at zero.
+ !
+ ! Output (atomic units, Cartesian):
+ !   r_k(b,c,v)    = r^b_cv at k
+ !   rd(b,a,c,v)   = r^b_{cv;a}
+ !   xiV(a,v,v')   = r^a_vv',   xiC(a,c,c') = r^a_cc'
+ !   vel(a,n)      = d_a E_n
+ !
+ ! Non-periodic directions: r_cv comes from NR_dipoles_bz, which drops the Cartesian components
+ ! along directions not sampled by the k-grid; the k-derivatives along those directions vanish
+ ! (no reduced direction with more than one k-point contributes to them).
+ !
+ use pars,           ONLY:SP,pi,cZERO,cONE,cI
+ use electrons,      ONLY:levels
+ use DIPOLES,        ONLY:DIP_S
+ use D_lattice,      ONLY:a
+ use R_lattice,      ONLY:bz_samp,k_map
+ use vec_operate,    ONLY:k_periodic_idx
+ use y_memory_alloc
+ !
+ implicit none
+ !
+ integer,       intent(in)  :: ikbz,i_sp,nt1,nbf,nb2
+ type(levels),  intent(in)  :: E
+ type(bz_samp), intent(in)  :: k
+ complex(SP),   intent(out) :: r_k(3,nbf+1:nb2,nt1:nbf)
+ complex(SP),   intent(out) :: rd(3,3,nbf+1:nb2,nt1:nbf)
+ complex(SP),   intent(out) :: xiV(3,nt1:nbf,nt1:nbf)
+ complex(SP),   intent(out) :: xiC(3,nbf+1:nb2,nbf+1:nb2)
+ real(SP),      intent(out) :: vel(3,nt1:nb2)
+ !
+ ! Work Space
+ !
+ real(SP), parameter :: deg_thr=1.E-5_SP   ! Ha, degeneracy threshold
+ integer     :: ik,ikn,ikn_ibz,id_red,istep,is,isg,idx(3),ia,ib,i1,i2,max_step(3)
+ real(SP)    :: fac,wstep(2,3),w12
+ complex(SP), allocatable :: Sk(:,:),TV(:,:),TC(:,:),HV(:,:),HC(:,:),Mt(:,:),r_nb(:,:,:)
+ complex(SP), allocatable :: DHV(:,:,:),DHC(:,:,:)
+ !
+ ik=k%sstar(ikbz,1)
+ !
+ ! Finite-difference stencil along each reduced direction (same rule as DIPOLE_overlaps)
+ !
+ max_step=1
+ wstep=0._SP
+ wstep(1,:)=1._SP
+ do id_red=1,3
+   if (k_map%max_kdir(id_red)>=6) then
+     max_step(id_red)=2
+     wstep(:,id_red)=(/4._SP/3._SP,-1._SP/3._SP/)   ! weights of [f(+n)-f(-n)]/(2 n dkappa)
+   endif
+ enddo
+ !
+ YAMBO_ALLOC(Sk,  (nt1:nb2,nt1:nb2))
+ YAMBO_ALLOC(TV,  (nt1:nbf,nt1:nbf))
+ YAMBO_ALLOC(TC,  (nbf+1:nb2,nbf+1:nb2))
+ YAMBO_ALLOC(HV,  (nt1:nbf,nt1:nbf))
+ YAMBO_ALLOC(HC,  (nbf+1:nb2,nbf+1:nb2))
+ YAMBO_ALLOC(Mt,  (nbf+1:nb2,nt1:nbf))
+ YAMBO_ALLOC(r_nb,(3,nbf+1:nb2,nt1:nbf))
+ YAMBO_ALLOC(DHV, (3,nt1:nbf,nt1:nbf))
+ YAMBO_ALLOC(DHC, (3,nbf+1:nb2,nbf+1:nb2))
+ !
+ call NR_dipoles_bz(ikbz,i_sp,nt1,nbf,nb2,k,r_k)
+ !
+ rd =cZERO
+ DHV=cZERO
+ DHC=cZERO
+ !
+ do id_red=1,3
+   if (k_map%max_kdir(id_red)==1) cycle
+   do istep=1,max_step(id_red)
+     fac=wstep(istep,id_red)*real(k_map%max_kdir(id_red),SP)/(4._SP*pi*real(istep*k_map%step,SP))
+     do is=1,2
+       isg=3-2*is      ! is=1 -> +n dk, is=2 -> -n dk
+       idx=k_map%k_map_inv(ikbz,:)
+       idx(id_red)=idx(id_red)+isg*istep*k_map%step
+       idx=k_periodic_idx(idx,k_map)
+       ikn=k_map%k_map_dir(idx(1),idx(2),idx(3))
+       ikn_ibz=k%sstar(ikn,1)
+       call NR_dipoles_bz(ikn,i_sp,nt1,nbf,nb2,k,r_nb)
+       !
+       ! S(k,k+n dk) = DIP_S(:,:,i+3(n-1),k);  S(k,k-n dk) = S(k-n dk,k)^+
+       if (isg==1) then
+         Sk=DIP_S(nt1:nb2,nt1:nb2,id_red+(istep-1)*3,ikbz,i_sp)
+       else
+         Sk=conjg(transpose(DIP_S(nt1:nb2,nt1:nb2,id_red+(istep-1)*3,ikn,i_sp)))
+       endif
+       !
+       ! Polar part of the valence and conduction blocks (no band matching)
+       call NR_polar(nbf-nt1+1,Sk(nt1:nbf,nt1:nbf),TV)
+       call NR_polar(nb2-nbf,Sk(nbf+1:nb2,nbf+1:nb2),TC)
+       !
+       ! transported energies:  T diag(E(k')) T^+
+       do i1=nt1,nbf
+         HV(:,i1)=TV(:,i1)*E%E(i1,ikn_ibz,i_sp)
+       enddo
+       do i1=nbf+1,nb2
+         HC(:,i1)=TC(:,i1)*E%E(i1,ikn_ibz,i_sp)
+       enddo
+       HV=matmul(HV,conjg(transpose(TV)))
+       HC=matmul(HC,conjg(transpose(TC)))
+       do ia=1,3
+         DHV(ia,:,:)=DHV(ia,:,:)+real(isg,SP)*fac*a(id_red,ia)*HV
+         DHC(ia,:,:)=DHC(ia,:,:)+real(isg,SP)*fac*a(id_red,ia)*HC
+       enddo
+       !
+       ! transported operator  X~^b(k') = T_C r^b(k') T_V^+  ->  rd(b,a,:,:) += s fac a(i,a) X~^b
+       do ib=1,3
+         Mt=matmul(TC,matmul(r_nb(ib,:,:),conjg(transpose(TV))))
+         do ia=1,3
+           rd(ib,ia,:,:)=rd(ib,ia,:,:)+real(isg,SP)*fac*a(id_red,ia)*Mt
+         enddo
+       enddo
+       !
+     enddo ! is
+   enddo ! istep
+ enddo ! id_red
+ !
+ ! Intra-block connections, band velocities and generalized derivative
+ !
+ xiV=cZERO
+ xiC=cZERO
+ do ia=1,3
+   do i1=nt1,nbf
+     vel(ia,i1)=real(DHV(ia,i1,i1),SP)
+     do i2=nt1,nbf
+       w12=E%E(i1,ik,i_sp)-E%E(i2,ik,i_sp)
+       if (abs(w12)>deg_thr) xiV(ia,i1,i2)=DHV(ia,i1,i2)/(cI*w12)
+     enddo
+   enddo
+   do i1=nbf+1,nb2
+     vel(ia,i1)=real(DHC(ia,i1,i1),SP)
+     do i2=nbf+1,nb2
+       w12=E%E(i1,ik,i_sp)-E%E(i2,ik,i_sp)
+       if (abs(w12)>deg_thr) xiC(ia,i1,i2)=DHC(ia,i1,i2)/(cI*w12)
+     enddo
+   enddo
+   do ib=1,3
+     rd(ib,ia,:,:)=rd(ib,ia,:,:)+cI*matmul(xiC(ia,:,:),r_k(ib,:,:))-cI*matmul(r_k(ib,:,:),xiV(ia,:,:))
+   enddo
+ enddo
+ !
+ YAMBO_FREE(Sk)
+ YAMBO_FREE(TV)
+ YAMBO_FREE(TC)
+ YAMBO_FREE(HV)
+ YAMBO_FREE(HC)
+ YAMBO_FREE(Mt)
+ YAMBO_FREE(r_nb)
+ YAMBO_FREE(DHV)
+ YAMBO_FREE(DHC)
+ !
+ contains
+   !
+   subroutine NR_polar(n,S,T)
+     !
+     ! Unitary polar factor T = S (S^+ S)^{-1/2} by Newton-Schulz iterations
+     ! X <- X (3 - X^+ X)/2 (singular values of an overlap block are <= 1).
+     ! Zero singular values (states leaving the block) give a partial isometry.
+     !
+     integer,     intent(in)  :: n
+     complex(SP), intent(in)  :: S(n,n)
+     complex(SP), intent(out) :: T(n,n)
+     complex(SP) :: Id(n,n),P(n,n)
+     integer     :: it,i
+     Id=cZERO
+     do i=1,n
+       Id(i,i)=cONE
+     enddo
+     T=S
+     do it=1,100
+       P=matmul(conjg(transpose(T)),T)
+       if (maxval(abs(P-Id))<100._SP*epsilon(1._SP)) exit
+       T=0.5_SP*matmul(T,3._SP*Id-P)
+     enddo
+   end subroutine NR_polar
+   !
+end subroutine NR_operator_derivative
