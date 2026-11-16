@@ -23,12 +23,17 @@ subroutine SHG(E,k,Xw,chi_out)
  !   g^c_cv = r^c_cv/(w - w_cv + i eta),  h^b_vc = -r^b_vc/(w + w_cv + i eta)
  !   D1_jl = w - w_jl + i eta,  D2_jl = 2w - w_jl + i eta,  S_bc = symmetrization in (b,c)
  !
- ! Ingredients, all from the ground-state overlaps DIP_S (finite differences in k):
- !   r_jl      : NR_r_overlaps (group-dual covariant differences, all band pairs)
- !   r_{lj;a}  : dipoles at k+-dk parallel-transported back to k, central difference
- !   Delta_j   : central differences of the band energies
- ! Bands at k+-dk are followed by maximum overlap and transported with the unitary part of
- ! the overlaps (NR_band_transport), so that crossings on coarse grids are handled.
+ ! Ingredients (operator method, no band matching; NR_operator_derivative, shared with Shift_Current):
+ !   r_cv      : covariant dipoles DIP_iR rotated to the BZ (NR_dipoles_bz)
+ !   r_vv',r_cc': intra-block connections xi_nm = (D^a H)_nm/(i w_nm), with D^a H the derivative
+ !               of the energies transported with the polar part of the overlap blocks
+ !   r_{cv;a}  : covariant derivative of the transported interband operator T_C r_CV(k') T_V^+
+ !               minus the intra-block connections (only the cv/vc pairs enter, through f_jl)
+ !   Delta_n   : d_a E_n = Re (D^a H)_nn
+ ! 4-point stencil if >= 6 k-points along a direction. Cartesian components along non-periodic
+ ! directions are dropped (NR_dipoles_bz): in a 2D slab the components with a z index are zero.
+ ! (Previous version: bands followed by maximum overlap, NR_band_transport / NR_r_overlaps,
+ !  2-point stencil. It broke the D3h symmetry of MoS2 with SOC by up to 40%.)
  ! Broadening (NRDmType, as in Xhi1), through the smearing module with resonant ordering 'r':
  !   1/(W - w0)    ->  delta_rep    (W,w0,'r',damp_type)  [1/Z or gauss_pole(Z)]
  !   1/(W - w0)^2  -> -delta_rep_der(W,w0,'r',damp_type)  [d/dRe(W) of the above]
@@ -39,17 +44,16 @@ subroutine SHG(E,k,Xw,chi_out)
  !
  ! Output: chi^{abc}(-2w;w,w) in atomic units (P = chi E E);  1 a.u. = 24.438 pm/V (SI).
  !
- use pars,           ONLY:SP,pi,cI,cZERO
+ use pars,           ONLY:SP,cI,cZERO
  use electrons,      ONLY:levels,n_sp_pol,spin_occ
- use DIPOLES,        ONLY:DIP_S
- use D_lattice,      ONLY:DL_vol,a
+ use DIPOLES,        ONLY:DIP_S,DIP_iR
+ use D_lattice,      ONLY:DL_vol
  use frequency,      ONLY:w_samp
  use R_lattice,      ONLY:bz_samp,k_map
- use vec_operate,    ONLY:k_periodic_idx
  use nl_resp,        ONLY:NR_bands,NR_n_freqs
  use LIVE_t,         ONLY:live_timing
  use smearing,       ONLY:delta_rep,delta_rep_der
- use functions,      ONLY:outer,band_groups
+ use functions,      ONLY:outer
  use parallel_m,     ONLY:PAR_IND_Xk_bz,PAR_IND_freqs,PAR_Xk_nbz
  use parallel_int,   ONLY:PP_redux_wait
  use y_memory_alloc
@@ -63,15 +67,13 @@ subroutine SHG(E,k,Xw,chi_out)
  !
  ! Work Space
  !
- real(SP), parameter :: deg_thr=1.E-5_SP
- integer     :: i_sp,ikbz,ik,id_red,is,isg,idx(3),ik_nb(3,2),b1,b2,nb,nbf,nt1
- integer     :: l,ia,ib,ic,iw,iv,icn
- integer,  allocatable :: blo(:),bhi(:),pm_nb(:,:,:)
- real(SP)    :: fac,pref
+ integer     :: i_sp,ikbz,ik,b1,b2,nb,nbf,nt1
+ integer     :: ia,ib,ic,iw,iv,icn
+ real(SP)    :: pref
  real(SP),    allocatable :: f(:),en(:),vel(:,:),fmat(:,:),dv(:,:,:)
- complex(SP), allocatable :: r_k(:,:,:),r_nb(:,:,:,:,:),rd(:,:,:,:),rc(:,:,:),wmat(:,:)
- complex(SP), allocatable :: P1(:,:),dP1(:,:),P2(:,:),Am(:,:,:),B(:,:,:,:),Sk(:,:),Mt(:,:)
- complex(SP), allocatable :: Tm_nb(:,:,:,:),Dm(:,:)
+ complex(SP), allocatable :: r_k(:,:,:),rdcv(:,:,:,:),xiV(:,:,:),xiC(:,:,:)
+ complex(SP), allocatable :: rd(:,:,:,:),rc(:,:,:),wmat(:,:)
+ complex(SP), allocatable :: P1(:,:),dP1(:,:),P2(:,:),Am(:,:,:),B(:,:,:,:)
  complex(SP) :: wc,w0,dvel(3),Pg,dPg,Ph,dPh,g(3),h(3),gd(3,3),hd(3,3),T(3,3,3)
  !
  chi_out=cZERO
@@ -84,31 +86,22 @@ subroutine SHG(E,k,Xw,chi_out)
  b1=NR_bands(1)
  b2=NR_bands(2)
  nb=b2-b1+1
- nt1=min(b1,lbound(DIP_S,1))   ! r and transport built on the whole valence manifold [nt1,nbf]
+ nt1=min(b1,max(lbound(DIP_S,1),lbound(DIP_iR,3)))   ! first band of the transport window
  pref=-spin_occ/real(k%nbz,SP)/DL_vol
  !
- YAMBO_ALLOC(blo,(nt1:b2))
- YAMBO_ALLOC(bhi,(nt1:b2))
  YAMBO_ALLOC(f,(b1:b2))
  YAMBO_ALLOC(en,(b1:b2))
- YAMBO_ALLOC(vel,(3,b1:b2))
- YAMBO_ALLOC(r_k,(3,nt1:b2,nt1:b2))
+ YAMBO_ALLOC(vel,(3,nt1:b2))
  YAMBO_ALLOC(rc,(b1:b2,b1:b2,3))
- YAMBO_ALLOC(r_nb,(3,nt1:b2,nt1:b2,3,2))
- YAMBO_ALLOC(rd,(b1:b2,b1:b2,3,3))     ! rd(l,j,b,a) = r^b_{lj;a}
+ YAMBO_ALLOC(rd,(b1:b2,b1:b2,3,3))     ! rd(l,j,b,a) = r^b_{lj;a}  (cv and vc pairs only)
  YAMBO_ALLOC(wmat,(b1:b2,b1:b2))       ! wmat(l,j) = w_lj
  YAMBO_ALLOC(fmat,(b1:b2,b1:b2))       ! fmat(l,j) = f_j - f_l = f_jl
  YAMBO_ALLOC(dv,(b1:b2,b1:b2,3))       ! dv(l,j,a)  = Delta^a_lj
- YAMBO_ALLOC(Tm_nb,(nt1:b2,nt1:b2,3,2))
- YAMBO_ALLOC(Dm,(nt1:b2,nt1:b2))
- YAMBO_ALLOC(pm_nb,(nt1:b2,3,2))
- YAMBO_ALLOC(Mt,(b1:b2,b1:b2))
  YAMBO_ALLOC(P1,(b1:b2,b1:b2))
  YAMBO_ALLOC(dP1,(b1:b2,b1:b2))
  YAMBO_ALLOC(P2,(b1:b2,b1:b2))
  YAMBO_ALLOC(Am,(b1:b2,b1:b2,3))
  YAMBO_ALLOC(B,(b1:b2,b1:b2,3,3))      ! B(l,j,b,c) = B^{bc}_lj
- YAMBO_ALLOC(Sk,(nt1:b2,nt1:b2))
  !
  call live_timing("SHG (Berry polarization):",PAR_Xk_nbz*n_sp_pol)
  !
@@ -120,66 +113,40 @@ subroutine SHG(E,k,Xw,chi_out)
    f(b1:nbf)=1._SP
    fmat=spread(f,1,nb)-spread(f,2,nb)
    !
+   YAMBO_ALLOC(r_k, (3,nbf+1:b2,nt1:nbf))
+   YAMBO_ALLOC(rdcv,(3,3,nbf+1:b2,nt1:nbf))
+   YAMBO_ALLOC(xiV, (3,nt1:nbf,nt1:nbf))
+   YAMBO_ALLOC(xiC, (3,nbf+1:b2,nbf+1:b2))
+   !
    do ikbz=1,k%nbz
      !
      if (.not.PAR_IND_Xk_bz%element_1D(ikbz)) cycle
      !
      ik=k%sstar(ikbz,1)
      en(:)=E%E(b1:b2,ik,i_sp)
-     call band_groups(E%E(nt1:b2,ik,i_sp),deg_thr,nt1,blo,bhi)
      !
-     ! r at k and at the neighbours; transport k <- k+s; band velocities of the matched bands
+     ! r_cv, r^b_{cv;a}, intra-block r (= xi) and band velocities at k (operator method)
      !
-     call NR_r_overlaps(ikbz,i_sp,E,k,nt1,b2,r_k)
+     call NR_operator_derivative(ikbz,i_sp,E,k,nt1,nbf,b2,r_k,rdcv,xiV,xiC,vel)
+     !
+     ! Full position matrix on the NRBands window: rc(l,j,a) = r^a_lj (zero on the diagonal
+     ! and inside degenerate groups)
+     rc=cZERO
+     rd=cZERO
      do ia=1,3
-       rc(:,:,ia)=r_k(ia,b1:b2,b1:b2)   ! contiguous copy of the NRBands block: rc(:,:,a) = r^a
-     enddo
-     vel=0._SP
-     do id_red=1,3
-       if (k_map%max_kdir(id_red)==1) cycle
-       fac=real(k_map%max_kdir(id_red),SP)/(4._SP*pi*real(k_map%step,SP))
-       do is=1,2
-         isg=3-2*is
-         idx=k_map%k_map_inv(ikbz,:)
-         idx(id_red)=idx(id_red)+isg*k_map%step
-         idx=k_periodic_idx(idx,k_map)
-         ik_nb(id_red,is)=k_map%k_map_dir(idx(1),idx(2),idx(3))
-         call NR_r_overlaps(ik_nb(id_red,is),i_sp,E,k,nt1,b2,r_nb(:,:,:,id_red,is))
-         if (isg==1) then
-           Sk=DIP_S(nt1:b2,nt1:b2,id_red,ikbz,i_sp)                               ! S(k,k+dk)
-         else
-           Sk=conjg(transpose(DIP_S(nt1:b2,nt1:b2,id_red,ik_nb(id_red,is),i_sp))) ! S(k,k-dk)
-         endif
-         call NR_band_transport(nt1,b2,nbf,Sk,blo,bhi,pm_nb(:,id_red,is),Tm_nb(:,:,id_red,is),Dm)
-         do ia=1,3
-           vel(ia,:)=vel(ia,:)+real(isg,SP)*fac*a(id_red,ia)* &
-&                    E%E(pm_nb(b1:b2,id_red,is),k%sstar(ik_nb(id_red,is),1),i_sp)
-         enddo
+       rc(nbf+1:b2,b1:nbf,ia)=r_k(ia,:,b1:nbf)
+       rc(b1:nbf,nbf+1:b2,ia)=conjg(transpose(r_k(ia,:,b1:nbf)))
+       rc(b1:nbf,b1:nbf,ia)  =xiV(ia,b1:nbf,b1:nbf)
+       rc(nbf+1:b2,nbf+1:b2,ia)=xiC(ia,:,:)
+       do ib=1,3
+         rd(nbf+1:b2,b1:nbf,ib,ia)=rdcv(ib,ia,:,b1:nbf)                       ! r^b_{cv;a}
+         rd(b1:nbf,nbf+1:b2,ib,ia)=conjg(transpose(rdcv(ib,ia,:,b1:nbf)))     ! r^b_{vc;a} = conjg(r^b_{cv;a})
        enddo
      enddo
      !
      wmat=cmplx(spread(en,2,nb)-spread(en,1,nb),0._SP,kind=SP)
      do ia=1,3
-       dv(:,:,ia)=spread(vel(ia,:),2,nb)-spread(vel(ia,:),1,nb)
-     enddo
-     !
-     ! Generalized derivative r^b_{lj;a}: transport r(k+s) back to k,
-     !   r^b_{lj;a} ~ sum_{s,i} s fac_i a(i,a) [ T r^b(k+s) T^+ ]_lj
-     ! with T the unitary transport between matched degenerate groups (NR_band_transport).
-     !
-     rd=cZERO
-     do id_red=1,3
-       if (k_map%max_kdir(id_red)==1) cycle
-       fac=real(k_map%max_kdir(id_red),SP)/(4._SP*pi*real(k_map%step,SP))
-       do is=1,2
-         isg=3-2*is
-         do ib=1,3
-           Mt=matmul(matmul(Tm_nb(b1:b2,:,id_red,is),r_nb(ib,:,:,id_red,is)),conjg(transpose(Tm_nb(b1:b2,:,id_red,is))))
-           do ia=1,3
-             rd(:,:,ib,ia)=rd(:,:,ib,ia)+real(isg,SP)*fac*a(id_red,ia)*Mt
-           enddo
-         enddo
-       enddo
+       dv(:,:,ia)=spread(vel(ia,b1:b2),2,nb)-spread(vel(ia,b1:b2),1,nb)
      enddo
      !
      do iw=1,Xw%n_freqs
@@ -246,6 +213,12 @@ subroutine SHG(E,k,Xw,chi_out)
      call live_timing(steps=1)
      !
    enddo ! ikbz
+   !
+   YAMBO_FREE(r_k)
+   YAMBO_FREE(rdcv)
+   YAMBO_FREE(xiV)
+   YAMBO_FREE(xiC)
+   !
  enddo ! i_sp
  !
  call live_timing()
@@ -253,25 +226,16 @@ subroutine SHG(E,k,Xw,chi_out)
  ! Sum the (k,w) contributions of all CPUs
  call PP_redux_wait(chi_out)
  !
- YAMBO_FREE(blo)
- YAMBO_FREE(bhi)
  YAMBO_FREE(f)
  YAMBO_FREE(en)
  YAMBO_FREE(vel)
- YAMBO_FREE(r_k)
  YAMBO_FREE(rc)
- YAMBO_FREE(r_nb)
  YAMBO_FREE(rd)
  YAMBO_FREE(P1)
  YAMBO_FREE(dP1)
  YAMBO_FREE(P2)
  YAMBO_FREE(Am)
  YAMBO_FREE(B)
- YAMBO_FREE(Sk)
- YAMBO_FREE(Tm_nb)
- YAMBO_FREE(Dm)
- YAMBO_FREE(pm_nb)
- YAMBO_FREE(Mt)
  YAMBO_FREE(wmat)
  YAMBO_FREE(fmat)
  YAMBO_FREE(dv)

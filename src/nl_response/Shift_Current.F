@@ -43,8 +43,11 @@ subroutine Shift_Current(E,k,Xw,sc_out)
  ! Only quantities at the same k (energies, r, connections) are band resolved.
  ! The energies enter only through D^a H and w_nm, consistently: QP energies can be used.
  !
+ ! Implemented in NR_operator_derivative (shared with SHG).
  ! Reduced -> Cartesian: d/dk_a = sum_i a(i,a)/(2 pi) d/dkappa_i.
  ! S are the ground-state overlaps DIP_S, r the covariant dipoles rotated to the BZ (NR_dipoles_bz).
+ ! Cartesian components along non-periodic directions (not sampled by the k-grid, e.g. z in a
+ ! 2D slab) are dropped from r: the components of sigma with a z index are zero.
  !
  ! Output in atomic units (converted in NL_resp_output according to NRUnits).
  !
@@ -55,13 +58,12 @@ subroutine Shift_Current(E,k,Xw,sc_out)
  ! al., PRB 97, 245143) use e>0 in the Sipe-Shkrebtii formula: both have the opposite sign.
  ! sigma^{abc} is real and symmetric in (b,c); it is stored in the real part of sc_out.
  !
- use pars,           ONLY:SP,pi,cZERO,cONE,cI
+ use pars,           ONLY:SP,pi,cZERO
  use electrons,      ONLY:levels,n_sp_pol,spin_occ
  use DIPOLES,        ONLY:DIP_S,DIP_iR
- use D_lattice,      ONLY:DL_vol,a
+ use D_lattice,      ONLY:DL_vol
  use frequency,      ONLY:w_samp
  use R_lattice,      ONLY:bz_samp,k_map
- use vec_operate,    ONLY:k_periodic_idx
  use nl_resp,        ONLY:NR_bands,NR_n_freqs
  use smearing,       ONLY:delta_rep
  use functions,      ONLY:outer
@@ -79,14 +81,11 @@ subroutine Shift_Current(E,k,Xw,sc_out)
  !
  ! Work Space
  !
- real(SP), parameter :: deg_thr=1.E-5_SP   ! Ha, degeneracy threshold
- integer     :: i_sp,ikbz,ik,id_red,isg,is,idx(3),iv,ic,nbf,ia,ib,icc,ikn,ikn_ibz,nb1,nb2,istep,nt1,i1,i2
- integer     :: max_step(3)
- real(SP)    :: fac,G(3,3),w_cv,pref,wstep(2,3),w12
- real(SP),   allocatable :: delta_w(:)
+ integer     :: i_sp,ikbz,ik,iv,ic,nbf,ia,ib,icc,nb2,nt1
+ real(SP)    :: G(3,3),w_cv,pref
+ real(SP),   allocatable :: delta_w(:),vel(:,:)
  complex(SP) :: X(3,3,3)
- complex(SP), allocatable :: Sk(:,:),r_nb(:,:,:),TV(:,:),TC(:,:),HV(:,:),HC(:,:),Mt(:,:)
- complex(SP), allocatable :: r_k(:,:,:),rd(:,:,:,:),DHV(:,:,:),DHC(:,:,:),xiV(:,:),xiC(:,:)
+ complex(SP), allocatable :: r_k(:,:,:),rd(:,:,:,:),xiV(:,:,:),xiC(:,:,:)
  !
  sc_out=cZERO
  !
@@ -95,24 +94,11 @@ subroutine Shift_Current(E,k,Xw,sc_out)
  !
  pref=-pi*spin_occ/2._SP/real(k%nbz,SP)/DL_vol     ! sign: see the convention note above
  !
- nb1=NR_bands(1)
  nb2=NR_bands(2)
- nt1=min(nb1,max(lbound(DIP_S,1),lbound(DIP_iR,3)))   ! first band of the transport window
- !
- ! Finite-difference stencil along each reduced direction (same rule as DIPOLE_overlaps)
- !
- max_step=1
- wstep=0._SP
- wstep(1,:)=1._SP
- do id_red=1,3
-   if (k_map%max_kdir(id_red)>=6) then
-     max_step(id_red)=2
-     wstep(:,id_red)=(/4._SP/3._SP,-1._SP/3._SP/)   ! weights of [f(+n)-f(-n)]/(2 n dkappa)
-   endif
- enddo
+ nt1=min(NR_bands(1),max(lbound(DIP_S,1),lbound(DIP_iR,3)))   ! first band of the transport window
  !
  YAMBO_ALLOC(delta_w,(NR_n_freqs))
- YAMBO_ALLOC(Sk,(nt1:nb2,nt1:nb2))
+ YAMBO_ALLOC(vel,(3,nt1:nb2))
  !
  call live_timing("Shift current:",PAR_Xk_nbz*n_sp_pol)
  !
@@ -121,18 +107,10 @@ subroutine Shift_Current(E,k,Xw,sc_out)
    nbf=E%nbf(i_sp)
    if (NR_bands(1)>nbf.or.NR_bands(2)<=nbf) call error(' NRBands must include both valence and conduction bands')
    !
-   YAMBO_ALLOC(r_k, (3,nbf+1:nb2,nt1:nbf))
-   YAMBO_ALLOC(r_nb,(3,nbf+1:nb2,nt1:nbf))
-   YAMBO_ALLOC(rd,  (3,3,nbf+1:nb2,nt1:nbf))     ! rd(b,a,c,v) = r^b_{cv;a}
-   YAMBO_ALLOC(DHV, (3,nt1:nbf,nt1:nbf))
-   YAMBO_ALLOC(DHC, (3,nbf+1:nb2,nbf+1:nb2))
-   YAMBO_ALLOC(TV,  (nt1:nbf,nt1:nbf))
-   YAMBO_ALLOC(TC,  (nbf+1:nb2,nbf+1:nb2))
-   YAMBO_ALLOC(HV,  (nt1:nbf,nt1:nbf))
-   YAMBO_ALLOC(HC,  (nbf+1:nb2,nbf+1:nb2))
-   YAMBO_ALLOC(Mt,  (nbf+1:nb2,nt1:nbf))
-   YAMBO_ALLOC(xiV, (nt1:nbf,nt1:nbf))
-   YAMBO_ALLOC(xiC, (nbf+1:nb2,nbf+1:nb2))
+   YAMBO_ALLOC(r_k,(3,nbf+1:nb2,nt1:nbf))
+   YAMBO_ALLOC(rd, (3,3,nbf+1:nb2,nt1:nbf))     ! rd(b,a,c,v) = r^b_{cv;a}
+   YAMBO_ALLOC(xiV,(3,nt1:nbf,nt1:nbf))
+   YAMBO_ALLOC(xiC,(3,nbf+1:nb2,nbf+1:nb2))
    !
    do ikbz=1,k%nbz
      !
@@ -140,87 +118,7 @@ subroutine Shift_Current(E,k,Xw,sc_out)
      !
      ik=k%sstar(ikbz,1)
      !
-     ! Dipoles r_cv at k (valence from nt1: needed by the intra-block correction)
-     !
-     call NR_dipoles_bz(ikbz,i_sp,nt1,nbf,nb2,k,r_k)
-     !
-     rd =cZERO
-     DHV=cZERO
-     DHC=cZERO
-     !
-     do id_red=1,3
-       if (k_map%max_kdir(id_red)==1) cycle
-       do istep=1,max_step(id_red)
-         fac=wstep(istep,id_red)*real(k_map%max_kdir(id_red),SP)/(4._SP*pi*real(istep*k_map%step,SP))
-         do is=1,2
-           isg=3-2*is      ! is=1 -> +n dk, is=2 -> -n dk
-           idx=k_map%k_map_inv(ikbz,:)
-           idx(id_red)=idx(id_red)+isg*istep*k_map%step
-           idx=k_periodic_idx(idx,k_map)
-           ikn=k_map%k_map_dir(idx(1),idx(2),idx(3))
-           ikn_ibz=k%sstar(ikn,1)
-           call NR_dipoles_bz(ikn,i_sp,nt1,nbf,nb2,k,r_nb)
-           !
-           ! S(k,k+n dk) = DIP_S(:,:,i+3(n-1),k);  S(k,k-n dk) = S(k-n dk,k)^+
-           if (isg==1) then
-             Sk=DIP_S(nt1:nb2,nt1:nb2,id_red+(istep-1)*3,ikbz,i_sp)
-           else
-             Sk=conjg(transpose(DIP_S(nt1:nb2,nt1:nb2,id_red+(istep-1)*3,ikn,i_sp)))
-           endif
-           !
-           ! Polar part of the valence and conduction blocks (no band matching)
-           call NR_polar(nbf-nt1+1,Sk(nt1:nbf,nt1:nbf),TV)
-           call NR_polar(nb2-nbf,Sk(nbf+1:nb2,nbf+1:nb2),TC)
-           !
-           ! transported energies:  T diag(E(k')) T^+
-           do i1=nt1,nbf
-             HV(:,i1)=TV(:,i1)*E%E(i1,ikn_ibz,i_sp)
-           enddo
-           do i1=nbf+1,nb2
-             HC(:,i1)=TC(:,i1)*E%E(i1,ikn_ibz,i_sp)
-           enddo
-           HV=matmul(HV,conjg(transpose(TV)))
-           HC=matmul(HC,conjg(transpose(TC)))
-           do ia=1,3
-             DHV(ia,:,:)=DHV(ia,:,:)+real(isg,SP)*fac*a(id_red,ia)*HV
-             DHC(ia,:,:)=DHC(ia,:,:)+real(isg,SP)*fac*a(id_red,ia)*HC
-           enddo
-           !
-           ! transported operator  X~^b(k') = T_C r^b(k') T_V^+  ->  rd(b,a,:,:) += s fac a(i,a) X~^b
-           do ib=1,3
-             Mt=matmul(TC,matmul(r_nb(ib,:,:),conjg(transpose(TV))))
-             do ia=1,3
-               rd(ib,ia,:,:)=rd(ib,ia,:,:)+real(isg,SP)*fac*a(id_red,ia)*Mt
-             enddo
-           enddo
-           !
-         enddo ! is
-       enddo ! istep
-     enddo ! id_red
-     !
-     ! Remove the intra-block connections between different bands
-     !   r^b_{cv;a} = (D^a X^b)_cv + i sum_c' xi^a_cc' r^b_c'v - i sum_v' r^b_cv' xi^a_v'v
-     !   xi^a_nm = (D^a H)_nm / (i w_nm),  |w_nm| > deg_thr
-     !
-     do ia=1,3
-       xiV=cZERO
-       xiC=cZERO
-       do i1=nt1,nbf
-         do i2=nt1,nbf
-           w12=E%E(i1,ik,i_sp)-E%E(i2,ik,i_sp)
-           if (abs(w12)>deg_thr) xiV(i1,i2)=DHV(ia,i1,i2)/(cI*w12)
-         enddo
-       enddo
-       do i1=nbf+1,nb2
-         do i2=nbf+1,nb2
-           w12=E%E(i1,ik,i_sp)-E%E(i2,ik,i_sp)
-           if (abs(w12)>deg_thr) xiC(i1,i2)=DHC(ia,i1,i2)/(cI*w12)
-         enddo
-       enddo
-       do ib=1,3
-         rd(ib,ia,:,:)=rd(ib,ia,:,:)+cI*matmul(xiC,r_k(ib,:,:))-cI*matmul(r_k(ib,:,:),xiV)
-       enddo
-     enddo
+     call NR_operator_derivative(ikbz,i_sp,E,k,nt1,nbf,nb2,r_k,rd,xiV,xiC,vel)
      !
      do iv=NR_bands(1),nbf
        do ic=nbf+1,NR_bands(2)
@@ -254,15 +152,7 @@ subroutine Shift_Current(E,k,Xw,sc_out)
    enddo ! ikbz
    !
    YAMBO_FREE(r_k)
-   YAMBO_FREE(r_nb)
    YAMBO_FREE(rd)
-   YAMBO_FREE(DHV)
-   YAMBO_FREE(DHC)
-   YAMBO_FREE(TV)
-   YAMBO_FREE(TC)
-   YAMBO_FREE(HV)
-   YAMBO_FREE(HC)
-   YAMBO_FREE(Mt)
    YAMBO_FREE(xiV)
    YAMBO_FREE(xiC)
    !
@@ -274,31 +164,6 @@ subroutine Shift_Current(E,k,Xw,sc_out)
  call PP_redux_wait(sc_out)
  !
  YAMBO_FREE(delta_w)
- YAMBO_FREE(Sk)
+ YAMBO_FREE(vel)
  !
- contains
-   !
-   subroutine NR_polar(n,S,T)
-     !
-     ! Unitary polar factor T = S (S^+ S)^{-1/2} by Newton-Schulz iterations
-     ! X <- X (3 - X^+ X)/2 (singular values of an overlap block are <= 1).
-     ! Zero singular values (states leaving the block) give a partial isometry.
-     !
-     integer,     intent(in)  :: n
-     complex(SP), intent(in)  :: S(n,n)
-     complex(SP), intent(out) :: T(n,n)
-     complex(SP) :: Id(n,n),P(n,n)
-     integer     :: it,i
-     Id=cZERO
-     do i=1,n
-       Id(i,i)=cONE
-     enddo
-     T=S
-     do it=1,100
-       P=matmul(conjg(transpose(T)),T)
-       if (maxval(abs(P-Id))<1.E-12_SP) exit
-       T=0.5_SP*matmul(T,3._SP*Id-P)
-     enddo
-   end subroutine NR_polar
-   !
 end subroutine Shift_Current

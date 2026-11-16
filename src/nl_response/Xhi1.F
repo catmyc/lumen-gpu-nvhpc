@@ -11,6 +11,16 @@
 !
 subroutine Xhi1(E,k,Xw,xhi1_out)
  !
+ ! Linear susceptibility (IP / QP energies), P^a(w) = chi^{aa}(w) E^a(w):
+ !
+ !   chi^{aa}(w) = (e^2 f / V) (1/N_k) sum_k sum_{cv} |r^a_cv|^2 [ 1/(w_cv - w - i eta) + 1/(w_cv + w + i eta) ]
+ !
+ ! so that Re chi(0) > 0 and Im chi > 0 (absorption). delta_rep with ordering 'R' gives
+ ! 1/(w - w_cv + i eta) - 1/(w + w_cv + i eta), i.e. minus the bracket above: hence the overall
+ ! minus sign. (Before Nov 2026 the sign was missing: Re chi(0) < 0 and Im chi < 0.)
+ ! All Cartesian components are kept here, also along non-periodic directions (r^z from the
+ ! real-space dipoles): the linear zz response of a slab is well defined.
+ !
  use pars,           ONLY:pi,SP,cI,cZERO,cONE,schlen
  use electrons,      ONLY:levels,n_sp_pol,spin_occ
  use DIPOLES,        ONLY:DIP_iR
@@ -46,7 +56,7 @@ subroutine Xhi1(E,k,Xw,xhi1_out)
    ik=k%sstar(ikbz,1)
    is=k%sstar(ikbz,2)
    do iv=NR_bands(1),E%nbf(i_spin)
-     do ic=E%nbf(i_spin),NR_bands(2)
+     do ic=E%nbf(i_spin)+1,NR_bands(2)
         eh_occ = E%f(iv,ik,i_spin)*(spin_occ-E%f(ic,ik,i_spin))
         pole=E%E(ic,ik,i_spin)-E%E(iv,ik,i_spin)
         call DIPOLE_rotate(ic,iv,ikbz,1,"DIP_iR",k,dipole)
@@ -58,6 +68,6 @@ subroutine Xhi1(E,k,Xw,xhi1_out)
    call live_timing(steps=1)    
  enddo     
  call live_timing( )    
- xhi1_out=xhi1_out/spin_occ/real(k%nbz,SP)/DL_vol
+ xhi1_out=-xhi1_out/spin_occ/real(k%nbz,SP)/DL_vol    ! minus sign: see the header
  !
 end subroutine Xhi1
