@@ -7,29 +7,30 @@
 !
 subroutine LEVELS_respect_degenerations(E,Dip,X)
  !
- use electrons,      ONLY:levels,deg_threshold
- use stderr,         ONLY:intc
- use vec_operate,    ONLY:degeneration_finder
- use BS,             ONLY:BS_bands,BS_bands_frozen
- use X_m,            ONLY:X_t
- use DIPOLES,        ONLY:DIPOLE_t
- use QP_m,           ONLY:QP_n_G_bands
- use parser_m,       ONLY:parser
+ use electrons,     ONLY:levels,deg_threshold
+ use stderr,        ONLY:intc
+ use vec_operate,   ONLY:degeneration_finder
+ use BS,            ONLY:BS_bands,BS_bands_frozen
+ use X_m,           ONLY:X_t
+ use DIPOLES,       ONLY:DIPOLE_t
+ use QP_m,          ONLY:QP_n_G_bands
+ use parser_m,      ONLY:parser
+      
  use levels_mirror_m, ONLY: num_user_fields, &
    idx_BndsRnXx, idx_BndsRnXs, idx_BndsRnXd, idx_BndsRnXp, idx_BndsRnXm, &
    idx_DipBands, idx_BSEBands, idx_RTBands, idx_SCBands, idx_NLBands, &
    idx_COLLBands, idx_el_photon_corr, idx_NRBands
 #if defined _SC 
- use SC,             ONLY:SC_bands
+ use SC,            ONLY:SC_bands
 #endif
 #if defined _RT || defined _QED || defined _NL
- use real_time,      ONLY:RT_bands
+ use real_time,     ONLY:RT_bands
 #endif
 #if defined _SC || defined _RT || defined _QED || defined _NL
- use collision_ext,  ONLY:COLL_bands
+ use collision_ext, ONLY:COLL_bands
 #endif
 #if defined _NL
- use nl_optics,       ONLY:NL_bands
+ use nl_optics,      ONLY:NL_bands
 #endif
  use nl_resp,         ONLY:NR_bands
  !
