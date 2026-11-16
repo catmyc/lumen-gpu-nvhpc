@@ -240,7 +240,10 @@ subroutine INIT_activate()
  !
  ! Non-linear response functions
  !
- if (l_nl_resp) call initactivate(1,'NRfunc NRBands NREnRange NRDmType NRDmRange NREnSteps')
+ if (l_nl_resp) then
+   call initactivate(1,'NRfunc NRBands NREnRange NRDmType NRDmRange NREnSteps')
+   call INIT_QP_ctl_switch('X')
+ endif
  !
  ! BSK
  !

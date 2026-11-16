@@ -7,7 +7,8 @@
 !
 subroutine External_corrections(en,Xen,Ken,DIPen,Xk,k,X)
  !
- use drivers,       ONLY:l_optics,l_chi,l_em1s,l_em1d,l_acfdt,l_ppa,l_bss,l_gw0,l_bse,l_alda_fxc
+ use drivers,       ONLY:l_optics,l_chi,l_em1s,l_em1d,l_acfdt,l_ppa,l_bss,l_gw0,l_bse,l_alda_fxc,l_nl_resp
+ use nl_resp,       ONLY:NR_bands
  use pars,          ONLY:schlen
  use X_m,           ONLY:X_t
  use electrons,     ONLY:levels,n_bands,E_duplicate,n_sp_pol
@@ -63,6 +64,13 @@ subroutine External_corrections(en,Xen,Ken,DIPen,Xk,k,X)
  if( l_dynamical .and.      l_ppa ) X_kind=3
  if( l_dynamical .and. .not.l_ppa ) X_kind=4
  if (l_apply_QP_corrections) call QP_apply(X(X_kind)%ib,Xen,Xk,"X",msg_fmt='rs',main_section=.TRUE.)
+ !
+ ! 1b) Non-linear response (nlresp): QP corrections (XfnQPdb / XfnQP_E ...) applied to Xen,
+ !     the levels passed to NL_resp_driver. All the bands up to NRBands(2) are corrected, since
+ !     the k-derivatives use also the valence bands below NRBands(1).
+ ! ===========================================================================================
+ if (l_nl_resp.and..not.l_apply_QP_corrections) &
+&  call QP_apply((/1,NR_bands(2)/),Xen,Xk,"X",msg_fmt='rs',main_section=.TRUE.)
  !
 #if defined _RT
  l_apply_RT_corrections=l_apply_QP_corrections.and.        &
