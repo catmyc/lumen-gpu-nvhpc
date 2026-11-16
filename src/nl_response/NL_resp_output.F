@@ -23,8 +23,10 @@ subroutine NL_resp_output(Xw, xhi1_out, xhi2_out)
  !   "SI"       SI (4 pi xhi)   m/V              A/V^2                     A/(V^2 s)
  !
  ! esu = Gaussian units: J in statA/cm^2, E in statV/cm, P in statC/cm^2.
- ! xhi1 and shg in esu are the units of YamboPy (X_probe_order_1/2); YamboPy gives the
- ! currents (Sigma_probe_order_n) in SI: 1 A/V^2 = 2.6944E+14 esu.
+ ! YamboPy (Xn_from_sine etc.) has the same choice through the keyword units='esu' (default),
+ ! 'au' or 'SI', for both X_probe_order_n and Sigma_probe_order_n; the units are written in
+ ! the header of its output files. (Older YamboPy versions gave the currents always in SI:
+ ! 1 A/V^2 = 2.6944E+14 esu.)
  !
  ! Conversion factors (CODATA 2018), for one atomic unit:
  !   sigma : e^3/(hbar E_h)              = 8.9453E-06 A/V^2
