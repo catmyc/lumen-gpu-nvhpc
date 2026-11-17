@@ -24,5 +24,8 @@ module nl_resp
  character(schlen) :: NR_resp_func
  character(schlen) :: NR_units      ! output units: esu (default), au, SI
  real(SP) :: NR_deg_thr              ! degeneracy threshold [Ha] for the k-derivatives (NRDegThr)
+                                     ! < 0 (default): 0.25*eta, set in NL_resp_driver
+ real(SP) :: NR_deg_stats(2)         ! (1) intra-block pairs grouped only because of NR_deg_thr
+                                     ! (2) all intra-block pairs (NR_operator_derivative)
  !
 end module nl_resp

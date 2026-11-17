@@ -400,7 +400,7 @@ subroutine SET_defaults(INSTR,IND,OD,COM_DIR)
  NR_er=(/0._SP/HA2EV,8._SP/HA2EV/)
  NR_n_freqs=100
  NR_units='esu'
- NR_deg_thr=1.E-5_SP       ! Ha
+ NR_deg_thr=-1._SP/HA2EV   ! < 0: 0.25*eta (NL_resp_driver); shown as -1 eV in the input
  !
  !QPm
  !

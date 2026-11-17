@@ -337,7 +337,8 @@ call it(defs,'ElPhRndNq',  '[ELPH] Read random Q-points',elph_nQ_used,verb_level
  call it(defs,'NRDmRange',  '[NLRESP] Damping range',NR_dr,E_unit)
  call it(defs,'NREnSteps',  '[NLRESP] Energy steps',NR_n_freqs)
  call it(defs,'NRUnits',    '[NLRESP] Output units (esu|au|SI)',NR_units)
- call it(defs,'NRDegThr',   '[NLRESP] Degeneracy threshold for the k-derivatives',NR_deg_thr,E_unit,verb_level=V_nl_optics)
+ call it(defs,'NRDegThr',   '[NLRESP] Degeneracy threshold for the k-derivatives (<0: 0.25*damping)',&
+&             NR_deg_thr,E_unit,verb_level=V_nl_optics)
  !
  ! BSE/BSK
  !

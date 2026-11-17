@@ -18,7 +18,9 @@ subroutine NL_resp_driver(E,k,q,Dip)
  use frequency,      ONLY:w_samp,W_reset
  use DIPOLES,        ONLY:DIPOLE_t
  use R_lattice,      ONLY:bz_samp,qindx_free,k_map
- use nl_resp,        ONLY:NR_resp_func,NR_n_freqs,NR_dr,NR_er,NR_damp_type,NR_bands
+ use nl_resp,        ONLY:NR_resp_func,NR_n_freqs,NR_dr,NR_er,NR_damp_type,NR_bands,NR_deg_thr,NR_deg_stats
+ use units,          ONLY:HA2EV
+ use parallel_int,   ONLY:PP_redux_wait
  use parallel_int,   ONLY:PARALLEL_global_indexes
  use y_memory_alloc
  !
@@ -71,6 +73,15 @@ subroutine NL_resp_driver(E,k,q,Dip)
  ! ==================================
  call Xhi1(E,k,Xw,xhi1_out)
  !
+ ! Degeneracy threshold for the k-derivatives (NRDegThr)
+ ! ======================================================
+ ! Bands closer than NR_deg_thr are treated as one degenerate group (non-Abelian covariant
+ ! derivative, no xi = DH/(i w) correction). Grouping two transitions is accurate as long as
+ ! their splitting is << eta, hence the default 0.25*eta (minimum 1E-5 Ha).
+ if (NR_deg_thr<0._SP) NR_deg_thr=max(0.25_SP*minval(NR_dr),1.E-5_SP)
+ call msg('r','[NR] Degeneracy threshold [meV]',NR_deg_thr*HA2EV*1000._SP)
+ NR_deg_stats=0._SP
+ !
  ! Nonlinear response function
  ! ===========================
  if(trim(NR_resp_func)=='sc') then
@@ -81,6 +92,16 @@ subroutine NL_resp_driver(E,k,q,Dip)
    call SHG(E,k,Xw,xhi2_out)
  else
    call error("Unknown response function "//trim(NR_resp_func)//" (use sc, ic or shg)")
+ endif
+ !
+ ! Diagnostics of the degeneracy threshold (operator method: sc and shg)
+ if (trim(NR_resp_func)=='sc'.or.trim(NR_resp_func)=='shg') then
+   call PP_redux_wait(NR_deg_stats)
+   if (NR_deg_stats(2)>0._SP) then
+     call msg('r','[NR] Intra-block pairs grouped by NRDegThr [%]',100._SP*NR_deg_stats(1)/NR_deg_stats(2))
+     if (NR_deg_stats(1)/NR_deg_stats(2)>0.05_SP) call warning(' More than 5% of the intra-block pairs are '//&
+&      'grouped by NRDegThr: the k-grid is coarse with respect to the damping')
+   endif
  endif
  !
  ! Print output

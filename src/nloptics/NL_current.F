@@ -74,9 +74,9 @@ subroutine NL_current(k,E,V_input,NL_J)
      NL_J(1:3)=NL_J(4:6)
    else
      if(l_Berry_current_new) then
-       call NL_Berry_current_new(E,k,k_map,V_input,NL_J(1:3))
+       call Berry_current_from_H_derivative(E,k,k_map,V_input,NL_J(1:3))
      else
-       call NL_Berry_current(E,k,k_map,V_input,NL_J(1:3))
+       call Berry_current_from_wf_derivative(E,k,k_map,V_input,NL_J(1:3))
      endif
    endif
    !
