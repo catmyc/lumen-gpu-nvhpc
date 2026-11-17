@@ -43,9 +43,9 @@ subroutine Shift_Current(E,k,Xw,sc_out)
  ! Only quantities at the same k (energies, r, connections) are band resolved.
  ! The energies enter only through D^a H and w_nm, consistently: QP energies can be used.
  !
- ! Implemented in NR_operator_derivative (shared with SHG).
+ ! Implemented in operator_derivative (src/dipoles, shared with SHG).
  ! Reduced -> Cartesian: d/dk_a = sum_i a(i,a)/(2 pi) d/dkappa_i.
- ! S are the ground-state overlaps DIP_S, r the covariant dipoles rotated to the BZ (NR_dipoles_bz).
+ ! S are the ground-state overlaps DIP_S, r the covariant dipoles rotated to the BZ (dipoles_bz).
  ! Cartesian components along non-periodic directions (not sampled by the k-grid, e.g. z in a
  ! 2D slab) are dropped from r: the components of sigma with a z index are zero.
  !
@@ -64,7 +64,7 @@ subroutine Shift_Current(E,k,Xw,sc_out)
  use D_lattice,      ONLY:DL_vol
  use frequency,      ONLY:w_samp
  use R_lattice,      ONLY:bz_samp,k_map
- use nl_resp,        ONLY:NR_bands,NR_n_freqs
+ use nl_resp,        ONLY:NR_bands,NR_n_freqs,NR_deg_thr,NR_deg_stats
  use smearing,       ONLY:delta_rep
  use functions,      ONLY:outer
  use LIVE_t,         ONLY:live_timing
@@ -118,7 +118,7 @@ subroutine Shift_Current(E,k,Xw,sc_out)
      !
      ik=k%sstar(ikbz,1)
      !
-     call NR_operator_derivative(ikbz,i_sp,E,k,nt1,nbf,nb2,r_k,rd,xiV,xiC,vel)
+     call operator_derivative(ikbz,i_sp,E,k,nt1,nbf,nb2,NR_deg_thr,r_k,rd,xiV,xiC,vel,NR_deg_stats)
      !
      do iv=NR_bands(1),nbf
        do ic=nbf+1,NR_bands(2)

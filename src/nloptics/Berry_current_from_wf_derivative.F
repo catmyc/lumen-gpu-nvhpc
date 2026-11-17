@@ -14,7 +14,7 @@
 !!
 !! @param[out]      NL_J			current vector
 !
-subroutine NL_Berry_current(en,Xk,k_map,V_bands,NL_J)
+subroutine Berry_current_from_wf_derivative(en,Xk,k_map,V_bands,NL_J)
  !
  ! Evalute current using Eq. D1 of Souza et al. 
  ! PRB 69, 085106 (2004) 
@@ -69,7 +69,7 @@ subroutine NL_Berry_current(en,Xk,k_map,V_bands,NL_J)
  NL_J     = cZERO
  NL_J_red = cZERO
  !
- if (n_sp_pol==2) call error("NL_Berry_current not coded for n_sp_pol==2")
+ if (n_sp_pol==2) call error("Berry_current_from_wf_derivative not coded for n_sp_pol==2")
  !
  isp  =1
  !
@@ -146,4 +146,4 @@ subroutine NL_Berry_current(en,Xk,k_map,V_bands,NL_J)
  !
  if(.not.l_no_res_symms) call Apply_symm_vec(NL_J)
  !
-end subroutine NL_Berry_current
+end subroutine Berry_current_from_wf_derivative

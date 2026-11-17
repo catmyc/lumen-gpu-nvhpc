@@ -97,10 +97,11 @@ subroutine NL_resp_driver(E,k,q,Dip)
  ! Diagnostics of the degeneracy threshold (operator method: sc and shg)
  if (trim(NR_resp_func)=='sc'.or.trim(NR_resp_func)=='shg') then
    call PP_redux_wait(NR_deg_stats)
+   ! Information only: a few nearly degenerate pairs (e.g. close to a high-symmetry point) can
+   ! dominate the result even when their percentage is small. Check the convergence with
+   ! two thresholds (e.g. 0.1*eta and 0.25*eta) and two k-grids.
    if (NR_deg_stats(2)>0._SP) then
      call msg('r','[NR] Intra-block pairs grouped by NRDegThr [%]',100._SP*NR_deg_stats(1)/NR_deg_stats(2))
-     if (NR_deg_stats(1)/NR_deg_stats(2)>0.05_SP) call warning(' More than 5% of the intra-block pairs are '//&
-&      'grouped by NRDegThr: the k-grid is coarse with respect to the damping')
    endif
  endif
  !

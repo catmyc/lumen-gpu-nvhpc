@@ -95,7 +95,7 @@ subroutine Injection_Current(E,k,Xw,inj_out)
      !
      ik=k%sstar(ikbz,1)
      !
-     call NR_dipoles_bz(ikbz,i_sp,b1,nbf,b2,k,r_k)
+     call dipoles_bz(ikbz,i_sp,b1,nbf,b2,k,r_k)
      !
      ! neighbours k +/- dk_i along the reciprocal lattice vectors, and the bands there that
      ! continue the bands at k (maximum overlap, see NR_band_transport; matching on the whole

@@ -14,14 +14,14 @@
 !!
 !! @param[out]      NL_J                        current vector (to be divided by DL_vol)
 !
-subroutine NL_Berry_current_new(en,Xk,k_map,V_bands,NL_J)
+subroutine Berry_current_from_H_derivative(en,Xk,k_map,V_bands,NL_J)
  !
  ! In the continuum the current of Souza et al. PRB 69, 085106 (2004), Eq. D1, can be written
  ! in two equivalent ways (the difference is the BZ integral of a total derivative):
  !
  !   J = spin_occ < Tr[ H_k  d_k rho_k ] >_BZ  =  - spin_occ < Tr[ rho_k  d_k H_k ] >_BZ
  !
- ! NL_Berry_current uses the first form: the finite difference acts on the time-dependent
+ ! Berry_current_from_wf_derivative uses the first form: the finite difference acts on the time-dependent
  ! valence states (dual states), which contain the resonant first-order coherences and
  ! populations, narrow in k (~eta/|v|). On usual grids the DC component (shift current) is
  ! then strongly underestimated and the higher order stencil does not cure it.
@@ -46,7 +46,7 @@ subroutine NL_Berry_current_new(en,Xk,k_map,V_bands,NL_J)
  ! * diag(E_k): time independent, its derivative v0_k is computed once and stored.
  ! * DeltaSigma_k(t): non-local part of the time-dependent Hamiltonian (TD-SEX, TD-HF with
  !   collisions, LSEX/LHF with oscillators), stored by NL_Hamiltonian in NL_Sigma_nl for all
- !   the IBZ k-points (allocated only if the current is evaluated with BerryCurrNew and the
+ !   the IBZ k-points (allocated only if the current is evaluated with the H-derivative current (default) and the
  !   Hamiltonian contains a non-local self-energy). Its derivative gives the term
  !   i[Sigma,r] of the velocity, missing in the current from the dipoles DIP_v.
  !   Local potentials (Hartree, local xc) commute with r and are not included; the
@@ -96,7 +96,7 @@ subroutine NL_Berry_current_new(en,Xk,k_map,V_bands,NL_J)
  integer,                  save :: max_step(3)
  logical,                  save :: l_v_done=.false.
  !
- if (n_sp_pol==2) call error("NL_Berry_current_new not coded for n_sp_pol==2")
+ if (n_sp_pol==2) call error("Berry_current_from_H_derivative not coded for n_sp_pol==2")
  !
  isp=1
  nb1=NL_bands(1)
@@ -254,4 +254,4 @@ subroutine NL_Berry_current_new(en,Xk,k_map,V_bands,NL_J)
      enddo
    end subroutine polar_factor
    !
-end subroutine NL_Berry_current_new
+end subroutine Berry_current_from_H_derivative

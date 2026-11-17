@@ -5,7 +5,7 @@
 !
 ! Authors (see AUTHORS file for details): CA
 !
-subroutine NR_dipoles_bz(ikbz,i_sp_pol,nv1,nbf,nc2,k,r_cv)
+subroutine dipoles_bz(ikbz,i_sp_pol,nv1,nbf,nc2,k,r_cv)
  !
  ! Interband position matrix elements r_cv = <u_{c,k}| r |u_{v,k}> (v in [nv1,nbf], c in [nbf+1,nc2])
  ! at the BZ point ikbz, expressed in the SAME gauge as the wave-functions used to build
@@ -63,4 +63,4 @@ subroutine NR_dipoles_bz(ikbz,i_sp_pol,nv1,nbf,nc2,k,r_cv)
    enddo
  enddo
  !
-end subroutine NR_dipoles_bz
+end subroutine dipoles_bz

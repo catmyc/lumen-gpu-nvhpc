@@ -7,10 +7,12 @@
 !
 #include<y_memory.h>
 !
-subroutine NR_operator_derivative(ikbz,i_sp,E,k,nt1,nbf,nb2,r_k,rd,xiV,xiC,vel)
+subroutine operator_derivative(ikbz,i_sp,E,k,nt1,nbf,nb2,deg_thr,r_k,rd,xiV,xiC,vel,deg_stats)
  !
- ! k-derivatives at the BZ point ikbz needed by the second-order responses (Shift_Current, SHG),
- ! with the operator method (no band matching). See the shift_current_analytic notes,
+ ! k-derivatives at the BZ point ikbz with the operator method (no band matching). Used by the
+ ! second-order responses (Shift_Current, SHG) and available for any other k-derivative of
+ ! interband operators built from the covariant dipoles and the overlaps DIP_S.
+ ! See the shift_current_analytic notes,
  ! Sec. "Operator method".
  !
  ! The window [nt1,nb2] is split in the valence V=[nt1,nbf] and conduction C=[nbf+1,nb2] blocks.
@@ -30,7 +32,7 @@ subroutine NR_operator_derivative(ikbz,i_sp,E,k,nt1,nbf,nb2,r_k,rd,xiV,xiC,vel)
  !
  ! Inside a block xi^a_nm (n/=m) is the intra-block interband position r^a_nm.
  ! Pairs inside a degenerate group are left at zero. Groups are chains of consecutive bands with
- ! splitting < NR_deg_thr (input NRDegThr; default, if negative, 0.25*eta, see NL_resp_driver).
+ ! splitting < deg_thr (in nl_response: input NRDegThr, default 0.25*eta, see NL_resp_driver).
  !
  ! Output (atomic units, Cartesian):
  !   r_k(b,c,v)    = r^b_cv at k
@@ -38,7 +40,7 @@ subroutine NR_operator_derivative(ikbz,i_sp,E,k,nt1,nbf,nb2,r_k,rd,xiV,xiC,vel)
  !   xiV(a,v,v')   = r^a_vv',   xiC(a,c,c') = r^a_cc'
  !   vel(a,n)      = d_a E_n
  !
- ! Non-periodic directions: r_cv comes from NR_dipoles_bz, which drops the Cartesian components
+ ! Non-periodic directions: r_cv comes from dipoles_bz, which drops the Cartesian components
  ! along directions not sampled by the k-grid; the k-derivatives along those directions vanish
  ! (no reduced direction with more than one k-point contributes to them).
  !
@@ -48,12 +50,12 @@ subroutine NR_operator_derivative(ikbz,i_sp,E,k,nt1,nbf,nb2,r_k,rd,xiV,xiC,vel)
  use D_lattice,      ONLY:a
  use R_lattice,      ONLY:bz_samp,k_map
  use vec_operate,    ONLY:k_periodic_idx
- use nl_resp,        ONLY:NR_deg_thr,NR_deg_stats
  use y_memory_alloc
  !
  implicit none
  !
  integer,       intent(in)  :: ikbz,i_sp,nt1,nbf,nb2
+ real(SP),      intent(in)  :: deg_thr     ! Ha, bands closer than deg_thr form a degenerate group
  type(levels),  intent(in)  :: E
  type(bz_samp), intent(in)  :: k
  complex(SP),   intent(out) :: r_k(3,nbf+1:nb2,nt1:nbf)
@@ -61,6 +63,8 @@ subroutine NR_operator_derivative(ikbz,i_sp,E,k,nt1,nbf,nb2,r_k,rd,xiV,xiC,vel)
  complex(SP),   intent(out) :: xiV(3,nt1:nbf,nt1:nbf)
  complex(SP),   intent(out) :: xiC(3,nbf+1:nb2,nbf+1:nb2)
  real(SP),      intent(out) :: vel(3,nt1:nb2)
+ real(SP),      intent(inout) :: deg_stats(2)   ! accumulated: (1) intra-block pairs grouped only by deg_thr,
+                                                ! (2) all intra-block pairs (pass a dummy array if not needed)
  !
  ! Work Space
  !
@@ -94,7 +98,7 @@ subroutine NR_operator_derivative(ikbz,i_sp,E,k,nt1,nbf,nb2,r_k,rd,xiV,xiC,vel)
  YAMBO_ALLOC(DHV, (3,nt1:nbf,nt1:nbf))
  YAMBO_ALLOC(DHC, (3,nbf+1:nb2,nbf+1:nb2))
  !
- call NR_dipoles_bz(ikbz,i_sp,nt1,nbf,nb2,k,r_k)
+ call dipoles_bz(ikbz,i_sp,nt1,nbf,nb2,k,r_k)
  !
  rd =cZERO
  DHV=cZERO
@@ -111,7 +115,7 @@ subroutine NR_operator_derivative(ikbz,i_sp,E,k,nt1,nbf,nb2,r_k,rd,xiV,xiC,vel)
        idx=k_periodic_idx(idx,k_map)
        ikn=k_map%k_map_dir(idx(1),idx(2),idx(3))
        ikn_ibz=k%sstar(ikn,1)
-       call NR_dipoles_bz(ikn,i_sp,nt1,nbf,nb2,k,r_nb)
+       call dipoles_bz(ikn,i_sp,nt1,nbf,nb2,k,r_nb)
        !
        ! S(k,k+n dk) = DIP_S(:,:,i+3(n-1),k);  S(k,k-n dk) = S(k-n dk,k)^+
        if (isg==1) then
@@ -121,8 +125,8 @@ subroutine NR_operator_derivative(ikbz,i_sp,E,k,nt1,nbf,nb2,r_k,rd,xiV,xiC,vel)
        endif
        !
        ! Polar part of the valence and conduction blocks (no band matching)
-       call NR_polar(nbf-nt1+1,Sk(nt1:nbf,nt1:nbf),TV)
-       call NR_polar(nb2-nbf,Sk(nbf+1:nb2,nbf+1:nb2),TC)
+       call polar_part(nbf-nt1+1,Sk(nt1:nbf,nt1:nbf),TV)
+       call polar_part(nb2-nbf,Sk(nbf+1:nb2,nbf+1:nb2),TC)
        !
        ! transported energies:  T diag(E(k')) T^+
        do i1=nt1,nbf
@@ -153,18 +157,18 @@ subroutine NR_operator_derivative(ikbz,i_sp,E,k,nt1,nbf,nb2,r_k,rd,xiV,xiC,vel)
  ! Intra-block connections, band velocities and generalized derivative
  !
  ! Degenerate groups at k: chains of consecutive bands (inside each block) with splitting
- ! < NR_deg_thr. Pairs in the same group get no xi correction (non-Abelian derivative of the
+ ! < deg_thr. Pairs in the same group get no xi correction (non-Abelian derivative of the
  ! group); all pairs of different groups are corrected. Transitive by construction.
  grp(nt1)=nt1
  do i1=nt1+1,nb2
    grp(i1)=i1
-   if (i1/=nbf+1.and.abs(E%E(i1,ik,i_sp)-E%E(i1-1,ik,i_sp))<NR_deg_thr) grp(i1)=grp(i1-1)
+   if (i1/=nbf+1.and.abs(E%E(i1,ik,i_sp)-E%E(i1-1,ik,i_sp))<deg_thr) grp(i1)=grp(i1-1)
  enddo
  do i1=nt1,nb2
    do i2=i1+1,nb2
      if ((i1<=nbf).neqv.(i2<=nbf)) cycle
-     NR_deg_stats(2)=NR_deg_stats(2)+1._SP
-     if (grp(i1)==grp(i2).and.abs(E%E(i1,ik,i_sp)-E%E(i2,ik,i_sp))>1.E-5_SP) NR_deg_stats(1)=NR_deg_stats(1)+1._SP
+     deg_stats(2)=deg_stats(2)+1._SP
+     if (grp(i1)==grp(i2).and.abs(E%E(i1,ik,i_sp)-E%E(i2,ik,i_sp))>1.E-5_SP) deg_stats(1)=deg_stats(1)+1._SP
    enddo
  enddo
  !
@@ -202,7 +206,7 @@ subroutine NR_operator_derivative(ikbz,i_sp,E,k,nt1,nbf,nb2,r_k,rd,xiV,xiC,vel)
  !
  contains
    !
-   subroutine NR_polar(n,S,T)
+   subroutine polar_part(n,S,T)
      !
      ! Unitary polar factor T = S (S^+ S)^{-1/2} by Newton-Schulz iterations
      ! X <- X (3 - X^+ X)/2 (singular values of an overlap block are <= 1).
@@ -223,6 +227,6 @@ subroutine NR_operator_derivative(ikbz,i_sp,E,k,nt1,nbf,nb2,r_k,rd,xiV,xiC,vel)
        if (maxval(abs(P-Id))<100._SP*epsilon(1._SP)) exit
        T=0.5_SP*matmul(T,3._SP*Id-P)
      enddo
-   end subroutine NR_polar
+   end subroutine polar_part
    !
-end subroutine NR_operator_derivative
+end subroutine operator_derivative

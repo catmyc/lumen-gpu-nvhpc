@@ -182,7 +182,7 @@ subroutine NL_Hamiltonian(E,k,q,X,Time,V_bands)
  I_relax      =cZERO
 !$OMP END PARALLEL WORKSHARE 
  !
- ! Non-local Sigma stored for the current (NL_Berry_current_new), only if allocated
+ ! Non-local Sigma stored for the current (Berry_current_from_H_derivative), only if allocated
  if(allocated(NL_Sigma_nl)) then
    NL_Sigma_nl=cZERO
    allocate(H_no_Sigma(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2)))

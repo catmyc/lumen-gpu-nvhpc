@@ -23,15 +23,15 @@ subroutine SHG(E,k,Xw,chi_out)
  !   g^c_cv = r^c_cv/(w - w_cv + i eta),  h^b_vc = -r^b_vc/(w + w_cv + i eta)
  !   D1_jl = w - w_jl + i eta,  D2_jl = 2w - w_jl + i eta,  S_bc = symmetrization in (b,c)
  !
- ! Ingredients (operator method, no band matching; NR_operator_derivative, shared with Shift_Current):
- !   r_cv      : covariant dipoles DIP_iR rotated to the BZ (NR_dipoles_bz)
+ ! Ingredients (operator method, no band matching; operator_derivative in src/dipoles, shared with Shift_Current):
+ !   r_cv      : covariant dipoles DIP_iR rotated to the BZ (dipoles_bz)
  !   r_vv',r_cc': intra-block connections xi_nm = (D^a H)_nm/(i w_nm), with D^a H the derivative
  !               of the energies transported with the polar part of the overlap blocks
  !   r_{cv;a}  : covariant derivative of the transported interband operator T_C r_CV(k') T_V^+
  !               minus the intra-block connections (only the cv/vc pairs enter, through f_jl)
  !   Delta_n   : d_a E_n = Re (D^a H)_nn
  ! 4-point stencil if >= 6 k-points along a direction. Cartesian components along non-periodic
- ! directions are dropped (NR_dipoles_bz): in a 2D slab the components with a z index are zero.
+ ! directions are dropped (dipoles_bz): in a 2D slab the components with a z index are zero.
  ! (Previous version: bands followed by maximum overlap, NR_band_transport / NR_r_overlaps,
  !  2-point stencil. It broke the D3h symmetry of MoS2 with SOC by up to 40%.)
  ! Broadening (NRDmType, as in Xhi1), through the smearing module with resonant ordering 'r':
@@ -50,7 +50,7 @@ subroutine SHG(E,k,Xw,chi_out)
  use D_lattice,      ONLY:DL_vol
  use frequency,      ONLY:w_samp
  use R_lattice,      ONLY:bz_samp,k_map
- use nl_resp,        ONLY:NR_bands,NR_n_freqs
+ use nl_resp,        ONLY:NR_bands,NR_n_freqs,NR_deg_thr,NR_deg_stats
  use LIVE_t,         ONLY:live_timing
  use smearing,       ONLY:delta_rep,delta_rep_der
  use functions,      ONLY:outer
@@ -127,7 +127,7 @@ subroutine SHG(E,k,Xw,chi_out)
      !
      ! r_cv, r^b_{cv;a}, intra-block r (= xi) and band velocities at k (operator method)
      !
-     call NR_operator_derivative(ikbz,i_sp,E,k,nt1,nbf,b2,r_k,rdcv,xiV,xiC,vel)
+     call operator_derivative(ikbz,i_sp,E,k,nt1,nbf,b2,NR_deg_thr,r_k,rdcv,xiV,xiC,vel,NR_deg_stats)
      !
      ! Full position matrix on the NRBands window: rc(l,j,a) = r^a_lj (zero on the diagonal
      ! and inside degenerate groups)

@@ -153,10 +153,10 @@ module nl_optics
  !
  logical  :: l_use_DIPOLES   ! Use standard dipoles (valid only for linear response)
  logical  :: l_eval_CURRENT  ! Evaluate current using the commutator v=[H,r] and the IP formulation
- logical  :: l_Berry_current_new ! Length-gauge current with the k-derivative on H (NL_Berry_current_new)
+ logical  :: l_Berry_current_new ! Length-gauge current with the k-derivative on H (Berry_current_from_H_derivative)
  !
  ! Non-local part of the time-dependent Hamiltonian (TD-SEX/HF collisions, LSEX/LHF) on all the IBZ
- ! k-points, needed by NL_Berry_current_new for the i[Sigma,r] term of the velocity.
+ ! k-points, needed by Berry_current_from_H_derivative for the i[Sigma,r] term of the velocity.
  ! Allocated only if the current is evaluated with the new Berry current (default) and Sigma is non-local.
  complex(SP), allocatable :: NL_Sigma_nl(:,:,:,:)
  logical  :: l_test_OSCLL    ! Test collisions built using OSCLLs vs standard Collisions

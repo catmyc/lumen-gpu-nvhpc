@@ -28,7 +28,9 @@
  PARALLEL_global_Response_T_transitions.o
  PARALLEL_global_Self_Energy.o
  PARALLEL_global_defaults.o
+ PARALLEL_global_dimensions-1.o
  PARALLEL_global_dimensions.o
+ PARALLEL_global_indexes-1.o
  PARALLEL_global_indexes.o
  PARALLEL_global_reset.o
  PARALLEL_index.o

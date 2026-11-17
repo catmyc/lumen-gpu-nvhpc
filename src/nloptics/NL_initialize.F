@@ -75,8 +75,8 @@ subroutine NL_initialize(E,k)
  call parser('UseDipoles',           l_use_DIPOLES)
  call parser('BerryCurrOld',         l_Berry_current_old)
  !
- ! Default current in the length gauge: NL_Berry_current_new (k-derivative on H).
- ! BerryCurrOld restores the original NL_Berry_current (k-derivative on the states).
+ ! Default current in the length gauge: Berry_current_from_H_derivative (k-derivative on H).
+ ! BerryCurrOld restores Berry_current_from_wf_derivative (k-derivative on the states).
  l_Berry_current_new=.not.l_Berry_current_old
  call parser('SaveGhistory',         SAVE_G_history)
  !
@@ -695,7 +695,7 @@ subroutine NL_initialize(E,k)
  call msg( 'r', 'Induced Field                 ',l_RT_induced_field)
  call msg( 'r', 'Force 2nd Order Dipoles       ',l_force_SndOrd)
  call msg( 'r', 'Evaluate Current              ',l_eval_CURRENT)
- if(l_eval_CURRENT) call msg( 'r', 'Berry current with d_k H (new)',l_Berry_current_new)
+ if(l_eval_CURRENT) call msg( 'r', 'Berry current from d_k H      ',l_Berry_current_new)
  call msg( 'r', 'Symmetrize current and pol    ',.not.l_no_res_symms)
  call msg( 'r', 'Fast parallelization (vel-IPA)',l_velocity_IPA)
  !
