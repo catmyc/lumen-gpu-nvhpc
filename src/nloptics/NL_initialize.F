@@ -56,7 +56,7 @@ subroutine NL_initialize(E,k)
  integer  :: i1,i2,ik,i_sp_pol,n_active_fields,Integr_steps,FL_period_steps,FL_phase_count
  logical  :: l_velocity_gauge_tmp
  real(SP) :: Sampling_Time,Gamma_ij,min_Gamma_ij,max_Gamma_ij
- logical  :: l_no_compress_COLL,l_tstep_divisor
+ logical  :: l_no_compress_COLL,l_tstep_divisor,l_Berry_current_old
  character(schlen)  :: field_defs(n_fields_defs_max),MSG_ch
  character(lchlen)  :: MSG_lch
  !
@@ -73,7 +73,11 @@ subroutine NL_initialize(E,k)
  call parser('NLStepDiv',            l_tstep_divisor)
  call parser('VelGaugeNoDiam',       l_velocity_gauge_tmp)
  call parser('UseDipoles',           l_use_DIPOLES)
- call parser('BerryCurrNew',         l_Berry_current_new)
+ call parser('BerryCurrOld',         l_Berry_current_old)
+ !
+ ! Default current in the length gauge: NL_Berry_current_new (k-derivative on H).
+ ! BerryCurrOld restores the original NL_Berry_current (k-derivative on the states).
+ l_Berry_current_new=.not.l_Berry_current_old
  call parser('SaveGhistory',         SAVE_G_history)
  !
  l_velocity_gauge_corr=.false.
