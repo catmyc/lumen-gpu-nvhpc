@@ -99,7 +99,7 @@ subroutine plot_interpolated_values(Xk,Xen,Ef,LOCAL_k,IDs,dims,nquantities,nfile
    enddo
  endif
  !
- if((PLOT_interpolated.or.PLOT_built_in).and.n_spinor==2.and.i_T<2.and.ifile<sum(nfiles)) then
+ if((PLOT_interpolated.or.PLOT_built_in).and.n_spinor==2.and.i_T_loc<2.and.ifile<sum(nfiles)) then
    file_name(ifile+1)="spin_factors_UP_"//trim(basename)
    file_name(ifile+2)="spin_factors_DN_"//trim(basename)
    file_name(ifile+3)="magnetization_x_"//trim(basename)
