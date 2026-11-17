@@ -32,7 +32,7 @@ subroutine Injection_Current(E,k,Xw,inj_out)
  use frequency,      ONLY:w_samp
  use R_lattice,      ONLY:bz_samp,k_map
  use vec_operate,    ONLY:k_periodic_idx
- use nl_resp,        ONLY:NR_bands,NR_n_freqs
+ use nl_resp,        ONLY:NR_bands,NR_n_freqs,NR_deg_thr
  use smearing,       ONLY:delta_rep
  use functions,      ONLY:outer,band_groups
  use DIPOLES,        ONLY:DIP_S,DIP_iR
@@ -54,7 +54,6 @@ subroutine Injection_Current(E,k,Xw,inj_out)
  integer     :: ik_pm(3,2)       ! IBZ index of k +/- dk_i
  integer     :: b1,b2,ikn,nt1
  integer,    allocatable :: blo(:),bhi(:),pm(:,:,:)
- real(SP),   parameter   :: deg_thr=1.E-5_SP
  complex(SP), allocatable :: Sk(:,:),Tm(:,:),Dm(:,:)
  real(SP)    :: fac(3),w_cv,dw(3),Delta(3),pref
  real(SP),   allocatable :: delta_w(:)
@@ -102,7 +101,7 @@ subroutine Injection_Current(E,k,Xw,inj_out)
      ! continue the bands at k (maximum overlap, see NR_band_transport; matching on the whole
      ! valence manifold [nt1,nbf], so that crossings with bands below NRBands are handled)
      !
-     call band_groups(E%E(nt1:b2,ik,i_sp),deg_thr,nt1,blo,bhi)
+     call band_groups(E%E(nt1:b2,ik,i_sp),NR_deg_thr,nt1,blo,bhi)
      fac=0._SP
      ik_pm=ik
      do id_red=1,3

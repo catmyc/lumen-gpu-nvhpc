@@ -24,12 +24,13 @@ subroutine NR_operator_derivative(ikbz,i_sp,E,k,nt1,nbf,nb2,r_k,rd,xiV,xiC,vel)
  ! the direction, 2-point otherwise). This gives the covariant derivatives D^a X^b, D^a H with the
  ! Berry connection restricted to the two blocks. Then
  !
- !   xi^a_nm  = (D^a H)_nm / (i w_nm)        n/=m in the same block, |w_nm| > deg_thr
+ !   xi^a_nm  = (D^a H)_nm / (i w_nm)        n/=m in the same block, |w_nm| > NR_deg_thr
  !   v^a_n    = Re (D^a H)_nn = d_a E_n
  !   r^b_{cv;a} = (D^a X^b)_cv + i sum_c' xi^a_cc' r^b_c'v - i sum_v' r^b_cv' xi^a_v'v
  !
  ! Inside a block xi^a_nm (n/=m) is the intra-block interband position r^a_nm.
- ! Pairs inside a degenerate group (|w_nm| <= deg_thr) are left at zero.
+ ! Pairs inside a degenerate group (|w_nm| <= NR_deg_thr, input NRDegThr, default 1E-5 Ha)
+ ! are left at zero.
  !
  ! Output (atomic units, Cartesian):
  !   r_k(b,c,v)    = r^b_cv at k
@@ -47,6 +48,7 @@ subroutine NR_operator_derivative(ikbz,i_sp,E,k,nt1,nbf,nb2,r_k,rd,xiV,xiC,vel)
  use D_lattice,      ONLY:a
  use R_lattice,      ONLY:bz_samp,k_map
  use vec_operate,    ONLY:k_periodic_idx
+ use nl_resp,        ONLY:NR_deg_thr
  use y_memory_alloc
  !
  implicit none
@@ -62,7 +64,6 @@ subroutine NR_operator_derivative(ikbz,i_sp,E,k,nt1,nbf,nb2,r_k,rd,xiV,xiC,vel)
  !
  ! Work Space
  !
- real(SP), parameter :: deg_thr=1.E-5_SP   ! Ha, degeneracy threshold
  integer     :: ik,ikn,ikn_ibz,id_red,istep,is,isg,idx(3),ia,ib,i1,i2,max_step(3)
  real(SP)    :: fac,wstep(2,3),w12
  complex(SP), allocatable :: Sk(:,:),TV(:,:),TC(:,:),HV(:,:),HC(:,:),Mt(:,:),r_nb(:,:,:)
@@ -157,14 +158,14 @@ subroutine NR_operator_derivative(ikbz,i_sp,E,k,nt1,nbf,nb2,r_k,rd,xiV,xiC,vel)
      vel(ia,i1)=real(DHV(ia,i1,i1),SP)
      do i2=nt1,nbf
        w12=E%E(i1,ik,i_sp)-E%E(i2,ik,i_sp)
-       if (abs(w12)>deg_thr) xiV(ia,i1,i2)=DHV(ia,i1,i2)/(cI*w12)
+       if (abs(w12)>NR_deg_thr) xiV(ia,i1,i2)=DHV(ia,i1,i2)/(cI*w12)
      enddo
    enddo
    do i1=nbf+1,nb2
      vel(ia,i1)=real(DHC(ia,i1,i1),SP)
      do i2=nbf+1,nb2
        w12=E%E(i1,ik,i_sp)-E%E(i2,ik,i_sp)
-       if (abs(w12)>deg_thr) xiC(ia,i1,i2)=DHC(ia,i1,i2)/(cI*w12)
+       if (abs(w12)>NR_deg_thr) xiC(ia,i1,i2)=DHC(ia,i1,i2)/(cI*w12)
      enddo
    enddo
    do ib=1,3

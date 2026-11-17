@@ -124,7 +124,7 @@ subroutine SET_defaults(INSTR,IND,OD,COM_DIR)
 &                      MAG_gauge,MAG_psi,MAG_theta,phase_trick
  use electric,    ONLY:l_force_SndOrd,l_no_periodic_P
 #endif
- use nl_resp,     ONLY:NR_bands,NR_er,NR_dr,NR_damp_type,NR_n_freqs,NR_resp_func,NR_units
+ use nl_resp,     ONLY:NR_bands,NR_er,NR_dr,NR_damp_type,NR_n_freqs,NR_resp_func,NR_units,NR_deg_thr
 #if defined _YAML_OUTPUT
  use com,         ONLY:depth_yaml
 #endif
@@ -400,6 +400,7 @@ subroutine SET_defaults(INSTR,IND,OD,COM_DIR)
  NR_er=(/0._SP/HA2EV,8._SP/HA2EV/)
  NR_n_freqs=100
  NR_units='esu'
+ NR_deg_thr=1.E-5_SP       ! Ha
  !
  !QPm
  !

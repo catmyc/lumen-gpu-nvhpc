@@ -39,7 +39,7 @@ subroutine NL_resp_output(Xw, xhi1_out, xhi2_out)
  !
  use pars,         ONLY:SP,DP,schlen,lchlen,pi
  use units,        ONLY:HA2EV
- use nl_resp,      ONLY:NR_n_freqs,NR_bands,NR_resp_func,NR_units,NR_dr,NR_damp_type
+ use nl_resp,      ONLY:NR_n_freqs,NR_bands,NR_resp_func,NR_units,NR_dr,NR_damp_type,NR_deg_thr
  use frequency,    ONLY:w_samp
  use com,          ONLY:msg,of_open_close
  use stderr,       ONLY:STRING_same
@@ -214,6 +214,7 @@ subroutine NL_resp_output(Xw, xhi1_out, xhi2_out)
      call msg('o '//trim(file),'# Output units   : '//trim(units_mode)//'  (NRUnits = esu | au | SI)')
      call msg('o '//trim(file),'# Bands range    :',NR_bands,INDENT=0)
      call msg('o '//trim(file),'# Broadening     : '//trim(NR_damp_type)//', eta [eV] =',NR_dr*HA2EV,INDENT=0)
+     call msg('o '//trim(file),'# Degeneracy thr : [meV] (NRDegThr) =',NR_deg_thr*HA2EV*1000._SP,INDENT=0)
    end subroutine header_common
    !
 end subroutine NL_resp_output

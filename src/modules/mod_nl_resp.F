@@ -23,5 +23,6 @@ module nl_resp
  character(schlen) :: NR_damp_type
  character(schlen) :: NR_resp_func
  character(schlen) :: NR_units      ! output units: esu (default), au, SI
+ real(SP) :: NR_deg_thr              ! degeneracy threshold [Ha] for the k-derivatives (NRDegThr)
  !
 end module nl_resp
