@@ -26,40 +26,21 @@ integer function floquet_pp_main(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,in
 &                              alat_used_for_output,l_QP_DB_expand,coo_out,coo_in,l_dipoles,&
 &                              DIPs_kind,l_sp_wf,l_mean_potential
  use YPP_real_time,        ONLY:l_NL_exc,l_NL_X
+ !
  use YPP_real_time,        ONLY:l_FL_bands
  !
  implicit none
  !
- type(levels) :: en,Xen,Ken
- type(bz_samp) :: k,k_save,Xk,q
- integer, intent(in) :: lnstr
- !! Length of input string
- integer, intent(in) :: iind
- !! Input directory path length
- integer, intent(in) :: iod
- !! Output directory path length
- integer, intent(in) :: ijs
- !! Job string length
- integer, intent(in) :: np
- !! Number of MPI processes
- integer, intent(in) :: pid
- !! MPI process rank (0 = master)
- integer, intent(in) :: icd
- !! Current directory path length
- integer, intent(inout) :: iinf
- !! I/O information (return status)
+ type(levels)                 :: en,Xen,Ken
+ type(bz_samp)                :: k,k_save,Xk,q
+ integer,          intent(in) :: lnstr,iind,iod,ijs,np,pid,icd
+ integer,       intent(inout) :: iinf
  character(lnstr), intent(in) :: instr
- !! Input string with directives
- character(iinf), intent(in) :: inf
- !! Input file path
- character(iind), intent(in) :: ind
- !! Input database directory
- character(iod), intent(in) :: od
- !! Output database directory
- character(ijs), intent(in) :: js
- !! Job string identifier
- character(icd), intent(in) :: com_dir
- !! Communication directory
+ character(iinf),  intent(in) :: inf
+ character(iind),  intent(in) :: ind
+ character(iod),   intent(in) :: od
+ character(ijs),   intent(in) :: js
+ character(icd),   intent(in) :: com_dir
  ! 
  ! ... I/O 
  logical           :: l_flag
@@ -78,7 +59,7 @@ integer function floquet_pp_main(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,in
  !
  ! ... Internal Defaults
  !
- call SET_defaults_fl(instr,ind,od,com_dir)
+ call SET_defaults_nl(instr,ind,od,com_dir)
  call YPP_NL_SET_defaults()
  !
  ! ... C_driver -> YPP information transfer
@@ -211,9 +192,38 @@ integer function floquet_pp_main(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,in
  ! Specific SECTIONS
  !===================
  !
+ if (l_dipoles.and.trim(DIPs_kind)=="IP") call DIPOLE_ypp_driver(Xk,Xen,q)
+ !
+ if (l_bz_grids) call k_grids(en,k,Xk,q)
+ !
+ if (l_map_kpts) call k_map_fine_to_coarse_driver(Xk,Xen)
+ !
+ if (l_SOC_map) call WF_map_perturbative_SOC(Xk,Xen)
+ !
+ if (l_QP_DBs_create_and_modify)  call QP_DBs_create_and_modify(en,k)
+ !
+ if (l_QP_DB_expand)  call QP_DB_expand( k )
+ !
+ if (l_QP_DBs_manipulate)  call QP_DBs_manipulate( en )
+ !
+ if (l_wannier)  call WANNIER_driver(k,en)
+ !
+ if (l_fix_syms) then
+   call symmetries_driver(en,k,k_save)
+   call bz_samp_reset(k_save)
+   deallocate(kpoints_map)
+ endif
+ !
+ if (l_NL_X  ) call NL_ypp_driver(en,k)
+ if (l_NL_exc) call NL_exc_driver(en,k)
+ !
  if (l_FL_bands) call FL_bands_interpolation(en,k,q)
  !
- if (l_electrons) call electrons_driver(Xk,Xen,q)
+ l_flag=l_excitons.or.(l_dipoles.and.trim(DIPs_kind)=="EXCITONIC")
+ if (l_flag)    call excitons_driver(k,Xk,en,Xen,q)
+ !
+ l_flag=l_electrons
+ if (l_flag)    call electrons_driver(Xk,Xen,q)
  !
  ! CLOSING
  !=========
