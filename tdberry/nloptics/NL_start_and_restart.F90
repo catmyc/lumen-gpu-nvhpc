@@ -103,7 +103,12 @@ subroutine NL_start_and_restart(E,k,Dip)
    !
    ! Calculate V_xc
    !
-   call XC_potential_driver(E,k,WF_kind,WF_xc_functional,1)
+   ! V_xc_0 must be evaluated on the same density used in NL_Hamiltonian (full_rho,
+   ! built from VAL_BANDS), so that V_xc_sc=V_xc[rho_n]-V_xc_0 is zero at t=0.
+   ! The density rebuilt from the WFs by XC_potential_driver is not consistent
+   ! with it in parallel runs.
+   !
+   call XC_potential_driver(E,k,WF_kind,WF_xc_functional,1,rho=full_rho)
    V_xc_0=V_xc
    !       
  endif
