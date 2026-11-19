@@ -30,6 +30,12 @@ if test "$def_scalapack" = "-D_SCALAPACK" && test "$enable_ldiago" = "yes" ; the
     LDIAGO_GPU_SUPPORT="no_gpu"
   fi
 
+  # The installed library depends on the build precision and on ELPA: both enter the install
+  # path, so that e.g. single and double precision builds do not overwrite each other.
+  LDIAGO_GPU_SUPPORT="${build_precision}/${LDIAGO_GPU_SUPPORT}"
+  if test "$def_elpa" = "-D_ELPA" ; then LDIAGO_GPU_SUPPORT="${LDIAGO_GPU_SUPPORT}_elpa" ; fi
+  if test "$def_elpa" = "-D_ELPA -D_ELPA_OMP" ; then LDIAGO_GPU_SUPPORT="${LDIAGO_GPU_SUPPORT}_elpa_omp" ; fi
+
   LDIAGO_LIBS="${extlibs_path}/${FCKIND}/${FC}/diago/${LDIAGO_GPU_SUPPORT}/lib/libldiago.a"
   LDIAGO_INCS="$IFLAG${extlibs_path}/${FCKIND}/${FC}/diago/${LDIAGO_GPU_SUPPORT}/include/"
   #LDIAGO_LIBS="${compdir}/lib/libldiago.a"
