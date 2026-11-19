@@ -30,15 +30,9 @@ subroutine MATRIX_slepc(M_slepc,n_eig,V_right,V_left,E_real,E_cmpl)
  &                         BSS_slepc_approach,BSS_slepc_matrix_format,BSS_slepc_mpd,&
  &                         BSS_slepc_pseudo_herm
  !
- use petscsys
- use petscmat
- use petscsysdef
- use petscmatdef
- !
- use slepcsys
+ ! slepceps re-exports slepcsys and the petsc sys/vec/mat/ksp/pc modules.
+ ! Loading only this one keeps the (very slow) module parsing to a minimum.
  use slepceps
- use slepcsysdef
- use slepcepsdef
  !
  implicit none
  !
@@ -498,13 +492,9 @@ subroutine MyEPSMonitor(eps,its,nconv,eigr,eigi,errest,nest,dummy,ierr)
  use stderr,        ONLY:intc
  use BS,            ONLY:BS_H_dim
  !
- use petscsys
- use petscmat
- use petscsysdef
- use petscmatdef
- !
+ ! slepceps re-exports slepcsys and the petsc sys/vec/mat/ksp/pc modules.
+ ! Loading only this one keeps the (very slow) module parsing to a minimum.
  use slepceps
- use slepcepsdef
  !
  implicit none
  !

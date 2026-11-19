@@ -29,6 +29,32 @@ ifneq ($(srcdir),$(compdir))
 endif
 #
 MAKEFLAGS = --no-print-directory
+#
+# Compilation logs: each internal log (log/compile_<name>.log, the STDLOG of the
+# folder Makefiles) must contain only the last compilation, not the whole history
+# since configure. In each top level make invocation the first folder using a log
+# moves it to log/.<name>.started/prev and starts a new one. If nothing is written
+# (nothing to recompile) the previous log is restored, so that it is replaced only
+# when something is actually compiled. The log/.<name>.started folders (mkdir is
+# atomic, safe with make -j) are removed when the top level make starts.
+# The external libraries reset their own logs when (and only when) they are built.
+#
+ifeq ($(MAKELEVEL),0)
+ ifneq ($(compdir),)
+  $(shell rm -rf $(compdir)/log/.*.started)
+ endif
+endif
+define log_start
+ log=`sed -n 's|^STDLOG *= *.*log/compile_\(.*\)\.log *$$|\1|p' Makefile 2>/dev/null`; \
+ lf=$(compdir)/log/compile_$$log.log; ld=$(compdir)/log/.$$log.started; \
+ if test -n "$$log" && mkdir $$ld 2>/dev/null; then \
+  if test -f $$lf; then mv $$lf $$ld/prev; fi; touch $$ld/pending; fi; \
+ if test -n "$$log" && test -f $$ld/pending; then : > $$lf; fi
+endef
+define log_end
+ if test -n "$$log" && test -f $$ld/pending; then \
+  if test -s $$lf; then rm -f $$ld/pending $$ld/prev; elif test -f $$ld/prev; then cp $$ld/prev $$lf; fi; fi
+endef
 
 #
 # Targets
@@ -464,8 +490,8 @@ endef
 define mk_lib_nohelper
  for lib in $$LIBS; do \
    if test ! -d "$$BASE/$$lib" ; then mkdir -p "$$BASE/$$lib" ; fi ; \
-   cd $$BASE/$$lib ; $(MAKE) VPATH=$(srcdir)/$$BASE/$$lib lib || { grep Error $(compdir)/log/compile_$(basename $@).log ; \
-    exit 1; } ; cd $(compdir); \
+   cd $$BASE/$$lib ; $(log_start) ; $(MAKE) VPATH=$(srcdir)/$$BASE/$$lib lib || { $(log_end) ; \
+    grep -A3 Error $$lf ; exit 1; } ; $(log_end) ; cd $(compdir); \
  done
 endef
 
@@ -488,7 +514,8 @@ define mk_exe_nohelper
  LLIBS=" ";for lib in $$XLIBS; do if test -f $(compdir)/lib/lib_Y_$$lib.a; then LLIBS=" -l_Y_$$lib$$LLIBS" ; fi; done ; \
  for lib in $$X_ypp_LIBS; do if test -f $(compdir)/lib/lib_YPP_$$lib.a; then LLIBS=" -l_YPP_$$lib$$LLIBS" ; fi ; done ; \
  for exe in $$X2DO; do \
-   cd $$BASE ; $(MAKE) VPATH=$(srcdir)/$$BASE lumen_libs="-L$(libdir) $$LLIBS" $$exe || exit 1 ; cd $(compdir); \
+   cd $$BASE ; $(log_start) ; $(MAKE) VPATH=$(srcdir)/$$BASE lumen_libs="-L$(libdir) $$LLIBS" $$exe || { $(log_end) ; exit 1; } ; \
+   $(log_end) ; cd $(compdir); \
  done
 endef
 
