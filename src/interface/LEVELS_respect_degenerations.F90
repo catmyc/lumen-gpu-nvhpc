@@ -17,7 +17,8 @@ subroutine LEVELS_respect_degenerations(E,Dip,X)
  use parser_m,      ONLY:parser
  use levels_mirror_m, ONLY: num_user_fields, &
    idx_BndsRnXx, idx_BndsRnXs, idx_BndsRnXd, idx_BndsRnXp, idx_BndsRnXm, &
-   idx_DipBands, idx_BSEBands
+   idx_DipBands, idx_BSEBands, idx_NRBands
+ use nl_resp,       ONLY:NR_bands
  !
  implicit none
  !
@@ -64,6 +65,10 @@ subroutine LEVELS_respect_degenerations(E,Dip,X)
    if (i_f == idx_BSEBands) then
      call levels_check(E,BS_bands)
      call fix_and_message("BS",DegFix,BS_bands)
+   endif
+   if (i_f == idx_NRBands) then
+     call levels_check(E,NR_bands)
+     call fix_and_message("NLRESP",DegFix,NR_bands)
    endif
    !
  enddo

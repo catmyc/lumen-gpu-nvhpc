@@ -615,6 +615,8 @@ module parallel_m
      CPU_structure(11)%Short_Description="OSCLL"
      CPU_structure(12)%Long_Description="Sigma_X"
      CPU_structure(12)%Short_Description="SX"
+     CPU_structure(13)%Long_Description="NL_Response"
+     CPU_structure(13)%Short_Description="NR"
    end subroutine
    !
    subroutine COMM_reset(COMM)

@@ -70,6 +70,7 @@ subroutine SET_defaults(INSTR,IND,OD,COM_DIR)
  use xc_functionals,  ONLY:GS_xc_FUNCTIONAL,GS_xc_KIND,GS_exx_FRACTION,GS_exx_SCREENING 
  use BS,         ONLY:l_BS_anomalous_Hall
  use PHOTOLUM,   ONLY:PL_weights
+ use nl_resp,     ONLY:NR_bands,NR_er,NR_dr,NR_damp_type,NR_n_freqs,NR_resp_func,NR_units,NR_deg_thr
 #if defined _YAML_OUTPUT
  use com,         ONLY:depth_yaml
 #endif
@@ -336,6 +337,16 @@ subroutine SET_defaults(INSTR,IND,OD,COM_DIR)
  Q_Shift_Order=1
  l_X_terminator=.FALSE.
  X_terminator_E=40._SP/HA2EV
+ !
+ ! Non-linear response functions
+ !
+ NR_resp_func='sc'
+ NR_dr=0.1_SP/HA2EV
+ NR_damp_type="Lorentzian"
+ NR_er=(/0._SP/HA2EV,8._SP/HA2EV/)
+ NR_n_freqs=100
+ NR_units='esu'
+ NR_deg_thr=-1._SP/HA2EV   ! < 0: 0.25*eta (NL_resp_driver); shown as -1 eV in the input
  !
  !QPm
  !

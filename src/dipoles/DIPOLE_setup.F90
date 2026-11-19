@@ -7,7 +7,7 @@
 !
 subroutine DIPOLE_setup(Dip)
  !
- use drivers,        ONLY:l_real_time,l_sc_run,l_nl_optics,l_fl_optics
+ use drivers,        ONLY:l_real_time,l_sc_run,l_nl_optics,l_fl_optics,l_nl_resp
  use DIPOLES,        ONLY:DIPOLE_t,x_space_obs,g_space_obs,covariant_obs,shifted_grids_obs,&
 &                         der_k_obs,specific_obs,eval_OVERLAPS
  use IO_m,           ONLY:io_DIP
@@ -27,6 +27,7 @@ subroutine DIPOLE_setup(Dip)
  ! Work Space
  !
  logical           :: l_flag
+ logical           :: l_dip_appr_from_user
  !
  call section('+','Setup: observables and procedures')
  !=====================================================
@@ -62,6 +63,18 @@ endif
 #if defined _SLEPC
  !if ( index(BSS_mode,'s')/=0 )  Dip%bands_ordered=.false.
 #endif
+ !
+ ! Force covariant in the sum-over-states non-linear response
+ !------------------------------------------------------------
+ ! (tdberry/floquet force it in their INIT hooks)
+ if (l_nl_resp) then
+   l_dip_appr_from_user=.false.
+   call parser("DipApproach",l_dip_appr_from_user)
+   if (.not.l_dip_appr_from_user) then
+     Dip%approach="Covariant"
+     Dip%ib(1)   =1
+   endif
+ endif
  !
  ! Force <V> to be calculated using the G-space
  !---------------------------------------------

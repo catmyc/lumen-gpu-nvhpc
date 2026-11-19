@@ -18,6 +18,7 @@ subroutine PARALLEL_global_dimensions(E,Xk,q,ENVIRONMENT)
  use drivers,       ONLY:l_eval_collisions,l_elph_corr,l_gw0,l_HF_and_locXC,l_life,l_sc_run,l_nl_optics
  use BS,            ONLY:BS_bands,BS_nT_at_k,BS_n_eh_spaces
  use X_m,           ONLY:X_ng
+ use nl_resp,       ONLY:NR_n_freqs
  use electrons,     ONLY:levels
  use R_lattice,     ONLY:bz_samp,nqibz,nqbz
  use QP_m,          ONLY:QP_n_states,QP_nb,QP_n_G_bands
@@ -96,5 +97,8 @@ subroutine PARALLEL_global_dimensions(E,Xk,q,ENVIRONMENT)
  ! QP states
  !-----------
  if ((ENVIRONMENT=="Self_Energy").or.(ENVIRONMENT=="Sigma_X")) PAR_QP_range=QP_n_states
+ !
+ ! Sum-over-states non-linear response (SHG, shift and injection current)
+ if (ENVIRONMENT=="NL_Response"                     ) PAR_n_freqs =NR_n_freqs
  !
 end subroutine PARALLEL_global_dimensions

@@ -13,7 +13,7 @@ subroutine INIT_load(defs,en,q,k,X,Xw,Dip)
  use frequency,     ONLY:w_samp
  use it_tools,      ONLY:it
  use it_m,          ONLY:initdefs,E_unit,G_unit,T_unit,Bfield_unit,MEM_unit,&
-&                        V_parallel,initmode,&
+&                        V_parallel,V_nl_optics,initmode,&
 &                        V_RL,V_kpt,V_sc,V_qp,V_coul,V_io,V_general,V_resp
  use X_m,           ONLY:Chi_mode,X_t,q_plus_G_direction,Q_Shift_Order,&
 &                        global_gauge,Chi_linalg_mode, &
@@ -49,6 +49,7 @@ use D_lattice,     ONLY:Tel,non_periodic_directions,molecule_position,Bose_Temp,
  use parallel_m,    ONLY:n_log_CPUs
  use IO_m,          ONLY:DBs_IO_control_string,DBs_FRAG_control_string
  use levels_mirror_m, ONLY: num_user_fields
+ use nl_resp,       ONLY:NR_n_freqs,NR_er,NR_dr,NR_resp_func,NR_bands,NR_damp_type,NR_units,NR_deg_thr
 #if defined _OPENMP
  use openmp,        ONLY:n_threads_X,n_threads_SE,n_threads_DIP,n_threads_K
  use openmp,        ONLY:n_threads_X,n_threads_SE,n_threads_SX,n_threads_DIP,n_threads_K
@@ -212,6 +213,18 @@ use D_lattice,     ONLY:Tel,non_periodic_directions,molecule_position,Bose_Temp,
  call it('f',defs,'DrClassic', '[X] Use a classical model for the drude term',verb_level=V_resp)
  call it('f',defs,'mpERdb',  '[Xm] Write to disk MPA poles and residues')
  call it('f',defs,'WriteXo', '[X] Write on the-fly the IP response function',verb_level=V_resp)
+ !
+ ! Non-linear response functions
+ !
+ call it(defs,'NRfunc', '[NLRESP] Resp func (sc=shift curr|ic=injection curr|shg=second harm)',NR_resp_func)
+ call it(defs,'NRBands', '[NLRESP] Bands range',NR_bands)
+ call it(defs,'NREnRange',  '[NLRESP] Energy range',NR_er,E_unit)
+ call it(defs,'NRDmType',  '[NLRESP] Damping type (Lorentzian | Gaussian)',NR_damp_type)
+ call it(defs,'NRDmRange',  '[NLRESP] Damping range',NR_dr,E_unit)
+ call it(defs,'NREnSteps',  '[NLRESP] Energy steps',NR_n_freqs)
+ call it(defs,'NRUnits',    '[NLRESP] Output units (esu|au|SI)',NR_units)
+ call it(defs,'NRDegThr',   '[NLRESP] Degeneracy threshold for the k-derivatives (<0: 0.25*damping)',&
+&             NR_deg_thr,E_unit,verb_level=V_nl_optics)
  !
  ! BSE/BSK
  !
@@ -520,6 +533,7 @@ subroutine CPU_structure_load(defs)
     if (i_s==7) possible_fields='(p,d) '      ! SLK
     if (i_s==9) possible_fields='(k) '        ! BZ
     if (i_s==12)possible_fields='(q,g,qp,b)'  ! SX
+    if (i_s==13)possible_fields='(w,k) '      ! NR (nl_response)
     !
     if (i_s==6)  cycle    ! RT
     if (i_s==8)  cycle    ! NL

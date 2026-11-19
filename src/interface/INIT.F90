@@ -152,7 +152,7 @@ integer function INIT_driver(en,q,k,X,Xw,Dip,instr,lnstr,CLOSE_Gs,FINALIZE,hook)
 &                         l_real_time,l_ppa,l_lrc_fxc,l_gw0,l_elel_corr,l_elel_scatt,l_elph_corr,l_td_sex,&
 &                         l_elph_Hamiltonian,l_elph_scatt,l_elphoton_corr,l_elphoton_scatt,l_em1d,l_eval_collisions,&
 &                         l_sc_magnetic,l_sc_electric,l_dipoles,l_pf_fxc,l_nl_optics,l_fl_optics,l_mpa,l_X,l_screen,&
-&                         l_EXCPH_optics,l_EXCPH_lifetime,l_EXCPH_gkkp,l_raman
+&                         l_EXCPH_optics,l_EXCPH_lifetime,l_EXCPH_gkkp,l_raman,l_nl_resp
  use drivers,        ONLY:l_gpu_test
  use pars,           ONLY:SP
  use parser_m,       ONLY:parser
@@ -442,6 +442,7 @@ integer function INIT_driver(en,q,k,X,Xw,Dip,instr,lnstr,CLOSE_Gs,FINALIZE,hook)
        l_col_cut=l_rim.or.l_rim_w
        l_acfdt=runlevel_is_on('acfdt')
        l_gpu_test =runlevel_is_on('gputest')
+       l_nl_resp=runlevel_is_on('nlresp')
        l_elel_corr    =runlevel_is_on('el_el_corr')
        !
        ! Runlevels of the projects (off when not registered by the project INIT_load)
@@ -495,7 +496,7 @@ integer function INIT_driver(en,q,k,X,Xw,Dip,instr,lnstr,CLOSE_Gs,FINALIZE,hook)
      call parser('DipBandsALL',all_bands)
      !
      Dip%bands_ordered=.not.all_bands
-     l_local=l_sc_run.or.l_real_time.or.l_nl_optics.or.l_fl_optics
+     l_local=l_sc_run.or.l_real_time.or.l_nl_optics.or.l_fl_optics.or.l_nl_resp
      if (l_local)         Dip%bands_ordered=.false.
      !
      call call_hook('dipole_bands')
@@ -518,7 +519,7 @@ integer function INIT_driver(en,q,k,X,Xw,Dip,instr,lnstr,CLOSE_Gs,FINALIZE,hook)
      endif
      if (l_gw0.and.l_elel_corr) call initactivate(1,'HF_and_locXC')
      !
-     if (any((/l_em1s,l_em1d,l_X,l_optics,l_ppa,l_mpa/)))   call initactivate(1,'dipoles')
+     if (any((/l_em1s,l_em1d,l_X,l_optics,l_ppa,l_mpa,l_nl_resp/)))   call initactivate(1,'dipoles')
      if (l_ppa)    call initactivate(1,'em1d')
      if (l_mpa)    call initactivate(1,'em1d')
      if (l_gw0.and..not.any((/l_ppa,l_cohsex,l_HF_and_locXC,l_mpa,&

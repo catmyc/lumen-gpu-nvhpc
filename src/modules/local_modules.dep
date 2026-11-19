@@ -98,6 +98,8 @@ mod_MPA.o : mod_gpu.o
 mod_MPA.o : mod_matrix.o
 mod_MPA.o : mod_memory.o
 mod_MPA.o : mod_pars.o
+mod_nl_resp.o : mod_memory.o
+mod_nl_resp.o : mod_pars.o
 mod_OUTPUT.o : mod_pars.o
 mod_parallel_interface.o : mod_DIPOLES.o
 mod_parallel_interface.o : mod_electrons.o

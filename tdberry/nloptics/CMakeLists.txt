@@ -23,7 +23,8 @@ set(OBJS_MODULE
   EXP_step.F90
   NL_average_operator.F90
   NL_current.F90
-  NL_Berry_current.F90
+  Berry_current_from_wf_derivative.F90
+  Berry_current_from_H_derivative.F90
   EXP_op.F90
   INVINT_step.F90
   RK_basestep.F90

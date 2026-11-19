@@ -76,6 +76,7 @@ set(YAMBO_COMPILE_ORDER
   qp
   acfdt
   bse
+  nl_response
 )
 
 # Define libraries correct linking order
@@ -90,6 +91,7 @@ set(YAMBO_OBJECT_LIBS
   qp_src 
   acfdt_src 
   bse_src
+  nl_response_src
   driver_yambo
 )
 

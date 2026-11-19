@@ -28,7 +28,7 @@ integer function lumen_main(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,
  !
  use drivers,       ONLY:l_HF_and_locXC,&
 &                        l_optics,l_chi,l_em1s,l_ppa,l_mpa,l_bss,l_bse,l_em1d,l_X,&
-&                        l_gw0,l_life,l_acfdt,l_dipoles,l_elel_corr,l_gpu_test
+&                        l_gw0,l_life,l_acfdt,l_dipoles,l_elel_corr,l_gpu_test,l_nl_resp
  use gpu_m,         ONLY:GPU_test_dim
  use X_m,           ONLY:X_t,i_X_kind_existing_DB
  use DIPOLES,       ONLY:DIPOLE_t
@@ -172,7 +172,7 @@ integer function lumen_main(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,
  ! In non-linear optics we do not need bare_qpg
  ! it will be loaded only if required
  !
- launch_me= .not.l_gpu_test
+ launch_me= .not.(l_gpu_test.or.l_nl_resp)
  if(launch_me) call col_driver(maxval((/wf_ng,QP_ng_Sx,QP_ng_SH/)),q)
  !
  ! MAGN and DEN
@@ -200,7 +200,7 @@ integer function lumen_main(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,
  ! DIPOLES
  !=========
  !
- launch_me= any((/l_em1d,l_em1s,l_ppa,l_mpa,l_optics,l_life.and.l_elel_corr,l_dipoles/)).and.Dip%iq(1)==1
+ launch_me= any((/l_em1d,l_em1s,l_ppa,l_mpa,l_optics,l_life.and.l_elel_corr,l_dipoles,l_nl_resp/)).and.Dip%iq(1)==1
  !
  if (launch_me) call DIPOLE_driver(DIPen, Xk, q, Dip)
  if (launch_me) call mem_manager_report
@@ -213,6 +213,13 @@ integer function lumen_main(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,od,
  if (launch_me) call OPTICS_driver(Xen,Xk,q,Xw(3),X(3),Dip)
  if (launch_me) call mem_manager_report
  !
+ ! NON-LINEAR OPTICS
+ ! =============================
+ launch_me=l_nl_resp
+ !
+ if (launch_me) call NL_resp_driver(Xen,Xk,q,Dip)
+ if (launch_me) call mem_manager_report
+ ! 
  ! INVERSE DIELECTRIC FUNCTIONS
  !===============================
  !

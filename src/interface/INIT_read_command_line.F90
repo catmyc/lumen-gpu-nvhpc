@@ -9,7 +9,7 @@ subroutine INIT_read_command_line(rstr,init_)
  !
  use pars,           ONLY:schlen
  use drivers,        ONLY:infile_editing,l_bse,l_alda_fxc,l_chi,l_elel_corr,l_nl_p_and_p,&
-&                         l_elel_scatt,l_elph_corr,l_elph_scatt,l_elphoton_corr,&
+&                         l_elel_scatt,l_elph_corr,l_elph_scatt,l_elphoton_corr,l_nl_resp,&
 &                         l_elphoton_scatt,l_em1s,l_em1d,l_ppa,l_mpa,l_dipoles,l_X
  use BS,             ONLY:BSK_mode
  use BS_solvers,     ONLY:BSS_mode
@@ -132,6 +132,10 @@ subroutine INIT_read_command_line(rstr,init_)
      !
      if (current_arg == 'dipoles') then
        call initactivate(1,'dipoles')
+     endif
+     !
+     if (current_arg == 'nlresp') then
+       l_nl_resp=.TRUE.
      endif
      !
      if (current_arg == 'screen') then

@@ -33,6 +33,7 @@ set(OBJS_MODULE
   PARALLEL_global_Response_IO.F90
   PARALLEL_global_DIPOLES.F90
   PARALLEL_global_indexes.F90
+  PARALLEL_global_NL_Response.F90
   PARALLEL_index.F90
   PARALLEL_WF_distribute.F90
   PARALLEL_Haydock_VEC_COMMs.F90

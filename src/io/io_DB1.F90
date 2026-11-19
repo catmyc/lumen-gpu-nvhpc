@@ -49,12 +49,14 @@ integer function io_DB1(E,k,ID)
  integer :: is
  integer :: code_version_local(3),code_revision_local
  !
+ ! Connect to the DB1 stream.
+ !
  io_DB1 =io_connect(desc="db1",type=0,ID=ID)
  if (io_DB1/=0) goto 1
  !
  if (any((/io_sec(ID,:)==1/))) then
    !
-   ! Dimensions
+   ! Header and dimensions block
    !
    call io_elemental(ID, VAR="DIMENSIONS",VAR_SZ=18)
    !
@@ -225,8 +227,10 @@ integer function io_DB1(E,k,ID)
  !
  if (.not.any((/io_sec(ID,:)==2/))) goto 1
  !
+ ! Allocation block for the data read from section 2.
+ !
  if (read_is_on(ID)) then
-   ! 
+   !
    YAMBO_ALLOC(E%E,(E%nb,E%nk,n_sp_pol))
    YAMBO_ALLOC(E%f,(E%nb,E%nk,n_sp_pol))
    E%f=0._SP
@@ -256,7 +260,8 @@ integer function io_DB1(E,k,ID)
    !
  endif
  !
- ! Cell
+ !
+ ! Cell data
  !
  call io_bulk(ID,VAR="LATTICE_PARAMETER",VAR_SZ=(/3/))
  call io_bulk(ID,R1=alat)
@@ -264,7 +269,7 @@ integer function io_DB1(E,k,ID)
  call io_bulk(ID,VAR="LATTICE_VECTORS",VAR_SZ=(/3,3/))
  call io_bulk(ID,R2=a)
  !
- ! Atoms
+ ! Atomic data
  !
  if (ver_is_gt_or_eq(ID,(/3,0,4/))) then 
    call io_bulk(ID,VAR="N_ATOMS",VAR_SZ=(/n_atomic_species/))
@@ -284,7 +289,8 @@ integer function io_DB1(E,k,ID)
    !
  endif
  !
- ! Symmetry
+ !
+ ! Symmetry data
  !
  call io_bulk(ID, VAR="SYMMETRY", VAR_SZ=shape(dl_sop(:,:,:nsym)) )
  call io_bulk(ID, R3=dl_sop(:,:,:nsym))
@@ -373,6 +379,7 @@ subroutine init_variables(k,E)
  use xc_functionals, ONLY:GS_xc_KIND,GS_xc_FUNCTIONAL,GS_PERTURBATION,&
  &                        GS_exx_FRACTION,GS_exx_SCREENING
  use wave_func,      ONLY:wf_nb_io
+ use nl_resp,        ONLY:NR_bands
  !
  implicit none
  !
@@ -391,6 +398,7 @@ subroutine init_variables(k,E)
  QP_n_G_bands=(/1,E%nb/)
  !
  if(any(BS_bands(:)==0)) BS_bands=(/1,E%nb/)
+ if(any(NR_bands(:)==0)) NR_bands=(/1,E%nb/)
  !
  Tel=input_GS_Tel
  nel=default_nel

@@ -1,3 +1,5 @@
+Berry_current_from_H_derivative.o : mod_nl_optics.o
+Berry_current_from_wf_derivative.o : mod_nl_optics.o
 DIP_polarization.o : mod_NL_interfaces.o
 DIP_polarization.o : mod_nl_optics.o
 EXC_macroscopic_JGM.o : mod_nl_optics.o
@@ -7,7 +9,6 @@ INVINT_step.o : mod_nl_optics.o
 io_NL.o : mod_nl_optics.o
 mod_NL_interfaces.o : mod_nl_optics.o
 NL_average_operator.o : mod_nl_optics.o
-NL_Berry_current.o : mod_nl_optics.o
 NL_build_dG_lesser.o : mod_nl_optics.o
 NL_build_valence_bands.o : mod_nl_optics.o
 NL_carriers_number.o : mod_nl_optics.o
@@ -26,6 +27,25 @@ NL_test_collisions.o : mod_nl_optics.o
 RK_basestep.o : mod_nl_optics.o
 SET_defaults_nl.o : mod_nl_optics.o
 variables_NL.o : mod_nl_optics.o
+Berry_current_from_H_derivative.o : $(realpath $(includedir)/dipoles.mod)
+Berry_current_from_H_derivative.o : $(realpath $(includedir)/d_lattice.mod)
+Berry_current_from_H_derivative.o : $(realpath $(includedir)/electric.mod)
+Berry_current_from_H_derivative.o : $(realpath $(includedir)/electrons.mod)
+Berry_current_from_H_derivative.o : $(realpath $(includedir)/parallel_int.mod)
+Berry_current_from_H_derivative.o : $(realpath $(includedir)/parallel_m.mod)
+Berry_current_from_H_derivative.o : $(realpath $(includedir)/pars.mod)
+Berry_current_from_H_derivative.o : $(realpath $(includedir)/qp_m.mod)
+Berry_current_from_H_derivative.o : $(realpath $(includedir)/r_lattice.mod)
+Berry_current_from_H_derivative.o : $(realpath $(includedir)/vec_operate.mod)
+Berry_current_from_wf_derivative.o : $(realpath $(includedir)/d_lattice.mod)
+Berry_current_from_wf_derivative.o : $(realpath $(includedir)/electric.mod)
+Berry_current_from_wf_derivative.o : $(realpath $(includedir)/electrons.mod)
+Berry_current_from_wf_derivative.o : $(realpath $(includedir)/parallel_int.mod)
+Berry_current_from_wf_derivative.o : $(realpath $(includedir)/parallel_m.mod)
+Berry_current_from_wf_derivative.o : $(realpath $(includedir)/pars.mod)
+Berry_current_from_wf_derivative.o : $(realpath $(includedir)/qp_m.mod)
+Berry_current_from_wf_derivative.o : $(realpath $(includedir)/r_lattice.mod)
+Berry_current_from_wf_derivative.o : $(realpath $(includedir)/vec_operate.mod)
 DIP_polarization.o : $(realpath $(includedir)/dipoles.mod)
 DIP_polarization.o : $(realpath $(includedir)/d_lattice.mod)
 DIP_polarization.o : $(realpath $(includedir)/electrons.mod)
@@ -95,15 +115,6 @@ NL_average_operator.o : $(realpath $(includedir)/qp_m.mod)
 NL_average_operator.o : $(realpath $(includedir)/r_lattice.mod)
 NL_average_operator.o : $(realpath $(includedir)/wave_func.mod)
 NL_average_operator.o : $(realpath $(includedir)/wrapper_omp.mod)
-NL_Berry_current.o : $(realpath $(includedir)/d_lattice.mod)
-NL_Berry_current.o : $(realpath $(includedir)/electric.mod)
-NL_Berry_current.o : $(realpath $(includedir)/electrons.mod)
-NL_Berry_current.o : $(realpath $(includedir)/parallel_int.mod)
-NL_Berry_current.o : $(realpath $(includedir)/parallel_m.mod)
-NL_Berry_current.o : $(realpath $(includedir)/pars.mod)
-NL_Berry_current.o : $(realpath $(includedir)/qp_m.mod)
-NL_Berry_current.o : $(realpath $(includedir)/r_lattice.mod)
-NL_Berry_current.o : $(realpath $(includedir)/vec_operate.mod)
 NL_build_dG_lesser.o : $(realpath $(includedir)/electrons.mod)
 NL_build_dG_lesser.o : $(realpath $(includedir)/parallel_int.mod)
 NL_build_dG_lesser.o : $(realpath $(includedir)/parallel_m.mod)
@@ -173,6 +184,7 @@ NL_Hamiltonian.o : $(realpath $(includedir)/fields.mod)
 NL_Hamiltonian.o : $(realpath $(includedir)/global_xc.mod)
 NL_Hamiltonian.o : $(realpath $(includedir)/hamiltonian.mod)
 NL_Hamiltonian.o : $(realpath $(includedir)/h_interfaces.mod)
+NL_Hamiltonian.o : $(realpath $(includedir)/parallel_int.mod)
 NL_Hamiltonian.o : $(realpath $(includedir)/parallel_m.mod)
 NL_Hamiltonian.o : $(realpath $(includedir)/pars.mod)
 NL_Hamiltonian.o : $(realpath $(includedir)/qp_m.mod)

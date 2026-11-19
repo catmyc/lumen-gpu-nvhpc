@@ -85,6 +85,7 @@ mod_global_XC.o \
 mod_pseudo.o \
 mod_smearing.o \
 mod_MPA.o \
+mod_nl_resp.o \
 mod_atom_proj.o \
 mod_POL_FIT.o \
 mod_ACFDT.o \

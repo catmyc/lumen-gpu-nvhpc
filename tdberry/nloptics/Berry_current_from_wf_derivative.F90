@@ -14,7 +14,7 @@
 !!
 !! @param[out]      NL_J			current vector
 !
-subroutine NL_Berry_current(en,Xk,k_map,V_bands,NL_J)
+subroutine Berry_current_from_wf_derivative(en,Xk,k_map,V_bands,NL_J)
  !
  ! Evalute current using Eq. D1 of Souza et al. 
  ! PRB 69, 085106 (2004) 
@@ -69,7 +69,7 @@ subroutine NL_Berry_current(en,Xk,k_map,V_bands,NL_J)
  NL_J     = cZERO
  NL_J_red = cZERO
  !
- if (n_sp_pol==2) call error("NL_Berry_current not coded for n_sp_pol==2")
+ if (n_sp_pol==2) call error("Berry_current_from_wf_derivative not coded for n_sp_pol==2")
  !
  isp  =1
  !
@@ -83,9 +83,15 @@ subroutine NL_Berry_current(en,Xk,k_map,V_bands,NL_J)
      !
      Nperpend=k_map%max_kdir(id2)*k_map%max_kdir(id3)       
      !
+     ! The k-derivative must be the same used for the field coupling in the dynamics
+     ! (Build_W_operator, Build_Overlaps_det_NEQ): four-point formula (4*D(dk)-D(2dk))/3,
+     ! Eq. 97 of PRB 63, 155107 (2001), with at least 6 k-points along the direction.
+     ! With the two-point formula the DC current (shift current) is strongly underestimated
+     ! above the gap: the derivative acts on the resonant first-order states, whose width
+     ! in k is ~eta/|v|, much smaller than dk on usual grids.
+     !
      max_step=1
-     ! 
-     ! Using higher order for the k-derivative gives a worst result
+     if(k_map%max_kdir(id_red)>=6.and..not.l_force_SndOrd) max_step=2
      !
      do ikbz=1,nXkbz
        !
@@ -117,11 +123,12 @@ subroutine NL_Berry_current(en,Xk,k_map,V_bands,NL_J)
        !
      enddo
      !
+     ! Notice that the 2.0 originates from H i\der_k +i \der_k H = 2 * Re[H i\der_k]
+     ! (inside the if: Nperpend is not defined for non-periodic directions)
+     !
+     NL_J_red(id_red)=2.0_SP*spin_occ*real(NL_J_red(id_red),SP)/dble(Nperpend)
+     !
    endif
-   !
-   ! Notice that the 2.0 originates from H i\der_k +i \der_k H = 2 * Re[H i\der_k]
-   !
-   NL_J_red(id_red)=2.0_SP*spin_occ*real(NL_J_red(id_red),SP)/dble(Nperpend)
    !
  enddo
  !
@@ -139,4 +146,4 @@ subroutine NL_Berry_current(en,Xk,k_map,V_bands,NL_J)
  !
  if(.not.l_no_res_symms) call Apply_symm_vec(NL_J)
  !
-end subroutine NL_Berry_current
+end subroutine Berry_current_from_wf_derivative

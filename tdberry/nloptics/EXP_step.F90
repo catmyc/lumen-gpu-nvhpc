@@ -20,21 +20,15 @@ subroutine EXP_step(K_out,V_in,H_in,I_in,nbf,dT)
   !
   complex(SP)  :: U(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2))
   complex(SP)  :: H(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2))
-  integer      :: ib
   !
-  ! Expand U=exp(-i*dt*H) up to the fourth (eigth) order
+  ! H and U=exp(-i*dt*H) are band-independent: compute once, then
+  ! apply to all bands at once via a single matrix-matrix multiply (ZGEMM).
   !
-!$omp parallel do default(shared), private(ib,U,H)
-  do ib=1,nbf
-    !
-    H=H_in+I_in
-    !
-    call EXP_op(U,H,dT)
-    !
-    K_out(NL_bands(1):,ib)=matmul(U,V_in(NL_bands(1):,ib))-V_in(NL_bands(1):,ib)
-    !
-  enddo
-!$omp end parallel do
+  H=H_in+I_in
+  !
+  call EXP_op(U,H,dT)
+  !
+  K_out(NL_bands(1):,1:nbf)=matmul(U,V_in(NL_bands(1):,1:nbf))-V_in(NL_bands(1):,1:nbf)
   !
   if(NL_bands(1)/=1) K_out(:NL_bands(1)-1,:)=cZERO
   !

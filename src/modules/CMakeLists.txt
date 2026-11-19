@@ -85,6 +85,7 @@ mod_global_XC.F90
 mod_pseudo.F90
 mod_smearing.F90
 mod_MPA.F90
+mod_nl_resp.F90
 mod_atom_proj.F90
 mod_POL_FIT.F90
 mod_ACFDT.F90

@@ -152,6 +152,7 @@ subroutine PARALLEL_global_indexes(E,Xk,q,ENVIRONMENT,X,Dip,RESET,Dip_limits_pre
  !
  if (      ENVIRONMENT=="Response_T_space")    call PARALLEL_global_Response_T_base(Xk)
  !
+ if (      ENVIRONMENT=="NL_Response")         call PARALLEL_global_NL_Response(E,Xk,q)
  !
  !==============================================================================
  if ( ENVIRONMENT=="Response_G_space".or.ENVIRONMENT=="Response_G_space_and_IO") then

@@ -111,8 +111,8 @@ BASIC_LIBS   = driver tools modules parser memory matrices allocations linear_al
 BASIC_LIBS_LD= driver tools memory allocations communicate modules matrices linear_algebra parallel Yio io $(IO_MODE) common bz_ops parser output timing \
                xc_functionals interface stop_and_restart wf_and_fft coulomb
 
-MAIN_LIBS    = $(BASIC_LIBS) interpolate qp_control setup tddft dipoles pol_function qp acfdt bse
-MAIN_LIBS_LD = $(BASIC_LIBS_LD) interpolate qp_control setup tddft dipoles pol_function qp acfdt bse
+MAIN_LIBS    = $(BASIC_LIBS) interpolate qp_control setup tddft dipoles pol_function qp acfdt bse nl_response
+MAIN_LIBS_LD = $(BASIC_LIBS_LD) interpolate qp_control setup tddft dipoles pol_function qp acfdt bse nl_response
 
 PJ_PHLIBS    = el-ph exc-ph raman interface_ph
 PJ_PHLIBS_LD = $(MAIN_LIBS_LD) interface_ph el-ph exc-ph raman

@@ -29,6 +29,8 @@ set(OBJS_MODULE
   DIPOLE_build_der_k.F90
   DIPOLE_rotate.F90
   #DIPOLE_symmetrize.F90
+  dipoles_bz.F90
+  operator_derivative.F90
 )
 
 file(GLOB MODULE_SOURCES

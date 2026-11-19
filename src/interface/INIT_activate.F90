@@ -15,7 +15,7 @@ subroutine INIT_activate()
 &                         l_chi,l_cohsex,l_life,l_rpa_IP,l_td_hf,l_setup,l_sc_run,l_rim,l_rim_w, &
 &                         l_real_time,l_ppa,l_mpa,l_lrc_fxc,l_gw0,l_elel_corr,l_elel_scatt,l_elph_corr,l_td_sex,&
 &                         l_elph_Hamiltonian,l_elph_scatt,l_elphoton_corr,l_elphoton_scatt,l_em1d,l_eval_collisions,&
-&                         l_sc_magnetic,l_sc_electric,l_dipoles,l_pf_fxc,l_nl_optics,l_nl_p_and_p,l_X
+&                         l_sc_magnetic,l_sc_electric,l_dipoles,l_pf_fxc,l_nl_optics,l_nl_p_and_p,l_X,l_nl_resp
  use drivers,        ONLY:l_gpu_test
  !
  implicit none
@@ -90,6 +90,12 @@ subroutine INIT_activate()
    call CPU_activate("BS")
    call CPU_activate("DIP")
    call initactivate(1,'X_Threads DIP_Threads K_Threads')
+ endif
+ !
+ if (l_nl_resp) then
+   call CPU_activate("DIP")
+   call CPU_activate("OSCLL")
+   call initactivate(1,'DIP_Threads FFTGvecs')
  endif
  !
  !Setup
@@ -168,6 +174,13 @@ subroutine INIT_activate()
    !
    call initactivate(1,'DipApproach DipComputed DipPDirect ShiftedPaths Gauge')
    !
+ endif
+ !
+ ! Non-linear response functions
+ !
+ if (l_nl_resp) then
+   call initactivate(1,'NRfunc NRUnits NRDegThr NRBands NREnRange NRDmType NRDmRange NREnSteps')
+   call INIT_QP_ctl_switch('X')
  endif
  !
  ! BSK

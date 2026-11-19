@@ -27,9 +27,10 @@ subroutine NL_Hamiltonian(E,k,q,X,Time,V_bands)
  use xc_functionals, ONLY:V_xc,XC_potential_driver
  use nl_optics,      ONLY:Correlation,V_xc_0,full_rho,IPA,E_full,LRC,JGM,LRCW,l_use_DIPOLES,NL_LRC_alpha,   &
 &                         NL_initial_P,E_tot,E_ext,E_ks,E_xc_0,I_relax,Alpha_ED,eval_dG, & 
-&                         NL_bands,VAL_BANDS,NL_P,LSEX,LHF
+&                         NL_bands,VAL_BANDS,NL_P,LSEX,LHF,NL_Sigma_nl
  use global_XC,      ONLY:WF_xc_functional,WF_kind
- use parallel_m,     ONLY:PAR_IND_Xk_ibz,PAR_Xk_ibz_index
+ use parallel_m,     ONLY:PAR_IND_Xk_ibz,PAR_Xk_ibz_index,PAR_COM_Xk_ibz_INDEX
+ use parallel_int,   ONLY:PP_redux_wait
  use wrapper_omp,    ONLY:M_plus_alpha_M_omp
  use collision_ext,  ONLY:COLLISIONS_have_HARTREE
  use H_interfaces,   ONLY:V_real_space_to_H
@@ -52,6 +53,7 @@ subroutine NL_Hamiltonian(E,k,q,X,Time,V_bands)
  complex(SP) :: E_vec_pot(3),E_xc_pot(3)
  complex(SP) :: Wk(3,H_ref_bands(1):H_ref_bands(2),H_ref_bands(1):H_ref_bands(2))
  real :: alpha_
+ complex(SP), allocatable :: H_no_Sigma(:,:)
  !
 #if defined _TIMING
  call timing('NL Hamiltonian',OPR='start')
@@ -183,6 +185,12 @@ subroutine NL_Hamiltonian(E,k,q,X,Time,V_bands)
  I_relax      =cZERO
 !$OMP END PARALLEL WORKSHARE 
  !
+ ! Non-local Sigma stored for the current (Berry_current_from_H_derivative), only if allocated
+ if(allocated(NL_Sigma_nl)) then
+   NL_Sigma_nl=cZERO
+   allocate(H_no_Sigma(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2)))
+ endif
+ !
  do i_sp_pol=1,n_sp_pol
   do ik=1,QP_nk
    !
@@ -229,6 +237,8 @@ subroutine NL_Hamiltonian(E,k,q,X,Time,V_bands)
      !
    endif                                                         
    !
+   if(allocated(NL_Sigma_nl)) H_no_Sigma=H_nl_sc(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2))
+   !
 !   if(Correlation==LSEX.or.Correlation==LHF) call OSCLL_compose_nl(dG_lesser,H_nl_sc,k,q,E,ik,i_sp_pol)
    if(Correlation==LSEX.or.Correlation==LHF) call OSCLL_compose_vbands(V_bands,H_nl_sc,k,q,E,ik,i_sp_pol)
    !
@@ -236,6 +246,9 @@ subroutine NL_Hamiltonian(E,k,q,X,Time,V_bands)
      call M_plus_alpha_M_omp(RT_nbands,cONE,RT_Vnl_xc(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2),ik,i_sp_pol),&
 &                                            H_nl_sc(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2)))
    endif
+   !
+   ! Non-local part only (the field and the local potentials are in H_no_Sigma)
+   if(allocated(NL_Sigma_nl)) NL_Sigma_nl(:,:,ik,i_sp_pol)=H_nl_sc(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2))-H_no_Sigma
    !
    ! Damping: NL_damping fills the I_relax matrix 
    ! ================================================
@@ -251,6 +264,12 @@ subroutine NL_Hamiltonian(E,k,q,X,Time,V_bands)
    !
   enddo  !---- loop on k-point
  enddo  !---- loop in spin polarizations
+ !
+ ! All the IBZ k-points are needed for the k-derivative in the current
+ if(allocated(NL_Sigma_nl)) then
+   call PP_redux_wait(NL_Sigma_nl,COMM=PAR_COM_Xk_ibz_INDEX%COMM)
+   deallocate(H_no_Sigma)
+ endif
  !
 #if defined _TIMING
  call timing('NL Hamiltonian',OPR='stop')
