@@ -18,16 +18,12 @@ subroutine RK_basestep(K_out,V_in,H_in,I_in,nbf)
   ! Workspace
   !
   complex(SP)  :: H(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2))
-  integer      :: ib
   !
-  K_out=cZERO
+  ! H is band-independent: compute once, then apply to all bands
+  ! at once via a single matrix-matrix multiply (ZGEMM).
   !
-!$omp parallel do default(shared), private(ib,H)
-  do ib=1,nbf
-    H = H_in + I_in
-    K_out(NL_bands(1):,ib)=-cI*matmul(H,V_in(NL_bands(1):,ib))
-  enddo
-!$omp end parallel do
+  H = H_in + I_in
+  K_out(NL_bands(1):,1:nbf) = -cI*matmul(H,V_in(NL_bands(1):,1:nbf))
   !
   if(NL_bands(1)/=1) K_out(1:NL_bands(1)-1,:)=cZERO
   !

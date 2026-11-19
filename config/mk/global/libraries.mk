@@ -29,11 +29,11 @@ BASIC_LIBS   = driver tools modules memory allocations matrices linear_algebra p
 BASIC_LIBS_LD= driver tools memory allocations communicate modules matrices linear_algebra Yio $(IO_MODE) io $(IO_MODE) common bz_ops parallel parser output timing \
                xc_functionals interface stop_and_restart wf_and_fft coulomb
 
-MAIN_LIBS    = $(BASIC_LIBS) interpolate qp_control setup tddft dipoles pol_function qp acfdt bse
-MAIN_LIBS_LD = $(BASIC_LIBS_LD) interpolate qp_control setup tddft dipoles pol_function qp acfdt bse
+MAIN_LIBS    = $(BASIC_LIBS) interpolate qp_control setup tddft dipoles pol_function qp acfdt bse nl_response
+MAIN_LIBS_LD = $(BASIC_LIBS_LD) interpolate qp_control setup tddft dipoles pol_function qp acfdt bse nl_response
 
-PJ_PHLIBS    = $(BASIC_LIBS) interpolate qp_control setup tddft dipoles pol_function el-ph exc-ph raman qp acfdt bse
-PJ_PHLIBS_LD = $(BASIC_LIBS_LD) interpolate qp_control setup tddft dipoles pol_function el-ph bse exc-ph raman qp acfdt
+PJ_PHLIBS    = $(BASIC_LIBS) interpolate qp_control setup tddft dipoles pol_function el-ph exc-ph raman qp acfdt bse nl_response
+PJ_PHLIBS_LD = $(BASIC_LIBS_LD) interpolate qp_control setup tddft dipoles pol_function el-ph bse exc-ph raman qp acfdt nl_response
 
 PJ_SCLIBS    = $(MAIN_LIBS) collisions hamiltonian sc
 PJ_SCLIBS_LD = $(MAIN_LIBS_LD) hamiltonian collisions sc
@@ -41,20 +41,20 @@ PJ_SCLIBS_LD = $(MAIN_LIBS_LD) hamiltonian collisions sc
 PJ_RTLIBS   = $(BASIC_LIBS) interpolate qp_control setup \
                    tddft dipoles pol_function qp acfdt bse collisions hamiltonian \
                    real_time_control real_time_hamiltonian real_time_propagation \
-                   real_time_initialize real_time_drivers
+                   real_time_initialize real_time_drivers nl_response
 PJ_RTLIBS_LD= $(BASIC_LIBS_LD) interpolate real_time_control qp_control setup \
                    tddft dipoles pol_function qp acfdt bse hamiltonian collisions \
                    real_time_hamiltonian real_time_propagation \
-                   real_time_initialize real_time_drivers
+                   real_time_initialize real_time_drivers nl_response
 
 PJ_NLLIBS    = $(BASIC_LIBS) interpolate qp_control setup \
                tddft dipoles pol_function qp acfdt bse collisions hamiltonian \
                real_time_control real_time_hamiltonian real_time_propagation \
-               real_time_initialize real_time_drivers nloptics
+               real_time_initialize real_time_drivers nl_response nloptics
 PJ_NLLIBS_LD = $(BASIC_LIBS_LD) interpolate real_time_control qp_control setup \
                tddft dipoles pol_function qp acfdt bse hamiltonian collisions \
                real_time_hamiltonian real_time_propagation \
-               real_time_initialize real_time_drivers nloptics
+               real_time_initialize real_time_drivers nl_response nloptics
 
 PJ_FLLIBS    = $(PJ_NLLIBS) floquet
 PJ_FLLIBS_LD = $(PJ_NLLIBS_LD) floquet

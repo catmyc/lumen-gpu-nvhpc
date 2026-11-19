@@ -70,6 +70,7 @@
  mod_memory.o
  mod_mklfft_gpu.o
  mod_nl_optics.o
+ mod_nl_resp.o
  mod_openmp.o
  mod_parallel.o
  mod_parallel_interface.o

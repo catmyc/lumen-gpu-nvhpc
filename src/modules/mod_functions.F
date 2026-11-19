@@ -350,25 +350,86 @@ module functions
     end if
   end function gauss_pole
 
-  !> High-precision approximation for Dawson's Integral F(x)
+  !> Derivative of gauss_pole(Z) with respect to Re(Z) at fixed Im(Z):
+  !  the Gaussian equivalent of d/dx [1/(x+iy)] = -1/Z^2
+  pure function gauss_pole_der(Z) result(res)
+    use pars,	ONLY:SQRT_PI
+    complex(SP), intent(in) :: Z
+    complex(SP)             :: res
+    real(SP)                :: X, Y, U
+    real(SP), parameter     :: EPS = 1.0E-12_SP
+    X = real(Z, kind=SP)
+    Y = aimag(Z)
+    if (abs(Y) < EPS) then
+      res = cmplx(-1._SP / X**2, 0._SP, kind=SP)
+    else
+      U = X / Y
+      res = cmplx( 2._SP / Y**2 * (1._SP - 2._SP*U*dawson(U)), &
+                   2._SP * SQRT_PI * U / Y**2 * exp(-U**2), kind=SP)
+    end if
+  end function gauss_pole_der
+
+  !> Outer product of two complex vectors: outer(i,j) = x(i) y(j)
+  pure function outer(x,y) result(res)
+    complex(SP), intent(in) :: x(:),y(:)
+    complex(SP)             :: res(size(x),size(y))
+    res=spread(x,2,size(y))*spread(y,1,size(x))
+  end function outer
+
+  !> Groups of degenerate bands. en(:) are band energies sorted in increasing order and
+  !  "first" is the band index of en(1). On output blo(i):bhi(i) are the (absolute) indices
+  !  of the bands degenerate with band first+i-1, i.e. |e_j - e_lowest of group| <= thr.
+  pure subroutine band_groups(en,thr,first,blo,bhi)
+    real(SP), intent(in)  :: en(:),thr
+    integer,  intent(in)  :: first
+    integer,  intent(out) :: blo(:),bhi(:)
+    integer :: nb,i1,i2
+    nb=size(en)
+    i1=1
+    do while (i1<=nb)
+      i2=i1
+      do while (i2<nb)
+        if (abs(en(i2+1)-en(i1))>thr) exit
+        i2=i2+1
+      enddo
+      blo(i1:i2)=first+i1-1
+      bhi(i1:i2)=first+i2-1
+      i1=i2+1
+    enddo
+  end subroutine band_groups
+
+  !> Dawson's integral F(x) = exp(-x^2) Int_0^x exp(t^2) dt
+  !  Rybicki's method (Numerical Recipes, Sec. 6.10), absolute error < 1E-7 for all x.
+  !  (The previous polynomial was not the Taylor series of F and was wrong by up to
+  !   O(1) for 0.5 < |x| <= 2.5, e.g. F(2.5) = -6.9 instead of 0.223.)
   pure function dawson(x) result(f)
     real(SP), intent(in) :: x
     real(SP)             :: f
-    real(SP)             :: abs_x, x2
-
-    abs_x = abs(x)
-    x2 = x*x
-
-    if (abs_x <= 2.5_SP) then
-        ! Polynomial approximation for the core peak
-        f = x * (1.0_SP + x2 * (-0.4_SP + x2 * (0.112_SP + x2 * (-0.024444444444444444_SP &
-            + x2 * (0.004419047619047619_SP - x2 * 0.000673015873015873_SP)))))
-    else
-        ! Asymptotic limit for the tails. Notice how the limit 1/(2x) beautifully 
-        ! recovers the 1/w dispersive decay of the original Lorentzian.
-        f = sign(1.0_SP, x) * (0.5_SP / abs_x + 0.25_SP / (abs_x * x2) &
-            + 0.75_SP / (abs_x * x2 * x2) + 3.75_SP / (abs_x * x2 * x2 * x2))
-    end if
+    real(SP), parameter  :: H=0.4_SP, A1=2._SP/3._SP, A2=0.4_SP, A3=2._SP/7._SP
+    real(SP), parameter  :: INV_SQRT_PI=0.5641895835477563_SP
+    integer              :: i,n0
+    real(SP)             :: x2,xx,xp,e1,e2,d1,d2,s
+    !
+    if (abs(x)<0.2_SP) then
+      x2=x*x
+      f=x*(1._SP-A1*x2*(1._SP-A2*x2*(1._SP-A3*x2)))
+      return
+    endif
+    xx=abs(x)
+    n0=2*nint(0.5_SP*xx/H)
+    xp=xx-real(n0,SP)*H
+    e1=exp(2._SP*xp*H)
+    e2=e1*e1
+    d1=real(n0+1,SP)
+    d2=d1-2._SP
+    s=0._SP
+    do i=1,6
+      s=s+exp(-(real(2*i-1,SP)*H)**2)*(e1/d1+1._SP/(d2*e1))
+      d1=d1+2._SP
+      d2=d2-2._SP
+      e1=e1*e2
+    enddo
+    f=INV_SQRT_PI*sign(exp(-xp*xp),x)*s
   end function dawson
    ! 
   pure function Gaussian_FT(W,pole,ordering)
