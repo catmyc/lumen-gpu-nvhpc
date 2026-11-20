@@ -3,7 +3,7 @@
 # Any dire change in the file will be lost.
 # Please edit the generation script or the reference file config/makefileref
 #
-target  =lib_Y_bse.a
+target  =lib_L_bse.a
 wdir    =src/bse
 
 include ../../config/defs
@@ -130,7 +130,7 @@ $(target): $(objs)
 	$(mk_lib)
 else
 # executable folder: relinked only if an object or one of the yambo libraries is newer
-lumen_lib_files=$(patsubst -l%,$(libdir)/lib%.a,$(filter -l_Y_% -l_YPP_%,$(lumen_libs)))
+lumen_lib_files=$(patsubst -l%,$(libdir)/lib%.a,$(filter -l_L_% -l_LPP_%,$(lumen_libs)))
 $(target): $(objs) $(lumen_lib_files)
 	$(mk_exe)
 endif

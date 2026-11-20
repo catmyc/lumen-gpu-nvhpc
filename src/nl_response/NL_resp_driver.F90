@@ -85,7 +85,7 @@ subroutine NL_resp_driver(E,k,q,Dip)
  ! Nonlinear response function
  ! ===========================
  if(trim(NR_resp_func)=='sc') then
-   call Shift_Current(E,k,Xw,xhi2_out)
+   call NR_Shift_Current(E,k,Xw,xhi2_out)
  elseif(trim(NR_resp_func)=='ic') then
    call Injection_Current(E,k,Xw,xhi2_out)
  elseif(trim(NR_resp_func)=='shg') then

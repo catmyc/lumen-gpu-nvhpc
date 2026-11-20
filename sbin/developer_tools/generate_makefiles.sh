@@ -104,7 +104,7 @@ cat <<EOF > $1/Makefile
 # Any dire change in the file will be lost.
 # Please edit the generation script or the reference file config/makefileref
 #
-target  =lib_Y_$2.a
+target  =lib_L_$2.a
 wdir    =$1
 
 include ../../config/defs
@@ -124,7 +124,7 @@ cat <<EOF > $1/Makefile
 # Any dire change in the file will be lost.
 # Please edit the generation script or the reference file config/makefileref
 #
-target  =lib_YPP_$2.a
+target  =lib_LPP_$2.a
 wdir    =$1
 
 include ../../config/defs
@@ -144,7 +144,7 @@ cat <<EOF > $1/Makefile
 # Any dire change in the file will be lost.
 # Please edit the generation script or the reference file config/makefileref
 #
-target  =lib_Y_$2.a
+target  =lib_L_$2.a
 wdir    =$1
 
 include ../config/defs

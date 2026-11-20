@@ -106,7 +106,7 @@ def parse_object_file(filename):
 
     return dict(objects_by_condition)
 
-#ypp, src,interfaces,lib,driver
+#lpp, src,interfaces,lib,driver
 root_dir = 'interfaces/'
 for subdir, _, files in os.walk(root_dir):
     for file in files:

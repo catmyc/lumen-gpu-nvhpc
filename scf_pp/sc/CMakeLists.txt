@@ -13,4 +13,4 @@ set(OBJS_MODULE
   SC_rotate_WFs.F90
 )
 
-add_project_lib(${MODULE_NAME} ypp ${OBJS_MODULE})
+add_project_lib(${MODULE_NAME} lpp ${OBJS_MODULE})

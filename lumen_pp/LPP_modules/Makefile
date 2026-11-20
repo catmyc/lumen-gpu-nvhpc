@@ -3,15 +3,15 @@
 # Any dire change in the file will be lost.
 # Please edit the generation script or the reference file config/makefileref
 #
-target  =lib_YPP_YPPmodules.a
-wdir    =lumen_pp/YPPmodules
+target  =lib_LPP_LPP_modules.a
+wdir    =lumen_pp/LPP_modules
 
 include ../../config/defs
 include ../../config/setup
 
 STDLOG         =../../log/compile_lumen_pp.log
 
-objs = mod_YPP.o mod_YPP_symm.o mod_YPP_interfaces.o mod_YPP_post_bse.o YPP_SET_defaults.o
+objs = mod_LPP.o mod_LPP_symm.o mod_LPP_interfaces.o mod_LPP_post_bse.o LPP_SET_defaults.o
 F77_NOOPT_SRC="xerbla.o slamch.o"
 FC_LOCAL_SRC="sgfft.o"
 FC_NOOPT_SRC="mod_parser_m.o mod_logo.o"
@@ -40,7 +40,7 @@ $(target): $(objs)
 	$(mk_lib)
 else
 # executable folder: relinked only if an object or one of the yambo libraries is newer
-lumen_lib_files=$(patsubst -l%,$(libdir)/lib%.a,$(filter -l_Y_% -l_YPP_%,$(lumen_libs)))
+lumen_lib_files=$(patsubst -l%,$(libdir)/lib%.a,$(filter -l_L_% -l_LPP_%,$(lumen_libs)))
 $(target): $(objs) $(lumen_lib_files)
 	$(mk_exe)
 endif

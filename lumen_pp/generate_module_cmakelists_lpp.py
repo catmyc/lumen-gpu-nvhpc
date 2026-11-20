@@ -2,7 +2,7 @@ import os
 from parse_objects import *
 # List of module directories
 modules = [
-    "bits", "el-ph", "excitons", "interface", "plotting", "real_time", "YPPmodules", "dipoles",
+    "bits", "el-ph", "excitons", "interface", "plotting", "real_time", "LPP_modules", "dipoles",
     "electrons", "k-points", "qp",
     "symmetries"
 ]

@@ -36,5 +36,5 @@ set(GLOBAL_SRC_OBJECT_LIBS ${GLOBAL_SRC_OBJECT_LIBS} ${MODULE_NAME}_src CACHE IN
 
 # === Wrapper flags ===
 target_compile_definitions(${MODULE_NAME}_src PRIVATE ${EXECUTABLE_NAMES} _FORTRAN_US _C_US ${PRECISION_DEFINITION})
-target_include_directories(${MODULE_NAME}_src PRIVATE ${YAMBO_INCLUDE_DIRS})
+target_include_directories(${MODULE_NAME}_src PRIVATE ${LUMEN_INCLUDE_DIRS})
 target_include_directories(${MODULE_NAME}_src PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})

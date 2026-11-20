@@ -103,8 +103,8 @@ if(WITH_LIBXC)
   # 1. Standard include mechanism for compilation
   include_directories(${LIBXC_INCLUDE_DIR})
 
-  # 2. Inject Libxc into Yambo's custom preprocessor tracking variable
-  list(APPEND YAMBO_INCLUDE_DIRS "${LIBXC_INCLUDE_DIR}")
+  # 2. Inject Libxc into Lumen custom preprocessor tracking variable
+  list(APPEND LUMEN_INCLUDE_DIRS "${LIBXC_INCLUDE_DIR}")
 endif()
 
 

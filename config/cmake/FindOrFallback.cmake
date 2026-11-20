@@ -3,8 +3,8 @@ macro(find_or_fallback
   MODFILE          # e.g. iotk_module.mod
   FALLBACK_INCLUDE # list or single string
   FALLBACK_LIB     # optional
-  OUT_INCLUDE_VAR  # e.g. YAMBO_INCLUDE_DIRS
-  OUT_LIB_VAR      # e.g. YAMBO_LIBRARIES
+  OUT_INCLUDE_VAR  # e.g. LUMEN_INCLUDE_DIRS
+  OUT_LIB_VAR      # e.g. LUMEN_LIBRARIES
 )
 
   string(TOUPPER ${NAME} UPPER_NAME)

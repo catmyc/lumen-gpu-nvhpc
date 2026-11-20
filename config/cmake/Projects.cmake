@@ -1,42 +1,42 @@
 # config/cmake/Projects.cmake
 #
 # Helpers to build the former "projects" (hamiltonian_libs, elph, scf, tdrho, tdberry, floquet and
-# elph_pp, scf_pp, tdrho_pp, tdberry_pp, floquet_pp). They are plain executables built on top of the yambo
-# (and ypp) object libraries, as in the Makefile build: no project-specific
+# elph_pp, scf_pp, tdrho_pp, tdberry_pp, floquet_pp). They are plain executables built on top of the lumen
+# (and lpp) object libraries, as in the Makefile build: no project-specific
 # preprocessor flag is used.
 
 # Library folders of each project, in compile order
 set(HAM_LIBS         hamiltonian common_scf_td collisions)
-set(YAMBO_PH_LIBS    el-ph exc-ph raman interface_ph)
-set(YAMBO_SC_LIBS    sc interface_sc)
-set(YAMBO_RT_LIBS    real_time_control real_time_hamiltonian real_time_propagation real_time_initialize interface_rt)
-set(YAMBO_NL_LIBS    nloptics interface_nl collisions_nl)
-set(YAMBO_FL_LIBS    floptics interface_fl)
-set(YPP_PH_LIBS      el-ph interface_ph)
-set(YPP_SC_LIBS      sc interface_sc)
-set(YPP_RT_LIBS      real_time interface_rt)
-set(YPP_NL_LIBS      nloptics interface_nl)
-set(YPP_FL_LIBS      floptics interface_fl)
+set(LUMEN_PH_LIBS    el-ph exc-ph raman interface_ph)
+set(LUMEN_SC_LIBS    sc interface_sc)
+set(LUMEN_RT_LIBS    real_time_control real_time_hamiltonian real_time_propagation real_time_initialize interface_rt)
+set(LUMEN_NL_LIBS    nloptics interface_nl collisions_nl)
+set(LUMEN_FL_LIBS    floptics interface_fl)
+set(LPP_PH_LIBS      el-ph interface_ph)
+set(LPP_SC_LIBS      sc interface_sc)
+set(LPP_RT_LIBS      real_time interface_rt)
+set(LPP_NL_LIBS      nloptics interface_nl)
+set(LPP_FL_LIBS      floptics interface_fl)
 
 # Binary folders where the Fortran modules of the libraries are written
-set_property(GLOBAL PROPERTY YAMBO_PROJECT_MODULE_DIRS "")
+set_property(GLOBAL PROPERTY LUMEN_PROJECT_MODULE_DIRS "")
 
-# All the folders with Fortran modules available to a target of the given kind (src|ypp)
+# All the folders with Fortran modules available to a target of the given kind (src|lpp)
 function(project_module_dirs out kind)
   set(dirs "")
-  foreach(lib IN LISTS YAMBO_COMPILE_ORDER)
+  foreach(lib IN LISTS LUMEN_COMPILE_ORDER)
     if(TARGET ${lib}_src)
       list(APPEND dirs ${CMAKE_BINARY_DIR}/src/${lib})
     endif()
   endforeach()
-  if(kind STREQUAL "ypp")
-    foreach(lib IN LISTS YPP_COMPILE_ORDER)
-      if(TARGET ${lib}_ypp)
+  if(kind STREQUAL "lpp")
+    foreach(lib IN LISTS LPP_COMPILE_ORDER)
+      if(TARGET ${lib}_lpp)
         list(APPEND dirs ${CMAKE_BINARY_DIR}/lumen_pp/${lib})
       endif()
     endforeach()
   endif()
-  get_property(_proj GLOBAL PROPERTY YAMBO_PROJECT_MODULE_DIRS)
+  get_property(_proj GLOBAL PROPERTY LUMEN_PROJECT_MODULE_DIRS)
   list(APPEND dirs ${_proj} ${CMAKE_BINARY_DIR}/lib/qe_pseudo)
   set(${out} "${dirs}" PARENT_SCOPE)
 endfunction()
@@ -44,7 +44,7 @@ endfunction()
 # Include directories of the external libraries
 function(project_external_includes tgt)
   target_include_directories(${tgt} PRIVATE
-    ${YAMBO_INCLUDE_DIRS}
+    ${LUMEN_INCLUDE_DIRS}
     ${HDF5_INCLUDE_DIRS}
     ${NetCDF_INCLUDE_DIRS}
     ${IOTK_INCLUDE_DIR}
@@ -54,9 +54,9 @@ function(project_external_includes tgt)
   )
 endfunction()
 
-# add_project_lib(<name> <src|ypp> <sources...>)
+# add_project_lib(<name> <src|lpp> <sources...>)
 # Called from the CMakeLists.txt of each library folder. Creates the object
-# library <name>_<src|ypp>. The folders are chained by add_project_lib_chain.
+# library <name>_<src|lpp>. The folders are chained by add_project_lib_chain.
 function(add_project_lib name kind)
   preprocess_fortran(PROCESSED_SOURCES ${ARGN})
   set(tgt ${name}_${kind})
@@ -64,10 +64,10 @@ function(add_project_lib name kind)
   project_module_dirs(_mod_dirs ${kind})
   target_include_directories(${tgt} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${_mod_dirs})
   project_external_includes(${tgt})
-  set_property(GLOBAL APPEND PROPERTY YAMBO_PROJECT_MODULE_DIRS ${CMAKE_CURRENT_BINARY_DIR})
+  set_property(GLOBAL APPEND PROPERTY LUMEN_PROJECT_MODULE_DIRS ${CMAKE_CURRENT_BINARY_DIR})
 endfunction()
 
-# add_project_lib_chain(<folder> <src|ypp> "<targets to depend on>" <libs...>)
+# add_project_lib_chain(<folder> <src|lpp> "<targets to depend on>" <libs...>)
 # Adds <folder>/<lib> for each lib; each library depends on the previous one
 # (so that the Fortran modules it uses exist). The last target is returned in
 # <folder>_LAST (non alphanumeric characters replaced by _).
@@ -106,8 +106,8 @@ function(add_project_executable name base)
   set(_kind src)
   set(_libs ${GLOBAL_SRC_OBJECT_LIBS})
   if(base MATCHES "_pp$")
-    set(_kind ypp)
-    list(APPEND _libs ${GLOBAL_YPP_OBJECT_LIBS})
+    set(_kind lpp)
+    list(APPEND _libs ${GLOBAL_LPP_OBJECT_LIBS})
   endif()
   list(APPEND _libs ${P_LIBS})
   foreach(objlib IN LISTS _libs)
@@ -128,14 +128,14 @@ function(add_project_executable name base)
   set_target_properties(${name} PROPERTIES LINK_FLAGS "-no-pie -Wl,--allow-multiple-definition")
 
   target_link_libraries(${name} PRIVATE
-    ${YAMBO_INTERNAL_LIBS}
-    ${YAMBO_EXTERNAL_LIBS}
+    ${LUMEN_INTERNAL_LIBS}
+    ${LUMEN_EXTERNAL_LIBS}
     blas
     modules_src driver_src parser_src qe_pseudo slatec math77
     SystemDeps
   )
-  if(_kind STREQUAL "ypp")
-    target_link_libraries(${name} PRIVATE YPPmodules_ypp)
+  if(_kind STREQUAL "lpp")
+    target_link_libraries(${name} PRIVATE LPP_modules_lpp)
   endif()
   if(DevXlib_FOUND)
     target_link_libraries(${name} PRIVATE DevXlib::DevXlib)
@@ -145,7 +145,7 @@ function(add_project_executable name base)
   endif()
 endfunction()
 
-# project_targets(<out> <src|ypp> <libs...>): object library targets of library folders
+# project_targets(<out> <src|lpp> <libs...>): object library targets of library folders
 function(project_targets out kind)
   set(_t "")
   foreach(lib ${ARGN})

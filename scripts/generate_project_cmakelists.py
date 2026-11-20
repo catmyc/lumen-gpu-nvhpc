@@ -104,10 +104,10 @@ def generate(folder, suffix):
 
 
 SRC_PROJECTS = ["elph", "scf", "tdrho", "tdberry", "floquet"]
-YPP_PROJECTS = ["elph_pp", "scf_pp", "tdrho_pp", "tdberry_pp", "floquet_pp"]
+LPP_PROJECTS = ["elph_pp", "scf_pp", "tdrho_pp", "tdberry_pp", "floquet_pp"]
 dirs = glob.glob("hamiltonian_libs/*")
-for proj in SRC_PROJECTS + YPP_PROJECTS:
+for proj in SRC_PROJECTS + LPP_PROJECTS:
     dirs += glob.glob(proj + "/*")
 for d in sorted(dirs):
     if os.path.isfile(os.path.join(d, ".objects")):
-        generate(d, "ypp" if d.split("/")[0] in YPP_PROJECTS else "src")
+        generate(d, "lpp" if d.split("/")[0] in LPP_PROJECTS else "src")

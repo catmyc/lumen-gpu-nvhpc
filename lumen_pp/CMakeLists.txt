@@ -22,12 +22,12 @@ target_sources(lumen_pp.x PRIVATE ${C_OBJS} ${PROCESSED_SOURCES})
 foreach(objlib IN LISTS GLOBAL_SRC_OBJECT_LIBS)
     target_sources(lumen_pp.x PRIVATE $<TARGET_OBJECTS:${objlib}>)
 endforeach()
-foreach(objlib IN LISTS GLOBAL_YPP_OBJECT_LIBS)
+foreach(objlib IN LISTS GLOBAL_LPP_OBJECT_LIBS)
     target_sources(lumen_pp.x PRIVATE $<TARGET_OBJECTS:${objlib}>)
 endforeach()
 
 # Includes and compile flags
-target_include_directories(lumen_pp.x PRIVATE ${YAMBO_INCLUDE_DIRS})
+target_include_directories(lumen_pp.x PRIVATE ${LUMEN_INCLUDE_DIRS})
 target_compile_definitions(lumen_pp.x PRIVATE _yambo ${PRECISION_DEFINITION} _C_US _FORTRAN_US)
 set_target_properties(lumen_pp.x PROPERTIES LINK_FLAGS "-no-pie")
 
@@ -38,15 +38,15 @@ ${LIBXC_INCLUDE_DIRS}
 ${LIBXC_INCLUDE_DIR}
 )
 target_link_libraries(lumen_pp.x PRIVATE 
-	#${YAMBO_OBJECT_LIBS_LD} 
-	#${YPP_LIBS_LD} 
-	${YAMBO_INTERNAL_LIBS}
-	${YAMBO_EXTERNAL_LIBS} 
+	#${LUMEN_OBJECT_LIBS_LD} 
+	#${LPP_LIBS_LD} 
+	${LUMEN_INTERNAL_LIBS}
+	${LUMEN_EXTERNAL_LIBS} 
 )
 target_link_libraries(lumen_pp.x PRIVATE blas)
 
-target_link_libraries(lumen_pp.x PRIVATE modules_src driver_src parser_src YPPmodules_ypp)
-target_include_directories(lumen_pp.x PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_BINARY_DIR}/src/modules/ ${CMAKE_BINARY_DIR}/src/parser/ ${CMAKE_BINARY_DIR}/src/driver/ ${CMAKE_BINARY_DIR}/lumen_pp/YPPmodules)
+target_link_libraries(lumen_pp.x PRIVATE modules_src driver_src parser_src LPP_modules_lpp)
+target_include_directories(lumen_pp.x PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_BINARY_DIR}/src/modules/ ${CMAKE_BINARY_DIR}/src/parser/ ${CMAKE_BINARY_DIR}/src/driver/ ${CMAKE_BINARY_DIR}/lumen_pp/LPP_modules)
 
 foreach(dep IN_LISTS OPTIONAL_DEPENDENCIES)
   link_optional_dependency(lumen_pp.x ${dep})

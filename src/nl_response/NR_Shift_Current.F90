@@ -7,7 +7,7 @@
 !
 #include<y_memory.h>
 !
-subroutine Shift_Current(E,k,Xw,sc_out)
+subroutine NR_Shift_Current(E,k,Xw,sc_out)
  !
  ! DC shift-current conductivity (independent particles / QP energies), cold insulator.
  !
@@ -166,4 +166,4 @@ subroutine Shift_Current(E,k,Xw,sc_out)
  YAMBO_FREE(delta_w)
  YAMBO_FREE(vel)
  !
-end subroutine Shift_Current
+end subroutine NR_Shift_Current

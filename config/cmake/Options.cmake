@@ -33,87 +33,28 @@ option(ENABLE_MKLGPU  "Enable MKL GPU support" OFF)
 option(ENABLE_HIP    "Enable _HIP"    OFF)
 
 
-# ========= Executables Options ========== 
-option(BUILD_YAMBO     "COMPILE YAMBO" ON)
-option(BUILD_YPP       "COMPILE YPP" OFF)
-option(BUILD_P2Y       "COMPILE P2Y" OFF)
-option(BUILD_A2Y       "COMPILE A2Y" OFF)
-option(BUILD_C2Y       "COMPILE C2Y" OFF)
-option(BUILD_E2Y       "COMPILE E2Y" OFF)
+# ========= Executables Options ==========
+# All executables are configured by default: "make core", "make rt-project", ...
+# (or "make <executable>") choose what to compile. tdberry and floquet are skipped
+# in single precision, e2y when ETSF_IO is not found (see CMakeLists.txt)
+option(BUILD_LUMEN         "Compile lumen.x" ON)
+option(BUILD_LUMEN_PP      "Compile lumen_pp.x" ON)
+option(BUILD_PW2LUMEN      "Compile pw2lumen.x" ON)
+option(BUILD_ABINIT2LUMEN  "Compile abinit2lumen.x" ON)
+option(BUILD_E2Y           "Compile e2y (needs ETSF_IO)" ON)
+option(BUILD_C2Y           "Compile c2y (not available in the CMake build)" OFF)
 
-option(BUILD_YAMBO_PH  "COMPILE YAMBO_PH" OFF)
-option(BUILD_YPP_PH    "COMPILE YPP_PH" OFF)
+option(BUILD_ELPH          "Compile elph.x" ON)
+option(BUILD_ELPH_PP       "Compile elph_pp.x" ON)
 
-option(BUILD_YAMBO_SC  "COMPILE YAMBO_SC" OFF)
-option(BUILD_YPP_SC    "COMPILE YPP_SC" OFF)
+option(BUILD_SCF           "Compile scf.x" ON)
+option(BUILD_SCF_PP        "Compile scf_pp.x" ON)
 
-option(BUILD_YAMBO_RT  "COMPILE YAMBO_RT" OFF)
-option(BUILD_YPP_RT    "COMPILE YPP_RT" OFF)
+option(BUILD_TDRHO         "Compile tdrho.x" ON)
+option(BUILD_TDRHO_PP      "Compile tdrho_pp.x" ON)
 
-option(BUILD_YAMBO_NL  "COMPILE YAMBO_NL" OFF)
-option(BUILD_YPP_NL    "COMPILE YPP_NL" OFF)
+option(BUILD_TDBERRY       "Compile tdberry.x (needs ENABLE_DOUBLE)" ON)
+option(BUILD_TDBERRY_PP    "Compile tdberry_pp.x (needs ENABLE_DOUBLE)" ON)
 
-option(BUILD_YAMBO_FL  "COMPILE YAMBO_FL" OFF)
-option(BUILD_YPP_FL    "COMPILE YPP_FL" OFF)
-
-# Automatically construct EXECUTABLE_TARGETS based on enabled components
-set(EXECUTABLE_TARGETS "")
-
-if(BUILD_YAMBO)
-  list(APPEND EXECUTABLE_TARGETS lumen.x)
-endif()
-if(BUILD_YPP)
-  list(APPEND EXECUTABLE_TARGETS lumen_pp.x)
-endif()
-
-if(BUILD_P2Y)
-  list(APPEND EXECUTABLE_TARGETS pw2lumen.x)
-endif()
-if(BUILD_A2Y)
-  list(APPEND EXECUTABLE_TARGETS abinit2lumen.x)
-endif()
-if(BUILD_C2Y)
-  list(APPEND EXECUTABLE_TARGETS c2y)
-endif()
-if(BUILD_E2Y)
-  list(APPEND EXECUTABLE_TARGETS e2y)
-endif()
-
-if(BUILD_YAMBO_PH)
-  list(APPEND EXECUTABLE_TARGETS elph.x)
-endif()
-if(BUILD_YPP_PH)
-  list(APPEND EXECUTABLE_TARGETS elph_pp.x)
-endif()
-
-if(BUILD_YAMBO_SC)
-  list(APPEND EXECUTABLE_TARGETS scf.x)
-endif()
-if(BUILD_YPP_SC)
-  list(APPEND EXECUTABLE_TARGETS scf_pp.x)
-endif()
-
-if(BUILD_YAMBO_RT)
-  list(APPEND EXECUTABLE_TARGETS tdrho.x)
-endif()
-if(BUILD_YPP_RT)
-  list(APPEND EXECUTABLE_TARGETS tdrho_pp.x)
-endif()
-
-if(BUILD_YAMBO_NL)
-  list(APPEND EXECUTABLE_TARGETS tdberry.x)
-endif()
-if(BUILD_YPP_NL)
-  list(APPEND EXECUTABLE_TARGETS tdberry_pp.x)
-endif()
-
-if(BUILD_YAMBO_FL)
-  list(APPEND EXECUTABLE_TARGETS floquet.x)
-endif()
-if(BUILD_YPP_FL)
-  list(APPEND EXECUTABLE_TARGETS floquet_pp.x)
-endif()
-
-# Export it as a cached string for visibility
-set(EXECUTABLE_TARGETS "${EXECUTABLE_TARGETS}" CACHE STRING "Executable targets to link optional deps to")
-
+option(BUILD_FLOQUET       "Compile floquet.x (needs ENABLE_DOUBLE)" ON)
+option(BUILD_FLOQUET_PP    "Compile floquet_pp.x (needs ENABLE_DOUBLE)" ON)

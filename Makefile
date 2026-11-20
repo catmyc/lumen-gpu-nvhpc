@@ -143,35 +143,34 @@ PJ_FLLIBS_LD = $(PJ_NLLIBS_LD) sc interface_fl floptics
 2Y_LIBS_LD    = $(MAIN_LIBS_LD) int_modules stop_and_restart bz_ops
 
 #
-# YPP folders 
+# LPP folders 
 #===============
 #
-YPP_BASIC_LIBS     = YPPmodules interface qp plotting k-points symmetries bits electrons dipoles
-YPP_BASIC_LIBS_LD  = YPPmodules interface qp plotting k-points symmetries bits electrons dipoles 
-YPP_LIBS           = $(YPP_BASIC_LIBS) excitons post_bse
-YPP_LIBS_LD        = $(YPP_BASIC_LIBS_LD) excitons post_bse
-YPPSC_LIBS         = sc interface_sc
-YPPSC_LIBS_LD      = $(YPP_LIBS_LD) sc interface_sc
-YPPPH_LIBS         = el-ph interface_ph
-YPPPH_LIBS_LD      = $(YPP_LIBS_LD) el-ph interface_ph
-YPPRT_LIBS         = real_time interface_rt
-YPPRT_LIBS_LD      = $(YPP_LIBS_LD) real_time interface_rt
-YPPNL_LIBS         = nloptics interface_nl
-YPPNL_LIBS_LD      = $(YPPRT_LIBS_LD) nloptics interface_nl
-YPPFL_LIBS         = floptics interface_fl
-YPPFL_LIBS_LD      = $(YPPNL_LIBS_LD) floptics interface_fl
+LPP_BASIC_LIBS     = LPP_modules interface qp plotting k-points symmetries bits electrons dipoles
+LPP_BASIC_LIBS_LD  = LPP_modules interface qp plotting k-points symmetries bits electrons dipoles 
+LPP_LIBS           = $(LPP_BASIC_LIBS) excitons post_bse
+LPP_LIBS_LD        = $(LPP_BASIC_LIBS_LD) excitons post_bse
+LPPSC_LIBS         = sc interface_sc
+LPPSC_LIBS_LD      = $(LPP_LIBS_LD) sc interface_sc
+LPPPH_LIBS         = el-ph interface_ph
+LPPPH_LIBS_LD      = $(LPP_LIBS_LD) el-ph interface_ph
+LPPRT_LIBS         = real_time interface_rt
+LPPRT_LIBS_LD      = $(LPP_LIBS_LD) real_time interface_rt
+LPPNL_LIBS         = nloptics interface_nl
+LPPNL_LIBS_LD      = $(LPPRT_LIBS_LD) nloptics interface_nl
+LPPFL_LIBS         = floptics interface_fl
+LPPFL_LIBS_LD      = $(LPPNL_LIBS_LD) floptics interface_fl
 #
 # Sources needed by lumen_pp.x
 #
-YPP_MAIN_LIBS_LD   = $(MAIN_LIBS_LD)
-YPPSC_MAIN_LIBS_LD = $(PJ_SCLIBS_LD)
-YPPPH_MAIN_LIBS_LD = $(PJ_PHLIBS_LD)
-YPPRT_MAIN_LIBS_LD = $(PJ_RTLIBS_LD)
-YPPNL_MAIN_LIBS_LD = $(PJ_NLLIBS_LD)
-YPPFL_MAIN_LIBS_LD = $(PJ_FLLIBS_LD)
+LPP_MAIN_LIBS_LD   = $(MAIN_LIBS_LD)
+LPPSC_MAIN_LIBS_LD = $(PJ_SCLIBS_LD)
+LPPPH_MAIN_LIBS_LD = $(PJ_PHLIBS_LD)
+LPPRT_MAIN_LIBS_LD = $(PJ_RTLIBS_LD)
+LPPNL_MAIN_LIBS_LD = $(PJ_NLLIBS_LD)
+LPPFL_MAIN_LIBS_LD = $(PJ_FLLIBS_LD)
 
 
-#.PHONY: interfaces hamiltonian_libs ypp_sc
 .PHONY: lumen.x lumen_pp.x lumen-libs abinit2lumen.x pw2lumen.x e2y c2y hamiltonian_libs int_modules \
         elph.x scf.x tdrho.x tdberry.x floquet.x elph_pp.x scf_pp.x tdrho_pp.x tdberry_pp.x floquet_pp.x
 
@@ -386,32 +385,32 @@ endif
 
 
 #
-# YPP 
+# LPP 
 #
 lumen_pp.x: lumen-libs
-	@+LIBS="$(YPP_LIBS)";BASE="lumen_pp";$(mk_lib_nohelper)
-	@+X2DO="lumen_pp.x";BASE=lumen_pp;XLIBS="$(YPP_MAIN_LIBS_LD)";X_ypp_LIBS="$(YPP_LIBS_LD)";$(mk_exe_nohelper)
+	@+LIBS="$(LPP_LIBS)";BASE="lumen_pp";$(mk_lib_nohelper)
+	@+X2DO="lumen_pp.x";BASE=lumen_pp;XLIBS="$(LPP_MAIN_LIBS_LD)";X_pp_LIBS="$(LPP_LIBS_LD)";$(mk_exe_nohelper)
 
 elph_pp.x: lumen_pp.x elph.x
-	@+LIBS="$(YPPPH_LIBS)";BASE="elph_pp";$(mk_lib_nohelper)
-	@+X2DO="elph_pp.x";BASE=elph_pp;XLIBS="$(YPPPH_MAIN_LIBS_LD)";X_ypp_LIBS="$(YPPPH_LIBS_LD)";$(mk_exe_nohelper)
+	@+LIBS="$(LPPPH_LIBS)";BASE="elph_pp";$(mk_lib_nohelper)
+	@+X2DO="elph_pp.x";BASE=elph_pp;XLIBS="$(LPPPH_MAIN_LIBS_LD)";X_pp_LIBS="$(LPPPH_LIBS_LD)";$(mk_exe_nohelper)
 
 scf_pp.x: lumen_pp.x scf.x
-	@+LIBS="$(YPPSC_LIBS)";BASE="scf_pp";$(mk_lib_nohelper)
-	@+X2DO="scf_pp.x";BASE=scf_pp;XLIBS="$(YPPSC_MAIN_LIBS_LD)";X_ypp_LIBS="$(YPPSC_LIBS_LD)";$(mk_exe_nohelper)
+	@+LIBS="$(LPPSC_LIBS)";BASE="scf_pp";$(mk_lib_nohelper)
+	@+X2DO="scf_pp.x";BASE=scf_pp;XLIBS="$(LPPSC_MAIN_LIBS_LD)";X_pp_LIBS="$(LPPSC_LIBS_LD)";$(mk_exe_nohelper)
 
 tdrho_pp.x: lumen_pp.x tdrho.x
-	@+LIBS="$(YPPRT_LIBS)";BASE="tdrho_pp";$(mk_lib_nohelper)
-	@+X2DO="tdrho_pp.x";BASE=tdrho_pp;XLIBS="$(YPPRT_MAIN_LIBS_LD)";X_ypp_LIBS="$(YPPRT_LIBS_LD)";$(mk_exe_nohelper)
+	@+LIBS="$(LPPRT_LIBS)";BASE="tdrho_pp";$(mk_lib_nohelper)
+	@+X2DO="tdrho_pp.x";BASE=tdrho_pp;XLIBS="$(LPPRT_MAIN_LIBS_LD)";X_pp_LIBS="$(LPPRT_LIBS_LD)";$(mk_exe_nohelper)
 
 ifneq ($(strip $(double)),)
 tdberry_pp.x: tdrho_pp.x tdberry.x
-	@+LIBS="$(YPPNL_LIBS)";BASE="tdberry_pp";$(mk_lib_nohelper)
-	@+X2DO="tdberry_pp.x";BASE=tdberry_pp;XLIBS="$(YPPNL_MAIN_LIBS_LD)";X_ypp_LIBS="$(YPPNL_LIBS_LD)";$(mk_exe_nohelper)
+	@+LIBS="$(LPPNL_LIBS)";BASE="tdberry_pp";$(mk_lib_nohelper)
+	@+X2DO="tdberry_pp.x";BASE=tdberry_pp;XLIBS="$(LPPNL_MAIN_LIBS_LD)";X_pp_LIBS="$(LPPNL_LIBS_LD)";$(mk_exe_nohelper)
 
 floquet_pp.x: tdberry_pp.x floquet.x
-	@+LIBS="$(YPPFL_LIBS)";BASE="floquet_pp";$(mk_lib_nohelper)
-	@+X2DO="floquet_pp.x";BASE=floquet_pp;XLIBS="$(YPPFL_MAIN_LIBS_LD)";X_ypp_LIBS="$(YPPFL_LIBS_LD)";$(mk_exe_nohelper)
+	@+LIBS="$(LPPFL_LIBS)";BASE="floquet_pp";$(mk_lib_nohelper)
+	@+X2DO="floquet_pp.x";BASE=floquet_pp;XLIBS="$(LPPFL_MAIN_LIBS_LD)";X_pp_LIBS="$(LPPFL_LIBS_LD)";$(mk_exe_nohelper)
 endif
 
 #
@@ -511,8 +510,8 @@ endef
 #
 # Linker
 define mk_exe_nohelper
- LLIBS=" ";for lib in $$XLIBS; do if test -f $(compdir)/lib/lib_Y_$$lib.a; then LLIBS=" -l_Y_$$lib$$LLIBS" ; fi; done ; \
- for lib in $$X_ypp_LIBS; do if test -f $(compdir)/lib/lib_YPP_$$lib.a; then LLIBS=" -l_YPP_$$lib$$LLIBS" ; fi ; done ; \
+ LLIBS=" ";for lib in $$XLIBS; do if test -f $(compdir)/lib/lib_L_$$lib.a; then LLIBS=" -l_L_$$lib$$LLIBS" ; fi; done ; \
+ for lib in $$X_pp_LIBS; do if test -f $(compdir)/lib/lib_LPP_$$lib.a; then LLIBS=" -l_LPP_$$lib$$LLIBS" ; fi ; done ; \
  for exe in $$X2DO; do \
    cd $$BASE ; $(log_start) ; $(MAKE) VPATH=$(srcdir)/$$BASE lumen_libs="-L$(libdir) $$LLIBS" $$exe || { $(log_end) ; exit 1; } ; \
    $(log_end) ; cd $(compdir); \

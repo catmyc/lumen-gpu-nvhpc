@@ -1,6 +1,6 @@
-# 🌊 Yambo FORD Documentation
+# 🌊 Lumen FORD Documentation
 
-> **Documentation for the Yambo many-body physics code**
+> **Documentation for the Lumen code**
 
 ## 🚀 Quick Start
 

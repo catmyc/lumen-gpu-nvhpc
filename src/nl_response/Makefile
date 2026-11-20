@@ -3,7 +3,7 @@
 # Any dire change in the file will be lost.
 # Please edit the generation script or the reference file config/makefileref
 #
-target  =lib_Y_nl_response.a
+target  =lib_L_nl_response.a
 wdir    =src/nl_response
 
 include ../../config/defs
@@ -11,7 +11,7 @@ include ../../config/setup
 
 STDLOG         =../../log/compile_lumen.log
 
-objs = NL_resp_driver.o NR_band_transport.o NR_r_overlaps.o Shift_Current.o Injection_Current.o SHG.o NL_resp_output.o Xhi1.o
+objs = NL_resp_driver.o NR_band_transport.o NR_r_overlaps.o NR_Shift_Current.o Injection_Current.o SHG.o NL_resp_output.o Xhi1.o
 F77_NOOPT_SRC="xerbla.o slamch.o"
 FC_LOCAL_SRC="sgfft.o"
 FC_NOOPT_SRC="mod_parser_m.o mod_logo.o"
@@ -40,7 +40,7 @@ $(target): $(objs)
 	$(mk_lib)
 else
 # executable folder: relinked only if an object or one of the yambo libraries is newer
-lumen_lib_files=$(patsubst -l%,$(libdir)/lib%.a,$(filter -l_Y_% -l_YPP_%,$(lumen_libs)))
+lumen_lib_files=$(patsubst -l%,$(libdir)/lib%.a,$(filter -l_L_% -l_LPP_%,$(lumen_libs)))
 $(target): $(objs) $(lumen_lib_files)
 	$(mk_exe)
 endif

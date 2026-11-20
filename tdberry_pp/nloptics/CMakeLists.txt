@@ -8,4 +8,4 @@ set(OBJS_MODULE
   NL_X_LRR_real_field.F90
 )
 
-add_project_lib(${MODULE_NAME} ypp ${OBJS_MODULE})
+add_project_lib(${MODULE_NAME} lpp ${OBJS_MODULE})

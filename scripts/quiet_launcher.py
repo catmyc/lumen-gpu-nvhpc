@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Used as CMake RULE_LAUNCH_* when -DYAMBO_VERBOSE_BUILD=OFF.
+"""Used as CMake RULE_LAUNCH_* when -DLUMEN_VERBOSE_BUILD=OFF.
 
 Runs the command, appends its output to the log file (first argument),
 and prints it on screen only if the command fails.

@@ -37,4 +37,4 @@ set(OBJS_MODULE
   RT_plot_interpolated_values.F90
 )
 
-add_project_lib(${MODULE_NAME} ypp ${OBJS_MODULE})
+add_project_lib(${MODULE_NAME} lpp ${OBJS_MODULE})

@@ -1,7 +1,7 @@
 # How to Compile and Test the lumen Executable with CMake
-This guide describes the steps to compile the `lumen.x`, `lumen_pp.x`, `pw2lumen.x`, `abinit2lumen.x` and `e2y` executables (select them with `-DBUILD_YPP=ON`, `-DBUILD_P2Y=ON`, `-DBUILD_A2Y=ON`, `-DBUILD_E2Y=ON`; `e2y` needs ETSF_IO) using the CMake-based build system for Lumen.
+This guide describes the steps to compile the Lumen executables using the CMake-based build system: `lumen.x`, `lumen_pp.x`, `pw2lumen.x`, `abinit2lumen.x`, `e2y` and the former projects `elph.x`, `scf.x`, `tdrho.x`, `tdberry.x`, `floquet.x` with their `_pp.x` post-processing executables.
 
-The former projects are built with `-DBUILD_YAMBO_PH|SC|RT|NL|FL=ON` and `-DBUILD_YPP_PH|SC|RT|NL|FL=ON` (the libraries of the projects they are built on are compiled automatically). `NL` and `FL` need `-DENABLE_DOUBLE=ON`. The `CMakeLists.txt` of the project library folders are generated from the `.objects` files with `scripts/generate_project_cmakelists.py`.
+All the executables are configured by default (`-DBUILD_LUMEN`, `-DBUILD_LUMEN_PP`, `-DBUILD_PW2LUMEN`, `-DBUILD_ABINIT2LUMEN`, `-DBUILD_E2Y`, `-DBUILD_ELPH`, `-DBUILD_ELPH_PP`, `-DBUILD_SCF`, `-DBUILD_SCF_PP`, `-DBUILD_TDRHO`, `-DBUILD_TDRHO_PP`, `-DBUILD_TDBERRY`, `-DBUILD_TDBERRY_PP`, `-DBUILD_FLOQUET`, `-DBUILD_FLOQUET_PP`, all `ON`; set one to `OFF` to leave that executable out). `tdberry` and `floquet` are skipped unless `-DENABLE_DOUBLE=ON`, `e2y` is skipped when ETSF_IO is not found. What is compiled is chosen with the make target, as in the Makefile build: `make core`, `make rt-project`, ..., `make main`, or a single executable (`make info` lists them). The libraries of the projects an executable is built on are compiled automatically. The `CMakeLists.txt` of the project library folders are generated from the `.objects` files with `scripts/generate_project_cmakelists.py`.
 
 ✅ Step-by-Step Compilation Instructions
 0️⃣ Prepare the Source Directory
@@ -95,13 +95,11 @@ Here are some of the CMake options you can toggle when configuring:
 Option	Description	Default
 
 ```bash
--DWITH_DOUBLE_PRECISION=ON	Use double precision	ON
--DENABLE_YPP_RT=ON	Enable YPP real-time features	OFF
--DENABLE_YPP_NL=ON	Enable YPP nonlinear optics	OFF
+-DENABLE_DOUBLE=ON	Double precision (needed by tdberry and floquet)	OFF
+-DBUILD_<EXECUTABLE>=OFF	Leave an executable out (see the top of this guide)	ON
+-DLUMEN_VERBOSE_BUILD=ON	Print full commands and compiler output	OFF
 -DENABLE_FFTW=ON	Use FFTW instead of internal FFT	ON
 -DENABLE_FFTSG=ON	Use legacy FFTSG (alternative)	OFF
--DENABLE_SC=ON	Enable Sternheimer approach	OFF
--DENABLE_RT=ON	Enable real-time propagation	OFF
 -DENABLE_CUDA=ON	Enable CUDA GPU support	OFF
 -DENABLE_HIP=ON	Enable AMD HIP GPU support	OFF
 ```

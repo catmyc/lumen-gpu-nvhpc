@@ -6,7 +6,7 @@ set(OBJS_MODULE
   NL_resp_driver.F90
   NR_band_transport.F90
   NR_r_overlaps.F90
-  Shift_Current.F90
+  NR_Shift_Current.F90
   Injection_Current.F90
   SHG.F90
   NL_resp_output.F90

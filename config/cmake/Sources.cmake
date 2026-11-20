@@ -65,7 +65,7 @@ set(BASIC_OBJECT_LIBS
   coulomb_src
 )
 
-set(YAMBO_COMPILE_ORDER
+set(LUMEN_COMPILE_ORDER
   ${BASIC_COMPILE_ORDER}
   interpolate
   qp_control
@@ -80,7 +80,7 @@ set(YAMBO_COMPILE_ORDER
 )
 
 # Define libraries correct linking order
-set(YAMBO_OBJECT_LIBS
+set(LUMEN_OBJECT_LIBS
   ${BASIC_OBJECT_LIBS}
   interpolate_src
   qp_control_src 
@@ -92,11 +92,11 @@ set(YAMBO_OBJECT_LIBS
   acfdt_src 
   bse_src
   nl_response_src
-  driver_yambo
+  driver_lumen
 )
 
 
-set(YAMBO_OBJECT_LIBS_LD
+set(LUMEN_OBJECT_LIBS_LD
   ${CMAKE_BINARY_DIR}/src/bse/libbse_src.a 
   ${CMAKE_BINARY_DIR}/src/io/libio_src.a 
   ${CMAKE_BINARY_DIR}/src/${IO_MODE}/lib${IO_MODE}_src.a 
@@ -127,8 +127,8 @@ set(2Y_OBJECT_LIBS
 )
 
 # Define folders in the correct compilation order
-set(YPP_COMPILE_ORDER
-    YPPmodules
+set(LPP_COMPILE_ORDER
+    LPP_modules
     interface 
     qp
     plotting 
@@ -142,29 +142,31 @@ set(YPP_COMPILE_ORDER
 )
 
 # Define object libraries in the correct linking order
-set(YPP_LIBS_LD
-    YPPmodules_ypp
-    interface_ypp
-    qp_ypp
-    plotting_ypp
-    k-points_ypp 
-    symmetries_ypp 
-    bits_ypp
-    electrons_ypp 
-    dipoles_ypp
-    excitons_ypp
-    post_bse_ypp
+set(LPP_LIBS_LD
+    LPP_modules_lpp
+    interface_lpp
+    qp_lpp
+    plotting_lpp
+    k-points_lpp 
+    symmetries_lpp 
+    bits_lpp
+    electrons_lpp 
+    dipoles_lpp
+    excitons_lpp
+    post_bse_lpp
 )
 
 
 # === Libraries ===
-set(YAMBO_INTERNAL_LIBS
-  ${CMAKE_BINARY_DIR}/lib/qe_pseudo/libqe_pseudo.a
-  ${CMAKE_BINARY_DIR}/lib/slatec/libslatec.a
-  ${CMAKE_BINARY_DIR}/lib/math77/libmath77.a
+# Target names (not paths to the archives) so that every executable linking them
+# also depends on them and builds them first
+set(LUMEN_INTERNAL_LIBS
+  qe_pseudo
+  slatec
+  math77
 )
 
-set(YAMBO_EXTERNAL_LIBS
+set(LUMEN_EXTERNAL_LIBS
 	${LA_LIBRARIES}
 	${FFTW_LIBRARIES}
 	${NetCDF_LIBRARIES}
@@ -176,8 +178,8 @@ set(YAMBO_EXTERNAL_LIBS
 
 set(2Y_EXTERNAL_LIBS
    -L${CMAKE_SOURCE_DIR}/lib/
-   -lint_modules -l_Y_bz_ops -l_Y_stop_and_restart -l_Y_interface -l_Y_setup
-   -l_Y_io_parallel -l_Y_io -l_Y_Yio -l_Y_timing -l_Y_common -l_Y_output 
-   -l_Y_parser -l_Y_parallel -l_Y_linear_algebra -l_Y_matrices -l_Y_modules 
-   -l_Y_communicate -l_Y_allocations -l_Y_memory -l_Y_tools -l_Y_driver
+   -lint_modules -l_L_bz_ops -l_L_stop_and_restart -l_L_interface -l_L_setup
+   -l_L_io_parallel -l_L_io -l_L_Yio -l_L_timing -l_L_common -l_L_output 
+   -l_L_parser -l_L_parallel -l_L_linear_algebra -l_L_matrices -l_L_modules 
+   -l_L_communicate -l_L_allocations -l_L_memory -l_L_tools -l_L_driver
 )

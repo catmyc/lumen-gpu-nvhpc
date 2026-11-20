@@ -93,7 +93,7 @@ separate_arguments(tmp_Fortran_PREPROCESSOR_FLAGS_LIST UNIX_COMMAND "${CMAKE_For
 function(preprocess_fortran output_var)
   set(result_files "")
   set(PP_INCLUDE_FLAGS "")
-  foreach(inc_dir IN LISTS YAMBO_INCLUDE_DIRS)
+  foreach(inc_dir IN LISTS LUMEN_INCLUDE_DIRS)
     list(APPEND PP_INCLUDE_FLAGS -I${inc_dir})
   endforeach()
 
