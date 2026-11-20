@@ -1,0 +1,121 @@
+!
+! License-Identifier: GPL
+!
+! Copyright (C) 2015 The Yambo Team
+!
+! Authors (see AUTHORS file for details): AM DV DS
+!
+! headers
+!
+#include<y_memory.h>
+!
+subroutine excitons_driver(k,Xk,en,Xen,q)
+ !
+ use pars,          ONLY:SP,pi,schlen
+ use parser_m,      ONLY:parser
+ use R_lattice,     ONLY:bz_samp
+ use stderr,        ONLY:intc
+ use electrons,     ONLY:levels,spin
+ use YPP_interfaces,ONLY:excitons_sort_and_report
+ use YPPm,          ONLY:l_magnons,l_sort,l_exc_wf,l_exc_symm,l_spin,l_amplitude,exc_kind,&
+ &                       EXCITONS_n_user_states,EXCITONS_user_indexes,BSiq,p_format, &
+ &                       BS_R_left,BS_R_right,BS_R_left_magn,BS_R_right_magn,&
+ &                       BS_E,BS_E_SOC_corr,l_interp,l_dipoles,MAGNON_Res_threshold
+ use BS_solvers,    ONLY:BSS_n_eig
+ use y_memory_alloc
+ !
+ implicit none
+ !
+ type(bz_samp) ::Xk,k,q
+ type(levels)  ::Xen,en
+ !
+ ! Work Space
+ !
+ logical              :: l_flag
+ integer ,allocatable :: BS_E_degs(:)
+ real(SP),allocatable :: Res(:)
+ !... I/0
+ integer              :: iq,io_err
+ !
+ l_flag=l_sort .or. l_exc_wf .or.l_amplitude .or. l_spin .or. l_exc_symm &
+ &             .or. l_interp .or. l_dipoles
+ !
+ if(.not.l_flag) return
+ !
+ exc_kind="exciton"
+ if (l_magnons) exc_kind="magnon "
+ !
+ if(.not.l_interp) then
+   call section('*',exc_kind//'ic Properties @ Q-index #'//trim(intc(BSiq)))
+   iq= BSiq
+ else if(l_interp) then
+   call section('*',exc_kind//'ic Properties')
+   iq = 1
+ endif
+ !
+ call excitons_read(k,Xk,en,Xen,BSiq,"check",.true.,io_err)
+ if (io_err==0) then
+   call excitons_read(k,Xk,en,Xen,BSiq,"eigenvalues",.true.,io_err)
+ else
+   call warning("BSE databases not found.")
+   return
+ endif
+ !
+ YAMBO_ALLOC(Res,(BSS_n_eig))
+ if (l_magnons)       Res(:)=real(BS_R_left_magn(:,1)*BS_R_right_magn(:,1),SP)
+ if (.not.l_magnons)  Res(:)=real(BS_R_left(:)*BS_R_right(:),SP)
+ !
+ ! Sort energies and write to output
+ !===================================
+ if (l_sort) call excitons_sort_and_report(iq,Res,BS_E,BS_E_SOC_corr=BS_E_SOC_corr)
+ !
+ call parser("States",l_flag)
+ !
+ if (l_flag) then
+   !
+   ! Sort energies to find degenerate states
+   !========================================
+   YAMBO_ALLOC(BS_E_degs,(BSS_n_eig))
+   call excitons_find_degeneracies(BS_E,BS_E_degs,BSS_n_eig)
+   !
+   ! Define the USER set of excitonic states
+   !=========================================
+   if(.not.l_sort) call excitons_get_user_states(BS_E_degs,Res,BSS_n_eig,.false.)
+   !
+ endif
+ !
+ ! Exciton dispersion interpolation
+ ! =======================================
+ if(l_interp) then
+   call excitons_bands(k,Xk,en,Xen,q)
+   return
+ endif
+ !
+ if(.not.l_sort)   call excitons_read(k,Xk,en,Xen,BSiq,"eigenvectors",.true.,io_err)
+ ! 
+ ! Exciton's symmetries
+ !=====================
+ if (l_exc_symm)  call excitons_symmetries(iq,Xen,Xk,q,BS_E,Res)
+ ! 
+ ! Exciton's spin
+ !=====================
+ if (l_spin)       call excitons_spin(Xk,Res,BS_E,BS_E_degs)
+ !
+ ! Exciton's Amplitude
+ !=====================
+ if (l_amplitude.or.l_dipoles)  call excitons_amplitudes(Xk,Xen,q,BS_E_degs,iq)
+ !
+ ! Exciton's WFs
+ !=====================
+ if (l_exc_wf) then
+   if(p_format/="k")  call exciton_WFs(Xk,BS_E_degs,iq)
+   if(p_format=="k")  call exciton_WFs_kspace(Xk,BS_E_degs,iq)
+ endif
+ !
+ ! CLEAN
+ !
+ call excitons_read(k,Xk,en,Xen,BSiq,"clean",.true.,io_err)
+ !
+ if((.not.l_sort).and.allocated(EXCITONS_user_indexes)) deallocate(EXCITONS_user_indexes)
+ !
+end subroutine

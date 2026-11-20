@@ -235,12 +235,12 @@ if (-d $OBJ) then
  end
 endif
 if ($filter =~ "all" && $OBJ =~ ".") then
- set FILES = `find src -name '*.F' `
- set FILES = ($FILES `find ypp -name '*.F' `)
- set FILES = ($FILES `find interfaces -name '*.F' `)
+ set FILES = `find yambo* -name '*.F90' `
+ set FILES = ($FILES `find lumen_pp* elph_pp scf_pp tdrho_pp tdberry_pp floquet_pp -name '*.F90' `)
+ set FILES = ($FILES `find interfaces -name '*.F90' `)
 endif
 if ($filter =~ "all" && $OBJ !~ ".") then
- set FILES = `find $OBJ -name '*.F'`
+ set FILES = `find $OBJ -name '*.F90'`
 endif
 
 if (-f $OBJ) then

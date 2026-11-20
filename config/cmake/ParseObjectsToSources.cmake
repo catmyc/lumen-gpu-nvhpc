@@ -1,0 +1,31 @@
+function(parse_object_list_to_sources OUT_VAR DEP_FILE SRC_DIR)
+  if(NOT EXISTS "${DEP_FILE}")
+    message(FATAL_ERROR "Dependency file not found: ${DEP_FILE}")
+  endif()
+
+  file(READ "${DEP_FILE}" DEP_CONTENTS)
+  string(REGEX REPLACE "\r?\n" ";" DEP_LINES "${DEP_CONTENTS}")
+
+  set(SOURCES "")
+  foreach(OBJ_FILE IN LISTS DEP_LINES)
+    string(REGEX REPLACE "\\.o$" "" BASENAME "${OBJ_FILE}")
+    # Possible extensions
+    set(EXTENSIONS ".f90" ".F90" ".f")
+    set(SRC_FOUND FALSE)
+    foreach(EXT IN LISTS EXTENSIONS)
+      set(CANDIDATE "${SRC_DIR}/${BASENAME}${EXT}")
+      if(EXISTS "${CANDIDATE}")
+        list(APPEND SOURCES "${CANDIDATE}")
+        message(STATUS "FOUND ${CANDIDATE}")
+        set(SRC_FOUND TRUE)
+        break()
+      endif()
+    endforeach()
+
+    if(NOT SRC_FOUND)
+      message(WARNING "Source file not found for object ${OBJ_FILE}, expected one of: ${EXTENSIONS}")
+    endif()
+  endforeach()
+
+  set(${OUT_VAR} "${SOURCES}" PARENT_SCOPE)
+endfunction()

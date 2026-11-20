@@ -2,8 +2,8 @@
 
 for file in */*/*.F; do
 
- if [ "$file" == "interfaces/p2y/num_interpolation_module.F" ]; then continue; fi
- if [ "$file" == "interfaces/p2y/pw_pseudo_module.F" ]; then continue; fi
+ if [ "$file" == "pw2lumen/num_interpolation_module.F90" ]; then continue; fi
+ if [ "$file" == "pw2lumen/pw_pseudo_module.F90" ]; then continue; fi
  if [ "$file" == "src/Ymodules/mod_cufft.F" ]; then continue; fi
  if [ "$file" == "src/Ymodules/mod_cusolverdn_y.F" ]; then continue; fi
  if [ "$file" == "src/Ymodules/mod_interfaces.F" ]; then continue; fi

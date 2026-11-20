@@ -12,8 +12,13 @@ LIBRARY=$(LIBPATH)/lib/$(LIBNAME)
 #
 PACKAGE=$(pkgname_lapack)
 #
-include ../config/external_libs_commons.mk
-include ../config/external_libs_defs.mk
+include ../../config/mk/external_libs_commons.mk
+
+#
+MAKEFLAGS = --no-print-directory
+#
+.PHONY: uncompress configure compile install all
+
 #
 all: $(LIBRARY)
 #

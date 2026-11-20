@@ -136,7 +136,7 @@ fi
 if [[ "$compdir" != "$srcdir" ]] && [[ "$srcdir" != "." ]] ; then
  if test ! -d "$compdir/driver"     ; then mkdir "$compdir/driver"     ; fi
  cp -r  $srcdir/sbin   $compdir/
- if test ! -d "$compdir/ypp"        ; then mkdir "$compdir/ypp"        ; fi
+ if test ! -d "$compdir/lumen_pp"   ; then mkdir "$compdir/lumen_pp"   ; fi
  if test ! -d "$compdir/interfaces" ; then mkdir "$compdir/interfaces" ; fi
  if test ! -d "$compdir/lib"        ; then mkdir "$compdir/lib"        ; fi
 fi

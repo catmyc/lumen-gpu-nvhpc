@@ -15,7 +15,7 @@ compile_a2y_gkkp=$enable_a2y_gppk
 
 ABI_CPP=""
 if test "x$enable_a2y_gkkp" = "xyes" ; then
-  ABI_CPP="-D_ELPH -D_ABI_GKKP"
+  ABI_CPP="-D_ABI_GKKP"
   compile_a2y_gkkp="yes"
 fi
 #

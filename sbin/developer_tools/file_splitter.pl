@@ -62,7 +62,7 @@ while (my $row = <$fin>) {
     if ($row =~ /function/) {$title=(split(/\s+/,(split("function",$row))[1]))[1] };
     if (not $check) {
      print  $title.".o ";
-     open($fout, '>', $title.".F");
+     open($fout, '>', $title.".F90");
      for (@HEADER){print  $fout "$_\n"};
     }
    };

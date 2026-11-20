@@ -1,0 +1,1 @@
+objs = lumen_driver.o lumen_launcher.o lumen_options_maker.o options_lumen.o lumen_main.o 

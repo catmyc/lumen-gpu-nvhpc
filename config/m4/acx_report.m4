@@ -16,9 +16,6 @@ if test "$enable_dp" = "yes" ; then DP_check="X"; fi
 GAMMA_ONLY_check="-"
 if test "$enable_gamma_only" = "yes" ; then GAMMA_ONLY_check="X"; fi
 #
-KEEP_OBJS_check="-"
-if test "$enable_keep_objects" = "yes" ; then KEEP_OBJS_check="X"; fi
-#
 TIME_profile_check="-"
 if test "$enable_time_profile" = "yes" ; then TIME_profile_check="X"; fi
 #
@@ -192,8 +189,6 @@ if test "$use_libcuda" = "yes" ; then LIBCUDA_check="E"; fi
 GPU_libinfo=""
 if test "$GPU_SUPPORT" = "cudaf" && test "$LIBCUDA_check" = "-" ; then GPU_libinfo="with internal cuda library"; fi 
 #
-YDB_check="-";
-if test "$enable_ydb" = "yes" ; then YDB_check="X"; fi
 YPY_check="-";
 if test "$enable_yambopy" = "yes" ; then YPY_check="X"; fi
 #
@@ -238,7 +233,6 @@ fi
 #
 AC_SUBST(DP_check)
 AC_SUBST(GAMMA_ONLY_check)
-AC_SUBST(KEEP_OBJS_check)
 AC_SUBST(TIME_profile_check)
 AC_SUBST(MEM_profile_check)
 #

@@ -1,0 +1,71 @@
+# CMakeLists.txt.in - Template for module folder
+
+set(MODULE_NAME wf_and_fft)
+
+# Always compiled
+set(OBJS_MODULE
+  fft_setup.F90
+  fft_free.F90
+  scatter_Bamp_using_the_gradient.F90
+  fft_check_size.F90
+  WF_free.F90
+  WF_alloc.F90
+  WF_symm_kpoint_g.F90
+  WF_symm_kpoint_g_tmp.F90
+  scatter_Bamp_spin.F90
+  scatter_Bamp_incl.F90
+  scatter_Gamp_incl.F90
+  WF_spatial_inversion.F90
+  WF_phase_matrices.F90
+  WF_load.F90
+  WF_apply_symm_incl.F90
+  eval_R_minus_R.F90
+  scatter_Modscr.F90
+  load_cc.F90
+  PP_uspp_init.F90
+  PP_addus_vloc_aug.F90
+  PP_vloc_augment.F90
+  PP_compute_becp.F90
+  PP_becprod_calc.F90
+  PP_scatterBamp_init.F90
+  PP_rotate_becp.F90
+  PP_addus_rhotw_aug.F90
+  EXC_WF_symm_qpoint.F90
+)
+
+# === Conditional Sources ===
+
+# FFT_more - always include these based on .objects file
+list(APPEND OBJS_MODULE fft_1d.F90 fft_singleton.F90)
+# FFT_object - conditional based on FFT backend
+if(WITH_FFTW)
+  list(APPEND OBJS_MODULE fft_3d_fftw.F90)
+elseif(WITH_FFTSG)
+  list(APPEND OBJS_MODULE fft_3d_sg.F90 sgfft.F90)
+else()
+  list(APPEND OBJS_MODULE fft_3d_qe.F90 fft_desc_init.F90)
+endif()
+
+# FFT_gpu - conditional based on GPU backend
+if(ENABLE_CUDA)
+  list(APPEND OBJS_MODULE fft_3d_cuda.F90)
+elseif(ENABLE_HIP)
+  list(APPEND OBJS_MODULE fft_3d_hip.F90)
+endif()
+
+file(GLOB MODULE_SOURCES
+  CONFIGURE_DEPENDS
+  ${CMAKE_CURRENT_SOURCE_DIR}/*.F90
+)
+
+# === Build object lib ===
+preprocess_fortran(PROCESSED_SOURCES ${OBJS_MODULE})
+
+add_library(${MODULE_NAME}_src OBJECT ${PROCESSED_SOURCES})
+set(GLOBAL_SRC_OBJECT_LIBS ${GLOBAL_SRC_OBJECT_LIBS} ${MODULE_NAME}_src CACHE INTERNAL "")
+
+target_include_directories(${MODULE_NAME}_src PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+
+target_include_directories(${MODULE_NAME}_src PRIVATE ${DEVXLIB_INCLUDE_DIR})
+target_link_libraries(${MODULE_NAME}_src PRIVATE modules_src parser_src linear_algebra_src qe_pseudo driver_src)
+target_include_directories(${MODULE_NAME}_src PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_BINARY_DIR}/src/modules/ ${CMAKE_BINARY_DIR}/src/parser/  ${CMAKE_BINARY_DIR}/src/linear_algebra/ ${CMAKE_BINARY_DIR}/lib/qe_pseudo/)

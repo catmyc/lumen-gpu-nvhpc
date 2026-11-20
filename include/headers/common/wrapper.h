@@ -1,13 +1,15 @@
 /*
   License-Identifier: GPL
- 
+
   Copyright (C) 2019 The Yambo Team
- 
+
   Authors (see AUTHORS file for details): DS
 */
 /*
  C wrapper
-*/ 
+*/
+#pragma once
+
 #if defined _C_US
  #define C_FUNC(name,NAME) name ## _
 #else

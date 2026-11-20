@@ -13,8 +13,13 @@ MODPATH=$(LIBPATH)/include
 #
 PACKAGE=$(pkgname_etsf_io)
 #
-include ../config/external_libs_commons.mk
-include ../config/external_libs_defs.mk
+include ../../config/mk/external_libs_commons.mk
+
+#
+MAKEFLAGS = --no-print-directory
+#
+.PHONY: uncompress configure compile install all
+
 #
 # Flags
 #
