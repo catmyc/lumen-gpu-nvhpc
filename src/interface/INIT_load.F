@@ -90,6 +90,7 @@ use D_lattice,     ONLY:Tel,non_periodic_directions,molecule_position,Bose_Temp,
 &                        FL_solver_mode,FL_S_inv_mode,FL_max_iterations,FL_beta,FL_add_mode,&
 &                        FL_ild,FL_Pade_damping
 #endif 
+ use nl_resp,       ONLY:NR_n_freqs,NR_er,NR_dr,NR_resp_func,NR_bands,NR_damp_type,NR_units,NR_deg_thr
 #if defined _NL | defined _SC
  use fields,        ONLY:Efield
 #endif 
@@ -326,6 +327,18 @@ call it(defs,'ElPhRndNq',  '[ELPH] Read random Q-points',elph_nQ_used,verb_level
  call it('f',defs,'DrClassic', '[X] Use a classical model for the drude term',verb_level=V_resp)
  call it('f',defs,'mpERdb',  '[Xm] Write to disk MPA poles and residues')
  call it('f',defs,'WriteXo', '[X] Write on the-fly the IP response function',verb_level=V_resp)
+ !
+ ! Non-linear response functions
+ !
+ call it(defs,'NRfunc', '[NLRESP] Resp func (sc=shift curr|ic=injection curr|shg=second harm)',NR_resp_func)
+ call it(defs,'NRBands', '[NLRESP] Bands range',NR_bands)
+ call it(defs,'NREnRange',  '[NLRESP] Energy range',NR_er,E_unit)
+ call it(defs,'NRDmType',  '[NLRESP] Damping type (Lorentzian | Gaussian)',NR_damp_type)
+ call it(defs,'NRDmRange',  '[NLRESP] Damping range',NR_dr,E_unit)
+ call it(defs,'NREnSteps',  '[NLRESP] Energy steps',NR_n_freqs)
+ call it(defs,'NRUnits',    '[NLRESP] Output units (esu|au|SI)',NR_units)
+ call it(defs,'NRDegThr',   '[NLRESP] Degeneracy threshold for the k-derivatives (<0: 0.25*damping)',&
+&             NR_deg_thr,E_unit,verb_level=V_nl_optics)
  !
  ! BSE/BSK
  !
@@ -602,6 +615,8 @@ call it(defs,'ElPhRndNq',  '[ELPH] Read random Q-points',elph_nQ_used,verb_level
  call it('f',defs,'NoUseSymm','[NL] Do not use residual-symms for polar/current (def false)', &
 &  verb_level=V_nl_optics)
  call it('f',defs,'EvalCurrent','[NL] Evaluate the current')
+ call it('f',defs,'BerryCurrOld','[NL] Use the old Berry current (k-derivative on the states, inaccurate DC)',&
+&  verb_level=V_nl_optics)
  call it('f',defs,'SaveVbhistory',  '[RT] Save the history of the wave-functions function',Verb_level=V_nl_optics)
  call it(defs,'FLOrder',  '[NL] Fourier Order of Floquet Analysis',Floquet_order, Verb_level=V_nl_optics)
 ! call it('f',defs,'SaveVbfloquet',  '[RT] Save wave-functions for Floquet Analysis',Verb_level=V_nl_optics)
@@ -978,6 +993,7 @@ subroutine CPU_structure_load(defs)
     if (i_s==10)possible_fields='(q,k,b) '    ! PH_SE
     if (i_s==11)possible_fields='(k,b) '      ! OSCLL
     if (i_s==12)possible_fields='(q,g,qp,b)'  ! SX
+    if (i_s==13)possible_fields='(w,k) '      ! NR (nl_response)
     !
     if (len_trim(CPU_structure(i_s)%Short_Description)==0) cycle
     name=trim(CPU_structure(i_s)%Short_Description)//"_CPU"

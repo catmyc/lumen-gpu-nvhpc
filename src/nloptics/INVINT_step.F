@@ -25,43 +25,44 @@ subroutine INVINT_step(V_out,V_in,H_in,I_in,nbf,dT)
   !
   complex(SP)   :: Hp(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2))
   complex(SP)   :: Hm(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2))
+  complex(SP)   :: M(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2))
   complex(SP)   :: tmp_det
-  integer       :: i1,ib
+  integer       :: i1
   logical       :: l_use_inv,l_use_lin
   !
   l_use_inv=.false.
   l_use_lin=.true.
   !
-!$omp parallel default(shared), private(ib,Hp,Hm)
-  call OPENMP_update(master_thread)
-!$omp do
-  do ib=1,nbf
+  ! Hp = I + i*dt/2*H and Hm = I - i*dt/2*H are band-independent:
+  ! build and solve once to get the propagator M = Hp^{-1}*Hm, then
+  ! apply to all bands at once via a single matrix-matrix multiply (ZGEMM).
+  !
+  Hp=cZERO
+  forall (i1=NL_bands(1):NL_bands(2)) Hp(i1,i1)=cONE
+  Hm=Hp
+  !
+  Hm=Hm-cI*dT/2._SP*(H_in+I_in)
+  Hp=Hp+cI*dT/2._SP*(H_in+I_in)
+  !
+  if (l_use_inv) then
     !
-    Hp=cZERO
-    forall (i1=NL_bands(1):NL_bands(2)) Hp(i1,i1)=cONE
-    Hm=Hp
+    call SERIAL_inversion(NL_nbands,Hp,tmp_det,.false.)
+    call M_by_M('n','n',NL_nbands,Hm,Hp,M)
     !
-    Hm=Hm-cI*dT/2._SP*(H_in+I_in)
-    Hp=Hp+cI*dT/2._SP*(H_in+I_in)
+  else if (l_use_lin) then
     !
-    if (l_use_inv) then
-      !
-      call SERIAL_inversion(NL_nbands,Hp,tmp_det,.false.)
-      call M_by_M('n','n',NL_nbands,Hm,Hp,Hm)
-      !
-    else if (l_use_lin) then
-      !
-      call SERIAL_lin_system(NL_nbands,NL_nbands,Hp,Hm)
-      !
-    endif
+    ! SERIAL_lin_system solves Hp*X=Hm and overwrites Hm with X=Hp^{-1}*Hm
     !
-    call M_by_V('n',NL_nbands,Hm,V_in(NL_bands(1):,ib),V_out(NL_bands(1):,ib))
+    call SERIAL_lin_system(NL_nbands,NL_nbands,Hp,Hm)
+    M=Hm
     !
-    if(NL_bands(1)/=1) V_out(:NL_bands(1)-1,ib)=V_in(:NL_bands(1)-1,ib)
-    !
-  enddo
-!$omp end do
-!$omp end parallel
+  endif
+  !
+  ! Apply propagator M to all bands at once
+  !
+  V_out(NL_bands(1):,1:nbf)=matmul(M,V_in(NL_bands(1):,1:nbf))
+  !
+  if(NL_bands(1)/=1) V_out(:NL_bands(1)-1,1:nbf)=V_in(:NL_bands(1)-1,1:nbf)
   !
   call OPENMP_update(master_thread)
   !

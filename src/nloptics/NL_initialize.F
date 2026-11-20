@@ -39,6 +39,7 @@ subroutine NL_initialize(E,k)
 &                         LRCW,SEX,HF,eval_dG,eval_COLLISIONS,NL_bands,NL_verb_name,VERB_HIGH,VERB_LOW,NL_verbosity,LSEX,&
 &                         l_eval_CURRENT,l_pump_and_probe,DephMult,l_velocity_IPA,n_angles,l_test_OSCLL,LHF,eval_OSCLL,  &
 &                         NL_ang_step,n_runs,NL_rot_axis,loop_on_frequencies,loop_on_angles,NL_initial_versor,max_angle
+ use nl_optics,      ONLY:l_Berry_current_new
  use electric,       ONLY:l_force_SndOrd,l_no_res_symms
  use parser_m,       ONLY:parser
  use stderr,         ONLY:intc
@@ -55,7 +56,7 @@ subroutine NL_initialize(E,k)
  integer  :: i1,i2,ik,i_sp_pol,n_active_fields,Integr_steps,FL_period_steps,FL_phase_count
  logical  :: l_velocity_gauge_tmp
  real(SP) :: Sampling_Time,Gamma_ij,min_Gamma_ij,max_Gamma_ij
- logical  :: l_no_compress_COLL,l_tstep_divisor
+ logical  :: l_no_compress_COLL,l_tstep_divisor,l_Berry_current_old
  character(schlen)  :: field_defs(n_fields_defs_max),MSG_ch
  character(lchlen)  :: MSG_lch
  !
@@ -72,6 +73,11 @@ subroutine NL_initialize(E,k)
  call parser('NLStepDiv',            l_tstep_divisor)
  call parser('VelGaugeNoDiam',       l_velocity_gauge_tmp)
  call parser('UseDipoles',           l_use_DIPOLES)
+ call parser('BerryCurrOld',         l_Berry_current_old)
+ !
+ ! Default current in the length gauge: Berry_current_from_H_derivative (k-derivative on H).
+ ! BerryCurrOld restores Berry_current_from_wf_derivative (k-derivative on the states).
+ l_Berry_current_new=.not.l_Berry_current_old
  call parser('SaveGhistory',         SAVE_G_history)
  !
  l_velocity_gauge_corr=.false.
@@ -309,6 +315,7 @@ subroutine NL_initialize(E,k)
  ! calculate the T_0
  !
  W_0=Efield(1)%frequency
+ T_period=2._SP*pi/W_0
  sigma=Efield(1)%width
  T_0=pi/W_0*(real(nint(W_0/pi*3._SP*sigma),SP))
  if(Efield(1)%ef_name=='SPULSE') T_0=sigma
@@ -356,7 +363,7 @@ subroutine NL_initialize(E,k)
      SAVE_Vb_floquet = .FALSE.
    endif
  endif
- ! 
+ !
  ! Determine the total time from the damping or from T_0
  !
  if(NE_tot_time<=0._SP) then
@@ -383,10 +390,10 @@ subroutine NL_initialize(E,k)
      endif
      !
      if (SAVE_Vb_floquet) then
-       Sampling_Time = 4._SP*EtoT(E=W_0)+5._SP*RT_step 
-       Vbands_RT_IO_t%INTERVAL_time_INPUT = (2._SP*pi/W_0)/(2._SP*Floquet_order + 1._SP)
+       Sampling_Time = 4._SP*T_period+5._SP*RT_step 
+       Vbands_RT_IO_t%INTERVAL_time_INPUT = T_period/(2._SP*Floquet_order + 1._SP)
        Vbands_IO_time(1) = int(NE_tot_time/RT_step)
-       Vbands_IO_time(2) = int((NE_tot_time+2._SP*pi/W_0)/RT_step) 
+       Vbands_IO_time(2) = int((NE_tot_time+T_period)/RT_step) 
      endif
      !
      ! LUMEN_EXACT_FLOQUET_WINDOW_BEGIN
@@ -688,6 +695,7 @@ subroutine NL_initialize(E,k)
  call msg( 'r', 'Induced Field                 ',l_RT_induced_field)
  call msg( 'r', 'Force 2nd Order Dipoles       ',l_force_SndOrd)
  call msg( 'r', 'Evaluate Current              ',l_eval_CURRENT)
+ if(l_eval_CURRENT) call msg( 'r', 'Berry current from d_k H      ',l_Berry_current_new)
  call msg( 'r', 'Symmetrize current and pol    ',.not.l_no_res_symms)
  call msg( 'r', 'Fast parallelization (vel-IPA)',l_velocity_IPA)
  !

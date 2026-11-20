@@ -19,7 +19,7 @@ subroutine LEVELS_respect_degenerations(E,Dip,X)
  use levels_mirror_m, ONLY: num_user_fields, &
    idx_BndsRnXx, idx_BndsRnXs, idx_BndsRnXd, idx_BndsRnXp, idx_BndsRnXm, &
    idx_DipBands, idx_BSEBands, idx_RTBands, idx_SCBands, idx_NLBands, &
-   idx_COLLBands, idx_el_photon_corr
+   idx_COLLBands, idx_el_photon_corr, idx_NRBands
 #if defined _SC 
  use SC,            ONLY:SC_bands
 #endif
@@ -32,6 +32,7 @@ subroutine LEVELS_respect_degenerations(E,Dip,X)
 #if defined _NL
  use nl_optics,      ONLY:NL_bands
 #endif
+ use nl_resp,         ONLY:NR_bands
  !
  implicit none
  !
@@ -109,6 +110,10 @@ subroutine LEVELS_respect_degenerations(E,Dip,X)
      call fix_and_message("QED",DegFix,QP_n_G_bands)
    endif
 #endif
+   if (i_f == idx_NRBands) then
+     call levels_check(E,NR_bands)
+     call fix_and_message("NLRESP",DegFix,NR_bands)
+   endif
    !
  enddo
  !

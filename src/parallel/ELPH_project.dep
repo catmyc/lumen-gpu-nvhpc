@@ -1,3 +1,4 @@
  PARALLEL_global_Self_Energy.o
+ PARALLEL_global_dimensions-1.o
  PARALLEL_global_dimensions.o
 

@@ -7,7 +7,7 @@
 !
 subroutine DIPOLE_setup(Dip)
  !
- use drivers,        ONLY:l_real_time,l_sc_run,l_nl_optics,l_fl_optics
+ use drivers,        ONLY:l_real_time,l_sc_run,l_nl_optics,l_fl_optics,l_nl_resp
  use DIPOLES,        ONLY:DIPOLE_t,x_space_obs,g_space_obs,covariant_obs,shifted_grids_obs,&
 &                         der_k_obs,specific_obs,eval_OVERLAPS
  use IO_m,           ONLY:io_DIP
@@ -27,9 +27,7 @@ subroutine DIPOLE_setup(Dip)
  ! Work Space
  !
  logical           :: l_flag
-#if defined _NL
  logical           :: l_dip_appr_from_user
-#endif
  !
  call section('+','Setup: observables and procedures')
  !=====================================================
@@ -68,8 +66,7 @@ endif
  !
  ! Force covariant in NL
  !-----------------------
-#if defined _NL || defined _FL
- if (l_nl_optics.or.l_fl_optics) then
+if (l_nl_optics.or.l_fl_optics.or.l_nl_resp) then
    !      
    ! In NL I always force the use of covariant dipoles
    ! because they have a coerent phase, while normal dipole don't
@@ -84,7 +81,6 @@ endif
      Dip%ib(1)   =1
    endif
  endif
-#endif
  !
  ! Force <V> to be calculated using the G-space
  !---------------------------------------------

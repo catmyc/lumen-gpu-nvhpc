@@ -15,7 +15,7 @@ subroutine DIPOLE_covariant(Xen,Xk,Dip,direction_is_todo)
  ! in PRB 69, 085106 (2004)
  !
  use pars,           ONLY:SP,cI,cZERO,pi
- use drivers,         ONLY:l_nl_optics,l_fl_optics
+ use drivers,        ONLY:l_nl_optics,l_fl_optics
  use LIVE_t,         ONLY:live_timing
  use electrons,      ONLY:levels,n_sp_pol
  use DIPOLES,        ONLY:DIPOLE_t,DIP_S,DIP_iR,DIP_v,l_force_SndOrd,&

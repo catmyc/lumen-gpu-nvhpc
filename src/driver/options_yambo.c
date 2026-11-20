@@ -98,6 +98,8 @@ void options_yambo(struct options_struct *options, int *i_opt)
     options[*i_opt].yambo_string = "optics";
     options[*i_opt].char_var = 1;
     options[*i_opt].section = desc;
+
+
     *i_opt = *i_opt + 1;
     options[*i_opt].short_desc = "Inverse Dielectric/Response Matrix";
     options[*i_opt].long_opt = "X";
@@ -118,6 +120,15 @@ void options_yambo(struct options_struct *options, int *i_opt)
     options[*i_opt].yambo_string = "dipoles";
     options[*i_opt].section = desc;
     *i_opt = *i_opt + 1;
+
+    options[*i_opt].short_desc = "Non-Linear Response functions";
+    options[*i_opt].long_opt = "nlresp";
+    options[*i_opt].short_opt = 't';
+    options[*i_opt].bin = "yambo";
+    options[*i_opt].yambo_string = "nlresp";
+    options[*i_opt].section = desc;
+    *i_opt = *i_opt + 1;
+
     options[*i_opt].short_desc = "Kernel";
     strcpy(options[*i_opt].long_desc[0],
            "<string>=hartree/alda/lrc/hf/sex/bsfxc/ip");

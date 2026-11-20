@@ -28,4 +28,6 @@
  Ionic_polarization.o
  OVERLAPS_IO.o
  POLARIZATION_output.o
+ dipoles_bz.o
+ operator_derivative.o
 
