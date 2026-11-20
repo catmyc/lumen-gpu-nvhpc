@@ -16,12 +16,27 @@ fi
 #
 compdir=`echo "$PWD"`
 #
+# In-source builds write file.f90 next to file.F90: on a case-insensitive file system
+# (macOS, Windows) the sources would be overwritten by the preprocessed files
+#
+yambo_srcdir_abs=`cd "$srcdir" && pwd`
+if test "$yambo_srcdir_abs" = "$compdir" ; then
+ yambo_case_lower="yambo_case_test_$$.tmp"
+ yambo_case_upper="YAMBO_CASE_TEST_$$.TMP"
+ touch "$yambo_case_lower"
+ if test -f "$yambo_case_upper" ; then
+  rm -f "$yambo_case_lower"
+  AC_MSG_ERROR([Compiling inside the source folder on a case-insensitive file system would overwrite the .F90 sources with the preprocessed .f90 files. Run configure from a separate folder (mkdir build; cd build; ../configure ...)])
+ fi
+ rm -f "$yambo_case_lower"
+fi
+#
 AC_PREFIX_DEFAULT($PWD)
 if test "$prefix" = "NONE" ;      then prefix="$PWD" ; fi
 if test "$exec_prefix" = "NONE" ; then exec_prefix="$prefix" ; fi
 #
 AC_CONFIG_AUX_DIR(config)
-AC_CONFIG_SRCDIR([driver/yambo.F])
+AC_CONFIG_SRCDIR([src/lumen_main.F90])
 #
 # YAMBO SPECIFIC
 #
@@ -233,11 +248,7 @@ AC_COMPILE_IFELSE(AC_LANG_PROGRAM([],[       integer ierr]),
 AC_MSG_ERROR(Fortran 77 compiler does not work. Impossible to continue.)])
 AC_LANG_POP(Fortran 77)
 # 
-# ============================================================================
-#  Scripts
-#
-m4_include([config/m4/scripts.m4])
-#
+
 # ============================================================================
 # MPI
 m4_include([config/m4/mpi.m4])
@@ -264,9 +275,6 @@ m4_include([config/m4/chase.m4])
 m4_include([config/m4/device_xlib.m4])
 #
 AC_LANG_PUSH(Fortran)
-# ============================================================================
-# YDB/YAMBOpy
-ACX_SCRIPTS
 # ============================================================================
 # BLAS/Lapack
 ACX_BLAS 
@@ -365,9 +373,8 @@ AC_SUBST(compdir)
 # ============================================================================
 AC_CONFIG_HEADERS([include/headers/common/have_malloc.h:include/headers/common/have_malloc.h.in])
 AC_CONFIG_FILES([
- config/setup config/mk/global/defs.mk config/report config/msg_ydb
- src/wf_and_fft/sgfft.F src/tools/.objects  
- config/mk/local/defs.mk config/mk/defs.mk sbin/compilation/helper.inc.sh
+ config/setup config/defs config/report
+ src/wf_and_fft/sgfft.F90 
  include/branch.inc include/driver/editor.h lib/archive/git.list ])
 #
 AC_OUTPUT
@@ -377,9 +384,3 @@ AC_OUTPUT
 m4_include([config/m4/yambo_folders.m4])
 #
 cat config/report
-#
-# Messages
-#
-if test "x$enable_ydb" = "xyes"; then
- cat config/msg_ydb
-fi

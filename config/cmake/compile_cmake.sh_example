@@ -1,0 +1,28 @@
+#!/bin/bash
+
+YAMBO_LIBS=/data/shared/yambo-libs/default/gfortran/mpifort
+
+FCFLAGS_mine="-O3  -mtune=native -fcheck=bounds" # -fsanitize=address" # -std=f95"
+FCFLAGS_rr="-O3 -g -mtune=native -fno-lto -fopenmp -cpp -ffixed-line-length-none -extend-source -Wno-error=line-truncation -fPIE"
+
+#gfortran_openmpi_SP.sh
+#mkdir -p build && cd build
+#cmake  ../ -Wno-dev \
+cmake  ../  \
+	-DCMAKE_Fortran_PREPROCESSOR=gfortran -DCMAKE_Fortran_PREPROCESSOR_FLAGS="-E -P" \
+	-DCMAKE_Fortran_COMPILER=mpif90 -DCMAKE_Fortran_FLAGS="$FCFLAGS_mine" \
+	-DCMAKE_C_COMPILER=mpicc \
+	-DBLAS_blas_LIBRARY=$YAMBO_LIBS/lib/libblas.a \
+	-DLAPACK_lapack_LIBRARY=$YAMBO_LIBS/lib/liblapack.a \
+	-DFFTW_ROOT=$YAMBO_LIBS/ \
+	-DHDF5_ROOT=$YAMBO_LIBS/v4/parallel \
+	-DNETCDF_ROOT=$YAMBO_LIBS/v4/parallel \
+	-DLIBXC_ROOT=$YAMBO_LIBS \
+	-DDEVXLIB_ROOT=$YAMBO_LIBS/no_gpu \
+	-DIOTK_ROOT=$YAMBO_LIBS
+
+#make -j 8 VERBOSE=1
+#-DOUT_LIB_VAR=$YAMBO_LIBS/lib
+#-DQE_FFTW_VENDOR=Internal  \
+#-DCMAKE_C_PREPROCESSOR=gcc -DCMAKE_C_PREPROCESSOR_flags="-E -P" \
+#-DCMAKE_C_COMPILER=mpicc -DCMAKE_C_FLAGS="-E -P" \

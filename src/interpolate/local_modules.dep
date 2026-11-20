@@ -1,0 +1,103 @@
+INTERPOLATION_BZ_coeff.o : mod_interpolate.o
+INTERPOLATION_BZ_coeff.o : mod_interpolate_tools.o
+INTERPOLATION_BZ.o : mod_interpolate.o
+INTERPOLATION_BZ_setup.o : mod_interpolate.o
+INTERPOLATION_BZ_setup.o : mod_interpolate_tools.o
+INTERPOLATION_coefficients.o : mod_interpolate.o
+INTERPOLATION_coefficients.o : mod_interpolate_tools.o
+INTERPOLATION_create_the_grid.o : mod_interpolate.o
+INTERPOLATION_driver_do.o : mod_interpolate.o
+INTERPOLATION_driver_do.o : mod_interpolate_tools.o
+INTERPOLATION_driver_end.o : mod_interpolate.o
+INTERPOLATION_driver_end.o : mod_interpolate_tools.o
+INTERPOLATION_driver_seed.o : mod_interpolate.o
+INTERPOLATION_driver_seed.o : mod_interpolate_tools.o
+INTERPOLATION_fourier.o : mod_interpolate.o
+INTERPOLATION_fourier.o : mod_interpolate_tools.o
+INTERPOLATION_integral_respect.o : mod_interpolate.o
+INTERPOLATION_nearest_k.o : mod_interpolate.o
+mod_interpolate_tools.o : mod_interpolate.o
+INTERPOLATION_BZ_coeff.o : $(realpath $(includedir)/com.mod)
+INTERPOLATION_BZ_coeff.o : $(realpath $(includedir)/d_lattice.mod)
+INTERPOLATION_BZ_coeff.o : $(realpath $(includedir)/live_t.mod)
+INTERPOLATION_BZ_coeff.o : $(realpath $(includedir)/parallel_int.mod)
+INTERPOLATION_BZ_coeff.o : $(realpath $(includedir)/parallel_m.mod)
+INTERPOLATION_BZ_coeff.o : $(realpath $(includedir)/pars.mod)
+INTERPOLATION_BZ_coeff.o : $(realpath $(includedir)/r_lattice.mod)
+INTERPOLATION_BZ_coeff.o : $(realpath $(includedir)/units.mod)
+INTERPOLATION_BZ_coeff.o : $(realpath $(includedir)/vec_operate.mod)
+INTERPOLATION_BZ_coeff.o : $(realpath $(includedir)/y_memory_alloc.mod)
+INTERPOLATION_BZ_coeff.o : $(realpath $(includedir)/y_memory.mod)
+INTERPOLATION_BZ.o : $(realpath $(includedir)/electrons.mod)
+INTERPOLATION_BZ.o : $(realpath $(includedir)/pars.mod)
+INTERPOLATION_BZ.o : $(realpath $(includedir)/r_lattice.mod)
+INTERPOLATION_BZ.o : $(realpath $(includedir)/timing_m.mod)
+INTERPOLATION_BZ.o : $(realpath $(includedir)/y_memory_alloc.mod)
+INTERPOLATION_BZ.o : $(realpath $(includedir)/y_memory.mod)
+INTERPOLATION_BZ_setup.o : $(realpath $(includedir)/com.mod)
+INTERPOLATION_BZ_setup.o : $(realpath $(includedir)/d_lattice.mod)
+INTERPOLATION_BZ_setup.o : $(realpath $(includedir)/matrix_operate.mod)
+INTERPOLATION_BZ_setup.o : $(realpath $(includedir)/pars.mod)
+INTERPOLATION_BZ_setup.o : $(realpath $(includedir)/r_lattice.mod)
+INTERPOLATION_BZ_setup.o : $(realpath $(includedir)/vec_operate.mod)
+INTERPOLATION_BZ_setup.o : $(realpath $(includedir)/y_memory_alloc.mod)
+INTERPOLATION_BZ_setup.o : $(realpath $(includedir)/y_memory.mod)
+INTERPOLATION_coefficients.o : $(realpath $(includedir)/electrons.mod)
+INTERPOLATION_coefficients.o : $(realpath $(includedir)/pars.mod)
+INTERPOLATION_coefficients.o : $(realpath $(includedir)/r_lattice.mod)
+INTERPOLATION_coefficients.o : $(realpath $(includedir)/y_memory_alloc.mod)
+INTERPOLATION_coefficients.o : $(realpath $(includedir)/y_memory.mod)
+INTERPOLATION_create_the_grid.o : $(realpath $(includedir)/com.mod)
+INTERPOLATION_create_the_grid.o : $(realpath $(includedir)/pars.mod)
+INTERPOLATION_create_the_grid.o : $(realpath $(includedir)/r_lattice.mod)
+INTERPOLATION_create_the_grid.o : $(realpath $(includedir)/vec_operate.mod)
+INTERPOLATION_driver_do.o : $(realpath $(includedir)/electrons.mod)
+INTERPOLATION_driver_do.o : $(realpath $(includedir)/io_int.mod)
+INTERPOLATION_driver_do.o : $(realpath $(includedir)/pars.mod)
+INTERPOLATION_driver_do.o : $(realpath $(includedir)/r_lattice.mod)
+INTERPOLATION_driver_do.o : $(realpath $(includedir)/y_memory_alloc.mod)
+INTERPOLATION_driver_do.o : $(realpath $(includedir)/y_memory.mod)
+INTERPOLATION_driver_end.o : $(realpath $(includedir)/y_memory_alloc.mod)
+INTERPOLATION_driver_end.o : $(realpath $(includedir)/y_memory.mod)
+INTERPOLATION_driver_seed.o : $(realpath $(includedir)/electrons.mod)
+INTERPOLATION_driver_seed.o : $(realpath $(includedir)/io_int.mod)
+INTERPOLATION_driver_seed.o : $(realpath $(includedir)/pars.mod)
+INTERPOLATION_driver_seed.o : $(realpath $(includedir)/qp_m.mod)
+INTERPOLATION_driver_seed.o : $(realpath $(includedir)/r_lattice.mod)
+INTERPOLATION_fourier.o : $(realpath $(includedir)/d_lattice.mod)
+INTERPOLATION_fourier.o : $(realpath $(includedir)/live_t.mod)
+INTERPOLATION_fourier.o : $(realpath $(includedir)/parallel_int.mod)
+INTERPOLATION_fourier.o : $(realpath $(includedir)/parallel_m.mod)
+INTERPOLATION_fourier.o : $(realpath $(includedir)/pars.mod)
+INTERPOLATION_fourier.o : $(realpath $(includedir)/r_lattice.mod)
+INTERPOLATION_fourier.o : $(realpath $(includedir)/timing_m.mod)
+INTERPOLATION_fourier.o : $(realpath $(includedir)/vec_operate.mod)
+INTERPOLATION_fourier.o : $(realpath $(includedir)/y_memory_alloc.mod)
+INTERPOLATION_fourier.o : $(realpath $(includedir)/y_memory.mod)
+INTERPOLATION_integral_respect.o : $(realpath $(includedir)/pars.mod)
+INTERPOLATION_integral_respect.o : $(realpath $(includedir)/r_lattice.mod)
+INTERPOLATION_nearest_E.o : $(realpath $(includedir)/electrons.mod)
+INTERPOLATION_nearest_E.o : $(realpath $(includedir)/pars.mod)
+INTERPOLATION_nearest_E.o : $(realpath $(includedir)/qp_m.mod)
+INTERPOLATION_nearest_E.o : $(realpath $(includedir)/vec_operate.mod)
+INTERPOLATION_nearest_k.o : $(realpath $(includedir)/parallel_int.mod)
+INTERPOLATION_nearest_k.o : $(realpath $(includedir)/parallel_m.mod)
+INTERPOLATION_nearest_k.o : $(realpath $(includedir)/pars.mod)
+INTERPOLATION_nearest_k.o : $(realpath $(includedir)/r_lattice.mod)
+INTERPOLATION_nearest_k.o : $(realpath $(includedir)/vec_operate.mod)
+INTERPOLATION_nearest_k.o : $(realpath $(includedir)/y_memory_alloc.mod)
+INTERPOLATION_nearest_k.o : $(realpath $(includedir)/y_memory.mod)
+INTERPOLATION_vec_in_star.o : $(realpath $(includedir)/pars.mod)
+INTERPOLATION_vec_in_star.o : $(realpath $(includedir)/vec_operate.mod)
+mod_interpolate.o : $(realpath $(includedir)/electrons.mod)
+mod_interpolate.o : $(realpath $(includedir)/pars.mod)
+mod_interpolate.o : $(realpath $(includedir)/qp_m.mod)
+mod_interpolate.o : $(realpath $(includedir)/r_lattice.mod)
+mod_interpolate_tools.o : $(realpath $(includedir)/com.mod)
+mod_interpolate_tools.o : $(realpath $(includedir)/electrons.mod)
+mod_interpolate_tools.o : $(realpath $(includedir)/pars.mod)
+mod_interpolate_tools.o : $(realpath $(includedir)/qp_m.mod)
+mod_interpolate_tools.o : $(realpath $(includedir)/r_lattice.mod)
+mod_interpolate_tools.o : $(realpath $(includedir)/vec_operate.mod)
+mod_interpolate_tools.o : $(realpath $(includedir)/y_memory_alloc.mod)
+mod_interpolate_tools.o : $(realpath $(includedir)/y_memory.mod)

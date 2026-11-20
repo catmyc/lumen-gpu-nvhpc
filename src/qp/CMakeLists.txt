@@ -1,0 +1,50 @@
+# CMakeLists.txt.in - Template for module folder
+
+set(MODULE_NAME qp)
+
+# Conditional objects based on QED support
+if(WITH_QED)
+    set(QED_objects
+    QED_Radiative_Lifetimes.F90
+    QED_Sigma_c.F90    )
+endif()
+
+set(OBJS_MODULE
+  QP_driver.F90
+  QP_newton.F90
+  QP_mpa.F90
+  QP_interpolate_W.F90
+  QP_ppa_cohsex.F90
+  QP_ppa_EET_terminator.F90
+  QP_logicals.F90
+  QP_secant_driver.F90
+  QP_real_axis.F90
+  QP_W2Sc.F90
+  QP_life_transitions.F90
+  QP_secant.F90
+  QP_bracket.F90
+  QP_expand.F90
+  QP_descriptions.F90
+  QP_report_and_write.F90
+  QP_Green_Function.F90
+  QP_of.F90
+  QP_states_simmetrize.F90
+  XCo_driver.F90
+  XCo_Hartree_Fock.F90
+  XCo_local.F90
+  XCo_report.F90
+  ${QED_objects}
+)
+
+file(GLOB MODULE_SOURCES
+  CONFIGURE_DEPENDS
+  ${CMAKE_CURRENT_SOURCE_DIR}/*.F90
+)
+
+preprocess_fortran(PROCESSED_SOURCES ${OBJS_MODULE})
+
+add_library(${MODULE_NAME}_src OBJECT ${PROCESSED_SOURCES})
+set(GLOBAL_SRC_OBJECT_LIBS ${GLOBAL_SRC_OBJECT_LIBS} ${MODULE_NAME}_src CACHE INTERNAL "")
+
+target_link_libraries(${MODULE_NAME}_src PRIVATE modules_src parser_src allocations_src linear_algebra_src qe_pseudo)
+target_include_directories(${MODULE_NAME}_src PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_BINARY_DIR}/src/modules/ ${CMAKE_BINARY_DIR}/src/allocations/ ${CMAKE_BINARY_DIR}/src/linear_algebra/ ${CMAKE_BINARY_DIR}/lib/qe_pseudo/ ${CMAKE_BINARY_DIR}/src/parser/ ${DEVXLIB_INCLUDE_DIR})

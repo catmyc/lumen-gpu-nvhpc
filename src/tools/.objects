@@ -1,0 +1,4 @@
+ifeq ($(findstring _OPENMP,$(xcpp)),_OPENMP)
+  extra_timer = ct_cptimer.o
+endif
+objs = $(timer) c_printing.o io.o stack.o memstat.o $(extra_timer)

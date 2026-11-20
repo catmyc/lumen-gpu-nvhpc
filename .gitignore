@@ -1,29 +1,26 @@
 # DEPS #
 ########
-modulesdep.list
-modules.list
-modules.rules
-config/stamps_and_lists/*.stamp
-config/mk/global/defs.mk
-config/mk/local/defs.mk
-config/mk/defs.mk
-global_modules_dep.list
-autoconf_generated_files.list
-active_directories.list
+#modulesdep.list
+#modules.list
+#modules.rules
+#config/stamps_and_lists/*.stamp
+#global_modules_dep.list
+#autoconf_generated_files.list
+#active_directories.list
 static_variables.mk
 *.lock
 dyn_variables.mk
 helper.inc.sh
-objects.mk
 
 # AUTO-generated #
 ##################
-config/compilation_helper.sh.inc
+#config/compilation_helper.sh.inc
 lib/archive/git.list
+
 # Compiled source #
 ###################
 src/*/*.o_to_save
-ypp/*/*.o_to_save
+lumen_pp/*/*.o_to_save
 *.com
 *.class
 *.dll
@@ -33,7 +30,6 @@ ypp/*/*.o_to_save
 *.mod
 *.smod
 *.modmic
-*modules.dep
 *.save
 *.f90
 *.i
@@ -43,10 +39,6 @@ ypp/*/*.o_to_save
 
 # source #
 ##########
-lib/archive/Ydriver
-lib/archive/Ydriver-src
-lib/yambo/Ydriver/yambo/include/editor.h
-lib/yambo/Ydriver/yambo/include/version.h
 include/version/version.h
 include/driver/editor.h
 include/branch.inc
@@ -54,6 +46,7 @@ src/tools/.objects
 config.status
 config/report
 config/setup
+config/defs
 config/msg_ydb
 include/netcdf.h
 include/netcdf_*.h
@@ -88,18 +81,31 @@ lib/*/Ldiago*
 lib/*/devicexlib*
 lib/hdf5/hdf5*
 lib/external/*
-src/wf_and_fft/sgfft.F
+src/wf_and_fft/sgfft.F90
 bin/*
 lib/bin/*
+src/lumen.x
+lumen_pp/lumen_pp.x
+elph/elph.x
+scf/scf.x
+tdrho/tdrho.x
+tdberry/tdberry.x
+floquet/floquet.x
+elph_pp/elph_pp.x
+scf_pp/scf_pp.x
+tdrho_pp/tdrho_pp.x
+tdberry_pp/tdberry_pp.x
+floquet_pp/floquet_pp.x
+abinit2lumen/abinit2lumen.x
+pw2lumen/pw2lumen.x
+build/*
+*/*/*.list
+*/*/*.rules
 doc/ford_output
 doc/ford_output/*
 # source #
 ##########
 src/external_c/.objects
-.check_configure
-Makefile.locks
-Makefile.archive
-*Makefile
 commit.msg
 
 # Packages #
@@ -136,14 +142,18 @@ nohup.out
 autom4te.cache
 
 #Scripts
+######################
 compile_yambo_gcc
 gfortran*.sh*
 nvfortran*.sh*
 ifx*.sh*
 llvm*.sh*
 git_nmd.sh
+compile.sh
+gfortran_*.sh
 
 #Configuation files
+######################
 .vscode/*.json
 
 .ford.build

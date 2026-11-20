@@ -13,8 +13,13 @@ LIBRARY=$(LIBPATH)/lib/$(LIBNAME)
 PACKAGE=$(pkgname_petsc)
 TARBALL=$(tarball_petsc)
 #
-include ../config/external_libs_commons.mk
-include ../config/external_libs_defs.mk
+include ../../config/mk/external_libs_commons.mk
+
+#
+MAKEFLAGS = --no-print-directory
+#
+.PHONY: uncompress configure compile install all
+
 #         FOPTFLAGS="$(fcflags)" COPTFLAGS="$(cflags)" \
 #         FOPTFLAGS="-O1 -std=f2008 " COPTFLAGS="-O2" CXXOPTFLAGS="-O2" \
 #         CC=mpiicx CXX=mpiicx FC=mpiifx \

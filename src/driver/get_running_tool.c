@@ -13,10 +13,13 @@
 #include <string.h>
 #include <wrapper.h>
 
+extern const char *mytool;
+extern const char *mytool_desc;
+
 char *running_tool()
 {
     tool_struct tool;
-    tool = tool_init();
+    tool = tool_init(mytool,mytool_desc);
     char *c;
     c = malloc(sizeof(tool.tool) + 1);
     strcpy(c, tool.tool);

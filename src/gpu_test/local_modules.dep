@@ -1,0 +1,5 @@
+GPU_test.o : $(realpath $(includedir)/data_m.mod)
+GPU_test.o : $(realpath $(includedir)/gpu_m.mod)
+GPU_test.o : $(realpath $(includedir)/pars.mod)
+saxpy_explicit.o : $(realpath $(includedir)/pars.mod)
+startup.o : $(realpath $(includedir)/gpu_loc_m.mod)

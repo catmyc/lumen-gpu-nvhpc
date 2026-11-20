@@ -1,0 +1,150 @@
+mod_numerical.o : numrec_kinds.o
+mod_p2y.o : mod_pw_data.o
+mod_p2y.o : qexml.o
+mod_p2y.o : qexpt_p2y.o
+mod_p2y.o : qexsd_p2y.o
+num_interpolation_module.o : numrec_module.o
+numrec_ddpoly.o : numrec_kinds.o
+numrec_locate.o : numrec_kinds.o
+numrec_module.o : numrec_kinds.o
+numrec_polcof.o : numrec_kinds.o
+numrec_polcof.o : numrec_module.o
+numrec_polint.o : numrec_kinds.o
+p2y_atmproj.o : atmproj_tools.o
+p2y_db1.o : mod_p2y.o
+pw2lumen_main.o : mod_p2y.o
+pw2lumen_main.o : qexml.o
+p2y_pseudo.o : mod_pw_data.o
+p2y_pseudo.o : pw_atoms_module.o
+p2y_pseudo.o : pw_basis_module.o
+p2y_pseudo.o : pw_pseudo_module.o
+p2y_pseudo.o : pw_pseudo_read.o
+p2y_pseudo.o : pw_struct_module.o
+p2y_pseudo.o : pw_wfc_module.o
+p2y_wf.o : mod_p2y.o
+p2y_wf.o : mod_pw_data.o
+p2y_wf.o : qexml.o
+p2y_wf.o : qexsd_p2y.o
+PP_PWscf_comp_nlcc.o : mod_numerical.o
+PP_PWscf_comp_nlcc.o : num_interpolation_module.o
+PP_PWscf_comp_nlcc.o : pw_atoms_module.o
+PP_PWscf_comp_nlcc.o : pw_basis_module.o
+PP_PWscf_comp_nlcc.o : pw_pseudo_module.o
+PP_PWscf_comp_nlcc.o : pw_wfc_module.o
+PP_PWscf_comp.o : mod_numerical.o
+PP_PWscf_comp.o : num_interpolation_module.o
+PP_PWscf_comp.o : pw_atoms_module.o
+PP_PWscf_comp.o : pw_basis_module.o
+PP_PWscf_comp.o : pw_pseudo_module.o
+PP_PWscf_comp.o : pw_wfc_module.o
+pw_atoms_module.o : pw_pseudo_module.o
+pw_atoms_module.o : pw_struct_module.o
+pw_basis_module.o : pw_struct_module.o
+pw_pseudo_module.o : mod_numerical.o
+pw_pseudo_module.o : num_interpolation_module.o
+pw_pseudo_read.o : pw_pseudo_module.o
+pw_wfc_module.o : pw_basis_module.o
+qe_pseudo_init.o : mod_pw_data.o
+qexpt_p2y.o : mod_pw_data.o
+qexsd_p2y.o : qeh5_module.o
+atmproj_tools.o : $(realpath $(includedir)/parameters.mod)
+mod_numerical.o : $(realpath $(includedir)/pars.mod)
+mod_p2y.o : $(realpath $(includedir)/com.mod)
+mod_p2y.o : $(realpath $(includedir)/d_lattice.mod)
+mod_p2y.o : $(realpath $(includedir)/electrons.mod)
+mod_p2y.o : $(realpath $(includedir)/global_xc.mod)
+mod_p2y.o : $(realpath $(includedir)/live_t.mod)
+mod_p2y.o : $(realpath $(includedir)/mod_com2y.mod)
+mod_p2y.o : $(realpath $(includedir)/mod_xc2y.mod)
+mod_p2y.o : $(realpath $(includedir)/parallel_int.mod)
+mod_p2y.o : $(realpath $(includedir)/parallel_m.mod)
+mod_p2y.o : $(realpath $(includedir)/pars.mod)
+mod_p2y.o : $(realpath $(includedir)/r_lattice.mod)
+mod_p2y.o : $(realpath $(includedir)/units.mod)
+mod_p2y.o : $(realpath $(includedir)/vec_operate.mod)
+mod_p2y.o : $(realpath $(includedir)/wave_func.mod)
+mod_p2y.o : $(realpath $(includedir)/xc_functionals.mod)
+mod_p2y.o : $(realpath $(includedir)/y_memory_alloc.mod)
+mod_p2y.o : $(realpath $(includedir)/y_memory.mod)
+mod_pw_data.o : $(realpath $(includedir)/pars.mod)
+num_interpolation_module.o : $(realpath $(includedir)/pars.mod)
+p2y_atmproj.o : $(realpath $(includedir)/atom_proj.mod)
+p2y_atmproj.o : $(realpath $(includedir)/electrons.mod)
+p2y_atmproj.o : $(realpath $(includedir)/io_int.mod)
+p2y_atmproj.o : $(realpath $(includedir)/io_m.mod)
+p2y_atmproj.o : $(realpath $(includedir)/pars.mod)
+p2y_atmproj.o : $(realpath $(includedir)/qe_pseudo_m.mod)
+p2y_atmproj.o : $(realpath $(includedir)/r_lattice.mod)
+p2y_atmproj.o : $(realpath $(includedir)/uspp_param.mod)
+p2y_atmproj.o : $(realpath $(includedir)/y_memory_alloc.mod)
+p2y_atmproj.o : $(realpath $(includedir)/y_memory.mod)
+p2y_db1.o : $(realpath $(includedir)/com.mod)
+p2y_db1.o : $(realpath $(includedir)/d_lattice.mod)
+p2y_db1.o : $(realpath $(includedir)/electrons.mod)
+p2y_db1.o : $(realpath $(includedir)/mod_com2y.mod)
+p2y_db1.o : $(realpath $(includedir)/r_lattice.mod)
+p2y_db1.o : $(realpath $(includedir)/wave_func.mod)
+p2y_db1.o : $(realpath $(includedir)/xc_functionals.mod)
+p2y_db1.o : $(realpath $(includedir)/y_memory_alloc.mod)
+p2y_db1.o : $(realpath $(includedir)/y_memory.mod)
+pw2lumen_main.o : $(realpath $(includedir)/com.mod)
+pw2lumen_main.o : $(realpath $(includedir)/electrons.mod)
+pw2lumen_main.o : $(realpath $(includedir)/io_int.mod)
+pw2lumen_main.o : $(realpath $(includedir)/io_m.mod)
+pw2lumen_main.o : $(realpath $(includedir)/it_m.mod)
+pw2lumen_main.o : $(realpath $(includedir)/live_t.mod)
+pw2lumen_main.o : $(realpath $(includedir)/logo.mod)
+pw2lumen_main.o : $(realpath $(includedir)/mod_com2y.mod)
+pw2lumen_main.o : $(realpath $(includedir)/mod_wf2y.mod)
+pw2lumen_main.o : $(realpath $(includedir)/parallel_int.mod)
+pw2lumen_main.o : $(realpath $(includedir)/parallel_m.mod)
+pw2lumen_main.o : $(realpath $(includedir)/pars.mod)
+pw2lumen_main.o : $(realpath $(includedir)/r_lattice.mod)
+pw2lumen_main.o : $(realpath $(includedir)/stderr.mod)
+pw2lumen_main.o : $(realpath $(includedir)/wave_func.mod)
+pw2lumen_main.o : $(realpath $(includedir)/y_memory_alloc.mod)
+pw2lumen_main.o : $(realpath $(includedir)/y_memory.mod)
+p2y_pseudo.o : $(realpath $(includedir)/d_lattice.mod)
+p2y_pseudo.o : $(realpath $(includedir)/io_int.mod)
+p2y_pseudo.o : $(realpath $(includedir)/io_m.mod)
+p2y_pseudo.o : $(realpath $(includedir)/pars.mod)
+p2y_pseudo.o : $(realpath $(includedir)/pseudo.mod)
+p2y_pseudo.o : $(realpath $(includedir)/read_pseudo_mod.mod)
+p2y_pseudo.o : $(realpath $(includedir)/r_lattice.mod)
+p2y_pseudo.o : $(realpath $(includedir)/wave_func.mod)
+p2y_wf.o : $(realpath $(includedir)/com.mod)
+p2y_wf.o : $(realpath $(includedir)/electrons.mod)
+p2y_wf.o : $(realpath $(includedir)/mod_com2y.mod)
+p2y_wf.o : $(realpath $(includedir)/pars.mod)
+p2y_wf.o : $(realpath $(includedir)/wave_func.mod)
+p2y_wf.o : $(realpath $(includedir)/y_memory_alloc.mod)
+p2y_wf.o : $(realpath $(includedir)/y_memory.mod)
+PP_PWscf_comp_nlcc.o : $(realpath $(includedir)/d_lattice.mod)
+PP_PWscf_comp_nlcc.o : $(realpath $(includedir)/pars.mod)
+PP_PWscf_comp_nlcc.o : $(realpath $(includedir)/pseudo.mod)
+PP_PWscf_comp.o : $(realpath $(includedir)/pars.mod)
+PP_PWscf_comp.o : $(realpath $(includedir)/pseudo.mod)
+pw_pseudo_module.o : $(realpath $(includedir)/pars.mod)
+pw_pseudo_read.o : $(realpath $(includedir)/pars.mod)
+pw_pseudo_read.o : $(realpath $(includedir)/stderr.mod)
+pw_setqf.o : $(realpath $(includedir)/pars.mod)
+pw_struct_module.o : $(realpath $(includedir)/pars.mod)
+pw_wfc_module.o : $(realpath $(includedir)/pars.mod)
+qeh5_module.o : $(realpath $(includedir)/pars.mod)
+qe_pseudo_init.o : $(realpath $(includedir)/cell_base.mod)
+qe_pseudo_init.o : $(realpath $(includedir)/control_flags.mod)
+qe_pseudo_init.o : $(realpath $(includedir)/electrons.mod)
+qe_pseudo_init.o : $(realpath $(includedir)/gvect.mod)
+qe_pseudo_init.o : $(realpath $(includedir)/gvecw.mod)
+qe_pseudo_init.o : $(realpath $(includedir)/io_files.mod)
+qe_pseudo_init.o : $(realpath $(includedir)/ions_base.mod)
+qe_pseudo_init.o : $(realpath $(includedir)/lsda_mod.mod)
+qe_pseudo_init.o : $(realpath $(includedir)/matrix_inversion.mod)
+qe_pseudo_init.o : $(realpath $(includedir)/noncollin_module.mod)
+qe_pseudo_init.o : $(realpath $(includedir)/pars.mod)
+qe_pseudo_init.o : $(realpath $(includedir)/spin_orb.mod)
+qe_pseudo_init.o : $(realpath $(includedir)/wvfct.mod)
+qe_pseudo_init.o : $(realpath $(includedir)/y_memory_alloc.mod)
+qe_pseudo_init.o : $(realpath $(includedir)/y_memory.mod)
+qexpt_p2y.o : $(realpath $(includedir)/pars.mod)
+qexsd_p2y.o : $(realpath $(includedir)/pars.mod)

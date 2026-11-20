@@ -13,10 +13,15 @@ LIBRARY=$(LIBPATH)/lib/$(LIBNAME)
 PACKAGE=$(pkgname_slepc)
 TARBALL=$(tarball_slepc)
 #
-include ../config/external_libs_commons.mk
-include ../config/external_libs_defs.mk
+include ../../config/mk/external_libs_commons.mk
+
 #
-CONFFLAGS=--prefix=$(LIBPATH)
+MAKEFLAGS = --no-print-directory
+#
+.PHONY: uncompress configure compile install all
+
+#
+CONFFLAGS=--prefix="$(LIBPATH)"
 #
 # MAIN target
 #

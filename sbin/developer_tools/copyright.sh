@@ -60,10 +60,10 @@ EOF
 #
 # STRING:
 #  # .pm .pl .m4 .sh .mk => COL=4
-#  ! .F => COL=4
+#  ! .F90 => COL=4
 #    .c .h => COL=3
 #
-file_list=`find . -type f  | grep -v bz2 | grep -E '\.F|\.pm|\.pl|\.m4|\.h|\.c|\.sh|\.mk' | grep -v '\.swp' | grep -v 'gsl_complex_math.h' | grep -v 'PARSER_math.c' | grep -v 'copyright.sh' `
+file_list=`find . -type f  | grep -v bz2 | grep -E '\.F90|\.pm|\.pl|\.m4|\.h|\.c|\.sh|\.mk' | grep -v '\.swp' | grep -v 'gsl_complex_math.h' | grep -v 'PARSER_math.c' | grep -v 'copyright.sh' `
 #
 for file in $file_list; do
  NL=`grep Copyr $file | grep YAMBO | wc -l`
@@ -71,12 +71,12 @@ for file in $file_list; do
  if [ $NL -gt 0 ]; then 
   isc=`echo $file| grep -E '\.c' |wc -l`
   ish=`echo $file| grep -E '\.h' |wc -l`
-  isF=`echo $file| grep -E '\.F' |wc -l`
+  isF=`echo $file| grep -E '\.F90' |wc -l`
   ispl=`echo $file| grep -E '\.pl' |wc -l`
   issh=`echo $file| grep -E '\.sh' |wc -l`
   if [ ${isc} != "0" ] && [ "$CHECK" == "yes" ]; then echo "$file is .c"; fi
   if [ ${ish} != "0" ] && [ "$CHECK" == "yes" ]; then echo "$file is .h"; fi
-  if [ ${isF} != "0" ] && [ "$CHECK" == "yes" ]; then echo "$file is .F"; fi
+  if [ ${isF} != "0" ] && [ "$CHECK" == "yes" ]; then echo "$file is .F90"; fi
   if [ ${issh} != "0" ] && [ "$CHECK" == "yes" ]; then echo "$file is .sh"; fi
   if [ ${ispl} != "0" ] && [ "$CHECK" == "yes" ]; then echo "$file is .pl"; fi
   if [ "$CHECK" == "yes" ]; then continue; fi

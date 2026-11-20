@@ -1,0 +1,1 @@
+objs = tdberry_driver.o tdberry_launcher.o tdberry_options_maker.o options_tdberry.o tdberry_main.o 

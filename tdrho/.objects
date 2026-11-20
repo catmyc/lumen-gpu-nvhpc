@@ -1,0 +1,1 @@
+objs = tdrho_driver.o tdrho_launcher.o tdrho_options_maker.o options_tdrho.o tdrho_main.o 
