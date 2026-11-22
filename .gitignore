@@ -144,13 +144,12 @@ autom4te.cache
 #Scripts
 ######################
 compile_yambo_gcc
-gfortran*.sh*
-nvfortran*.sh*
-ifx*.sh*
-llvm*.sh*
+gfortran*.*
+nvfortran*.*
+ifx*.*
+llvm*.*
 git_nmd.sh
 compile.sh
-gfortran_*.sh
 
 #Configuation files
 ######################
