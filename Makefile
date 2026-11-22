@@ -108,7 +108,7 @@ endif
 #
 BASIC_LIBS   = driver tools modules parser memory matrices allocations linear_algebra parallel communicate output common timing Yio io $(IO_MODE) \
                xc_functionals interface stop_and_restart wf_and_fft bz_ops coulomb
-BASIC_LIBS_LD= driver tools memory allocations communicate modules matrices linear_algebra parallel Yio io $(IO_MODE) common bz_ops parser output timing \
+BASIC_LIBS_LD= driver tools memory allocations communicate modules matrices linear_algebra parallel Yio io $(IO_MODE) io common bz_ops parser output timing \
                xc_functionals interface stop_and_restart wf_and_fft coulomb
 
 MAIN_LIBS    = $(BASIC_LIBS) interpolate qp_control setup tddft dipoles pol_function qp acfdt bse nl_response
