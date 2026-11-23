@@ -11,7 +11,7 @@
 !
 integer function io_NL(what,ID)
  !
- use pars,          ONLY:schlen,SP,IP,CR_YIO,IP_YIO
+ use pars,          ONLY:schlen,SP,DP,IP,CR_YIO,IP_YIO
  use units,         ONLY:HA2EV, AU2KWCMm2, AUT2FS
  use nl_optics,     ONLY:E_tot_t,E_ext_t,E_ks_t,NL_P_t,NL_J_t, &
 &                        n_frequencies,l_pump_and_probe
@@ -146,34 +146,34 @@ integer function io_NL(what,ID)
  ! Polarization
  ! 
 2 write (VAR_name,'(a,i4.4)') 'NL_P_freq_',i_fragment
- call io_bulk(ID_frag,VAR=trim(VAR_name),VAR_SZ=shape(NL_P_t))
- call io_bulk(ID_frag,R2=NL_P_t)
+ call io_bulk(ID_frag,VAR=trim(VAR_name),VAR_SZ=shape(NL_P_t),VAR_KIND=DP)
+ call io_bulk(ID_frag,D2=NL_P_t)
  !
  if(what=="Nonlinear_REF") goto 1
  !
  ! Current
  !
  write (VAR_name,'(a,i4.4)') 'NL_J_freq_',i_fragment
- call io_bulk(ID_frag,VAR=trim(VAR_name),VAR_SZ=shape(NL_J_t))
- call io_bulk(ID_frag,R2=NL_J_t)
+ call io_bulk(ID_frag,VAR=trim(VAR_name),VAR_SZ=shape(NL_J_t),VAR_KIND=DP)
+ call io_bulk(ID_frag,D2=NL_J_t)
  !
  ! E_ext
  ! 
  write (VAR_name,'(a,i4.4)') 'E_ext_freq_',i_fragment
- call io_bulk(ID_frag,VAR=trim(VAR_name),VAR_SZ=(/2,NE_steps,3/))
- call io_bulk(ID_frag,C2=E_ext_t)
+ call io_bulk(ID_frag,VAR=trim(VAR_name),VAR_SZ=(/2,NE_steps,3/),VAR_KIND=DP)
+ call io_bulk(ID_frag,Z2=E_ext_t)
  !
  ! E_tot
  ! 
  write (VAR_name,'(a,i4.4)') 'E_tot_freq_',i_fragment
- call io_bulk(ID_frag,VAR=trim(VAR_name),VAR_SZ=(/2,NE_steps,3/))
- call io_bulk(ID_frag,C2=E_tot_t)
+ call io_bulk(ID_frag,VAR=trim(VAR_name),VAR_SZ=(/2,NE_steps,3/),VAR_KIND=DP)
+ call io_bulk(ID_frag,Z2=E_tot_t)
  !
  ! E_ks
  ! 
  write (VAR_name,'(a,i4.4)') 'E_ks_freq_',i_fragment
- call io_bulk(ID_frag,VAR=trim(VAR_name),VAR_SZ=(/2,NE_steps,3/))
- call io_bulk(ID_frag,C2=E_ks_t)
+ call io_bulk(ID_frag,VAR=trim(VAR_name),VAR_SZ=(/2,NE_steps,3/),VAR_KIND=DP)
+ call io_bulk(ID_frag,Z2=E_ks_t)
  !
 1 call io_fragment_disconnect(ID,ID_frag)
  !

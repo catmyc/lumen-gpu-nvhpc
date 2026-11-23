@@ -104,7 +104,7 @@ end subroutine RT_Field_w_load
 subroutine RT_Field_t_to_w(i_field)
  !
  use units,          ONLY:FS2AUT
- use pars,           ONLY:SP,schlen
+ use pars,           ONLY:SP,DP,schlen
  use fields_int,     ONLY:small_a
  use fields,         ONLY:Efield
  use YPP_real_time,  ONLY:RT_conf,ElField,RT_time
@@ -124,9 +124,9 @@ subroutine RT_Field_t_to_w(i_field)
  !
  do i_t=1,RT_conf%T_n_steps
    Field_time=RT_time(i_t)-Efield(i_field)%t_initial
-   ElField%F_t(i_t,1:2) =small_a(Field_time,dT,Efield(i_field),0)
-   ElField%F_t(i_t,3:4) =small_a(Field_time,dT,Efield(i_field),1)
-   ElField%F_t(i_t,5:6) =small_a(Field_time,dT,Efield(i_field),2)
+   ElField%F_t(i_t,1:2) =small_a(real(Field_time,DP),real(dT,DP),Efield(i_field),0)
+   ElField%F_t(i_t,3:4) =small_a(real(Field_time,DP),real(dT,DP),Efield(i_field),1)
+   ElField%F_t(i_t,5:6) =small_a(real(Field_time,DP),real(dT,DP),Efield(i_field),2)
  enddo
  !
  call RT_print_Elfield(1,"time",Elfield)
@@ -142,7 +142,7 @@ subroutine RT_print_Elfield(i_field,mode,Elfield)
  !
  use units,          ONLY:FS2AUT
  use YPP_real_time,  ONLY:RT_conf,OBS_el
- use pars,           ONLY:SP,schlen
+ use pars,           ONLY:SP,DP,schlen
  use stderr,         ONLY:intc
  use com,            ONLY:com_path
  !

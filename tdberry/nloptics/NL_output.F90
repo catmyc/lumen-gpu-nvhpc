@@ -7,14 +7,13 @@
 !
 subroutine NL_output(i_time,i_run)
  !
- use pars,         ONLY:SP,schlen,pi
+ use pars,         ONLY:SP,DP,schlen,pi
  use units,        ONLY:FS2AUT,HA2EV,SPEED_OF_LIGHT
- use fields,       ONLY:A_tot,A_ext
  use com,          ONLY:msg,of_open_close
  use stderr,       ONLY:intc
  use real_time,    ONLY:NE_steps,RT_step
  use nl_optics,    ONLY:NL_er,NL_estep,VERB_LOW,NL_verbosity,NL_J,l_eval_CURRENT,NL_P,NL_desc, &
-&                       l_pump_and_probe,loop_on_angles,loop_on_frequencies,n_angles 
+&                       l_pump_and_probe,loop_on_angles,loop_on_frequencies,n_angles,NL_A_ext,NL_A_tot 
  use interfaces,   ONLY:DESC_write
  !
  implicit none
@@ -25,7 +24,8 @@ subroutine NL_output(i_time,i_run)
  !
  character(schlen)  :: file_name(4),short_file_name(4)
  character(schlen)  :: headings(4,10)
- real(SP)           :: data_to_dump(4,11),angle
+ real(SP)           :: angle
+ real(DP)           :: data_to_dump(4,11) ! observables are written in double precision
  integer            :: n_files,n_headings(4),i_f
  !
  if(NL_verbosity==VERB_LOW) return
@@ -96,20 +96,20 @@ subroutine NL_output(i_time,i_run)
  !
  ! Write data on files
  !
- data_to_dump(:,1)=RT_step*(i_time-1._SP)/FS2AUT
+ data_to_dump(:,1)=real(RT_step,DP)*real(i_time-1,DP)/real(FS2AUT,DP)
  !
- data_to_dump(1,2:4) =real(A_ext%vecpot(:))
- data_to_dump(1,5:7) =real(A_ext%vecpot_vel(:))
- data_to_dump(1,8:10)=real(A_ext%vecpot_acc(:))
+ data_to_dump(1,2:4) =real(NL_A_ext%vecpot(:),DP)
+ data_to_dump(1,5:7) =real(NL_A_ext%vecpot_vel(:),DP)
+ data_to_dump(1,8:10)=real(NL_A_ext%vecpot_acc(:),DP)
  !
- data_to_dump(2,2:4) =real(NL_P(1:3))
- data_to_dump(2,5:7) =real(NL_P(4:6))
+ data_to_dump(2,2:4) =real(NL_P(1:3),DP)
+ data_to_dump(2,5:7) =real(NL_P(4:6),DP)
  !
- data_to_dump(3,2:4) =-real(A_tot%vecpot_vel(:))/SPEED_OF_LIGHT
+ data_to_dump(3,2:4) =-real(NL_A_tot%vecpot_vel(:),DP)/real(SPEED_OF_LIGHT,DP)
  !
  if(l_eval_CURRENT) then
-   data_to_dump(4,2:4) =real(NL_J(1:3))
-   data_to_dump(4,5:7) =real(NL_J(4:6))
+   data_to_dump(4,2:4) =real(NL_J(1:3),DP)
+   data_to_dump(4,5:7) =real(NL_J(4:6),DP)
  endif
  !
  do i_f=1,n_files

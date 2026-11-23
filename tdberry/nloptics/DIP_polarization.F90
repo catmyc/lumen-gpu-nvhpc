@@ -7,7 +7,7 @@
 !                  
 subroutine DIP_polarization(Xen,Xk,V_bands,Polarization)
  !
- use pars,           ONLY:SP,cI
+ use pars,           ONLY:SP,DP,cI
  use electrons,      ONLY:n_sp_pol,levels
  use D_lattice,      ONLY:DL_vol
  use R_lattice,      ONLY:bz_samp
@@ -20,8 +20,8 @@ subroutine DIP_polarization(Xen,Xk,V_bands,Polarization)
  implicit none           
  type(bz_samp), intent(in)  :: Xk
  type(levels),  intent(in)  :: Xen
- complex(SP),   intent(in)  :: V_bands(NL_bands(2),maxval(Xen%nbf),QP_nk,n_sp_pol)
- complex(SP),   intent(out) :: Polarization(3)
+ complex(DP),   intent(in)  :: V_bands(NL_bands(2),maxval(Xen%nbf),QP_nk,n_sp_pol)
+ complex(DP),   intent(out) :: Polarization(3)
  !
  ! Evaluate polarization in terms of dipoles only
  ! for testing porpouses

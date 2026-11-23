@@ -13,7 +13,7 @@ subroutine Build_tilde_vbands(en,Xk,ikbz,i_sp,istep,id_red,V_bands,V_tilde)
  ! Build the \tilde Valence bands as defined in Eq. 53 of
  ! PRB 69, 085106 (2004), in terms of Kohn-Sham orbitals
  !
- use pars,           ONLY:SP,cZERO,cONE
+ use pars,           ONLY:SP,DP,cZERO=>cZERO_DP,cONE=>cONE_DP
  use electrons,      ONLY:levels
  use electric,       ONLY:Sm1_plus,Sm1_minus
  use QP_m,           ONLY:QP_nk
@@ -31,13 +31,13 @@ subroutine Build_tilde_vbands(en,Xk,ikbz,i_sp,istep,id_red,V_bands,V_tilde)
  integer,      intent(in)      :: i_sp
  integer,      intent(in)      :: istep
  integer,      intent(in)      :: id_red
- complex(SP),  intent(in)      :: V_bands(H_ref_bands(2),en%nbf(i_sp),QP_nk)
- complex(SP),  intent(out)     :: V_tilde(en%nbf(i_sp),H_ref_bands(1):H_ref_bands(2),2)
+ complex(DP),  intent(in)      :: V_bands(H_ref_bands(2),en%nbf(i_sp),QP_nk)
+ complex(DP),  intent(out)     :: V_tilde(en%nbf(i_sp),H_ref_bands(1):H_ref_bands(2),2)
  !
  ! Work Space
  !
  integer :: i2,iv1,im,idx(3),id,ikp,ikm,ikm_ibz,ikp_ibz,nbf
- complex(SP) :: tmp_Vp(H_ref_bands(1):H_ref_bands(2),en%nbf(i_sp)),tmp_Vm(H_ref_bands(1):H_ref_bands(2),en%nbf(i_sp))
+ complex(DP) :: tmp_Vp(H_ref_bands(1):H_ref_bands(2),en%nbf(i_sp)),tmp_Vm(H_ref_bands(1):H_ref_bands(2),en%nbf(i_sp))
  !
  V_tilde=cZERO
  tmp_Vm =cZERO
@@ -76,11 +76,11 @@ subroutine Build_tilde_vbands(en,Xk,ikbz,i_sp,istep,id_red,V_bands,V_tilde)
  ! i,j indexes on all bands CMR basis
  !
  call M_by_M_omp('N','N',H_ref_nbands,nbf,H_ref_bands(2),cONE,  &
-&  DIP_S(H_ref_bands(1):,:,id_red+(istep-1)*3,ikbz,i_sp),H_ref_nbands, &
+&  cmplx(DIP_S(H_ref_bands(1):,:,id_red+(istep-1)*3,ikbz,i_sp),kind=DP),H_ref_nbands, &
 &  V_bands(:,:nbf,ikp_ibz),H_ref_bands(2),cZERO,tmp_Vp(H_ref_bands(1):,:nbf),H_ref_nbands)
  !
  call M_by_M_omp('C','N',H_ref_nbands,nbf,H_ref_bands(2),cONE,  &
-&  DIP_S(:,H_ref_bands(1):,id_red+(istep-1)*3,ikm ,i_sp),H_ref_bands(2), &
+&  cmplx(DIP_S(:,H_ref_bands(1):,id_red+(istep-1)*3,ikm ,i_sp),kind=DP),H_ref_bands(2), &
 &  V_bands(:,:nbf,ikm_ibz),H_ref_bands(2),cZERO,tmp_Vm(H_ref_bands(1):,:nbf),H_ref_nbands)
  !
  ! Eq. (53) in PRB 69, 085106 (2004), derived in appendix (C), see eq. C(11)

@@ -43,6 +43,18 @@ module com_interfcs
      character(lchlen), optional :: MSG_string
    end subroutine
    !
+   subroutine msg_reals_vector_int_DP(how,mesg,val,after_msg,USE_TABS,INDENT,EXT_FORMAT,MSG_string)
+     use pars,     ONLY:DP,lchlen
+     character(*)                :: how
+     character(*)                :: mesg
+     real(DP)                    :: val(:)
+     character(*),      optional :: after_msg
+     logical,           optional :: USE_TABS
+     integer,           optional :: INDENT
+     logical,           optional :: EXT_FORMAT
+     character(lchlen), optional :: MSG_string
+   end subroutine
+   !
    function composed_fmt(basic_fmt,n,USE_TABS,INDENT)
      use pars,   ONLY:lchlen
      character(lchlen) :: composed_fmt 

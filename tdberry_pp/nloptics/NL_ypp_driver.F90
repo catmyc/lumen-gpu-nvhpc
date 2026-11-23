@@ -12,7 +12,7 @@
 subroutine NL_ypp_driver(en,k)
  !
  use YPP_real_time,  ONLY:X_order,RT_conf,RT_time,Pol,l_skip_OBS_IO,Pump_path
- use pars,           ONLY:SP,pi,lchlen,cZERO
+ use pars,           ONLY:SP,DP,pi,lchlen,cZERO
  use units,          ONLY:HA2EV,AUT2FS
  use R_lattice,      ONLY:bz_samp
  use electrons,      ONLY:levels
@@ -40,8 +40,13 @@ subroutine NL_ypp_driver(en,k)
  integer  :: i_f,i_d,i_order
  character(9) :: dbname
  real(SP) :: W_step,T_period,time_range_save(2)
- real(SP),    allocatable  :: RT_P_probe(:,:,:),Harmonic_Frequency(:,:),Probe_frequency(:),Probe_versors(:,:)
- complex(SP), allocatable  :: X_effective(:,:,:),Susceptibility(:,:,:)
+ real(SP),    allocatable  :: Probe_frequency(:),Probe_versors(:,:)
+ !
+ ! Mixed precision: the polarization from tdberry and the extraction of the
+ ! response functions are in double precision
+ !
+ real(DP),    allocatable  :: RT_P_probe(:,:,:),Harmonic_Frequency(:,:)
+ complex(DP), allocatable  :: X_effective(:,:,:),Susceptibility(:,:,:)
  logical  :: Probe_consistency_error,l_print_pwr_spectrum
  type(ext_field)   :: Efield_probe
  logical, allocatable :: runs_ok(:)
@@ -95,7 +100,7 @@ subroutine NL_ypp_driver(en,k)
  Probe_frequency=0._SP
  !
  YAMBO_ALLOC(RT_P_probe,(NE_steps,n_runs,3))
- RT_P_probe=0._SP
+ RT_P_probe=0._DP
  !
  allocate(runs_ok(n_runs))
  runs_ok=.true.
@@ -181,10 +186,11 @@ subroutine NL_ypp_driver(en,k)
      YAMBO_ALLOC(Harmonic_Frequency,(0:X_order,n_runs))
      !
      do i_order=0,X_order
-       Harmonic_Frequency(i_order,:)=real(i_order,SP)*Probe_Frequency(:)
+       Harmonic_Frequency(i_order,:)=real(i_order,DP)*real(Probe_Frequency(:),DP)
      enddo
      !
-     call msg('s',' Harmonic frequencies        ',(/minval(Harmonic_Frequency),maxval(Harmonic_Frequency)/)*HA2EV,"[eV]")
+     call msg('s',' Harmonic frequencies        ',&
+&             (/real(minval(Harmonic_Frequency),SP),real(maxval(Harmonic_Frequency),SP)/)*HA2EV,"[eV]")
      !
      ! Find the Fourier coefficients by inversion
      !
@@ -201,7 +207,7 @@ subroutine NL_ypp_driver(en,k)
        T_period=T_range_nl(1,i_f)
        !
        do i_d = 1,3
-         call RT_coefficients_Inversion(X_order+1,X_order+1,RT_P_probe(:,i_f,i_d),X_effective(0:,i_f,i_d),&
+         call RT_coefficients_Inversion_DP(X_order+1,X_order+1,RT_P_probe(:,i_f,i_d),X_effective(0:,i_f,i_d),&
 &                                     Harmonic_Frequency(0:,i_f),T_period)
        end do
        !
@@ -284,7 +290,8 @@ subroutine NL_ypp_driver(en,k)
      !
      character(schlen) :: X_file_name
      integer           :: i_fp,i_dsc
-     real(SP)          :: Unit_of_Measure,VALUEs(11),angle
+     real(SP)          :: Unit_of_Measure,angle
+     real(DP)          :: VALUEs(11)
      integer           :: f_indx(max_n_of_paths),n_headings
      character(schlen) :: headings(11,0:X_order),oexp
      !
@@ -372,12 +379,14 @@ subroutine NL_ypp_driver(en,k)
      !
      character(schlen) :: X_file_name
      integer           :: i_fp,i_dsc
-     real(SP)          :: Unit_of_Measure,VALUEs(11)
+     real(SP)          :: Unit_of_Measure,freq_sorted(n_runs)
+     real(DP)          :: VALUEs(11)
      integer           :: f_indx(max_n_of_paths),n_headings
      character(schlen) :: headings(11,0:X_order),oexp
      !
      Harmonic_Frequency(1,:)=Probe_Frequency(:)
-     call sort(Harmonic_Frequency(1,:),indx=f_indx(:n_frequencies))
+     freq_sorted=Probe_Frequency(:)
+     call sort(freq_sorted,indx=f_indx(:n_frequencies))
      !
      n_headings=7
      !
@@ -451,7 +460,7 @@ subroutine NL_ypp_driver(en,k)
      !
      RT_conf%T_range=time_range_save
      !
-     T_range_nl = EtoT(E=Harmonic_Frequency(i_n,i_f))
+     T_range_nl = EtoT(E=real(Harmonic_Frequency(i_n,i_f),SP))
      !
      RT_conf%T_range(2)  = RT_conf%T_range(1)+ T_range_nl
      !

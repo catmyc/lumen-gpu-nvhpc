@@ -6,20 +6,20 @@
 ! Authors (see AUTHORS file for details): AC MG 
 !
 subroutine EXP_step(K_out,V_in,H_in,I_in,nbf,dT)
-  use pars,           ONLY:SP,cZERO
+  use pars,           ONLY:SP,DP,cZERO=>cZERO_DP
   use nl_optics,      ONLY:NL_bands
   implicit none
   integer,     intent(in)  :: nbf
-  complex(SP), intent(in)  :: V_in(NL_bands(2),nbf)
-  complex(SP), intent(out) :: K_out(NL_bands(2),nbf)
-  complex(SP), intent(in)  :: H_in(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2))
-  complex(SP), intent(in)  :: I_in(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2))
-  real(SP),    intent(in)  :: dT
+  complex(DP), intent(in)  :: V_in(NL_bands(2),nbf)
+  complex(DP), intent(out) :: K_out(NL_bands(2),nbf)
+  complex(DP), intent(in)  :: H_in(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2))
+  complex(DP), intent(in)  :: I_in(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2))
+  real(DP),    intent(in)  :: dT
   !
   ! Work Space
   !
-  complex(SP)  :: U(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2))
-  complex(SP)  :: H(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2))
+  complex(DP)  :: U(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2))
+  complex(DP)  :: H(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2))
   !
   ! H and U=exp(-i*dt*H) are band-independent: compute once, then
   ! apply to all bands at once via a single matrix-matrix multiply (ZGEMM).

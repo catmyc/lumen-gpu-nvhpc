@@ -11,7 +11,7 @@ subroutine io_bulk(ID,VAR,VAR_SZ,I0,I1,I2,I3,I4,I5,&
                    &             C0,C1,C2,C3,C4,C5,&
                    &             Z0,Z1,Z2,Z3,Z4,Z5,&
                    &             L0,L1,L2,L3,L4,   &
-                   &                            IPOS)
+                   &                            IPOS,VAR_KIND)
  !
  use netcdf
  use pars,          ONLY:SP,DP,LP,nf90_SP
@@ -25,6 +25,7 @@ subroutine io_bulk(ID,VAR,VAR_SZ,I0,I1,I2,I3,I4,I5,&
  integer      :: ID, nf_error
  character(*),optional :: VAR
  integer,     optional :: VAR_SZ(:),IPOS(:)
+ integer,     optional :: VAR_KIND ! SP (default) or DP: kind of the netcdf variable
  integer,     optional :: I0,I1(:),I2(:,:),I3(:,:,:),I4(:,:,:,:),I5(:,:,:,:,:)
  real(SP),    optional :: R0,R1(:),R2(:,:),R3(:,:,:),R4(:,:,:,:),R5(:,:,:,:,:)
  real(DP),    optional :: D0,D1(:),D2(:,:),D3(:,:,:),D4(:,:,:,:),D5(:,:,:,:,:)
@@ -41,7 +42,7 @@ subroutine io_bulk(ID,VAR,VAR_SZ,I0,I1,I2,I3,I4,I5,&
  real(SP), pointer    :: RC0(:),RC1(:,:),RC2(:,:,:),RC3(:,:,:,:),RC4(:,:,:,:,:),RC5(:,:,:,:,:,:)
  real(DP), pointer    :: RZ0(:),RZ1(:,:),RZ2(:,:,:),RZ3(:,:,:,:),RZ4(:,:,:,:,:),RZ5(:,:,:,:,:,:)
  integer, allocatable :: var_dim(:),ipos_loc(:),isize_loc(:)
- integer              :: j1,dims,dims_db
+ integer              :: j1,dims,dims_db,nf90_kind
  integer, allocatable :: var_dim_db(:)
 #if defined _HDF5_COMPRESSION
  integer              :: shuffle,deflate,deflate_level
@@ -71,7 +72,11 @@ subroutine io_bulk(ID,VAR,VAR_SZ,I0,I1,I2,I3,I4,I5,&
        if (fat_log) call warning(' Overwriting variable '//trim(VAR)//' in file '//trim(io_file(ID)))
        deallocate(var_dim_db)
      endif
-     if (nf_error/=NF90_NOERR) nf_error=nf90_def_var(io_unit(ID),VAR,nf90_SP,var_dim,io_netcdf_var(ID,1)) 
+     nf90_kind=nf90_SP
+     if (present(VAR_KIND)) then
+       if (VAR_KIND==DP) nf90_kind=nf90_double
+     endif
+     if (nf_error/=NF90_NOERR) nf_error=nf90_def_var(io_unit(ID),VAR,nf90_kind,var_dim,io_netcdf_var(ID,1)) 
      call netcdf_call(nf_error,ID,VAR=VAR)
 #if defined _HDF5_COMPRESSION
      shuffle=0

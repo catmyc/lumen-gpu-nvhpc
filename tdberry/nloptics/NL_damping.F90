@@ -19,7 +19,7 @@ subroutine NL_damping(E,ik,i_sp_pol,dG_lesser,I_relax)
  !
  ! Output: I_relax
  !
- use pars,           ONLY:SP,cI,rZERO
+ use pars,           ONLY:SP,DP,cI,rZERO
  use zeros,          ONLY:zero_dfl
  use parallel_m,     ONLY:PAR_Xk_nibz,PAR_Xk_ibz_index
  use electrons,      ONLY:levels,n_sp_pol,spin_occ
@@ -32,13 +32,13 @@ subroutine NL_damping(E,ik,i_sp_pol,dG_lesser,I_relax)
  !                      
  type(levels), intent(in)  :: E
  integer,      intent(in)  :: ik,i_sp_pol
- complex(SP),  intent(in)  :: dG_lesser(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2),QP_nk,n_sp_pol)
- complex(SP),  intent(out) :: I_relax(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2),PAR_Xk_nibz,n_sp_pol)
+ complex(DP),  intent(in)  :: dG_lesser(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2),QP_nk,n_sp_pol)
+ complex(DP),  intent(inout) :: I_relax(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2),PAR_Xk_nibz,n_sp_pol)
  !
  ! Working Space
  !
  integer          :: i1,i2,ik_mem
- real(SP)         :: Gamma_ij
+ real(DP)         :: Gamma_ij
  !
  ! Damping
  !=========

@@ -14,7 +14,7 @@
 subroutine NL_average_operator(O_VALUE,V_VALUE,O_REAL,O_MATRIX,&
 &                              V_MATRIX,PV_MATRIX,V_bands,dG,k,en,TRANS,nK_mem)
  !
- use pars,           ONLY:SP,cZERO,cONE,cI
+ use pars,           ONLY:SP,DP,cZERO,cZERO_DP,cONE_DP,cI_DP
  use nl_optics,      ONLY:NL_bands,NL_nbands
  use R_lattice,      ONLY:bz_samp,nXkibz 
  use QP_m,           ONLY:QP_nk
@@ -34,22 +34,23 @@ subroutine NL_average_operator(O_VALUE,V_VALUE,O_REAL,O_MATRIX,&
  !
  ! Optionals
  !
- complex(SP),     optional, intent(out):: O_VALUE,V_VALUE(3)
+ complex(DP),     optional, intent(out):: O_VALUE,V_VALUE(3)
  complex(SP),     optional, intent(in) :: PV_MATRIX(3,NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2),nK_mem,n_sp_pol)
  complex(SP),     optional, intent(in) ::  V_MATRIX(3,NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2),nK_mem,n_sp_pol)
  complex(SP),     optional, intent(in) ::  O_MATRIX(  NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2),nK_mem,n_sp_pol)
  real(SP),        optional, intent(in) :: O_REAL(fft_size,n_spin)
- complex(SP),     optional, intent(in) :: V_bands(NL_bands(2),maxval(en%nbf),QP_nk, n_sp_pol)
+ complex(DP),     optional, intent(in) :: V_bands(NL_bands(2),maxval(en%nbf),QP_nk, n_sp_pol)
  complex(SP),     optional, intent(in) :: dG(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2),nXkibz)
  logical,         optional, intent(in) :: TRANS
  !
  ! Work Space
  !
  integer     :: ib,ibp,ik,NL_bands2,ik_ibz,i_sp_pol,OUTPUT_dim,i_dir,iv
- complex(SP) :: Hk(3,NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2)),VALUE_tmp(3), &
-&               Hk_tmp(NL_bands(2),NL_bands(2)),                                    &
+ complex(SP) :: Hk_tmp(NL_bands(2),NL_bands(2)),                                    &
 &               Hk_vec_tmp(3,NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2))
- complex(SP)  :: V_tmp(NL_nbands)
+ ! The average is done in double precision (V_bands are DP)
+ complex(DP) :: Hk(3,NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2)),VALUE_tmp(3)
+ complex(DP)  :: V_tmp(NL_nbands)
  character(1) :: op
  !
  OUTPUT_dim=0
@@ -60,8 +61,8 @@ subroutine NL_average_operator(O_VALUE,V_VALUE,O_REAL,O_MATRIX,&
  if (OUTPUT_dim==0) call error('RT_average_operator: not a valid call')
  !
  NL_bands2=NL_nbands**2
- if (OUTPUT_dim==1) O_VALUE=cZERO
- if (OUTPUT_dim==3) V_VALUE=cZERO
+ if (OUTPUT_dim==1) O_VALUE=cZERO_DP
+ if (OUTPUT_dim==3) V_VALUE=cZERO_DP
  !
  op='N'
  if(present(TRANS)) op='T'
@@ -72,8 +73,8 @@ subroutine NL_average_operator(O_VALUE,V_VALUE,O_REAL,O_MATRIX,&
    ! 
    if (.not.PAR_IND_Xk_ibz%element_1D(ik_ibz)) cycle   
    !
-   Hk       =cZERO
-   VALUE_tmp=cZERO
+   Hk       =cZERO_DP
+   VALUE_tmp=cZERO_DP
    !
    call make_Hk_matrix(ik_ibz,i_sp_pol)
    !
@@ -85,15 +86,15 @@ subroutine NL_average_operator(O_VALUE,V_VALUE,O_REAL,O_MATRIX,&
      if(present(V_bands)) then
        !
        do iv=1,en%nbf(i_sp_pol)
-         call M_by_V_omp(op,NL_nbands,NL_nbands,cONE,Hk(i_dir,:,:),NL_nbands,V_bands(NL_bands(1):,iv,ik_ibz,i_sp_pol) &
-&               ,1,cZERO,V_tmp,1)
+         call M_by_V_omp(op,NL_nbands,NL_nbands,cONE_DP,Hk(i_dir,:,:),NL_nbands,V_bands(NL_bands(1):,iv,ik_ibz,i_sp_pol) &
+&               ,1,cZERO_DP,V_tmp,1)
          VALUE_tmp(i_dir)=VALUE_tmp(i_dir)+spin_occ*Vstar_dot_V_omp(NL_nbands,V_bands(NL_bands(1):,iv,ik_ibz,i_sp_pol),V_tmp) 
        enddo
      else if(present(dG)) then
        	 if(op=='T') then
-           VALUE_tmp(i_dir)=-cI*Vstar_dot_V_omp(NL_bands2,transpose(Hk(i_dir,:,:)),dG(:,:,ik_ibz))
+           VALUE_tmp(i_dir)=-cI_DP*sum(conjg(transpose(Hk(i_dir,:,:)))*dG(:,:,ik_ibz))
 	 else
-           VALUE_tmp(i_dir)=-cI*Vstar_dot_V_omp(NL_bands2,Hk(i_dir,:,:),dG(:,:,ik_ibz))
+           VALUE_tmp(i_dir)=-cI_DP*sum(conjg(Hk(i_dir,:,:))*dG(:,:,ik_ibz))
 	 endif
      endif
      !

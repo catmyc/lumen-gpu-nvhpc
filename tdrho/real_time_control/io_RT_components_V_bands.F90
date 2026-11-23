@@ -23,7 +23,7 @@
 !
 subroutine io_RT_components_V_bands(ID,T_size)
  !
- use pars,           ONLY:SP,schlen
+ use pars,           ONLY:SP,DP,schlen
  use drivers,        ONLY:l_nl_p_and_p
  use iso_c_binding,  ONLY:C_LOC,C_F_POINTER
  use IO_m,           ONLY:read_is_on,write_is_on
@@ -42,7 +42,7 @@ subroutine io_RT_components_V_bands(ID,T_size)
  integer           :: VAR_SZ(6),IPOS(6),nbf
  character(schlen) :: dim_names(6)
  !complex(SP),pointer :: tmp_link(:,:,:,:,:)
- complex(SP)       :: tmp_var(RT_nbands,maxval(n_full_bands),QP_nk,n_sp_pol,1)
+ complex(DP)       :: tmp_var(RT_nbands,maxval(n_full_bands),QP_nk,n_sp_pol,1)
  !
  ! Setup
  !=======
@@ -64,7 +64,7 @@ subroutine io_RT_components_V_bands(ID,T_size)
  if( NE_i_time==NE_i_start_time .or. .not.l_nl_p_and_p) then
    if (SAVE_Vb_history.or.SAVE_Vb_floquet) VAR_SZ(6)    = NF90_UNLIMITED
    !call def_variable_bulk(ID,"V_bands",4,VAR_SZ,SP,dim_names=dim_names,par_io_kind='collective',silent=.true.)
-   call def_variable_bulk(ID,"V_bands",4,VAR_SZ,SP,dim_names=dim_names,silent=.true.)
+   call def_variable_bulk(ID,"V_bands",4,VAR_SZ,DP,dim_names=dim_names,silent=.true.)
    VAR_SZ(6)    = T_size
  endif
  !
@@ -76,7 +76,7 @@ subroutine io_RT_components_V_bands(ID,T_size)
  !nullify(tmp_link)
  !
  if (write_is_on(ID)) tmp_var(:,:,:,:,1) = V_bands(RT_bands(1):RT_bands(2),1:nbf,1:QP_nk,1:n_sp_pol)
- call io_variable_bulk(ID,4,C5=tmp_var,IPOS=IPOS)
+ call io_variable_bulk(ID,4,Z5=tmp_var,IPOS=IPOS)
  if (read_is_on(ID)) V_bands(RT_bands(1):RT_bands(2),1:nbf,1:QP_nk,1:n_sp_pol) = tmp_var(:,:,:,:,1)
  !
 end subroutine io_RT_components_V_bands

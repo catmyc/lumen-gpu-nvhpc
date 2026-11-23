@@ -17,7 +17,7 @@ subroutine NL_X_LRR_real_field(en)
  !
  use YPP_real_time,  ONLY:RT_conf,Use_FFT,l_force_min_damp,RT_time,Pol,Curr,ElField,&
 &                         OBS_el_free,X_kind,N_pumps
- use pars,           ONLY:SP,pi,cI,cZERO,schlen
+ use pars,           ONLY:DP,SP,pi,cI,cZERO,schlen
  use units,          ONLY:HA2EV
  use electrons,      ONLY:levels
  use vec_operate,    ONLY:v_norm
@@ -93,8 +93,8 @@ subroutine NL_X_LRR_real_field(en)
  do i_t=1,RT_conf%T_n_steps
    !
    Field_time=RT_time(i_t)-Efield(i_Probe)%t_initial
-   A_of_t =small_a(Field_time,RT_conf%delta_T,Efield(i_Probe),0)
-   E_of_t =small_a(Field_time,RT_conf%delta_T,Efield(i_Probe),1)
+   A_of_t =small_a(real(Field_time,DP),real(RT_conf%delta_T,DP),Efield(i_Probe),0)
+   E_of_t =small_a(real(Field_time,DP),real(RT_conf%delta_T,DP),Efield(i_Probe),1)
    theta  =theta_function(Field_time,RT_time(2)-RT_time(1),0)
    delta  =theta_function(Field_time,RT_time(2)-RT_time(1),1)
    !

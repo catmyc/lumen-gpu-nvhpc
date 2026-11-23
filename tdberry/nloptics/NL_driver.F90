@@ -11,9 +11,10 @@
 !
 subroutine NL_driver(E,X,Xw,k,q,Dip)
  !
- use pars,           ONLY:pi,SP,cZERO,cONE,schlen
+ use pars,           ONLY:pi,SP,DP,cZERO,cONE,cZERO_DP,cONE_DP,schlen
  use vec_operate,    ONLY:axis_rotation
  use com,            ONLY:msg
+ use stderr,         ONLY:set_real_printed_length
  use drivers,        ONLY:l_use_Hxc_collisions
  use QP_m,           ONLY: QP_ng_SH,QP_ng_Sx 
  use LIVE_t,         ONLY:live_timing 
@@ -63,7 +64,8 @@ subroutine NL_driver(E,X,Xw,k,q,Dip)
  integer           :: i_f,i1,i_sp_pol,wf_ng_save,io_err,ik,ik_mem,my_runs
  character(schlen) :: l_message
  logical           :: l_dynamics_is_over
- real(SP)          :: OBSERVABLES(25),Time,angle
+ real(SP)          :: OBSERVABLES(25),angle
+ real(DP)          :: Time ! time in double precision
  !
  ! In Non-Linear NL_bands always equal to RT_bands
  ! ==============================================
@@ -229,21 +231,10 @@ subroutine NL_driver(E,X,Xw,k,q,Dip)
  call NL_start_and_restart(E,k,Dip)
  !
  !
- if(eval_OSCLL) then
-   !      
-   ! If I use oscillators I store the equilibrium part of long-range SEX
-   !
-   Sigma_SEX_EQ=cZERO
-   !
-   do ik=1,QP_nk
-     if (.not.PAR_IND_Xk_ibz%element_1D(ik)) cycle
-     ik_mem=PAR_Xk_ibz_index(ik)
-     do i_sp_pol=1,n_sp_pol
-       call OSCLL_compose_vbands(V_bands,Sigma_SEX_EQ(:,:,i_sp_pol,ik_mem),k,q,E,ik,i_sp_pol) 
-     enddo
-   enddo
-   !
- endif
+ ! Note: with the oscillators (LSEX/LHF) the equilibrium part of Sigma is not needed anymore:
+ ! OSCLL_compose_vbands computes directly Sigma[V]-Sigma[V_eq] from delta V (mixed precision)
+ !
+ if(eval_OSCLL) Sigma_SEX_EQ=cZERO
  !
  ! Check if calculation was already done
  ! =====================================
@@ -262,6 +253,10 @@ subroutine NL_driver(E,X,Xw,k,q,Dip)
  ! Initialize IO
  ! ==================
  call NL_databases_IO(0,'write')
+ !
+ ! Wider columns in the output files: polarization and current are written in double precision
+ !
+ call set_real_printed_length(og_length=22)
  !
  ! Start-Up & Timing
  !===================
@@ -291,9 +286,9 @@ subroutine NL_driver(E,X,Xw,k,q,Dip)
      !
      ! Re-initialization
      ! ================
-     V_bands=cZERO
+     V_bands=cZERO_DP
      do i_sp_pol=1,n_sp_pol
-       forall (i1=1:E%nbf(n_sp_pol)) V_bands(i1,i1,:,i_sp_pol)=cONE
+       forall (i1=1:E%nbf(n_sp_pol)) V_bands(i1,i1,:,i_sp_pol)=cONE_DP
      enddo
      !
    endif
@@ -313,9 +308,10 @@ subroutine NL_driver(E,X,Xw,k,q,Dip)
    do while(.not.l_dynamics_is_over)
      !
      NE_i_time=NE_i_time+1
-     NE_time=real(NE_i_time-1,SP)*RT_step
+     Time   =real(NE_i_time-1,DP)*real(RT_step,DP)
+     NE_time=real(Time,SP)
      !
-     call NL_Hamiltonian(E,k,q,X(1),NE_time,V_bands)
+     call NL_Hamiltonian(E,k,q,X(1),Time,V_bands)
      !
      ! I evaluate current after the Hamiltonian because I need
      ! time-dependent overlaps Sm1_plus, and Sm1_mins
@@ -343,8 +339,8 @@ subroutine NL_driver(E,X,Xw,k,q,Dip)
      !
      ! Store Variables
      !
-     NL_P_t (NE_i_time,:)=real(NL_P(1:3),SP)
-     NL_J_t (NE_i_time,:)=real(NL_J(1:6),SP)
+     NL_P_t (NE_i_time,:)=real(NL_P(1:3),DP)
+     NL_J_t (NE_i_time,:)=real(NL_J(1:6),DP)
      E_ext_t(NE_i_time,:)=E_ext
      E_tot_t(NE_i_time,:)=E_tot
      E_ks_t (NE_i_time,:)=E_ks

@@ -27,7 +27,7 @@ subroutine FL_Hamiltonian(E,k,q,FL_V_bands,w0,iter_num)
  !
  ! Add diagonal part
  !                                        
- use pars,           ONLY:SP,cZERO,pi,cONE,cI,rZERO
+ use pars,           ONLY:SP,DP,cZERO,pi,cONE,cI,rZERO
  use units,          ONLY:SPEED_OF_LIGHT,HA2EV,AUT2FS
  use electrons,      ONLY:levels,n_sp_pol,n_spin
  use R_lattice,      ONLY:bz_samp
@@ -106,7 +106,8 @@ subroutine FL_Hamiltonian(E,k,q,FL_V_bands,w0,iter_num)
        !
        do i_t=1,n_tot_extra_modes
          !
-         call NL_build_valence_bands(E,FL_V_bands_time(:,i_t,:,:,:),VAL_BANDS,NL_bands(1))
+         ! (NL_build_valence_bands takes double precision bands, see mixed-precision tdberry)
+         call NL_build_valence_bands(E,cmplx(FL_V_bands_time(:,i_t,:,:,:),kind=DP),VAL_BANDS,NL_bands(1))
          !
          call el_density_vbands(E,k,FL_delta_rho(:,i_t),VAL_BANDS)
          !
@@ -154,7 +155,7 @@ subroutine FL_Hamiltonian(E,k,q,FL_V_bands,w0,iter_num)
    call FL_build_valence_bands(E,k,FL_V_bands,FL_V_bands_time)
    do i_t=1,n_tot_extra_modes
      !
-     call NL_build_dG_lesser(E,FL_V_bands_time(:,i_t,:,:,:),&
+     call NL_build_dG_lesser(E,cmplx(FL_V_bands_time(:,i_t,:,:,:),kind=DP),&
 &    FL_dG_time(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2),:,i_t))
      !
    enddo

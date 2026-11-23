@@ -8,7 +8,8 @@
 module com
  !
  use pars,          ONLY:DP,SP,lchlen,schlen,max_n_ofs,max_open_ofs,n_max_jobstr,msg_len
- use com_interfcs,  ONLY:msg_characters_vector_int,msg_integers_vector_int,msg_reals_vector_int
+ use com_interfcs,  ONLY:msg_characters_vector_int,msg_integers_vector_int,msg_reals_vector_int,&
+&                         msg_reals_vector_int_DP
  !
  implicit none
  !
@@ -96,6 +97,9 @@ module com
    &                msg_character,msg_characters_vector,&
    &                msg_integer,  msg_integers_vector,  &
    &                msg_real,     msg_reals_vector
+#if !defined _DOUBLE
+   module procedure msg_real_DP,  msg_reals_vector_DP
+#endif
  end interface
  !
  contains
@@ -211,6 +215,39 @@ module com
      call msg_reals_vector_int(how,mesg,(/val/),after_msg=after_msg,USE_TABS=USE_TABS,&
 &                              INDENT=INDENT,EXT_FORMAT=EXT_FORMAT,MSG_string=MSG_string)
    end subroutine
+   !
+#if !defined _DOUBLE
+   !
+   ! Double-precision messages (used by the mixed-precision real-time codes
+   ! to write observables, i.e. polarization and current, without truncation)
+   !
+   subroutine msg_real_DP(how,mesg,val,after_msg,USE_TABS,INDENT,EXT_FORMAT,MSG_string)
+     character(*)     :: mesg
+     character(*)     :: how
+     real(DP)         :: val
+     character(*), optional :: after_msg
+     integer,optional :: INDENT
+     logical,optional :: USE_TABS
+     logical,optional :: EXT_FORMAT
+     character(lchlen), optional :: MSG_string
+     call msg_reals_vector_int_DP(how,mesg,(/val/),after_msg=after_msg,USE_TABS=USE_TABS,&
+&                                 INDENT=INDENT,EXT_FORMAT=EXT_FORMAT,MSG_string=MSG_string)
+   end subroutine
+   !
+   subroutine msg_reals_vector_DP(how,mesg,val,after_msg,USE_TABS,INDENT,EXT_FORMAT,MSG_string)
+     character(*)     :: mesg
+     character(*)     :: how
+     real(DP)         :: val(:)
+     integer,optional :: INDENT
+     logical,optional :: USE_TABS
+     logical,optional :: EXT_FORMAT
+     character(lchlen), optional :: MSG_string
+     character(*),      optional :: after_msg
+     call msg_reals_vector_int_DP(how,mesg,val,after_msg=after_msg,USE_TABS=USE_TABS,&
+&                                 INDENT=INDENT,EXT_FORMAT=EXT_FORMAT,MSG_string=MSG_string)
+   end subroutine
+   !
+#endif
    !
    character(msg_len) function COMPOSE_spin_msg(title,title_len,msg_,i_spin)
      !

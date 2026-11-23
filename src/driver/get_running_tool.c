@@ -21,7 +21,7 @@ char *running_tool()
     tool_struct tool;
     tool = tool_init(mytool,mytool_desc);
     char *c;
-    c = malloc(sizeof(tool.tool) + 1);
+    c = malloc(strlen(tool.tool) + 1);
     strcpy(c, tool.tool);
     return c;
 }

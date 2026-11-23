@@ -90,3 +90,67 @@ subroutine RT_coefficients_Inversion(NW,NX,P,X,W,T_period)
  ! 
 end subroutine RT_coefficients_Inversion
 
+!
+!> Double precision version of RT_coefficients_Inversion, used by the mixed-precision
+!> tdberry post-processing: the non-linear response functions are orders of magnitude
+!> smaller than the linear one and their extraction requires double precision.
+subroutine RT_coefficients_Inversion_DP(NW,NX,P,X,W,T_period)
+ !
+ use pars,            ONLY:SP,DP,cI_DP,cONE_DP,cZERO_DP
+ use YPP_real_time,   ONLY:X_order,RT_conf
+ use real_time,       ONLY:RT_step,NE_steps
+ use fields,          ONLY:Efield
+ !
+ implicit none
+ !
+ integer,     intent(in)   :: NW,NX
+ real(DP),    intent(in)   :: P(NE_steps),W(NW)
+ real(SP),    intent(in)   :: T_period
+ complex(DP), intent(out)  :: X(NX)
+ !
+ ! Work space
+ !
+ integer                 :: i_t,i_n,i_deltaT,nP_components,M_size,i_t_start
+ complex(DP)             :: det
+ real(DP)   ,allocatable :: P_i(:),T_i(:)
+ complex(DP),allocatable :: M(:,:)
+ !
+ M_size        =2*X_order+1
+ nP_components =X_order+1 
+ !
+ i_t_start=nint(RT_conf%T_range(1)/RT_step)+1
+ i_deltaT =nint(T_period/RT_step)/M_size
+ !
+ allocate(M(M_size,M_size),P_i(M_size),T_i(M_size))
+ !
+ ! Same time grid used in the dynamics (see NL_driver): t=(i_t-1)*RT_step in DP
+ !
+ do i_t=1,M_size
+   T_i(i_t)= real((i_t_start-1)+i_deltaT*(i_t-1),DP)*real(RT_step,DP)-real(Efield(1)%t_initial,DP)
+   P_i(i_t)=P(i_t_start+i_deltaT*(i_t-1))
+ enddo
+ !
+ M=cZERO_DP
+ do i_t=1,M_size
+   M(i_t,1) = cONE_DP
+ enddo
+ !
+ do i_t=1,M_size
+   do i_n=2,nP_components
+     M(i_t,i_n        ) = exp(-cI_DP*W(i_n)*T_i(i_t))
+     M(i_t,i_n+X_order) = exp(+cI_DP*W(i_n)*T_i(i_t))
+   end do
+ end do
+ !
+ call SERIAL_inversion_DP(M_size,M,det,.false.)
+ !
+ X=cZERO_DP
+ do i_n =1, min(nP_components,NX)
+   do i_t = 1,M_size
+     X(i_n)=X(i_n)+M(i_n,i_t)*P_i(i_t) 
+   end do
+ end do
+ !
+ deallocate(M,P_i,T_i)
+ !
+end subroutine RT_coefficients_Inversion_DP

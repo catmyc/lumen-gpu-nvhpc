@@ -13,7 +13,7 @@ subroutine NL_current(k,E,V_input,NL_J)
  ! j(r,t) = -\sum_ijk e/(2m) \psi^*_i(k) p \psi_j(k) - e^2/(cm) n(r) A(r,t)
  ! p(r,t) = -\sum_ijk e/(2m) \psi^*_i(k) r \psi_j(k)
  !
- use pars,           ONLY:SP,cZERO
+ use pars,           ONLY:SP,DP,cZERO=>cZERO_DP
  use units,          ONLY:SPEED_OF_LIGHT
  use R_lattice,      ONLY:bz_samp,k_map
  use D_lattice,      ONLY:DL_vol
@@ -30,8 +30,8 @@ subroutine NL_current(k,E,V_input,NL_J)
  ! 
  type(bz_samp),     intent(in)  :: k
  type(levels),      intent(in)  :: E
- complex(SP),       intent(in)  :: V_input(NL_bands(2),maxval(E%nbf),QP_nk,n_sp_pol) 
- complex(SP),       intent(out) :: NL_J(6)
+ complex(DP),       intent(in)  :: V_input(NL_bands(2),maxval(E%nbf),QP_nk,n_sp_pol) 
+ complex(DP),       intent(out) :: NL_J(6)
  !
  ! Work Space
  !
@@ -62,7 +62,7 @@ subroutine NL_current(k,E,V_input,NL_J)
    ! In velocity gauge J(1:3) is the full current
    ! while J(4:6) is the current without the diamagnetic term
    !
-   NL_J(1:3)=NL_J(4:6)+A_ext%vecpot(:)*real(nel_effect,SP)/(2._SP*SPEED_OF_LIGHT)
+   NL_J(1:3)=NL_J(4:6)+A_ext%vecpot(:)*real(nel_effect,DP)/(2._DP*SPEED_OF_LIGHT)
    !
  else
    !

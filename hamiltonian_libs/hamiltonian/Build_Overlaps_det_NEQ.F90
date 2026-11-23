@@ -10,13 +10,13 @@ subroutine Build_overlaps_det_NEQ_OMP(en,Xk,i_sp,ikbz,V_bands,Sm1_plus,Sm1_minus
  !
  ! Build overlaps determinants between valence bands
  !
- use pars,           ONLY:SP,cZERO,cONE
+ use pars,           ONLY:SP,DP,cZERO=>cZERO_DP,cONE=>cONE_DP
  use electrons,      ONLY:levels
  use hamiltonian,    ONLY:H_ref_bands
  use R_lattice,      ONLY:k_map,bz_samp
  use vec_operate,    ONLY:k_periodic_idx
  use DIPOLES,        ONLY:DIP_S
- use wrapper,        ONLY:Vstar_dot_V,M_by_V,M_by_M,mv_cgemv
+ use wrapper,        ONLY:Vstar_dot_V,M_by_V,M_by_M
  use QP_m,           ONLY:QP_nk
  use electric,       ONLY:l_force_SndOrd
  !
@@ -26,16 +26,16 @@ subroutine Build_overlaps_det_NEQ_OMP(en,Xk,i_sp,ikbz,V_bands,Sm1_plus,Sm1_minus
  integer,      intent(in) :: i_sp
  type(levels), intent(in) :: en
  type(bz_samp),intent(in) :: Xk
- complex(SP),  intent(in) :: V_bands(H_ref_bands(2),en%nbf(i_sp),QP_nk)
- complex(SP), intent(out) :: S_det(6)
- complex(SP), intent(out) :: Sm1_plus (en%nbf(i_sp),en%nbf(i_sp),6)
- complex(SP), intent(out) :: Sm1_minus(en%nbf(i_sp),en%nbf(i_sp),6)
+ complex(DP),  intent(in) :: V_bands(H_ref_bands(2),en%nbf(i_sp),QP_nk)
+ complex(DP), intent(out) :: S_det(6)
+ complex(DP), intent(out) :: Sm1_plus (en%nbf(i_sp),en%nbf(i_sp),6)
+ complex(DP), intent(out) :: Sm1_minus(en%nbf(i_sp),en%nbf(i_sp),6)
  !
  ! Work Space
  !
  integer     :: idx(3),id,ikp,ikm,i1,i2,Nl,Ml,Kl
  integer     :: ikm_ibz,ikp_ibz,ik_ibz,max_step,istep
- complex(SP) :: tmp_det,vtmp(H_ref_bands(2))
+ complex(DP) :: tmp_det,vtmp(H_ref_bands(2))
  !
 !$omp parallel do default(shared), private(id)
  do id=1,6
@@ -94,7 +94,7 @@ subroutine Build_overlaps_det_NEQ_OMP(en,Xk,i_sp,ikbz,V_bands,Sm1_plus,Sm1_minus
          !$omp parallel do default(shared), private(i1,i2), collapse(2) 
          do i2=1,H_ref_bands(1)-1
            do i1=1,H_ref_bands(1)-1
-             Sm1_minus(i1,i2,id+(istep-1)*3)=conjg(DIP_S(i2,i1,id+(istep-1)*3,ikm,i_sp))
+             Sm1_minus(i1,i2,id+(istep-1)*3)=conjg(cmplx(DIP_S(i2,i1,id+(istep-1)*3,ikm,i_sp),kind=DP))
            enddo
          enddo
          !$omp end parallel do
@@ -105,7 +105,7 @@ subroutine Build_overlaps_det_NEQ_OMP(en,Xk,i_sp,ikbz,V_bands,Sm1_plus,Sm1_minus
          do i2=1,H_ref_bands(1)-1
            do i1=H_ref_bands(1),en%nbf(i_sp)
              Sm1_minus(i1,i2,id+(istep-1)*3)=Vstar_dot_V(H_ref_bands(2),V_bands(:,i1,ik_ibz), &
-&                  conjg(DIP_S(i2,:,id+(istep-1)*3,ikm,i_sp)))
+&                  conjg(cmplx(DIP_S(i2,:,id+(istep-1)*3,ikm,i_sp),kind=DP)))
             enddo
          enddo
          !$omp end parallel do
@@ -118,16 +118,17 @@ subroutine Build_overlaps_det_NEQ_OMP(en,Xk,i_sp,ikbz,V_bands,Sm1_plus,Sm1_minus
        !
        !$omp parallel do default(shared), private(i2,vtmp)
        do i2=H_ref_bands(1),en%nbf(i_sp)
-         call M_by_V('C',H_ref_bands(2),DIP_S(:,:,id+(istep-1)*3,ikm,i_sp),V_bands(:,i2,ikm_ibz),vtmp)
+         call M_by_V('C',H_ref_bands(2),H_ref_bands(2),cONE,cmplx(DIP_S(:,:,id+(istep-1)*3,ikm,i_sp),kind=DP),&
+&                   H_ref_bands(2),V_bands(:,i2,ikm_ibz),1,cZERO,vtmp,1)
          !
-         call mv_cgemv('C',H_ref_bands(2),en%nbf(i_sp),cONE,V_bands(:,:,ik_ibz),&
+         call M_by_V('C',H_ref_bands(2),en%nbf(i_sp),cONE,V_bands(:,:,ik_ibz),&
          &                 H_ref_bands(2),vtmp,1,cZERO,Sm1_minus(:,i2,id+(istep-1)*3),1)
        enddo
        !$omp end parallel do
        !
        ! Final matrix inversion
        !
-       call SERIAL_inversion(en%nbf(i_sp),Sm1_minus(:,:,id+(istep-1)*3),tmp_det,.FALSE.)
+       call SERIAL_inversion_DP(en%nbf(i_sp),Sm1_minus(:,:,id+(istep-1)*3),tmp_det,.FALSE.)
        !
        ! Overlap S(k, k+dk)
        !
@@ -147,7 +148,7 @@ subroutine Build_overlaps_det_NEQ_OMP(en,Xk,i_sp,ikbz,V_bands,Sm1_plus,Sm1_minus
          !$omp parallel do default(shared), private(i1,i2), collapse(2)
          do i2=1,H_ref_bands(1)-1
            do i1=1,H_ref_bands(1)-1
-             Sm1_plus(i1,i2,id+(istep-1)*3)=DIP_S(i1,i2,id+(istep-1)*3,ikbz,i_sp)
+             Sm1_plus(i1,i2,id+(istep-1)*3)=cmplx(DIP_S(i1,i2,id+(istep-1)*3,ikbz,i_sp),kind=DP)
            enddo
          enddo
          !$omp end parallel do
@@ -158,7 +159,7 @@ subroutine Build_overlaps_det_NEQ_OMP(en,Xk,i_sp,ikbz,V_bands,Sm1_plus,Sm1_minus
          do i2=1,H_ref_bands(1)-1
            do i1=H_ref_bands(1),en%nbf(i_sp)
               Sm1_plus(i1,i2,id+(istep-1)*3)=&
-              &  Vstar_dot_V(H_ref_bands(2),V_bands(:,i1,ik_ibz),DIP_S(:,i2,id+(istep-1)*3,ikbz,i_sp))
+              &  Vstar_dot_V(H_ref_bands(2),V_bands(:,i1,ik_ibz),cmplx(DIP_S(:,i2,id+(istep-1)*3,ikbz,i_sp),kind=DP))
            enddo
          enddo
          !$omp end parallel do
@@ -169,16 +170,17 @@ subroutine Build_overlaps_det_NEQ_OMP(en,Xk,i_sp,ikbz,V_bands,Sm1_plus,Sm1_minus
        !
        !$omp parallel do default(shared), private(i2,vtmp)
        do i2=H_ref_bands(1),en%nbf(i_sp)
-         call M_by_V('N',H_ref_bands(2),DIP_S(:,:,id+(istep-1)*3,ikbz,i_sp),V_bands(:,i2,ikp_ibz),vtmp)
+         call M_by_V('N',H_ref_bands(2),H_ref_bands(2),cONE,cmplx(DIP_S(:,:,id+(istep-1)*3,ikbz,i_sp),kind=DP),&
+&                   H_ref_bands(2),V_bands(:,i2,ikp_ibz),1,cZERO,vtmp,1)
          !
-         call mv_cgemv('C',H_ref_bands(2),en%nbf(i_sp),cONE,V_bands(:,:,ik_ibz),&
+         call M_by_V('C',H_ref_bands(2),en%nbf(i_sp),cONE,V_bands(:,:,ik_ibz),&
 &                      H_ref_bands(2),vtmp,1,cZERO,Sm1_plus(:,i2,id+(istep-1)*3),1)
        enddo
        !$omp end parallel do
        !
        ! Final matrix inversion
        !
-       call SERIAL_inversion(en%nbf(i_sp), Sm1_plus(:,:,id+(istep-1)*3),S_det(id+(istep-1)*3),.TRUE.)
+       call SERIAL_inversion_DP(en%nbf(i_sp), Sm1_plus(:,:,id+(istep-1)*3),S_det(id+(istep-1)*3),.TRUE.)
        !
      enddo  
      !
@@ -189,17 +191,21 @@ subroutine Build_overlaps_det_NEQ_OMP(en,Xk,i_sp,ikbz,V_bands,Sm1_plus,Sm1_minus
 end subroutine Build_overlaps_det_NEQ_OMP
 !
 !
+!
+! Mixed precision: V_bands, the overlaps and their inverse are in double precision
+! (needed for the Berry phase polarization); DIP_S is promoted to DP on the fly
+!
 subroutine Build_overlaps_det_NEQ(en,Xk,i_sp,ikbz,V_bands,Sm1_plus,Sm1_minus,S_det)
  !
  ! Build overlaps determinants between valence bands
  !
- use pars,           ONLY:SP,cZERO,cONE
+ use pars,           ONLY:SP,DP,cZERO=>cZERO_DP,cONE=>cONE_DP
  use electrons,      ONLY:levels
  use hamiltonian,    ONLY:H_ref_bands
  use R_lattice,      ONLY:k_map,bz_samp
  use vec_operate,    ONLY:k_periodic_idx
  use DIPOLES,        ONLY:DIP_S
- use wrapper,        ONLY:Vstar_dot_V,M_by_V,M_by_M,mv_cgemv
+ use wrapper,        ONLY:Vstar_dot_V,M_by_V,M_by_M
  use QP_m,           ONLY:QP_nk
  use electric,       ONLY:l_force_SndOrd
  !
@@ -209,17 +215,17 @@ subroutine Build_overlaps_det_NEQ(en,Xk,i_sp,ikbz,V_bands,Sm1_plus,Sm1_minus,S_d
  integer,      intent(in) :: i_sp
  type(levels), intent(in) :: en
  type(bz_samp),intent(in) :: Xk
- complex(SP),  intent(in) :: V_bands(H_ref_bands(2),en%nbf(i_sp),QP_nk)
- complex(SP), intent(out) :: S_det(6)
- complex(SP), intent(out) :: Sm1_plus (en%nbf(i_sp),en%nbf(i_sp),6)
- complex(SP), intent(out) :: Sm1_minus(en%nbf(i_sp),en%nbf(i_sp),6)
+ complex(DP),  intent(in) :: V_bands(H_ref_bands(2),en%nbf(i_sp),QP_nk)
+ complex(DP), intent(out) :: S_det(6)
+ complex(DP), intent(out) :: Sm1_plus (en%nbf(i_sp),en%nbf(i_sp),6)
+ complex(DP), intent(out) :: Sm1_minus(en%nbf(i_sp),en%nbf(i_sp),6)
  !
  ! Work Space
  !
  integer     :: idx(3),id,ikp,ikm,i1,i2,Nl,Ml,Kl
  integer     :: ikm_ibz,ikp_ibz,ik_ibz,max_step,istep
- complex(SP) :: V_tmp(H_ref_bands(2),H_ref_bands(1):en%nbf(i_sp)) ! used with M_by_M
- complex(SP) :: tmp_det,vtmp(H_ref_bands(2))
+ complex(DP) :: V_tmp(H_ref_bands(2),H_ref_bands(1):en%nbf(i_sp)) ! used with M_by_M
+ complex(DP) :: tmp_det,vtmp(H_ref_bands(2))
  !
 !$omp parallel do default(shared), private(id)
  do id=1,6
@@ -284,7 +290,7 @@ subroutine Build_overlaps_det_NEQ(en,Xk,i_sp,ikbz,V_bands,Sm1_plus,Sm1_minus,S_d
          !$omp parallel do default(shared), private(i1,i2), collapse(2) 
          do i2=1,Nl
            do i1=1,Nl
-             Sm1_minus(i1,i2,id+(istep-1)*3)=conjg(DIP_S(i2,i1,id+(istep-1)*3,ikm,i_sp))
+             Sm1_minus(i1,i2,id+(istep-1)*3)=conjg(cmplx(DIP_S(i2,i1,id+(istep-1)*3,ikm,i_sp),kind=DP))
            enddo
          enddo
          !$omp end parallel do
@@ -292,13 +298,13 @@ subroutine Build_overlaps_det_NEQ(en,Xk,i_sp,ikbz,V_bands,Sm1_plus,Sm1_minus,S_d
          ! Left wing
          !
          call M_by_M('C', 'C', Ml, Nl, Kl, cONE, &
-               V_bands(1:Kl,Nl+1:Nl+Ml,ik_ibz), Kl, DIP_S(1:Kl,1:Kl,id+(istep-1)*3,ikm,i_sp), Kl, &
+               V_bands(1:Kl,Nl+1:Nl+Ml,ik_ibz), Kl, cmplx(DIP_S(1:Kl,1:Kl,id+(istep-1)*3,ikm,i_sp),kind=DP), Kl, &
                cZERO, Sm1_minus(Nl+1:Nl+Ml,1:Nl,id+(istep-1)*3), Ml)
          !
          ! Right wing
          !
          call M_by_M('C', 'N', Nl, Ml, Kl, cONE, &
-               DIP_S(1:Kl,1:Kl,id+(istep-1)*3,ikm,i_sp), Kl, V_bands(1:Kl,Nl+1:Nl+Ml,ikm_ibz), Kl, &
+               cmplx(DIP_S(1:Kl,1:Kl,id+(istep-1)*3,ikm,i_sp),kind=DP), Kl, V_bands(1:Kl,Nl+1:Nl+Ml,ikm_ibz), Kl, &
                cZERO, Sm1_minus(1:en%nbf(i_sp),Nl+1:Nl+Ml,id+(istep-1)*3),en%nbf(i_sp))
                !cZERO, Sm1_minus(1:Nl,Nl+1:Nl+Ml,id+(istep-1)*3),Nl)
        !
@@ -309,7 +315,7 @@ subroutine Build_overlaps_det_NEQ(en,Xk,i_sp,ikbz,V_bands,Sm1_plus,Sm1_minus,S_d
        ! Sm1(k,k-dk)_{n,m} =sum_{i,j} V^\dag(k)_(n,i) S^\dag(k-dk,k)_{i,j} V(k-dk)_(j,n)
        !
        call M_by_M('C','N',Kl,Ml,Kl,cONE,&
-       &     DIP_S(1:Kl,1:Kl,id+(istep-1)*3,ikm,i_sp),Kl,V_bands(1:Kl,Nl+1:Nl+Ml,ikm_ibz),Kl,&
+       &     cmplx(DIP_S(1:Kl,1:Kl,id+(istep-1)*3,ikm,i_sp),kind=DP),Kl,V_bands(1:Kl,Nl+1:Nl+Ml,ikm_ibz),Kl,&
        &     cZERO,V_tmp(1:Kl,Nl+1:Nl+Ml),Kl)
        !
        call M_by_M('C','N',Ml,Ml,Kl,cONE,&
@@ -318,7 +324,7 @@ subroutine Build_overlaps_det_NEQ(en,Xk,i_sp,ikbz,V_bands,Sm1_plus,Sm1_minus,S_d
        !
        ! Final inversion
        !
-       call SERIAL_inversion(en%nbf(i_sp),Sm1_minus(:,:,id+(istep-1)*3),tmp_det,.FALSE.)
+       call SERIAL_inversion_DP(en%nbf(i_sp),Sm1_minus(:,:,id+(istep-1)*3),tmp_det,.FALSE.)
        !
        !====================
        ! Overlap S(k, k+dk)
@@ -340,7 +346,7 @@ subroutine Build_overlaps_det_NEQ(en,Xk,i_sp,ikbz,V_bands,Sm1_plus,Sm1_minus,S_d
          !$omp parallel do default(shared), private(i1,i2), collapse(2)
          do i2=1,Nl
            do i1=1,Nl
-             Sm1_plus(i1,i2,id+(istep-1)*3)=DIP_S(i1,i2,id+(istep-1)*3,ikbz,i_sp)
+             Sm1_plus(i1,i2,id+(istep-1)*3)=cmplx(DIP_S(i1,i2,id+(istep-1)*3,ikbz,i_sp),kind=DP)
            enddo
          enddo
          !$omp end parallel do
@@ -348,13 +354,13 @@ subroutine Build_overlaps_det_NEQ(en,Xk,i_sp,ikbz,V_bands,Sm1_plus,Sm1_minus,S_d
          ! Left wing
          !
          call M_by_M('C', 'N', Ml, Nl, Kl, cONE, &
-               V_bands(1:Kl,Nl+1:Nl+Ml,ik_ibz), Kl, DIP_S(1:Kl,1:Kl,id+(istep-1)*3,ikbz,i_sp), Kl, &
+               V_bands(1:Kl,Nl+1:Nl+Ml,ik_ibz), Kl, cmplx(DIP_S(1:Kl,1:Kl,id+(istep-1)*3,ikbz,i_sp),kind=DP), Kl, &
                cZERO, Sm1_plus(Nl+1:Nl+Ml,1:Nl,id+(istep-1)*3), Ml )
          !
          ! Right wing
          !
          call M_by_M('N', 'N', Nl, Ml, Kl, cONE, &
-               DIP_S(1:Kl,1:Kl,id+(istep-1)*3,ikbz,i_sp), Kl,V_bands(1:Kl,Nl+1:Nl+Ml,ikp_ibz), Kl, &
+               cmplx(DIP_S(1:Kl,1:Kl,id+(istep-1)*3,ikbz,i_sp),kind=DP), Kl,V_bands(1:Kl,Nl+1:Nl+Ml,ikp_ibz), Kl, &
                cZERO, Sm1_plus(1:en%nbf(i_sp),Nl+1:Nl+Ml,id+(istep-1)*3),en%nbf(i_sp))
                !cZERO, Sm1_plus(1:Nl,Nl+1:Nl+Ml,id+(istep-1)*3),Nl)
          !
@@ -363,7 +369,7 @@ subroutine Build_overlaps_det_NEQ(en,Xk,i_sp,ikbz,V_bands,Sm1_plus,Sm1_minus,S_d
        ! Body
        !
        call M_by_M('N','N',Kl,Ml,Kl,cONE,&
-       &     DIP_S(1:Kl,1:Kl,id+(istep-1)*3,ikbz,i_sp),Kl,V_bands(1:Kl,Nl+1:Nl+Ml,ikp_ibz),Kl,&
+       &     cmplx(DIP_S(1:Kl,1:Kl,id+(istep-1)*3,ikbz,i_sp),kind=DP),Kl,V_bands(1:Kl,Nl+1:Nl+Ml,ikp_ibz),Kl,&
        &     cZERO,V_tmp(1:Kl,Nl+1:Nl+Ml),Kl)
        !
        call M_by_M('C','N',Ml,Ml,Kl,cONE,&
@@ -372,7 +378,7 @@ subroutine Build_overlaps_det_NEQ(en,Xk,i_sp,ikbz,V_bands,Sm1_plus,Sm1_minus,S_d
        !
        ! Final inversion
        !
-       call SERIAL_inversion(en%nbf(i_sp), Sm1_plus(:,:,id+(istep-1)*3),S_det(id+(istep-1)*3),.TRUE.)
+       call SERIAL_inversion_DP(en%nbf(i_sp), Sm1_plus(:,:,id+(istep-1)*3),S_det(id+(istep-1)*3),.TRUE.)
        !
      enddo  
      !
@@ -387,13 +393,13 @@ subroutine Build_overlaps_det_NEQ_full(en,Xk,i_sp,ikbz,V_bands,Sm1_plus,Sm1_minu
  !
  ! Build overlaps determinants between valence bands
  !
- use pars,           ONLY:SP,cZERO,cONE
+ use pars,           ONLY:SP,DP,cZERO=>cZERO_DP,cONE=>cONE_DP
  use electrons,      ONLY:levels
  use hamiltonian,    ONLY:H_ref_bands
  use R_lattice,      ONLY:k_map,bz_samp
  use vec_operate,    ONLY:k_periodic_idx
  use DIPOLES,        ONLY:DIP_S
- use wrapper,        ONLY:Vstar_dot_V,M_by_V,M_by_M,mv_cgemv
+ use wrapper,        ONLY:Vstar_dot_V,M_by_V,M_by_M
  use QP_m,           ONLY:QP_nk
  use electric,       ONLY:l_force_SndOrd
  !
@@ -403,17 +409,17 @@ subroutine Build_overlaps_det_NEQ_full(en,Xk,i_sp,ikbz,V_bands,Sm1_plus,Sm1_minu
  integer,      intent(in) :: i_sp
  type(levels), intent(in) :: en
  type(bz_samp),intent(in) :: Xk
- complex(SP),  intent(in) :: V_bands(H_ref_bands(2),en%nbf(i_sp),QP_nk)
- complex(SP), intent(out) :: S_det(6)
- complex(SP), intent(out) :: Sm1_plus (en%nbf(i_sp),en%nbf(i_sp),6)
- complex(SP), intent(out) :: Sm1_minus(en%nbf(i_sp),en%nbf(i_sp),6)
+ complex(DP),  intent(in) :: V_bands(H_ref_bands(2),en%nbf(i_sp),QP_nk)
+ complex(DP), intent(out) :: S_det(6)
+ complex(DP), intent(out) :: Sm1_plus (en%nbf(i_sp),en%nbf(i_sp),6)
+ complex(DP), intent(out) :: Sm1_minus(en%nbf(i_sp),en%nbf(i_sp),6)
  !
  ! Work Space
  !
  integer     :: idx(3),id,ikp,ikm,i1,i2,Nl,Ml,Kl
  integer     :: ikm_ibz,ikp_ibz,ik_ibz,max_step,istep
- complex(SP) :: V_tmp(H_ref_bands(2),en%nbf(i_sp))
- complex(SP) :: tmp_det,vtmp(H_ref_bands(2))
+ complex(DP) :: V_tmp(H_ref_bands(2),en%nbf(i_sp))
+ complex(DP) :: tmp_det,vtmp(H_ref_bands(2))
  !
 !$omp parallel do default(shared), private(id)
  do id=1,6
@@ -451,7 +457,7 @@ subroutine Build_overlaps_det_NEQ_full(en,Xk,i_sp,ikbz,V_bands,Sm1_plus,Sm1_minu
        !
        ! Full construction of the Sm1_minus matrix
        !
-       call M_by_M('C','N',H_ref_bands(2),en%nbf(i_sp),H_ref_bands(2),cONE,DIP_S(:,:,id+(istep-1)*3,ikm,i_sp),&
+       call M_by_M('C','N',H_ref_bands(2),en%nbf(i_sp),H_ref_bands(2),cONE,cmplx(DIP_S(:,:,id+(istep-1)*3,ikm,i_sp),kind=DP),&
        &                       H_ref_bands(2),V_bands(:,:,ikm_ibz),H_ref_bands(2),cZERO,V_tmp,H_ref_bands(2))
        !
        call M_by_M('C','N',en%nbf(i_sp),en%nbf(i_sp),H_ref_bands(2),cONE,V_bands(:,:,ik_ibz),&
@@ -459,7 +465,7 @@ subroutine Build_overlaps_det_NEQ_full(en,Xk,i_sp,ikbz,V_bands,Sm1_plus,Sm1_minu
        !
        ! Overlap S(k, k+dk)
        !
-       call SERIAL_inversion(en%nbf(i_sp),Sm1_minus(:,:,id+(istep-1)*3),tmp_det,.false.)
+       call SERIAL_inversion_DP(en%nbf(i_sp),Sm1_minus(:,:,id+(istep-1)*3),tmp_det,.false.)
        !
        idx=k_map%k_map_inv(ikbz,:)
        idx(id)=idx(id)+istep*k_map%step
@@ -477,13 +483,13 @@ subroutine Build_overlaps_det_NEQ_full(en,Xk,i_sp,ikbz,V_bands,Sm1_plus,Sm1_minu
        !
        ! Full construction of the Sm1_plus matrix
        !
-       call M_by_M('N','N',H_ref_bands(2),en%nbf(i_sp),H_ref_bands(2),cONE,DIP_S(:,:,id+(istep-1)*3,ikbz,i_sp),&
+       call M_by_M('N','N',H_ref_bands(2),en%nbf(i_sp),H_ref_bands(2),cONE,cmplx(DIP_S(:,:,id+(istep-1)*3,ikbz,i_sp),kind=DP),&
        &                  H_ref_bands(2),V_bands(:,:,ikp_ibz),H_ref_bands(2),cZERO,V_tmp(:,:),H_ref_bands(2))
        !
        call M_by_M('C','N',en%nbf(i_sp),en%nbf(i_sp),H_ref_bands(2),cONE,V_bands(:,:,ik_ibz),&
        &                  H_ref_bands(2),V_tmp,H_ref_bands(2),cZERO,Sm1_plus(:,:,id+(istep-1)*3),en%nbf(i_sp))
        !
-       call SERIAL_inversion(en%nbf(i_sp),Sm1_plus(:,:,id+(istep-1)*3),S_det(id+(istep-1)*3),.TRUE.)
+       call SERIAL_inversion_DP(en%nbf(i_sp),Sm1_plus(:,:,id+(istep-1)*3),S_det(id+(istep-1)*3),.TRUE.)
      enddo  
      !
    endif

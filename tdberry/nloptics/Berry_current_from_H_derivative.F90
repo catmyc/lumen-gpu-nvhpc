@@ -58,7 +58,7 @@ subroutine Berry_current_from_H_derivative(en,Xk,k_map,V_bands,NL_J)
  !   v0_k(nb,nb,3,PAR_Xk_nbz)                  always
  !   T_k(nb,nb,2 (+/-),2 (step),3,PAR_Xk_nbz)  only with a non-local self-energy
  !
- use pars,           ONLY:SP,cZERO,cONE,pi
+ use pars,           ONLY:SP,DP,cZERO=>cZERO_DP,cONE=>cONE_DP,pi=>pi_DP
  use electrons,      ONLY:n_sp_pol,levels,spin_occ
  use R_lattice,      ONLY:bz_samp,bz_map,nXkbz
  use D_lattice,      ONLY:a
@@ -75,23 +75,23 @@ subroutine Berry_current_from_H_derivative(en,Xk,k_map,V_bands,NL_J)
  type(levels),  intent(in)  :: en
  type(bz_samp), intent(in)  :: Xk
  type(bz_map),  intent(in)  :: k_map
- complex(SP),   intent(out) :: NL_J(3)
- complex(SP),   intent(in)  :: V_bands(NL_bands(2),maxval(en%nbf),QP_nk,n_sp_pol)
+ complex(DP),   intent(out) :: NL_J(3)
+ complex(DP),   intent(in)  :: V_bands(NL_bands(2),maxval(en%nbf),QP_nk,n_sp_pol)
  !
  ! Work Space
  !
  integer       :: ik,ikbz,ik_loc,iv,isp,id,id_red,istep,is,nb1,nb2,ikn,i1,idx(3),isg
- complex(SP)   :: Smat(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2))
- complex(SP)   :: Tn(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2))
- complex(SP)   :: Hn(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2),2)
- complex(SP)   :: Dk(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2),2)
- complex(SP)   :: vtot(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2),3)
- complex(SP)   :: vV(NL_bands(1):NL_bands(2))
- complex(SP)   :: NL_J_loc(3)
+ complex(DP)   :: Smat(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2))
+ complex(DP)   :: Tn(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2))
+ complex(DP)   :: Hn(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2),2)
+ complex(DP)   :: Dk(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2),2)
+ complex(DP)   :: vtot(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2),3)
+ complex(DP)   :: vV(NL_bands(1):NL_bands(2))
+ complex(DP)   :: NL_J_loc(3)
  logical       :: l_sigma
  !
- complex(SP), allocatable, save :: v0_k(:,:,:,:)         ! d_k diag(E) in the band basis at k
- complex(SP), allocatable, save :: T_k(:,:,:,:,:,:)      ! transport k <- k +/- s dk
+ complex(DP), allocatable, save :: v0_k(:,:,:,:)         ! d_k diag(E) in the band basis at k
+ complex(DP), allocatable, save :: T_k(:,:,:,:,:,:)      ! transport k <- k +/- s dk
  integer,     allocatable, save :: ik_nb(:,:,:,:)        ! IBZ index of k +/- s dk
  integer,                  save :: max_step(3)
  logical,                  save :: l_v_done=.false.
@@ -157,21 +157,21 @@ subroutine Berry_current_from_H_derivative(en,Xk,k_map,V_bands,NL_J)
              ik_nb(is,istep,id_red,ik_loc)=Xk%sstar(ikn,1)
            endif
          enddo
-         Dk(:,:,istep)=(Hn(:,:,1)-Hn(:,:,2))*real(k_map%max_kdir(id_red),SP)/real(2*istep*k_map%step,SP)
+         Dk(:,:,istep)=(Hn(:,:,1)-Hn(:,:,2))*real(k_map%max_kdir(id_red),DP)/real(2*istep*k_map%step,DP)
        enddo
        !
-       if(max_step(id_red)==2) Dk(:,:,1)=(4._SP*Dk(:,:,1)-Dk(:,:,2))/3._SP
+       if(max_step(id_red)==2) Dk(:,:,1)=(4._DP*Dk(:,:,1)-Dk(:,:,2))/3._DP
        !
        ! Cartesian components: d_k = sum_d a_d/(2pi) d_kappa_d
        do id=1,3
-         v0_k(:,:,id,ik_loc)=v0_k(:,:,id,ik_loc)+Dk(:,:,1)*a(id_red,id)/(2._SP*pi)
+         v0_k(:,:,id,ik_loc)=v0_k(:,:,id,ik_loc)+Dk(:,:,1)*a(id_red,id)/(2._DP*pi)
        enddo
        !
      enddo
      !
      ! Hermitian part (the transported H~ are Hermitian, this only removes round-off)
      do id=1,3
-       v0_k(:,:,id,ik_loc)=0.5_SP*(v0_k(:,:,id,ik_loc)+conjg(transpose(v0_k(:,:,id,ik_loc))))
+       v0_k(:,:,id,ik_loc)=0.5_DP*(v0_k(:,:,id,ik_loc)+conjg(transpose(v0_k(:,:,id,ik_loc))))
      enddo
      !
    enddo
@@ -199,15 +199,15 @@ subroutine Berry_current_from_H_derivative(en,Xk,k_map,V_bands,NL_J)
        do istep=1,max_step(id_red)
          do is=1,2
            Hn(:,:,is)=matmul(matmul(T_k(:,:,is,istep,id_red,ik_loc), &
-&                     NL_Sigma_nl(nb1:nb2,nb1:nb2,ik_nb(is,istep,id_red,ik_loc),isp)), &
+&                     cmplx(NL_Sigma_nl(nb1:nb2,nb1:nb2,ik_nb(is,istep,id_red,ik_loc),isp),kind=DP)), &
 &                     conjg(transpose(T_k(:,:,is,istep,id_red,ik_loc))))
          enddo
-         Dk(:,:,istep)=(Hn(:,:,1)-Hn(:,:,2))*real(k_map%max_kdir(id_red),SP)/real(2*istep*k_map%step,SP)
+         Dk(:,:,istep)=(Hn(:,:,1)-Hn(:,:,2))*real(k_map%max_kdir(id_red),DP)/real(2*istep*k_map%step,DP)
        enddo
-       if(max_step(id_red)==2) Dk(:,:,1)=(4._SP*Dk(:,:,1)-Dk(:,:,2))/3._SP
-       Dk(:,:,1)=0.5_SP*(Dk(:,:,1)+conjg(transpose(Dk(:,:,1))))
+       if(max_step(id_red)==2) Dk(:,:,1)=(4._DP*Dk(:,:,1)-Dk(:,:,2))/3._DP
+       Dk(:,:,1)=0.5_DP*(Dk(:,:,1)+conjg(transpose(Dk(:,:,1))))
        do id=1,3
-         vtot(:,:,id)=vtot(:,:,id)+Dk(:,:,1)*a(id_red,id)/(2._SP*pi)
+         vtot(:,:,id)=vtot(:,:,id)+Dk(:,:,1)*a(id_red,id)/(2._DP*pi)
        enddo
      enddo
    endif
@@ -221,7 +221,7 @@ subroutine Berry_current_from_H_derivative(en,Xk,k_map,V_bands,NL_J)
    !
  enddo
  !
- NL_J_loc=-spin_occ*real(NL_J_loc,SP)/real(nXkbz,SP)
+ NL_J_loc=-spin_occ*real(NL_J_loc,DP)/real(nXkbz,DP)
  !
  call PP_redux_wait(NL_J_loc,COMM=PAR_COM_Xk_ibz_INDEX%COMM)
  !
@@ -229,7 +229,7 @@ subroutine Berry_current_from_H_derivative(en,Xk,k_map,V_bands,NL_J)
  !
  ! Apply residual symmetries
  !
- if(.not.l_no_res_symms) call Apply_symm_vec(NL_J)
+ if(.not.l_no_res_symms) call Apply_symm_vec_DP(NL_J)
  !
  contains
    !
@@ -240,9 +240,9 @@ subroutine Berry_current_from_H_derivative(en,Xk,k_map,V_bands,NL_J)
      ! The singular values of an overlap matrix are <= 1; zero singular values
      ! (states leaving the window) give a partial isometry.
      !
-     complex(SP), intent(in)  :: S(nb1:nb2,nb1:nb2)
-     complex(SP), intent(out) :: T(nb1:nb2,nb1:nb2)
-     complex(SP) :: Id(nb1:nb2,nb1:nb2)
+     complex(DP), intent(in)  :: S(nb1:nb2,nb1:nb2)
+     complex(DP), intent(out) :: T(nb1:nb2,nb1:nb2)
+     complex(DP) :: Id(nb1:nb2,nb1:nb2)
      integer     :: it,ib
      Id=cZERO
      do ib=nb1,nb2
@@ -250,7 +250,7 @@ subroutine Berry_current_from_H_derivative(en,Xk,k_map,V_bands,NL_J)
      enddo
      T=S
      do it=1,100
-       T=0.5_SP*matmul(T,3._SP*Id-matmul(conjg(transpose(T)),T))
+       T=0.5_DP*matmul(T,3._DP*Id-matmul(conjg(transpose(T)),T))
      enddo
    end subroutine polar_factor
    !

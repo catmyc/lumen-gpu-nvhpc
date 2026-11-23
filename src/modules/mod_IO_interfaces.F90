@@ -41,12 +41,13 @@ module IO_int
                       &             C0,C1,C2,C3,C4,C5,&
                       &             Z0,Z1,Z2,Z3,Z4,Z5,&
                       &             L0,L1,L2,L3,L4,   &
-                      &                            IPOS)
+                      &                            IPOS,VAR_KIND)
      !
      use pars,    ONLY:SP,DP,LP
      integer      :: ID
      character(*),optional :: VAR
      integer,     optional :: VAR_SZ(:),IPOS(:)
+     integer,     optional :: VAR_KIND
      integer,     optional :: I0,I1(:),I2(:,:),I3(:,:,:),I4(:,:,:,:),I5(:,:,:,:,:)
      real(SP),    optional :: R0,R1(:),R2(:,:),R3(:,:,:),R4(:,:,:,:),R5(:,:,:,:,:)
      real(DP),    optional :: D0,D1(:),D2(:,:),D3(:,:,:),D4(:,:,:,:),D5(:,:,:,:,:)
