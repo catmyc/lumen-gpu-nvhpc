@@ -65,7 +65,7 @@ module UNITS
  ! Frequencies
  !=============
  !
- real(SP), parameter :: CORE_CNST =2.418884326505_SP
+ real(DP), parameter :: CORE_CNST =2.418884326505_SP
  real(SP), parameter :: HA2GHZ    =HA2EV*CORE_CNST*10._SP**5  ! HA = HA2GHZ GHz
  real(SP), parameter :: HA2THZ    =HA2GHZ/1000._SP            ! HA = HA2THZ THz
  !
@@ -81,7 +81,7 @@ module UNITS
  real(SP), parameter :: HA2FSm1   =HA2THZ/1000._SP            ! HA = HA2FSm1 femto-SEC^(-1)
  !                                                              Note that 1 THz = 10^-3 / fs
  real(SP), parameter :: AUT2FS    =CORE_CNST/1.E2_SP          ! SEC-femto = AUT2FS unit of Time in fs
- real(DP), parameter :: FS2AUT    =1.E2_SP /CORE_CNST         ! femto-SEC = FS2AUT unit of Time in A.U. (2.4189 10^(-17) sec)
+ real(SP), parameter :: FS2AUT    =real(1.E2_DP/CORE_CNST,SP) ! femto-SEC = FS2AUT unit of Time in A.U. (2.4189 10^(-17) sec)
  real(DP), parameter :: AS2AUT    =1.E-1_SP/CORE_CNST         ! atto-SEC  = AS2AUT unit of Time in A.U.
  real(DP), parameter :: PS2AUT    =1.E5_SP /CORE_CNST         ! pico-SEC  = PS2AUT unit of Time in A.U.
  !

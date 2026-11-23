@@ -148,7 +148,7 @@ subroutine NL_initialize(E,k)
    if(trim(Efield(1)%ef_name)/='SOFTSIN'.and.trim(Efield(1)%ef_name)/='SIN') &
 &    call error("Tstep divisor compatible only with SIN or SOFTSIN ")
    if(.not.l_pump_and_probe)  call error("Tstep divisor works only in p&p mode: yambo -u p")
-   call msg("rs","Original time step : ",(RT_step/FS2AUT),'fs')
+   call msg("rs","Original time step : ",RT_step/FS2AUT,'fs')
    ! LUMEN_EXACT_FLOQUET_CHECKPOINTS_BEGIN
    ! Exact Floquet checkpoint grid: T/(2*FLOrder+1), T and FLOrder*T
    call msg("rs","Floquet checkpoint order   : ",Floquet_order,' ')
