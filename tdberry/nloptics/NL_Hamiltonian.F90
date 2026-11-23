@@ -79,7 +79,7 @@ subroutine NL_Hamiltonian(E,k,q,X,Time,V_bands)
    !
    allocate(delta_rho(fft_size))
    !
-   call NL_delta_density_DP(E,k,V_bands,delta_rho,NL_bands(1))
+   call NL_delta_density(E,k,V_bands,delta_rho,NL_bands(1))
    !
    ! Full density (TDDFT and JGM are not linear in rho_n and require the full density)
    !
@@ -98,7 +98,7 @@ subroutine NL_Hamiltonian(E,k,q,X,Time,V_bands)
    ! LDA: V_xc[rho_0+delta_rho]-V_xc[rho_0] in double precision
    !
    allocate(V_DP(fft_size))
-   call NL_Vxc_LDA_DP(real(full_rho,DP)+delta_rho,V_DP,l_NL_xc_DP)
+   call NL_Vxc_LDA(real(full_rho,DP)+delta_rho,V_DP,l_NL_xc_DP)
    NL_dV_xc=V_DP-NL_V_xc_0
    deallocate(V_DP)
    !
@@ -126,7 +126,7 @@ subroutine NL_Hamiltonian(E,k,q,X,Time,V_bands)
  ! (dG_lesser is a single precision copy, used for the carriers number)
  ! ======================================================
  if(eval_dG) then
-   call NL_build_dG_lesser_DP(E,V_bands,NL_dG)
+   call NL_build_dG_lesser(E,V_bands,NL_dG)
    dG_lesser(:,:,:,:,1)=cmplx(NL_dG,kind=SP)
  endif
  !
@@ -247,7 +247,7 @@ subroutine NL_Hamiltonian(E,k,q,X,Time,V_bands)
    !
    if(Correlation/=IPA.and.(.not.l_use_Hxc_collisions.or..not.COLLISIONS_have_HARTREE)) then
      !  
-     if (eval_Hartree) call NL_V_real_space_to_H_DP(ik,i_sp_pol,H_DP,NL_V_hartree)
+     if (eval_Hartree) call NL_V_real_space_to_H(ik,i_sp_pol,H_DP,NL_V_hartree)
      !
      if (eval_Hartree.and.eval_DFT.and..not.l_NL_xc_DP) then
        H_nl_sc=cZERO
@@ -346,7 +346,7 @@ end subroutine NL_fields_to_SP
 !> <phi_ib|V|phi_ibp> with V (real, double precision) on the FFT grid, the wave-functions
 !> stored in single precision and the accumulation in double precision.
 !> As V_real_space_to_H in tdberry (l_real_time=.false.): all the (ib,ibp) pairs of the k-point.
-subroutine NL_V_real_space_to_H_DP(ik,i_sp_pol,H,V)
+subroutine NL_V_real_space_to_H(ik,i_sp_pol,H,V)
  !
  use pars,           ONLY:DP
  use electrons,      ONLY:n_spinor
@@ -366,7 +366,7 @@ subroutine NL_V_real_space_to_H_DP(ik,i_sp_pol,H,V)
  integer     :: ib,ibp,i_wf,i_wfp,i_spinor,ir
  complex(DP) :: H_val
  !
- call timing('NL V_real_space_to_H_DP',OPR='start')
+ call timing('NL V_real_space_to_H',OPR='start')
  !
  do ib=H_ref_bands(1),H_ref_bands(2)
    do ibp=ib,H_ref_bands(2)
@@ -390,15 +390,15 @@ subroutine NL_V_real_space_to_H_DP(ik,i_sp_pol,H,V)
    enddo
  enddo
  !
- call timing('NL V_real_space_to_H_DP',OPR='stop')
+ call timing('NL V_real_space_to_H',OPR='stop')
  !
-end subroutine NL_V_real_space_to_H_DP
+end subroutine NL_V_real_space_to_H
 !
 !> V_xc[rho] in double precision for LDA functionals (n_spin=1), calling libxc directly.
 !> Used for TDDFT in the mixed-precision tdberry: V_xc[rho_0+delta_rho]-V_xc[rho_0] would
 !> lose all the significant digits in single precision. is_lda=.false. if the functional
 !> is not LDA (or n_spin>1): in that case nothing is computed.
-subroutine NL_Vxc_LDA_DP(rho,vxc,is_lda)
+subroutine NL_Vxc_LDA(rho,vxc,is_lda)
  !
  use pars,           ONLY:DP,IPL
  use electrons,      ONLY:n_spin
@@ -463,4 +463,4 @@ subroutine NL_Vxc_LDA_DP(rho,vxc,is_lda)
    call xc_f03_func_end(fnctl(ixc)%conf)
  enddo
  !
-end subroutine NL_Vxc_LDA_DP
+end subroutine NL_Vxc_LDA

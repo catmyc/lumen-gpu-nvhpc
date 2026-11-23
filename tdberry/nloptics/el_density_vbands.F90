@@ -105,7 +105,7 @@ end subroutine
 !> in double precision: delta_rho does not suffer of the cancellation rho(t)-rho_reference
 !> and of the SP round-off. dpsi is built k-point by k-point (no additional large arrays).
 !> Symmetrization as in el_density_vbands.
-subroutine NL_delta_density_DP(en,Xk,V_bands,drho,lowest_band)
+subroutine NL_delta_density(en,Xk,V_bands,drho,lowest_band)
  !
  use pars,          ONLY:SP,DP,cONE_DP
  use electrons,     ONLY:levels,n_sp_pol,spin_occ,n_spinor
@@ -204,4 +204,4 @@ subroutine NL_delta_density_DP(en,Xk,V_bands,drho,lowest_band)
  !
  call timing('NL delta Density',OPR='stop')
  !
-end subroutine NL_delta_density_DP
+end subroutine NL_delta_density

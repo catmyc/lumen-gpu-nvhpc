@@ -41,7 +41,8 @@ subroutine NL_start_and_restart(E,k,Dip)
  use fields,         ONLY:A_tot,A_ext,A_vecpot_reset
  use parallel_m,     ONLY:master_cpu
  use nl_optics,      ONLY:Correlation,IPA,E_full,full_rho,TDDFT,n_runs_todo,NL_LRC_alpha,NL_bands, &
-&                         V_xc_0,NL_V_xc_0,NL_E_xc_0,l_NL_xc_DP,NL_initial_P,l_use_DIPOLES,n_runs,runs_done,JGM,E_xc_0,I_relax,l_use_DIPOLES,&
+&                         V_xc_0,NL_V_xc_0,NL_E_xc_0,l_NL_xc_DP,NL_initial_P,l_use_DIPOLES,n_runs,runs_done,JGM,E_xc_0,&
+&                         I_relax,&
 &                         VAL_BANDS,l_eval_CURRENT,NL_initial_J,NL_P,l_pump_and_probe
  use IO_int,         ONLY:io_control
  use IO_m,           ONLY:OP_RD_CL,NONE,file_is_present,VERIFY,DUMP,REP
@@ -113,9 +114,9 @@ subroutine NL_start_and_restart(E,k,Dip)
    call XC_potential_driver(E,k,WF_kind,WF_xc_functional,1,rho=full_rho)
    V_xc_0=V_xc
    !
-   ! Double precision V_xc (LDA functionals only, see NL_Vxc_LDA_DP)
+   ! Double precision V_xc (LDA functionals only, see NL_Vxc_LDA)
    !
-   call NL_Vxc_LDA_DP(real(full_rho,DP),NL_V_xc_0,l_NL_xc_DP)
+   call NL_Vxc_LDA(real(full_rho,DP),NL_V_xc_0,l_NL_xc_DP)
    if (     l_NL_xc_DP) call msg('rs','[NL] TDDFT: V_xc evaluated in double precision')
    if (.not.l_NL_xc_DP.and.DP/=SP) call warning('TDDFT with a non-LDA functional: V_xc in single precision')
    !       

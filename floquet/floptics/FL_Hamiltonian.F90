@@ -84,6 +84,7 @@ subroutine FL_Hamiltonian(E,k,q,FL_V_bands,w0,iter_num)
  real(SP)     :: FL_rho_at_t(fft_size)
  real(SP)     :: FL_res_rho_at_t(fft_size)
  complex(SP)  :: FL_dG_prev(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2),QP_nk,n_tot_extra_modes)
+ complex(DP)  :: FL_dG_DP(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2),QP_nk,n_sp_pol)
  complex(SP)  :: FL_Sigma_time(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2),QP_nk,n_tot_extra_modes)
  complex(SP)  :: CHECK_V_H_ij(n_tot_extra_modes)
  real(SP)     :: Time
@@ -155,8 +156,8 @@ subroutine FL_Hamiltonian(E,k,q,FL_V_bands,w0,iter_num)
    call FL_build_valence_bands(E,k,FL_V_bands,FL_V_bands_time)
    do i_t=1,n_tot_extra_modes
      !
-     call NL_build_dG_lesser(E,cmplx(FL_V_bands_time(:,i_t,:,:,:),kind=DP),&
-&    FL_dG_time(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2),:,i_t))
+     call NL_build_dG_lesser(E,cmplx(FL_V_bands_time(:,i_t,:,:,:),kind=DP),FL_dG_DP)
+     FL_dG_time(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2),:,i_t)=cmplx(FL_dG_DP(:,:,:,1),kind=SP)
      !
    enddo
    !

@@ -14,30 +14,6 @@
 !
 subroutine NL_build_dG_lesser(en,V_bands,dG) 
  !
- ! Single precision output (used by floquet and for the carriers number), see NL_build_dG_lesser_DP
- !
- use pars,           ONLY:SP,DP
- use electrons,      ONLY:levels,n_sp_pol
- use nl_optics,      ONLY:NL_bands
- use QP_m,           ONLY:QP_nk
- !
- implicit none
- !
- type(levels), intent(in)  :: en
- complex(DP),  intent(in)  :: V_bands(NL_bands(2),maxval(en%nbf),QP_nk,n_sp_pol)
- complex(SP),  intent(out) :: dG(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2),QP_nk,n_sp_pol)
- !
- complex(DP), allocatable :: dG_DP(:,:,:,:)
- !
- allocate(dG_DP(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2),QP_nk,n_sp_pol))
- call NL_build_dG_lesser_DP(en,V_bands,dG_DP)
- dG=cmplx(dG_DP,kind=SP)
- deallocate(dG_DP)
- !
-end subroutine NL_build_dG_lesser
-!
-subroutine NL_build_dG_lesser_DP(en,V_bands,dG) 
- !
  ! Mixed precision: dG = i occ ( V V^dag - 1_occ ) is computed and stored in double precision
  ! (dG is the variation of the density matrix used by the collisions and by the damping)
  !
@@ -94,4 +70,4 @@ subroutine NL_build_dG_lesser_DP(en,V_bands,dG)
  call timing('NL build_dG',OPR='stop')
 #endif
  !
-end subroutine NL_build_dG_lesser_DP
+end subroutine NL_build_dG_lesser
