@@ -142,6 +142,7 @@ subroutine RT_Ext_fields_sum_DP(A,time)
  integer     :: i_f
  real(DP)    :: Field_time,A_coeff,dt
  complex(DP) :: A_of_t(2),E_of_t(2),J_of_t(2),theta,delta,signf
+ complex(DP) :: vel_f(3),vel_env(3)
  !
  A%vecpot    =cZERO_DP
  A%vecpot_vel=cZERO_DP
@@ -169,24 +170,38 @@ subroutine RT_Ext_fields_sum_DP(A,time)
    select case(Efield(i_f)%ef_pol)
    case("linear")
      A_coeff=real(SPEED_OF_LIGHT,DP)*real(Efield(i_f)%amplitude,DP)
+     vel_f(:)       =-A_coeff*Efield(i_f)%versor*( E_of_t(1)*theta+A_of_t(1)*delta )
      A%vecpot(:)    =A%vecpot(:)    -A_coeff*Efield(i_f)%versor*( A_of_t(1)*theta)
-     A%vecpot_vel(:)=A%vecpot_vel(:)-A_coeff*Efield(i_f)%versor*( E_of_t(1)*theta+A_of_t(1)*delta )
      A%vecpot_acc(:)=A%vecpot_acc(:)-A_coeff*Efield(i_f)%versor*( J_of_t(1)*theta+E_of_t(1)*delta+A_of_t(1)*signf)
    case('circular')
      A_coeff=real(SPEED_OF_LIGHT,DP)*real(Efield(i_f)%amplitude,DP)/sqrt(2._DP)
+     vel_f(:)       =-A_coeff*Efield(i_f)%versor     *( E_of_t(1)*theta+A_of_t(1)*delta )                 &
+&                    -A_coeff*Efield(i_f)%versor_circ*( E_of_t(2)*theta+A_of_t(2)*delta )
      A%vecpot(:)    =A%vecpot(:)    -A_coeff*Efield(i_f)%versor     *( A_of_t(1)*theta)                                  &
 &                                   -A_coeff*Efield(i_f)%versor_circ*( A_of_t(2)*theta)
-     A%vecpot_vel(:)=A%vecpot_vel(:)-A_coeff*Efield(i_f)%versor     *( E_of_t(1)*theta+A_of_t(1)*delta )                 &
-&                                   -A_coeff*Efield(i_f)%versor_circ*( E_of_t(2)*theta+A_of_t(2)*delta )
      A%vecpot_acc(:)=A%vecpot_acc(:)-A_coeff*Efield(i_f)%versor     *( J_of_t(1)*theta+E_of_t(1)*delta+A_of_t(1)*signf)  &
 &                                   -A_coeff*Efield(i_f)%versor_circ*( J_of_t(2)*theta+E_of_t(2)*delta+A_of_t(2)*signf)
    case default
      call error("Unknown external field polarization! ")
    end select
    !
+   A%vecpot_vel(:)=A%vecpot_vel(:)+vel_f(:)
+   !
+   ! Envelope and intensity: same definitions of RT_Ext_fields/RT_Ext_fields_sum (SP),
+   ! i.e. the envelope is |E| evaluated with the envelope-only small_a, the intensity
+   ! is |E(t)|^2/(4 pi c) of each field, and both are summed over the fields
+   !
+   A_of_t=small_a(Field_time,dt,Efield(i_f),0,envelop_only=.true.)
+   E_of_t=small_a(Field_time,dt,Efield(i_f),1,envelop_only=.true.)
+   if (Efield(i_f)%ef_pol=="linear") then
+     vel_env(:)=-A_coeff*Efield(i_f)%versor*( E_of_t(1)*theta+A_of_t(1)*delta )
+   else
+     vel_env(:)=-A_coeff*Efield(i_f)%versor     *( E_of_t(1)*theta+A_of_t(1)*delta ) &
+&               -A_coeff*Efield(i_f)%versor_circ*( E_of_t(2)*theta+A_of_t(2)*delta )
+   endif
+   A%envelop  =A%envelop  +sqrt(sum(abs(vel_env)**2))/real(SPEED_OF_LIGHT,DP)
+   A%intensity=A%intensity+sum(abs(vel_f)**2)/real(SPEED_OF_LIGHT,DP)/4._DP/acos(-1._DP)
+   !
  enddo
- !
- A%envelop  =sqrt(sum(abs(A%vecpot_vel)**2))/real(SPEED_OF_LIGHT,DP)
- A%intensity=sum(abs(A%vecpot_vel)**2)/real(SPEED_OF_LIGHT,DP)/4._DP/acos(-1._DP)
  !
 end subroutine RT_Ext_fields_sum_DP

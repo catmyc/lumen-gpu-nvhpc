@@ -76,6 +76,7 @@ module nl_optics
  ! For JGM E_xc_0 for the microscopic part of the functional
  !
  complex(SP) :: E_xc_0(3)
+ complex(DP) :: NL_E_xc_0(3) ! double precision copy used by tdberry (mixed precision)
  !
  ! WFs and Density
  ! 

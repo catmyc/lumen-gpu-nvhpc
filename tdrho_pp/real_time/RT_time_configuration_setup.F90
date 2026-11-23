@@ -13,7 +13,7 @@ subroutine RT_time_configuration_setup(what,GENERAL_RT_IO_t)
  !
  use units,          ONLY:AUT2FS,pi,HA2EV
  use YPP_real_time,  ONLY:RT_conf,RT_time,RT_conf_save,RT_conf_duplicate
- use pars,           ONLY:SP
+ use pars,           ONLY:SP,DP
  use com,            ONLY:msg
  use real_time,      ONLY:RT_step
  use RT_control,     ONLY:TIME_adjust,RT_IO_t
@@ -29,6 +29,7 @@ subroutine RT_time_configuration_setup(what,GENERAL_RT_IO_t)
  integer  :: i_t,i_ref(2),j_ref
  logical  :: UNIFORM,l_current,l_G_lesser,l_reset
  real(SP) :: STEP,TIME,TIME_diff,REF_diff(2)
+ real(DP) :: STEP_avg
  integer, allocatable :: i_table(:)
  !
  ! Backup
@@ -52,6 +53,15 @@ subroutine RT_time_configuration_setup(what,GENERAL_RT_IO_t)
  !  In the case of non-uniform T samplings the last time points can be imposed by the total time and, hence, the
  !  STEP can appear even smaller than the effective step.
  if (GENERAL_RT_IO_t%N> 2) STEP  = (GENERAL_RT_IO_t%Time(GENERAL_RT_IO_t%N-1)-GENERAL_RT_IO_t%Time(GENERAL_RT_IO_t%N-2))
+ !
+ !  The times are stored in single precision: at large times the difference of two consecutive
+ !  points has a relative error ~ eps*TIME/STEP (e.g. 3E-4 at t=1400 au with STEP=0.4 au), enough
+ !  to shift by one step the time window built with TIME_adjust (nint(TIME/STEP)*STEP).
+ !  If the sampling is uniform (up to N-1, see above) the step is evaluated on the whole range.
+ if (GENERAL_RT_IO_t%N> 3) then
+   STEP_avg=real(GENERAL_RT_IO_t%Time(GENERAL_RT_IO_t%N-1)-GENERAL_RT_IO_t%Time(1),DP)/real(GENERAL_RT_IO_t%N-2,DP)
+   if (abs(STEP_avg-real(STEP,DP))<1.E-2_DP*abs(STEP_avg)) STEP=real(STEP_avg,SP)
+ endif
  !
  ! Time range ...
  !===============

@@ -41,7 +41,7 @@ subroutine NL_start_and_restart(E,k,Dip)
  use fields,         ONLY:A_tot,A_ext,A_vecpot_reset
  use parallel_m,     ONLY:master_cpu
  use nl_optics,      ONLY:Correlation,IPA,E_full,full_rho,TDDFT,n_runs_todo,NL_LRC_alpha,NL_bands, &
-&                         V_xc_0,NL_V_xc_0,l_NL_xc_DP,NL_initial_P,l_use_DIPOLES,n_runs,runs_done,JGM,E_xc_0,I_relax,l_use_DIPOLES,&
+&                         V_xc_0,NL_V_xc_0,NL_E_xc_0,l_NL_xc_DP,NL_initial_P,l_use_DIPOLES,n_runs,runs_done,JGM,E_xc_0,I_relax,l_use_DIPOLES,&
 &                         VAL_BANDS,l_eval_CURRENT,NL_initial_J,NL_P,l_pump_and_probe
  use IO_int,         ONLY:io_control
  use IO_m,           ONLY:OP_RD_CL,NONE,file_is_present,VERIFY,DUMP,REP
@@ -123,7 +123,14 @@ subroutine NL_start_and_restart(E,k,Dip)
  !
  if(Correlation==JGM) then
    NL_P=cZERO_DP
-   call EXC_macroscopic_JGM(E,cmplx(NL_P(1:3),kind=SP),rho_n,E_xc_0,V_xc_0)
+   !
+   ! JGM in double precision on the same density used in NL_Hamiltonian (full_rho+delta_rho, delta_rho=0 at t=0)
+   !
+   call EXC_macroscopic_JGM(E,NL_P(1:3),real(full_rho,DP),NL_E_xc_0,NL_V_xc_0)
+   E_xc_0=cmplx(NL_E_xc_0,kind=SP)
+   do i1=1,size(V_xc_0,2)
+     V_xc_0(:,i1)=real(NL_V_xc_0,SP)
+   enddo
    call msg('sr',' JGM initial alpha ',NL_LRC_alpha)
  endif
  !

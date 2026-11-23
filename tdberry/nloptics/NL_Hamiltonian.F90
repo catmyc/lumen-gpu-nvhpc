@@ -35,7 +35,7 @@ subroutine NL_Hamiltonian(E,k,q,X,Time,V_bands)
  use nl_optics,      ONLY:Correlation,V_xc_0,full_rho,IPA,E_full,LRC,JGM,LRCW,l_use_DIPOLES,NL_LRC_alpha,   &
 &                         NL_initial_P,E_tot,E_ext,E_ks,E_xc_0,I_relax,Alpha_ED,eval_dG, & 
 &                         NL_bands,NL_P,LSEX,LHF,NL_Sigma_nl,NL_Ho_plus_Sigma,NL_A_ext,NL_A_tot,&
-&                         NL_dG,NL_Vnl_xc,NL_V_hartree,NL_V_xc_0,NL_dV_xc,l_NL_xc_DP
+&                         NL_dG,NL_Vnl_xc,NL_V_hartree,NL_V_xc_0,NL_dV_xc,l_NL_xc_DP,NL_E_xc_0
  use global_XC,      ONLY:WF_xc_functional,WF_kind
  use parallel_m,     ONLY:PAR_IND_Xk_ibz,PAR_Xk_ibz_index,PAR_COM_Xk_ibz_INDEX
  use parallel_int,   ONLY:PP_redux_wait
@@ -57,7 +57,7 @@ subroutine NL_Hamiltonian(E,k,q,X,Time,V_bands)
  !
  integer     :: ik,i_sp_pol,ir,i1,ik_mem
  complex(DP) :: E_vec_pot(3)
- complex(SP) :: E_xc_pot(3)
+ complex(DP) :: E_xc_pot_DP(3)
  complex(DP) :: Wk(3,H_ref_bands(1):H_ref_bands(2),H_ref_bands(1):H_ref_bands(2))
  complex(DP) :: H_DP(H_ref_bands(1):H_ref_bands(2),H_ref_bands(1):H_ref_bands(2))
  real(DP)    :: alpha_,c_light
@@ -189,11 +189,16 @@ subroutine NL_Hamiltonian(E,k,q,X,Time,V_bands)
        !
     elseif(Correlation==JGM) then
       !  
-      ! rho_n is the full density (see above)
+      ! JGM in double precision on the full density rho_0+delta_rho: the variations
+      ! Exc-Exc_0 and V_xc-V_xc_0 are evaluated in DP (see EXC_macroscopic_JGM)
+      ! and V_xc-V_xc_0 is added to the local (Hartree) potential in DP
       !
-      call EXC_macroscopic_JGM(E,cmplx(NL_P(1:3),kind=SP),rho_n,E_xc_pot,V_xc_sc)
-      V_xc_sc=V_xc_sc-V_xc_0
-      E_vec_pot=E_vec_pot +  E_xc_pot - E_xc_0
+      allocate(V_DP(fft_size))
+      call EXC_macroscopic_JGM(E,NL_P(1:3),real(full_rho,DP)+delta_rho,E_xc_pot_DP,V_DP)
+      NL_dV_xc=V_DP-NL_V_xc_0
+      deallocate(V_DP)
+      NL_V_hartree=NL_V_hartree+NL_dV_xc
+      E_vec_pot=E_vec_pot + E_xc_pot_DP - NL_E_xc_0
       !
     end if
     !
@@ -244,7 +249,7 @@ subroutine NL_Hamiltonian(E,k,q,X,Time,V_bands)
      !  
      if (eval_Hartree) call NL_V_real_space_to_H_DP(ik,i_sp_pol,H_DP,NL_V_hartree)
      !
-     if (eval_Hartree.and.((eval_DFT.and..not.l_NL_xc_DP).or.Correlation==JGM)) then
+     if (eval_Hartree.and.eval_DFT.and..not.l_NL_xc_DP) then
        H_nl_sc=cZERO
        call V_real_space_to_H(ik,i_sp_pol,H_nl_sc,WF,'xc',Vxc=V_xc_sc)
        H_DP=H_DP+H_nl_sc
