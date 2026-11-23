@@ -26,7 +26,7 @@ subroutine FL_build_tilde_V_bands(en,Xk,ikbz,i_sp,istep,id_red,FL_V_bands,FL_V_t
  ! Build the \tilde Valence bands as defined in Eq. 53 of
  ! PRB 69, 085106 (2004), in terms of Kohn-Sham orbitals
  !
- use pars,           ONLY:SP,cZERO,cONE
+ use pars,           ONLY:SP,DP,cZERO=>cZERO_DP,cONE=>cONE_DP
  use electrons,      ONLY:levels,n_sp_pol
  use QP_m,           ONLY:QP_nk
  use hamiltonian,    ONLY:H_ref_bands,H_ref_nbands
@@ -45,19 +45,19 @@ subroutine FL_build_tilde_V_bands(en,Xk,ikbz,i_sp,istep,id_red,FL_V_bands,FL_V_t
  integer,      intent(in)  :: i_sp
  integer,      intent(in)  :: istep
  integer,      intent(in)  :: id_red
- complex(SP),  intent(in)  :: FL_V_bands(H_ref_bands(2),n_tot_fl_modes,en%nbf(i_sp),QP_nk)
- complex(SP),  intent(out) :: FL_V_tilde(H_ref_bands(2),n_tot_fl_modes,n_tot_duffin_modes,en%nbf(i_sp),2) !2 for plus and minus
+ complex(DP),  intent(in)  :: FL_V_bands(H_ref_bands(2),n_tot_fl_modes,en%nbf(i_sp),QP_nk)
+ complex(DP),  intent(out) :: FL_V_tilde(H_ref_bands(2),n_tot_fl_modes,n_tot_duffin_modes,en%nbf(i_sp),2) !2 for plus and minus
  !
  ! Work Space
  !
  integer     :: i2,iv1,im,idx(3),id,ikp,ikm
  integer     :: ikm_ibz,ikp_ibz
- complex(SP) :: tmp_Vp(H_ref_bands(2),en%nbf(i_sp),n_tot_fl_modes),tmp_Vm(H_ref_bands(2),en%nbf(i_sp),n_tot_fl_modes)
+ complex(DP) :: tmp_Vp(H_ref_bands(2),en%nbf(i_sp),n_tot_fl_modes),tmp_Vm(H_ref_bands(2),en%nbf(i_sp),n_tot_fl_modes)
  integer     :: i1_fl,i2_fl,i3_fl,i4_fl,i_m,i_comb_fl,i_shift_comb_fl,i1_fks,i2_fks
  integer     :: i1_extra,i2_extra
- complex(SP) :: FL_Sm1_minus(en%nbf(i_sp),en%nbf(i_sp),n_tot_duffin_modes)
- complex(SP) :: FL_Sm1_plus(en%nbf(i_sp),en%nbf(i_sp),n_tot_duffin_modes)
- complex(SP) :: dummy_det
+ complex(DP) :: FL_Sm1_minus(en%nbf(i_sp),en%nbf(i_sp),n_tot_duffin_modes)
+ complex(DP) :: FL_Sm1_plus(en%nbf(i_sp),en%nbf(i_sp),n_tot_duffin_modes)
+ complex(DP) :: dummy_det
  !
  FL_V_tilde=cZERO
  !
@@ -101,8 +101,8 @@ subroutine FL_build_tilde_V_bands(en,Xk,ikbz,i_sp,istep,id_red,FL_V_bands,FL_V_t
      FL_Sm1_plus(:,:,max_duffin_mode+1)  = FL_S_plus(:,:,max_extra_mode+1,id_red+(istep-1)*3,ikbz,i_sp)
      FL_Sm1_minus(:,:,max_duffin_mode+1) = FL_S_minus(:,:,max_extra_mode+1,id_red+(istep-1)*3,ikbz,i_sp)
      !
-     call SERIAL_inversion(en%nbf(i_sp),FL_Sm1_plus(:,:,max_duffin_mode+1),dummy_det,.false.)
-     call SERIAL_inversion(en%nbf(i_sp),FL_Sm1_minus(:,:,max_duffin_mode+1),dummy_det,.false.)
+     call SERIAL_inversion_DP(en%nbf(i_sp),FL_Sm1_plus(:,:,max_duffin_mode+1),dummy_det,.false.)
+     call SERIAL_inversion_DP(en%nbf(i_sp),FL_Sm1_minus(:,:,max_duffin_mode+1),dummy_det,.false.)
      !
  end select
  ! 
@@ -111,11 +111,11 @@ subroutine FL_build_tilde_V_bands(en,Xk,ikbz,i_sp,istep,id_red,FL_V_bands,FL_V_t
  do i1_fl=1,n_tot_fl_modes !gamma1
    !
    call M_by_M_omp('N','N',H_ref_nbands,en%nbf(i_sp),H_ref_bands(2),cONE,  &
-  &  DIP_S(H_ref_bands(1):,:,id_red+(istep-1)*3,ikbz,i_sp),H_ref_nbands, &
+  &  cmplx(DIP_S(H_ref_bands(1):,:,id_red+(istep-1)*3,ikbz,i_sp),kind=DP),H_ref_nbands, &
   &  FL_V_bands(:,i1_fl,:,ikp_ibz),H_ref_bands(2),cZERO,tmp_Vp(H_ref_bands(1):,:,i1_fl),H_ref_nbands)
    !
    call M_by_M_omp('C','N',H_ref_nbands,en%nbf(i_sp),H_ref_bands(2),cONE,  &
-  &  DIP_S(:,H_ref_bands(1):,id_red+(istep-1)*3,ikm ,i_sp),H_ref_bands(2), &
+  &  cmplx(DIP_S(:,H_ref_bands(1):,id_red+(istep-1)*3,ikm ,i_sp),kind=DP),H_ref_bands(2), &
   &  FL_V_bands(:,i1_fl,:,ikm_ibz),H_ref_bands(2),cZERO,tmp_Vm(H_ref_bands(1):,:,i1_fl),H_ref_nbands)
    !
  enddo

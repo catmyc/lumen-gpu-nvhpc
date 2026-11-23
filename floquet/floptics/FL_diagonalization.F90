@@ -23,15 +23,13 @@
 !
 subroutine FL_diagonalization(E,k,FL_V_bands,FL_QE,iter_num)
  !
- use pars,           ONLY:SP,cONE,cZERO,cI,pi
+ use pars,           ONLY:SP,DP,cONE=>cONE_DP,cZERO=>cZERO_DP,cI=>cI_DP,pi=>pi_DP
  use units,          ONLY:HA2EV
  use com,            ONLY:msg
  use electrons,      ONLY:levels,n_sp_pol
  use R_lattice,      ONLY:bz_samp
  use QP_m,           ONLY:QP_nk
  use fields,         ONLY:Efield
- use linear_algebra, ONLY:DIAGO
- use wrapper,        ONLY:M_by_V,V_plus_alpha_V,Vstar_dot_V
  use nl_optics,      ONLY:NL_bands,E_full,NL_damping
  use fl_optics,      ONLY:max_fl_mode,n_tot_fl_modes,FL_space_dim,FL_S_plus,FL_S_minus,&
 &                         FL_states,FL_Ho_plus_Sigma,FL_QE_hist,FL_ac_phase,&
@@ -46,36 +44,36 @@ subroutine FL_diagonalization(E,k,FL_V_bands,FL_QE,iter_num)
  !
  type(levels),  intent(in)     :: E
  type(bz_samp), intent(in)     :: k
- complex(SP),   intent(inout)  :: FL_V_bands(NL_bands(2),n_tot_fl_modes,maxval(E%nbf),QP_nk,n_sp_pol)
- real(SP),      intent(inout)  :: FL_QE(NL_bands(2),QP_nk,n_sp_pol)
+ complex(DP),   intent(inout)  :: FL_V_bands(NL_bands(2),n_tot_fl_modes,maxval(E%nbf),QP_nk,n_sp_pol)
+ real(DP),      intent(inout)  :: FL_QE(NL_bands(2),QP_nk,n_sp_pol)
  integer,       intent(in)     :: iter_num
  !
  ! Work Space
  !
- real(SP)    :: min_projection,trial_projection,trial_val,trial_proj
- real(SP)    :: energy_difference(FL_states(1):FL_states(2))
+ real(DP)    :: min_projection,trial_projection,trial_val,trial_proj
+ real(DP)    :: energy_difference(FL_states(1):FL_states(2))
  integer     :: ik_bz,i_sp_pol,is,size_Hamiltonian,i_m,ik_mem,FL_n_states
  integer     :: i1,i2,i1_fl,i2_fl,i1_fks,i2_fks,i3_fks
  integer     :: FL_chosen_bands(NL_bands(1):maxval(E%nbf)),i1_fks_eigenvec
  character(4) :: filename,filename2
  integer     :: line_counter,i_central_fks,trial_chosen_band_QE
- complex(SP) :: Vtmp(FL_states(1):FL_states(2)),Vzero(FL_states(1):FL_states(2))
- complex(SP) :: ref_vec(FL_states(1):FL_states(2)),trial_vec(FL_states(1):FL_states(2))
- complex(SP) :: Mtmp(FL_states(1):FL_states(2),FL_states(1):FL_states(2))
- complex(SP) :: NHM_Mat(FL_states(1):FL_states(2),FL_states(1):FL_states(2))
- complex(SP) :: NHM_Left_Vec(FL_states(1):FL_states(2),FL_states(1):FL_states(2))
- complex(SP) :: NHM_Right_Vec(FL_states(1):FL_states(2),FL_states(1):FL_states(2))
- complex(SP) :: NHM_Cmpl_Val(FL_states(1):FL_states(2))
- complex(SP) :: FL_V_bands_hist(NL_bands(2),n_tot_fl_modes,maxval(E%nbf),QP_nk,n_sp_pol)
+ complex(DP) :: Vtmp(FL_states(1):FL_states(2)),Vzero(FL_states(1):FL_states(2))
+ complex(DP) :: ref_vec(FL_states(1):FL_states(2)),trial_vec(FL_states(1):FL_states(2))
+ complex(DP) :: Mtmp(FL_states(1):FL_states(2),FL_states(1):FL_states(2))
+ complex(DP) :: NHM_Mat(FL_states(1):FL_states(2),FL_states(1):FL_states(2))
+ complex(DP) :: NHM_Left_Vec(FL_states(1):FL_states(2),FL_states(1):FL_states(2))
+ complex(DP) :: NHM_Right_Vec(FL_states(1):FL_states(2),FL_states(1):FL_states(2))
+ complex(DP) :: NHM_Cmpl_Val(FL_states(1):FL_states(2))
+ complex(DP) :: FL_V_bands_hist(NL_bands(2),n_tot_fl_modes,maxval(E%nbf),QP_nk,n_sp_pol)
  logical     :: l_assume_Hermitian
- real(SP)    :: energy_crossing,modul,beta
+ real(DP)    :: energy_crossing,modul,beta
  !
 #if defined _TIMING
  call timing('FL Diagonalization',OPR='start')
 #endif
  !
- FL_eigenvalues = 0._SP
- energy_difference = 0._SP
+ FL_eigenvalues = 0._DP
+ energy_difference = 0._DP
  l_assume_Hermitian = .false.
  !
  FL_V_bands_hist = FL_V_bands
@@ -85,7 +83,7 @@ subroutine FL_diagonalization(E,k,FL_V_bands,FL_QE,iter_num)
    !
    if(.not.PAR_IND_Xk_ibz%element_1D(ik_bz)) then
      !
-     FL_QE(:,ik_bz,:) = 0._SP
+     FL_QE(:,ik_bz,:) = 0._DP
      FL_V_bands(:,:,:,ik_bz,:) = cZERO
      cycle
      !
@@ -102,7 +100,7 @@ subroutine FL_diagonalization(E,k,FL_V_bands,FL_QE,iter_num)
        !
        FL_eigenvectors(FL_states(1):FL_states(2),FL_states(1):FL_states(2),ik_mem,is) = &
 &      FL_Ho_plus_Sigma(FL_states(1):FL_states(2),FL_states(1):FL_states(2),ik_mem,is)
-       call SERIAL_HERMITIAN_diago(FL_n_states, &
+       call SERIAL_HERMITIAN_diago_DP(FL_n_states, &
        & FL_eigenvectors(FL_states(1):FL_states(2),FL_states(1):FL_states(2),ik_mem,is),&
        & FL_eigenvalues(FL_states(1):FL_states(2),ik_bz,is)) 
        !
@@ -116,7 +114,7 @@ subroutine FL_diagonalization(E,k,FL_V_bands,FL_QE,iter_num)
        !
        NHM_Mat(FL_states(1):FL_states(2),FL_states(1):FL_states(2)) = &
 &      FL_Ho_plus_Sigma(FL_states(1):FL_states(2),FL_states(1):FL_states(2),ik_mem,is)
-       call SERIAL_diago(FL_n_states, &
+       call SERIAL_diago_DP(FL_n_states, &
                                 & NHM_Mat(FL_states(1):FL_states(2),FL_states(1):FL_states(2)),&
                                 & NHM_Cmpl_Val(FL_states(1):FL_states(2)),&
                                 & NHM_Left_Vec(FL_states(1):FL_states(2),FL_states(1):FL_states(2)),&
@@ -182,7 +180,7 @@ subroutine FL_diagonalization(E,k,FL_V_bands,FL_QE,iter_num)
        ! Check normalizaton
        !
        modul=sqrt(sum(conjg(trial_vec(:))*trial_vec(:)))      
-       if (abs(modul-1)>1.E-12_SP) then
+       if (abs(modul-1._DP)>1.E-12_DP) then
          call error (' FL some eigenvectors were not normalized')
        endif
        !

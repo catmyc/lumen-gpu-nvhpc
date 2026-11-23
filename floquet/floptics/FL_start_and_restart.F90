@@ -37,7 +37,7 @@ subroutine FL_start_and_restart(E,k,Dip)
  ! [4] Initialize the bare Hartree and XC
  ! [5] Initialize the fields
  !
- use pars,           ONLY:cZERO,rZERO,cONE,SP
+ use pars,           ONLY:cZERO,rZERO,cONE,SP,DP
  use com,            ONLY:msg
  use electrons,      ONLY:levels,n_sp_pol
  use real_time,      ONLY:rho_reference
@@ -122,7 +122,7 @@ subroutine FL_start_and_restart(E,k,Dip)
  ! Lift degeneracy in Ho
  ! =====================
  !
- FL_Ho_lift_degeneracy = 0._SP
+ FL_Ho_lift_degeneracy = 0._DP
  l_lifted = .false.
  !
  do i_sp = 1,n_sp_pol
@@ -138,10 +138,10 @@ subroutine FL_start_and_restart(E,k,Dip)
              !
              i1_fks = i_fl + (i1-1)*n_tot_fl_modes
              FL_Ho_lift_degeneracy(i1_fks,i_k,i_sp) = &
-            &FL_Ho_lift_degeneracy(i1_fks,i_k,i_sp) -1._SP*FL_deg_lift
+            &FL_Ho_lift_degeneracy(i1_fks,i_k,i_sp) -1._DP*real(FL_deg_lift,DP)
              i2_fks = i_fl + (i2-1)*n_tot_fl_modes
              FL_Ho_lift_degeneracy(i2_fks,i_k,i_sp) = &
-            &FL_Ho_lift_degeneracy(i2_fks,i_k,i_sp) +1._SP*FL_deg_lift
+            &FL_Ho_lift_degeneracy(i2_fks,i_k,i_sp) +1._DP*real(FL_deg_lift,DP)
              !
            enddo 
            !
@@ -158,7 +158,7 @@ subroutine FL_start_and_restart(E,k,Dip)
  ! =========================
  !
  FL_QE = E%E(1:NL_bands(2),1:QP_nk,1:n_sp_pol)
- FL_QE_hist = cZERO
+ FL_QE_hist = 0._DP
  !
  !
  ! Evaluate Initial Polarization 

@@ -27,7 +27,7 @@ subroutine FL_Hamiltonian(E,k,q,FL_V_bands,w0,iter_num)
  !
  ! Add diagonal part
  !                                        
- use pars,           ONLY:SP,DP,cZERO,pi,cONE,cI,rZERO
+ use pars,           ONLY:SP,DP,cZERO,pi,cONE,cI,rZERO,cZERO_DP,cONE_DP,cI_DP
  use units,          ONLY:SPEED_OF_LIGHT,HA2EV,AUT2FS
  use electrons,      ONLY:levels,n_sp_pol,n_spin
  use R_lattice,      ONLY:bz_samp
@@ -47,7 +47,7 @@ subroutine FL_Hamiltonian(E,k,q,FL_V_bands,w0,iter_num)
  use fl_optics,      ONLY:max_fl_mode,n_tot_fl_modes,FL_space_dim,FL_states,FL_Ho_plus_Sigma,FL_beta,&
 &                         FL_Ho_lift_degeneracy,max_extra_mode,n_tot_extra_modes,FL_Pade_damping,&
 &                         FL_delta_rho,FL_delta_rho_hist,l_FL_conv_Rho,l_FL_conv_Chi,FL_FT_extra_Mm1,&
-&                         FL_dG,FL_dG_time,FL_Sigma,l_FL_dephase,l_FL_precond,FL_FT_extra_M
+&                         FL_dG,FL_dG_time,FL_Sigma,l_FL_dephase,l_FL_precond,FL_FT_extra_M,FL_H
  use global_XC,      ONLY:WF_xc_functional,WF_kind
  use parallel_m,     ONLY:PAR_IND_Xk_ibz,PAR_COM_Xk_ibz_INDEX,PAR_Xk_ibz_index,myid
  use parallel_m,     ONLY:master_cpu
@@ -65,7 +65,7 @@ subroutine FL_Hamiltonian(E,k,q,FL_V_bands,w0,iter_num)
  !
  type(levels),  intent(in)    :: E
  type(bz_samp), intent(in)    :: k,q
- complex(SP),   intent(in)    :: FL_V_bands(NL_bands(2),n_tot_fl_modes,maxval(E%nbf),QP_nk,n_sp_pol)
+ complex(DP),   intent(in)    :: FL_V_bands(NL_bands(2),n_tot_fl_modes,maxval(E%nbf),QP_nk,n_sp_pol)
  real(SP),      intent(in)    :: w0
  integer,       intent(in)    :: iter_num
  !
@@ -77,15 +77,16 @@ subroutine FL_Hamiltonian(E,k,q,FL_V_bands,w0,iter_num)
  complex(SP)  :: E_vec_pot(3),E_xc_pot(3)
  real(SP)     :: phase(fft_size)
  character(4) :: filename
- complex(SP)  :: FL_V_bands_time(NL_bands(2),n_tot_extra_modes,maxval(E%nbf),QP_nk,n_sp_pol)
+ complex(DP)  :: FL_V_bands_time(NL_bands(2),n_tot_extra_modes,maxval(E%nbf),QP_nk,n_sp_pol)
  real(SP)     :: FL_V_Hartree(fft_size,n_spin,n_tot_extra_modes)
- complex(SP)  :: FL_V_Hartree_KS(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2),n_tot_extra_modes)
+ complex(DP)  :: FL_V_Hartree_KS(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2),n_tot_extra_modes)
  complex(SP)  :: FL_V_Hartree_KS_time(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2),n_tot_extra_modes)
  real(SP)     :: FL_rho_at_t(fft_size)
  real(SP)     :: FL_res_rho_at_t(fft_size)
  complex(SP)  :: FL_dG_prev(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2),QP_nk,n_tot_extra_modes)
  complex(DP)  :: FL_dG_DP(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2),QP_nk,n_sp_pol)
  complex(SP)  :: FL_Sigma_time(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2),QP_nk,n_tot_extra_modes)
+ complex(DP)  :: V_tmp_DP(n_tot_extra_modes),V_FT_DP(n_tot_extra_modes)
  complex(SP)  :: CHECK_V_H_ij(n_tot_extra_modes)
  real(SP)     :: Time
  !
@@ -94,7 +95,7 @@ subroutine FL_Hamiltonian(E,k,q,FL_V_bands,w0,iter_num)
 #endif
  !
  FL_V_Hartree = rZERO
- FL_V_Hartree_KS = cZERO
+ FL_V_Hartree_KS = cZERO_DP
  FL_V_Hartree_KS_time = cZERO
  !
  if (iter_num > 1) then
@@ -107,8 +108,7 @@ subroutine FL_Hamiltonian(E,k,q,FL_V_bands,w0,iter_num)
        !
        do i_t=1,n_tot_extra_modes
          !
-         ! (NL_build_valence_bands takes double precision bands, see mixed-precision tdberry)
-         call NL_build_valence_bands(E,cmplx(FL_V_bands_time(:,i_t,:,:,:),kind=DP),VAL_BANDS,NL_bands(1))
+         call NL_build_valence_bands(E,FL_V_bands_time(:,i_t,:,:,:),VAL_BANDS,NL_bands(1))
          !
          call el_density_vbands(E,k,FL_delta_rho(:,i_t),VAL_BANDS)
          !
@@ -156,7 +156,7 @@ subroutine FL_Hamiltonian(E,k,q,FL_V_bands,w0,iter_num)
    call FL_build_valence_bands(E,k,FL_V_bands,FL_V_bands_time)
    do i_t=1,n_tot_extra_modes
      !
-     call NL_build_dG_lesser(E,cmplx(FL_V_bands_time(:,i_t,:,:,:),kind=DP),FL_dG_DP)
+     call NL_build_dG_lesser(E,FL_V_bands_time(:,i_t,:,:,:),FL_dG_DP)
      FL_dG_time(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2),:,i_t)=cmplx(FL_dG_DP(:,:,:,1),kind=SP)
      !
    enddo
@@ -182,14 +182,16 @@ subroutine FL_Hamiltonian(E,k,q,FL_V_bands,w0,iter_num)
      !
    enddo
    !
-   FL_Sigma = cZERO
+   FL_Sigma = cZERO_DP
    !
    do ik_bz=1,QP_nk
      do i1=NL_bands(1),NL_bands(2)
        do i2=NL_bands(1),NL_bands(2)
          !
-         call M_by_V('N',n_tot_extra_modes,n_tot_extra_modes,cONE,FL_FT_extra_Mm1,&
-      &  n_tot_extra_modes,FL_Sigma_time(i1,i2,ik_bz,:),1,cZERO,FL_Sigma(i1,i2,ik_bz,:),1)
+         V_tmp_DP=cmplx(FL_Sigma_time(i1,i2,ik_bz,:),kind=DP)
+         call M_by_V('N',n_tot_extra_modes,n_tot_extra_modes,cONE_DP,FL_FT_extra_Mm1,&
+      &  n_tot_extra_modes,V_tmp_DP,1,cZERO_DP,V_FT_DP,1)
+         FL_Sigma(i1,i2,ik_bz,:)=V_FT_DP
          !
        enddo
      enddo
@@ -197,7 +199,7 @@ subroutine FL_Hamiltonian(E,k,q,FL_V_bands,w0,iter_num)
    !
  else
    !
-   if (allocated(FL_Sigma)) FL_Sigma = cZERO
+   if (allocated(FL_Sigma)) FL_Sigma = cZERO_DP
    FL_Sigma_time = cZERO
    !
  endif
@@ -218,9 +220,9 @@ subroutine FL_Hamiltonian(E,k,q,FL_V_bands,w0,iter_num)
    !
    ik_mem=PAR_Xk_ibz_index(ik_bz)
    !
-   ! Here I fill H_nl_sc with...
+   ! Here I fill FL_H with...
    !
-   H_nl_sc=cZERO
+   FL_H=cZERO_DP
    FL_V_Hartree_KS_time=cZERO
    !
    ! Correlation part Hartree + TDDFT
@@ -237,13 +239,15 @@ subroutine FL_Hamiltonian(E,k,q,FL_V_bands,w0,iter_num)
             & WF,'def',FL_V_Hartree(:,:,i1_extra))
        enddo 
        !
-       FL_V_Hartree_KS = cZERO
+       FL_V_Hartree_KS = cZERO_DP
        !
        do i1=NL_bands(1),NL_bands(2)
          do i2=NL_bands(1),NL_bands(2)
            !
-            call M_by_V('N',n_tot_extra_modes,n_tot_extra_modes,cONE,FL_FT_extra_Mm1,&
-         &  n_tot_extra_modes,FL_V_Hartree_KS_time(i1,i2,:),1,cZERO,FL_V_Hartree_KS(i1,i2,:),1)
+            V_tmp_DP=cmplx(FL_V_Hartree_KS_time(i1,i2,:),kind=DP)
+            call M_by_V('N',n_tot_extra_modes,n_tot_extra_modes,cONE_DP,FL_FT_extra_Mm1,&
+         &  n_tot_extra_modes,V_tmp_DP,1,cZERO_DP,V_FT_DP,1)
+            FL_V_Hartree_KS(i1,i2,:)=V_FT_DP
            !
          enddo
        enddo
@@ -258,8 +262,8 @@ subroutine FL_Hamiltonian(E,k,q,FL_V_bands,w0,iter_num)
                                 & - (i2_fl - (max_fl_mode+1))
                i_comb_extra = i_shift_comb_extra + (max_extra_mode+1)
                !
-               H_nl_sc(i1_fks,i2_fks) = &
-             & H_nl_sc(i1_fks,i2_fks) + &
+               FL_H(i1_fks,i2_fks) = &
+             & FL_H(i1_fks,i2_fks) + &
              & FL_V_Hartree_KS(i1,i2,i_comb_extra)
                !
              enddo
@@ -280,13 +284,13 @@ subroutine FL_Hamiltonian(E,k,q,FL_V_bands,w0,iter_num)
        i_damping_fl = 1; if (i_shifted_fl == 0) i_damping_fl = 0
        if (l_FL_dephase) i_damping_fl = 0
        !
-       H_nl_sc(i_fks,i_fks) = &
-&              H_nl_sc(i_fks,i_fks) & 
+       FL_H(i_fks,i_fks) = &
+&              FL_H(i_fks,i_fks) & 
 &            + E_full(i1,ik_bz,i_sp_pol) &
-&            - real(i_shifted_fl,SP) * w0 &
-&            - cI * real(i_damping_fl,SP) * NL_damping &
-&            - cI * real(abs(i_shifted_fl),SP) * FL_Pade_damping &
-&            + cI * FL_Ho_lift_degeneracy(i_fks,ik_bz,i_sp_pol) * NL_damping
+&            - real(i_shifted_fl,DP) * real(w0,DP) &
+&            - cI_DP * real(i_damping_fl,DP) * real(NL_damping,DP) &
+&            - cI_DP * real(abs(i_shifted_fl),DP) * real(FL_Pade_damping,DP) &
+&            + cI_DP * FL_Ho_lift_degeneracy(i_fks,ik_bz,i_sp_pol) * real(NL_damping,DP)
        !
      enddo
    enddo
@@ -297,7 +301,7 @@ subroutine FL_Hamiltonian(E,k,q,FL_V_bands,w0,iter_num)
      !
    else
      !
-     call FL_build_W_operator(E,k,A_tot,ik_bz,i_sp_pol,FL_V_bands(:,:,:E%nbf(i_sp_pol),:,i_sp_pol),H_nl_sc)
+     call FL_build_W_operator(E,k,A_tot,ik_bz,i_sp_pol,FL_V_bands(:,:,:E%nbf(i_sp_pol),:,i_sp_pol),FL_H)
      !
    endif
    !
@@ -315,8 +319,8 @@ subroutine FL_Hamiltonian(E,k,q,FL_V_bands,w0,iter_num)
                               & - (i2_fl - (max_fl_mode+1))
              i_comb_extra = i_shift_comb_extra + (max_extra_mode+1)
              !
-             H_nl_sc(i1_fks,i2_fks) = &
-           & H_nl_sc(i1_fks,i2_fks) + &
+             FL_H(i1_fks,i2_fks) = &
+           & FL_H(i1_fks,i2_fks) + &
            & FL_Sigma(i1,i2,ik_bz,i_comb_extra)
              !
            enddo
@@ -326,14 +330,14 @@ subroutine FL_Hamiltonian(E,k,q,FL_V_bands,w0,iter_num)
    endif
    !
    if (l_FL_dephase) call FL_dephasing(E,k,ik_bz,i_sp_pol,&
-   &           FL_V_bands(:,:,:E%nbf(i_sp_pol),ik_bz,i_sp_pol),H_nl_sc)
+   &           FL_V_bands(:,:,:E%nbf(i_sp_pol),ik_bz,i_sp_pol),FL_H)
    !
    ! Store the Hamiltonian
    ! =====================
    do i1=NL_bands(1),NL_bands(2) 
      do i_fl=1,n_tot_fl_modes
        i_fks = i_fl + (i1-1)*n_tot_fl_modes
-       FL_Ho_plus_Sigma(:,i_fks,ik_mem,i_sp_pol)=H_nl_sc(:,i_fks)
+       FL_Ho_plus_Sigma(:,i_fks,ik_mem,i_sp_pol)=FL_H(:,i_fks)
      enddo
    enddo
    !

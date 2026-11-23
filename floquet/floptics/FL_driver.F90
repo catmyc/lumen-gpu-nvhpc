@@ -83,7 +83,7 @@ subroutine FL_driver(E,X,k,q,Dip)
  logical  :: l_FL_sc_reached
  integer  :: iterations(n_frequencies)
  logical  :: converged(n_frequencies)
- complex(SP) :: accuracy(n_frequencies)
+ complex(DP) :: accuracy(n_frequencies)
  character(4) :: filename
  integer     :: line_counter,i_m
  !
@@ -258,7 +258,7 @@ subroutine FL_driver(E,X,k,q,Dip)
    ! ================
    FL_V_bands=cZERO
    FL_V_bands_hist=cZERO
-   FL_ac_phase=cZERO
+   FL_ac_phase=0._DP
    do i_sp_pol=1,n_sp_pol
      do i1=1,E%nbf(i_sp_pol)
        !
@@ -371,12 +371,12 @@ end subroutine FL_driver
    !
    subroutine FL_FT_matrices()
      !
-     use pars,           ONLY:SP,cI,pi
+     use pars,           ONLY:DP,cI=>cI_DP,pi=>pi_DP
      use fl_optics
      !
      implicit none
      !
-     complex(SP)  :: dummy_det
+     complex(DP)  :: dummy_det
      integer      :: i_t,i1_extra,i1_shift_extra
      !
      do i_t=1,n_tot_extra_modes ! loop on time
@@ -384,12 +384,12 @@ end subroutine FL_driver
          !
          i1_shift_extra = i1_extra -(max_extra_mode+1)
          !
-         FL_FT_extra_M(i_t,i1_extra) = exp(-1._SP*cI*i1_shift_extra*2._SP*pi*(i_t-1._SP)/n_tot_extra_modes)
+         FL_FT_extra_M(i_t,i1_extra) = exp(-1._DP*cI*i1_shift_extra*2._DP*pi*(i_t-1._DP)/n_tot_extra_modes)
          !
        enddo
      enddo ! loop on time
      !
      FL_FT_extra_Mm1 = FL_FT_extra_M
-     call SERIAL_inversion(n_tot_extra_modes,FL_FT_extra_Mm1,dummy_det,.false.)     !
+     call SERIAL_inversion_DP(n_tot_extra_modes,FL_FT_extra_Mm1,dummy_det,.false.)     !
      !
    end subroutine FL_FT_matrices

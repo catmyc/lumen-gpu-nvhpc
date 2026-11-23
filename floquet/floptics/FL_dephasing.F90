@@ -25,7 +25,7 @@ subroutine FL_dephasing(en,Xk,ik,i_sp,FL_V_bands,H_nl_sc)
  !
  ! Dephasing in Floquet is only for testing purposes - not working properly
  !
- use pars,           ONLY:SP,cI,cZERO,pi,cONE
+ use pars,           ONLY:SP,DP,cI=>cI_DP,cZERO=>cZERO_DP,pi=>pi_DP,cONE=>cONE_DP
  use units,          ONLY:SPEED_OF_LIGHT
  use electrons,      ONLY:levels,n_sp_pol
  use electric,       ONLY:l_force_SndOrd
@@ -33,7 +33,6 @@ subroutine FL_dephasing(en,Xk,ik,i_sp,FL_V_bands,H_nl_sc)
  use hamiltonian,    ONLY:H_ref_bands
  use R_lattice,      ONLY:bz_samp,k_map
  use D_lattice,      ONLY:a
- use matrix_operate, ONLY:hermitian
  use fields,         ONLY:gauge_field,Efield
  use nl_optics,      ONLY:NL_damping,NL_bands
  use fl_optics,      ONLY:max_fl_mode,FL_space_dim,n_tot_fl_modes,FL_states,n_tot_duffin_modes,max_duffin_mode
@@ -44,15 +43,15 @@ subroutine FL_dephasing(en,Xk,ik,i_sp,FL_V_bands,H_nl_sc)
  type(bz_samp),intent(in)      :: Xk
  integer,      intent(in)      :: ik
  integer,      intent(in)      :: i_sp
- complex(SP),  intent(in)      :: FL_V_bands(NL_bands(2),n_tot_fl_modes,en%nbf(i_sp))
- complex(SP),  intent(inout)   :: H_nl_sc(FL_states(1):FL_states(2),FL_states(1):FL_states(2))
+ complex(DP),  intent(in)      :: FL_V_bands(NL_bands(2),n_tot_fl_modes,en%nbf(i_sp))
+ complex(DP),  intent(inout)   :: H_nl_sc(FL_states(1):FL_states(2),FL_states(1):FL_states(2))
  !
  ! Work Space
  !
  integer :: i1,i2,im,id,id_red
  integer :: ikbz,istep,max_step
- complex(SP) :: I_deph(FL_states(1):FL_states(2),FL_states(1):FL_states(2))
- complex(SP) :: I_stabilization(FL_states(1):FL_states(2),FL_states(1):FL_states(2))
+ complex(DP) :: I_deph(FL_states(1):FL_states(2),FL_states(1):FL_states(2))
+ complex(DP) :: I_stabilization(FL_states(1):FL_states(2),FL_states(1):FL_states(2))
  integer :: i1_fl,i2_fl,i3_fl,i4_fl,i_m,i_comb_fl,i_shift_comb_fl,i1_fks,i2_fks
  logical :: l_stabilization,l_force_Hermitian
  !
@@ -95,7 +94,7 @@ subroutine FL_dephasing(en,Xk,ik,i_sp,FL_V_bands,H_nl_sc)
      !
      i1_fks = max_fl_mode+1 + (i1-1)*n_tot_fl_modes !i,eta
      !
-     I_deph(i1_fks,i1_fks) = I_deph(i1_fks,i1_fks) - 1._SP
+     I_deph(i1_fks,i1_fks) = I_deph(i1_fks,i1_fks) - 1._DP
      !
  enddo
  !
@@ -110,7 +109,7 @@ subroutine FL_dephasing(en,Xk,ik,i_sp,FL_V_bands,H_nl_sc)
     do i1_fl=1,n_tot_fl_modes
       i1_fks = i1_fl + (i1-1)*n_tot_fl_modes
         H_nl_sc(i1_fks,:)=H_nl_sc(i1_fks,:) - &
- &      cI * NL_damping * I_deph(i1_fks,:)
+ &      cI * real(NL_damping,DP) * I_deph(i1_fks,:)
     enddo
   enddo
  !

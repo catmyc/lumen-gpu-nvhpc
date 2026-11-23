@@ -23,7 +23,7 @@
 !
 subroutine FL_polarization(E,k,FL_V_bands,FL_Chi_pol)
  !
- use pars,           ONLY:DP,SP,cZERO,pi,cONE,cI
+ use pars,           ONLY:DP,SP,cZERO=>cZERO_DP,pi=>pi_DP,cONE=>cONE_DP,cI=>cI_DP
  use units,          ONLY:HA2FSm1,HA2EV
  use electrons,      ONLY:levels,n_sp_pol,spin_occ,n_spin
  use fields,         ONLY:Efield,Divide_by_Field
@@ -46,7 +46,7 @@ subroutine FL_polarization(E,k,FL_V_bands,FL_Chi_pol)
  !
  type(levels),  intent(in)  :: E
  type(bz_samp), intent(in)  :: k
- complex(SP),   intent(in)  :: FL_V_bands(NL_bands(2),n_tot_fl_modes,maxval(E%nbf),QP_nk,n_sp_pol)
+ complex(DP),   intent(in)  :: FL_V_bands(NL_bands(2),n_tot_fl_modes,maxval(E%nbf),QP_nk,n_sp_pol)
  complex(DP),   intent(inout) :: FL_Chi_pol(3,FL_Chi_order+1)  ! In cartesian coordinates
  !
  ! Work Space
@@ -98,7 +98,7 @@ subroutine FL_polarization(E,k,FL_V_bands,FL_Chi_pol)
    !
    do i_sp=1,n_sp_pol
      !
-     call Berry_polarization_EQ(FL_time_P_Berry_RED(:,i_t),FL_time_S_det(i_t,:,:,i_sp),E,k,k_map)
+     call Berry_polarization_EQ_DP(FL_time_P_Berry_RED(:,i_t),FL_time_S_det(i_t,:,:,i_sp),E,k,k_map)
      !
    enddo
    !
@@ -120,7 +120,7 @@ subroutine FL_polarization(E,k,FL_V_bands,FL_Chi_pol)
  !
  if(.not.l_no_res_symms) then
    do i_t=1,n_tot_time_steps      
-     call Apply_symm_vec(FL_time_P_Berry_CART(:,i_t)) 
+     call Apply_symm_vec_DP(FL_time_P_Berry_CART(:,i_t)) 
      !
      FL_time_P_Berry_CART(:,i_t) = FL_time_P_Berry_CART(:,i_t) - NL_initial_P(:3)
    enddo

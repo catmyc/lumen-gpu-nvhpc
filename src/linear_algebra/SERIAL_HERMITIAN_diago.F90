@@ -147,3 +147,46 @@ subroutine SERIAL_HERMITIAN_diago(n,M,E)
  !
 end subroutine
 
+!
+!> Double precision version of SERIAL_HERMITIAN_diago (lapack zheev), used by the
+!> mixed-precision floquet.
+subroutine SERIAL_HERMITIAN_diago_DP(n,M,E)
+ !
+ use pars,            ONLY: DP
+ use linear_algebra,  ONLY: la_xheev
+#ifdef _OPENMP
+ use omp_lib
+#endif
+ !
+ implicit none
+ !
+ integer     :: n
+ complex(DP) :: M(n,n)
+ real(DP)    :: E(n)
+ !
+ ! Work Space
+ !
+ integer                  :: lwork,i_fail
+ real(DP),    allocatable :: rwork(:)
+ complex(DP), allocatable :: work(:)
+ complex(DP)              :: work_query(1)
+#if defined _OPENMP
+ integer                  :: nthreads_save
+ nthreads_save=omp_get_max_threads()
+ call omp_set_num_threads(1)
+#endif
+ !
+ allocate(rwork(max(1,3*n-2)))
+ call la_xheev('V','U',n,M,size(M,1),E,work_query,-1,rwork,i_fail)
+ if(i_fail/=0) call error(' _XHEEV_ (DP) work size query failed')
+ lwork=nint(real(work_query(1)))
+ allocate(work(lwork))
+ call la_xheev('V','U',n,M,size(M,1),E,work,lwork,rwork,i_fail)
+ if(i_fail/=0) call error(' _XHEEV_ (DP) failed')
+ deallocate(work,rwork)
+ !
+#if defined _OPENMP
+ call omp_set_num_threads(nthreads_save)
+#endif
+ !
+end subroutine SERIAL_HERMITIAN_diago_DP

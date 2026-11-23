@@ -23,20 +23,20 @@
 !
 subroutine FL_check_convergence(FL_pol,l_sc_reached,accuracy)
  !
- use pars,       ONLY:SP,DP,cI
+ use pars,       ONLY:SP,DP,cI=>cI_DP
  use R_lattice,  ONLY:k_map
  use fl_optics,  ONLY:FL_Chi_thr_1,FL_Chi_thr_2,FL_Chi_thr_3,n_tot_fl_modes,max_fl_mode,FL_Chi_order
  !
  implicit none
  !
- complex(SP), intent(inout) :: FL_pol(3,FL_Chi_order+1,2) !second dimension for previous iteration
+ complex(DP), intent(inout) :: FL_pol(3,FL_Chi_order+1,2) !second dimension for previous iteration
  logical,intent(out) :: l_sc_reached
  complex(DP),intent(out)    :: accuracy
  !
  ! Work Space
  integer  :: id,FL_Pi_order
  logical  :: l_1order_sc_reached,l_2order_sc_reached,l_3order_sc_reached
- real(SP) :: diff_real,diff_imag,diff_complex
+ real(DP) :: diff_real,diff_imag,diff_complex
  !
  FL_Pi_order = FL_Chi_order + 1
  !

@@ -23,7 +23,7 @@
 !
 subroutine FL_FT_polarization(FL_time_pol,FL_floquet_pol)
  !
- use pars,           ONLY:DP,SP,cZERO,pi,cONE,cI
+ use pars,           ONLY:DP,SP,cZERO=>cZERO_DP,pi=>pi_DP,cONE=>cONE_DP,cI=>cI_DP
  use units,          ONLY:HA2FSm1
  use fields,         ONLY:Efield,EtoT
  use wrapper,        ONLY:M_by_V
@@ -37,9 +37,9 @@ subroutine FL_FT_polarization(FL_time_pol,FL_floquet_pol)
  !
  ! Work Space
  !
- complex(SP) :: FL_FT_Mat(n_tot_time_steps,n_tot_time_steps)
+ complex(DP) :: FL_FT_Mat(n_tot_time_steps,n_tot_time_steps)
  complex(DP) :: tmp_P_t
- complex(SP) :: dummy_det
+ complex(DP) :: dummy_det
  integer     :: i_t,i1_fl,i1_shifted_fl
  real(SP)    :: time,w0_sm1
  !
@@ -55,7 +55,7 @@ subroutine FL_FT_polarization(FL_time_pol,FL_floquet_pol)
      !
      i1_shifted_fl = i1_fl -(max_time_step+1)
      !
-     FL_FT_Mat(i_t,i1_fl) =  exp(-1._SP*cI*real(i1_shifted_fl,SP)*2._SP*pi*(i_t-1._SP)/n_tot_time_steps)
+     FL_FT_Mat(i_t,i1_fl) =  exp(-1._DP*cI*real(i1_shifted_fl,DP)*2._DP*pi*(i_t-1._DP)/n_tot_time_steps)
      !
    enddo
    !
@@ -64,7 +64,7 @@ subroutine FL_FT_polarization(FL_time_pol,FL_floquet_pol)
  ! Invert Matrix for Fourier Transform
  ! ===================================================================
  !
- call SERIAL_inversion(n_tot_time_steps,FL_FT_Mat,dummy_det,.false.)
+ call SERIAL_inversion_DP(n_tot_time_steps,FL_FT_Mat,dummy_det,.false.)
  !
  ! Calculate FL_floquet_pol
  ! ===================================================================
