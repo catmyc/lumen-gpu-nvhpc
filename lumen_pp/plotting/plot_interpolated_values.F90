@@ -225,6 +225,12 @@ subroutine plot_interpolated_values(Xk,Xen,Ef,LOCAL_k,IDs,dims,nquantities,nfile
          if(i_point==1) values(2:ndims+1)=      tmp_var(:,ifile,iqnt)
          if(i_point> 1) values(2:ndims+1)=auxiliary_var(:,ifile,iqnt,i_point-1)
          if(ivalue<=n_sp_pol) values(2:ndims+1)=values(2:ndims+1)*HA2EV
+         !
+         ! Quantities other than the bands (magnetization, spin factors, ...) are exactly zero in many cases
+         ! by symmetry: the rounding noise (compiler dependent) is removed
+         if(ivalue>n_sp_pol) then
+           where (abs(values(2:ndims+1))<1.E-6_SP) values(2:ndims+1)=0._SP
+         endif
          call msg('o '//trim(file_name(ivalue)),' ',values(:nval),INDENT=0,USE_TABS=.true.,after_msg=k_name)
        enddo
        !
