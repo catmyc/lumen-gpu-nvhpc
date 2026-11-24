@@ -139,6 +139,10 @@ subroutine rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
    !
  enddo
  !
+ ! Rounding noise (e.g. 1.E-9) in the components that must vanish is removed: below
+ ! q_grid_b_rlu is tested for exact zeros and results would depend on compiler/flags
+ where (abs(q_grid_b_rlu)<zero_dfl) q_grid_b_rlu=0._SP
+ !
  ! get q_grid_b in iku
  do j=1,3
    call c2a(v_in=q_grid_b_rlu(:,j),v_out=q_grid_b_iku(:,j),mode='ka2i')

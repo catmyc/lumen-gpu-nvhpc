@@ -94,6 +94,10 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
    endif
  enddo
  !
+ ! Rounding noise (e.g. 1.E-9) in the components that must vanish is removed: below
+ ! q_grid_b_rlu is tested for exact zeros and results would depend on compiler/flags
+ where (abs(q_grid_b_rlu)<zero_dfl) q_grid_b_rlu=0._SP
+ !
  ! GS needed later for if clause, apparently idir not defined unless a cutoff is there?
  !
  if  (.not. cut_is_slab) then 
