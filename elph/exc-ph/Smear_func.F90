@@ -16,13 +16,13 @@ function Smear_func(W,pole)
  implicit none
  !
  complex(SP), intent(in) :: W
- real(SP),    intent(in) :: pole
+ complex(SP), intent(in) :: pole
  !
  ! Working Space
  !     
  complex(SP) :: Smear_func
  real(SP)    :: real_Wp,imag_Wp,A
- complex(DP), external :: daw
+ real(DP),    external :: daw
  !
  if(Smearing_type==LORENTZIAN) then
    !
