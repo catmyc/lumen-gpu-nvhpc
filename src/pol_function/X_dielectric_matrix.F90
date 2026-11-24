@@ -353,7 +353,11 @@ integer function X_dielectric_matrix(Xen,Xk,q,X,Xw,Dip,SILENT_MODE,CHILD,it_now)
    !
    ! X_par => X_mat : this is needed when the I/O is off
    !
-   call X_mat_filling(iq_mem,X,Xw,X_MEM_n_freqs,X_MEM_n_tot_freqs,X_mat)
+   ! With parallel I/O X_mat is not allocated (X_mat_filling returns immediately)
+#if defined _PAR_IO
+   if (.not.io_RESPONSE) &
+#endif
+&  call X_mat_filling(iq_mem,X,Xw,X_MEM_n_freqs,X_MEM_n_tot_freqs,X_mat)
    !
    call elemental_IO( iq , .FALSE. )
    call elemental_IO( iq , .TRUE. )
