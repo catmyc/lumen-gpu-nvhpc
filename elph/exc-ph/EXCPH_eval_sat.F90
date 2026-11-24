@@ -50,8 +50,8 @@ subroutine EXCPH_eval_sat(iq_bz,q)
        E_alpha=BS_E_in(i_alpha)
        E_beta =BS_all_E(i_beta,iq_ibz)
        !
-       BS_Sat_E       (il,i_beta,i_alpha)=E_beta-E_alpha+ph_E+cI*L_damping
-       BS_Sat_E_PH_abs(il,i_beta,i_alpha)=E_beta-E_alpha-ph_E+cI*L_damping
+       BS_Sat_E       (il,i_beta,i_alpha)=E_beta-E_alpha+ph_E-cI*L_damping
+       BS_Sat_E_PH_abs(il,i_beta,i_alpha)=E_beta-E_alpha-ph_E-cI*L_damping
        !
        EXCPH_gaux=REAL(EXCPH_Gkkp(il,i_beta,i_alpha),SP)**2+AIMAG(EXCPH_Gkkp(il,i_beta,i_alpha))**2
        if(l_no_matrix_elements) EXCPH_gaux=1._SP
