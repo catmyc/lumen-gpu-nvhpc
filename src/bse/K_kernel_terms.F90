@@ -74,7 +74,7 @@ subroutine K_kernel_tddft_setup(Ken,Xk,NG)
  call XC_potential_driver(Ken,Xk,WF_kind,WF_xc_functional,2)
  !
  YAMBO_ALLOC(F_xc_mat,(fft_size,n_spin,n_spin,n_spin,n_spin))
- call Build_F_xc_mat(V_xc,F_xc,F_xc_mat)
+ call Build_F_xc_mat(F_xc,F_xc_mat)
  YAMBO_FREE(F_xc)
 #if defined _GPU
  if (have_gpu) then
