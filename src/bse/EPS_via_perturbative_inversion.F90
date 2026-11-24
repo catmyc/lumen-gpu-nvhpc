@@ -42,7 +42,7 @@ integer function EPS_via_perturbative_inversion(n,m,D,C,f,Lo)
  integer     ::BSS_inv_iter_max=51
  integer     ::it
  complex(SP) ::R_x_D_nm1(n,m),R_x_D_n(n,m),delta_f,fo
- real(SP)    ::delta_prev
+ real(SP)    ::delta_prev,delta_max
  !
  EPS_via_perturbative_inversion=0
  R_x_D_nm1=cZERO
@@ -64,6 +64,7 @@ integer function EPS_via_perturbative_inversion(n,m,D,C,f,Lo)
  f=fo
  delta_f=cZERO
  delta_prev=0._SP
+ delta_max =0._SP
  !
  if (K_INV_EPS%treshold<0) fo=cONE
  !
@@ -88,12 +89,14 @@ integer function EPS_via_perturbative_inversion(n,m,D,C,f,Lo)
    !
    f=f+delta_f
    !
-   ! A series whose terms collapse by many orders of magnitude in one step is not converging:
-   ! it happens after a strong growth (diverging series) when the vectors underflow, and it
-   ! would be accepted as converged with a huge, meaningless, f (observed with ifx, where
-   ! denormals are flushed to zero). The frequency is left to the full inversion.
-   if (it>1.and.abs(delta_f)<1.E-12_SP*delta_prev) exit
+   ! A series that first grows strongly and then collapses by many orders of magnitude in one step
+   ! is diverging, not converged: the vectors underflow and the vanishing delta_f would be accepted
+   ! as converged with a huge, meaningless, f (observed with ifx, where denormals are flushed to zero).
+   ! The frequency is left to the full inversion.
+   ! (A collapse of a series that never grew is a genuine, exact, convergence and is kept.)
+   if (it>1.and.abs(delta_f)<1.E-12_SP*delta_prev.and.delta_max>1.E+2_SP*abs(fo)) exit
    delta_prev=abs(delta_f)
+   delta_max =max(delta_max,delta_prev)
    !
    if (abs(delta_f)/abs(fo)<abs(K_INV_EPS%treshold)) return
    !
