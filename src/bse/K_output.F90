@@ -375,15 +375,14 @@ subroutine K_output_dump(iq,W,WHAT,OBS)
    subroutine ELEMENTAL_dump_real(OBS_local,F)
      character(*) :: OBS_local
      integer      :: iw,I,n
-     real(SP)     :: F(BSS_n_freqs,3)
-     real(SP)     :: data(4)
-     if (.not.l_last_col) n=3
-     if (     l_last_col) n=4
+     real(SP)     :: F(BSS_n_freqs,2)  ! only 2 columns are passed (PL(:,2:3)): frequency + 2 values
+     real(SP)     :: data(3)
+     n=3
      if (STRING_match(WHAT,"IP")) n=2
      call OUTPUT_write_titles(OBS_local,n)
      do iw=1,BSS_n_freqs
        data(1 )=real(W%p(iw))
-       do I=1,3
+       do I=1,2
          data(I+1)=F(iw,I)
        enddo
        if (STRING_match(WHAT,"IP")) data(2)=data(3)
