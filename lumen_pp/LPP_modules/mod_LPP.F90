@@ -374,6 +374,7 @@ module YPPm
      !
      use stderr,       ONLY:STRING_same
      use units,        ONLY:pi
+     use pars,         ONLY:zero_dfl
      use vec_operate,  ONLY:c2a
      !
      real(SP)     :: k(3)
@@ -401,6 +402,10 @@ module YPPm
            k=k*alat_used_for_output/2./pi
          endif
      end select
+     !
+     ! Rounding noise of the coordinate transformation (e.g. 1.E-8) is removed:
+     ! it would depend on compiler and flags
+     where (abs(k)<zero_dfl) k=0._SP
      !
    end subroutine
    !
