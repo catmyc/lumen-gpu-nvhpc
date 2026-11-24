@@ -5,7 +5,7 @@
 !
 ! Authors (see AUTHORS file for details): AM
 !
-subroutine INIT_read_command_line_corr_scatt(KIND,STR,POS,l_ee,l_ep,l_pe,l_eh)
+subroutine INIT_read_command_line_corr_scatt(KIND,STR,POS,l_ee,l_ep,l_eh)
  !
  use it_m,           ONLY:nrnlvls
  use pars,           ONLY:schlen
@@ -16,14 +16,17 @@ subroutine INIT_read_command_line_corr_scatt(KIND,STR,POS,l_ee,l_ep,l_pe,l_eh)
  character(*)       ::KIND
  character(schlen)  ::STR(2*nrnlvls)
  integer            ::POS
- logical            ::l_ee,l_ep,l_pe,l_eh
+ logical            ::l_ee,l_ep,l_eh
  !
  ! Work Space
  !
  character(schlen)  ::STR_pieces(10),suffix
  integer            ::i_f
+ logical            ::l_pe
  !
  if ( .not. trim(STR(POS)) ==  KIND ) return
+ !
+ l_pe=.false.
  !
  if (KIND=="corrtp") suffix="corr"
  if (KIND=="scattp") suffix="scatt"
