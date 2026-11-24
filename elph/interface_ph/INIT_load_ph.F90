@@ -23,6 +23,7 @@ subroutine INIT_load_ph(defs,en,q,k,X,Xw,Dip)
  use RAMAN,         ONLY:RAMAN_omega_range,RAMAN_broadening,RAMAN_ph_freq_threshold,RAMAN_npol,RAMAN_bands,&
 &                        RAMAN_spect_range,RAMAN_spect_broad,RAMAN_spect_shape,RAMAN_dr,RAMAN_der
  !
+ use levels_mirror_m, ONLY:num_user_fields
  implicit none
  !
  type(initdefs)::defs
@@ -35,7 +36,7 @@ subroutine INIT_load_ph(defs,en,q,k,X,Xw,Dip)
  ! Work Space
  !
  real(SP) :: IO_times(3)
- logical  :: l_USER_fields(16)
+ logical  :: l_USER_fields(num_user_fields)
  !
  ! RunLevels...
  !==============

@@ -26,6 +26,7 @@ subroutine INIT_load_nl(defs,en,q,k,X,Xw,Dip)
  use openmp,        ONLY:n_threads_OSCLL,n_threads_NL
 #endif
  !
+ use levels_mirror_m, ONLY:num_user_fields
  implicit none
  !
  type(initdefs)::defs
@@ -39,7 +40,7 @@ subroutine INIT_load_nl(defs,en,q,k,X,Xw,Dip)
  !
  integer  :: i_field
  real(SP) :: IO_times(3)
- logical  :: l_USER_fields(16)
+ logical  :: l_USER_fields(num_user_fields)
  !
  ! RunLevels...
  !==============
