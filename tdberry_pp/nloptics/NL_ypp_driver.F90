@@ -166,7 +166,8 @@ subroutine NL_ypp_driver(en,k)
     RT_conf%T_range(1) = OBS_RT_IO_t%Time(OBS_RT_IO_t%N)-T_period-RT_step
  endif
  !
- call RT_time_configuration_setup('POLARIZATION',OBS_RT_IO_t)
+ ! tdberry writes the polarization at every time step: the time grid is (i-1)*RT_step
+ call RT_time_configuration_setup('POLARIZATION RT_step_grid',OBS_RT_IO_t)
  !
  ! Check if total simulation time is long enough for analysis  
  !

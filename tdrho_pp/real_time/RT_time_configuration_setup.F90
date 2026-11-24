@@ -27,7 +27,7 @@ subroutine RT_time_configuration_setup(what,GENERAL_RT_IO_t)
  ! Work Space
  !
  integer  :: i_t,i_ref(2),j_ref
- logical  :: UNIFORM,l_current,l_G_lesser,l_reset
+ logical  :: UNIFORM,l_current,l_G_lesser,l_reset,l_RT_step_grid
  real(SP) :: STEP,TIME,TIME_diff,REF_diff(2)
  real(DP) :: STEP_avg
  integer, allocatable :: i_table(:)
@@ -41,6 +41,10 @@ subroutine RT_time_configuration_setup(what,GENERAL_RT_IO_t)
  l_current =index(what,"CURRENT")>0
  l_G_lesser=index(what,"Glesser")>0
  l_reset   =index(what,"reset")>0
+ !
+ ! "RT_step_grid": the time points are (i-1)*RT_step (one point per time step, e.g. tdberry).
+ ! The step is then RT_step itself (read from the database), not extracted from the times.
+ l_RT_step_grid=index(what,"RT_step_grid")>0
  !
  ! Reset
  !========
@@ -58,7 +62,9 @@ subroutine RT_time_configuration_setup(what,GENERAL_RT_IO_t)
  !  points has a relative error ~ eps*TIME/STEP (e.g. 3E-4 at t=1400 au with STEP=0.4 au), enough
  !  to shift by one step the time window built with TIME_adjust (nint(TIME/STEP)*STEP).
  !  If the sampling is uniform (up to N-1, see above) the step is evaluated on the whole range.
- if (GENERAL_RT_IO_t%N> 3) then
+ if (l_RT_step_grid) then
+   STEP=RT_step
+ else if (GENERAL_RT_IO_t%N> 3) then
    STEP_avg=real(GENERAL_RT_IO_t%Time(GENERAL_RT_IO_t%N-1)-GENERAL_RT_IO_t%Time(1),DP)/real(GENERAL_RT_IO_t%N-2,DP)
    if (abs(STEP_avg-real(STEP,DP))<1.E-2_DP*abs(STEP_avg)) STEP=real(STEP_avg,SP)
  endif
