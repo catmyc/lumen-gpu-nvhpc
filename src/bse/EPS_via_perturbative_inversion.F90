@@ -42,6 +42,7 @@ integer function EPS_via_perturbative_inversion(n,m,D,C,f,Lo)
  integer     ::BSS_inv_iter_max=51
  integer     ::it
  complex(SP) ::R_x_D_nm1(n,m),R_x_D_n(n,m),delta_f,fo
+ real(SP)    ::delta_prev
  !
  EPS_via_perturbative_inversion=0
  R_x_D_nm1=cZERO
@@ -62,6 +63,7 @@ integer function EPS_via_perturbative_inversion(n,m,D,C,f,Lo)
  !
  f=fo
  delta_f=cZERO
+ delta_prev=0._SP
  !
  if (K_INV_EPS%treshold<0) fo=cONE
  !
@@ -85,6 +87,13 @@ integer function EPS_via_perturbative_inversion(n,m,D,C,f,Lo)
    endif
    !
    f=f+delta_f
+   !
+   ! A series whose terms collapse by many orders of magnitude in one step is not converging:
+   ! it happens after a strong growth (diverging series) when the vectors underflow, and it
+   ! would be accepted as converged with a huge, meaningless, f (observed with ifx, where
+   ! denormals are flushed to zero). The frequency is left to the full inversion.
+   if (it>1.and.abs(delta_f)<1.E-12_SP*delta_prev) exit
+   delta_prev=abs(delta_f)
    !
    if (abs(delta_f)/abs(fo)<abs(K_INV_EPS%treshold)) return
    !
