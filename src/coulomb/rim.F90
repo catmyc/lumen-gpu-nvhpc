@@ -204,7 +204,7 @@ subroutine rim(mode,Xw)
      call rim_integrate_v(iq,qr,em1_anis,N_out,N_out_G,G_radii,G_circ)
    else if (mode == "c") then
      !
-     call rim_integrate_w(iq,qr,qr_d,N_out,em1_anis,Xw)
+     call rim_integrate_w(iq,qr,DEV_VAR(qr),N_out,em1_anis,Xw)
      !
    endif
    call live_timing(steps=1)

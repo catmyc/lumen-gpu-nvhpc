@@ -215,9 +215,16 @@ integer function io_header(ID,QPTS,R_LATT,WF,IMPOSE_SN,TEMP,KPTS,D_LATT,XC_KIND,
      !
      call define_zeros(vector_=q_pt,zero_=local_zero)
      !
-     do i1=1,nqibz
-       if (.not.v_is_zero(q_pt(i1,:)-l_pt(i1,:),zero_=local_zero)) io_header=-1
-     enddo
+     ! If the number of q-points in the IBZ on disk differs from the current one
+     ! the two grids are incompatible: there is nothing to compare point by point
+     ! (l_pt has only nqibz_disk rows).
+     if (nqibz/=nqibz_disk) io_header=-1
+     !
+     if (io_header==0) then
+       do i1=1,nqibz
+         if (.not.v_is_zero(q_pt(i1,:)-l_pt(i1,:),zero_=local_zero)) io_header=-1
+       enddo
+     endif
      if (io_header/=0) then
        if (WARN    ) call warning('Wrong Q-points coordinates/order')
        if (l_IMPOSE) call   error('Wrong Q-points coordinates/order')
@@ -243,9 +250,14 @@ integer function io_header(ID,QPTS,R_LATT,WF,IMPOSE_SN,TEMP,KPTS,D_LATT,XC_KIND,
      !
      call define_zeros(vector_=k_pt,zero_=local_zero)
      !
-     do i1=1,nkibz
-       if (.not.v_is_zero(k_pt(i1,:)-l_pt(i1,:),zero_=local_zero)) io_header=-1
-     enddo
+     ! Same as for the q-points: different number of k-points in the IBZ => incompatible grids
+     if (nkibz/=nkibz_disk) io_header=-1
+     !
+     if (io_header==0) then
+       do i1=1,nkibz
+         if (.not.v_is_zero(k_pt(i1,:)-l_pt(i1,:),zero_=local_zero)) io_header=-1
+       enddo
+     endif
      if (io_header/=0) then
        if (WARN    ) call warning('Wrong K-points coordinates/order')
        if (l_IMPOSE) call warning('Wrong K-points coordinates/order')

@@ -5,7 +5,7 @@
 #
 # Authors (see AUTHORS file for details): AM DS
 #
-AC_INIT([Lumen], [2.2.0], [https://gitlab.com/lumen-code/lumen/-/issues], [lumen], [www.lumen-code.org])
+AC_INIT([Lumen], [3.0.0], [https://gitlab.com/lumen-code/lumen/-/issues], [lumen], [www.lumen-code.org])
 #
 m4_include([include/version/version.m4])
 #

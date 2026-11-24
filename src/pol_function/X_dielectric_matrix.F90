@@ -56,7 +56,7 @@ integer function X_dielectric_matrix(Xen,Xk,q,X,Xw,Dip,SILENT_MODE,CHILD,it_now)
  !
  ! Work Space
  !
- logical              :: syms_average,dirs_average
+ logical              :: syms_average,dirs_average,l_X_mat_filling
  integer              :: iq,ID(2),i_err,X_MEM_n_freqs,io_X_done(nqibz),iq_mem,&
 &                        X_MEM_n_tot_freqs,n_poles,drude_n_states
  real(SP)             :: minmax_ehe(2),q0_save(3),f_eh
@@ -353,7 +353,11 @@ integer function X_dielectric_matrix(Xen,Xk,q,X,Xw,Dip,SILENT_MODE,CHILD,it_now)
    !
    ! X_par => X_mat : this is needed when the I/O is off
    !
-   call X_mat_filling(iq_mem,X,Xw,X_MEM_n_freqs,X_MEM_n_tot_freqs,X_mat)
+   l_X_mat_filling=.true.
+#if defined _PAR_IO
+   l_X_mat_filling=.not.io_RESPONSE
+#endif
+   if (l_X_mat_filling) call X_mat_filling(iq_mem,X,Xw,X_MEM_n_freqs,X_MEM_n_tot_freqs,X_mat)
    !
    call elemental_IO( iq , .FALSE. )
    call elemental_IO( iq , .TRUE. )

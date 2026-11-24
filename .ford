@@ -1,7 +1,7 @@
 ---
 project: Lumen
 author: Lumen Team
-version: 2.2
+version: 3.0
 output_dir: ./doc/ford_output
 page_dir: ./doc/markdown
 license: gpl
@@ -38,7 +38,6 @@ src_dir: ./src
 exclude: src/wf_and_fft/scatter_Bamp_incl.F90
          src/wf_and_fft/scatter_Gamp_incl.F90
          src/wf_and_fft/WF_apply_symm_incl.F90
-         src/wf_and_fft/WF_symm_kpoint_incl.F90
          src/wf_and_fft/scatter_Bamp.F90
          src/wf_and_fft/scatter_Gamp.F90
          src/wf_and_fft/WF_apply_symm.F90
@@ -131,4 +130,4 @@ See the AUTHORS and COPYING files for details.
 
 ---
 
-**Version**: 2.2 | **Status**: Production | **Last Updated**: 2026
+**Version**: 3.0 | **Status**: Production | **Last Updated**: 2026
