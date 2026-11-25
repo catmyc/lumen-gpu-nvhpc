@@ -23,6 +23,7 @@ subroutine INIT_load_ph(defs,en,q,k,X,Xw,Dip)
  use RAMAN,         ONLY:RAMAN_omega_range,RAMAN_broadening,RAMAN_ph_freq_threshold,RAMAN_npol,RAMAN_bands,&
 &                        RAMAN_spect_range,RAMAN_spect_broad,RAMAN_spect_shape,RAMAN_dr,RAMAN_der
  !
+ use levels_mirror_m, ONLY:num_user_fields
  implicit none
  !
  type(initdefs)::defs
@@ -35,7 +36,7 @@ subroutine INIT_load_ph(defs,en,q,k,X,Xw,Dip)
  ! Work Space
  !
  real(SP) :: IO_times(3)
- logical  :: l_USER_fields(16)
+ logical  :: l_USER_fields(num_user_fields)
  !
  ! RunLevels...
  !==============
@@ -129,25 +130,21 @@ subroutine INIT_load_ph(defs,en,q,k,X,Xw,Dip)
    !
    subroutine CPU_structure_load()
      use parallel_m, ONLY:n_CPU_str_max,CPU_structure,PARALLEL_default_mode
-     integer           :: i1,i_s,indexes(2)
+     integer           :: i_s
      character(schlen) :: name,possible_fields
      !
-     indexes=(/5,10/)
+     ! Only PH_SE here: SE is already loaded by CPU_structure_load of INIT_load
+     ! (a second SE_CPU/SE_ROLEs entry would be a duplicate with undefined default)
+     i_s=10
+     possible_fields='(q,k,b) '    ! PH_SE
      !
-     do i1=1,2
-       i_s=indexes(i1)
-       if (i_s==5)  possible_fields='(q,g,qp,b)'  ! SE
-       if (i_s==10) possible_fields='(q,k,b) '    ! PH_SE
-       !
-       if (len_trim(CPU_structure(i_s)%Short_Description)==0) return
-       name=trim(CPU_structure(i_s)%Short_Description)//"_CPU"
-       call it(defs,trim(name),'[PARALLEL] CPUs for each role',&
-       &       CPU_structure(i_s)%CPU_string,verb_level=V_parallel)
-       name=trim(CPU_structure(i_s)%Short_Description)//"_ROLEs"
-       call it(defs,trim(name),'[PARALLEL] CPUs roles '//trim(possible_fields),&
-       &       CPU_structure(i_s)%ROLE_string,verb_level=V_parallel)
-       !
-     enddo
+     if (len_trim(CPU_structure(i_s)%Short_Description)==0) return
+     name=trim(CPU_structure(i_s)%Short_Description)//"_CPU"
+     call it(defs,trim(name),'[PARALLEL] CPUs for each role',&
+     &       CPU_structure(i_s)%CPU_string,verb_level=V_parallel)
+     name=trim(CPU_structure(i_s)%Short_Description)//"_ROLEs"
+     call it(defs,trim(name),'[PARALLEL] CPUs roles '//trim(possible_fields),&
+     &       CPU_structure(i_s)%ROLE_string,verb_level=V_parallel)
      !
    end subroutine
    !

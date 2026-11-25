@@ -151,7 +151,12 @@ subroutine K_stored_in_a_blacs_matrix_yambo(M_blacs,ncpu_blacs,i_BS_mat,BS_mat_d
  M_blacs%blc=cZERO
  ! 
  ! WORKS always
- if (ncpu_blacs==ncpu) then
+ !
+ ! MATRIX_transfer (MATRIX_BSE_to_PAR) handles only the resonant ("R") and coupling ("C") blocks.
+ ! When the anti-resonant matrix is diagonalized separately (i_BS_mat=2, e.g. at finite q
+ ! without coupling) the big-matrix filling, which selects the blocks of i_BS_mat, is used.
+ !
+ if (ncpu_blacs==ncpu.and.i_BS_mat==1) then
    call MATRIX_transfer(M_out=M_blacs, M_bse= BS_blk )
    ! WORKS only for ncpu>1
    !call MATRIX_BSE_to_PAR(BS_blk,M_blacs)
@@ -159,6 +164,8 @@ subroutine K_stored_in_a_blacs_matrix_yambo(M_blacs,ncpu_blacs,i_BS_mat,BS_mat_d
    if (SLK_ORTHO%coordinate(1)/=-1) call K_add_E_diagonal_slk(M_blacs)
  else if(ncpu_blacs==1) then
    call K_stored_in_a_big_matrix(i_BS_mat,BS_mat_dim,M_blacs%blc(:,:,1),iq,"DIAGO")
+ else if(i_BS_mat==2) then
+   call error("Parallel filling of the blacs matrix not coded for the anti-resonant matrix (i_BS_mat=2)")
  else
    call error("Filling of blacs matrix not coded with ncpu_blacs/=ncpu")
  endif

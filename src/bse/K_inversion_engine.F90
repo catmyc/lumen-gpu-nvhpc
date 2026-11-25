@@ -61,7 +61,8 @@ subroutine K_inversion_engine(what,iw_2start,iw_2do,px,W,Lo,Lo_dim,do_it_full)
      endif
      !
      if (K_INV_EPS%err(iw)/=0) then
-       K_INV_EPS%err(iw)=EPS_via_perturbative_inversion(BS_H_dim,Lo_dim,BSS_dipoles_opt(1,:),-Co_factor,&
+       ! Co_factor is real while the dummy argument C is complex (external function, no explicit interface)
+       K_INV_EPS%err(iw)=EPS_via_perturbative_inversion(BS_H_dim,Lo_dim,BSS_dipoles_opt(1,:),cmplx(-Co_factor,0._SP,SP),&
 &                                                       Resp_ii(iw,2),Lo(:,iw,:))
      endif
      !

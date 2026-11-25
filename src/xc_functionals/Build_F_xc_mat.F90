@@ -5,19 +5,18 @@
 !
 ! Authors (see AUTHORS file for details): DS
 !
-subroutine Build_F_xc_mat(V_xc,F_xc,F_xc_mat)
+subroutine Build_F_xc_mat(F_xc,F_xc_mat)
  !
  use pars,           ONLY:SP,cZERO,cI
  use BS,             ONLY:l_BS_magnons
  use FFT_m,          ONLY:fft_size
  use electrons,      ONLY:n_spin,n_spinor,n_sp_pol
  use D_lattice,      ONLY:DL_vol
- use xc_functionals, ONLY:magn
+ use xc_functionals, ONLY:magn,V_xc ! V_xc is allocated by the caller only if needed (magnons, spinors, Fxc from Vxc)
  use vec_operate,    ONLY:v_norm
  !
  implicit none
  !
- real(SP),    intent(in)  :: V_xc(fft_size,n_spin)
  real(SP),    intent(in)  :: F_xc(fft_size,n_spin,n_spin)
  complex(SP), intent(out) :: F_xc_mat(fft_size,n_spin,n_spin,n_spin,n_spin)
  !

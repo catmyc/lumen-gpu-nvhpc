@@ -48,6 +48,10 @@ subroutine excitons_get_user_states(BS_E_degs,Res,n_eig,recompute)
  EXCITONS_n_user_states=0
  n_user    =0
  TMP_index =0
+ ! i_start/i_end are used below also when "States" is empty (loop never entered):
+ ! they must not be 0 (0 means no states) nor undefined
+ i_start   =1
+ i_end     =1
  !
  ! 1. Using the "States" variable
  !--------------------------------

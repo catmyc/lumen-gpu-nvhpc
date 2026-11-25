@@ -43,10 +43,10 @@ subroutine Satellite_DbGrid(iq_bz,q,il,i_alpha,i_beta,W,Sat_absorption,Sat_emiss
  use R_lattice,     ONLY:bz_samp
  use units,         ONLY:HA2EV
  use electrons,     ONLY:nel_cond
- use pars,          ONLY:SP,cZERO,rZERO
+ use pars,          ONLY:SP,cZERO,rZERO,cI
  use EXCPH,         ONLY:BS_all_E,BS_E_in,min_EXC_E_DbGd,EXC_E_DbGd,l_DbGd_PH_only,BS_Sat_E_PH_abs, &
 &                        BS_Sat_WEIGHT,BS_Sat_WEIGHT_PH_abs,min_EXC_E,l_no_matrix_elements,         &
-&                        EXC_occ,EXC_occ_DbGd                         
+&                        EXC_occ,EXC_occ_DbGd,L_damping
  use ELPH,          ONLY:PH_freqs,FAN_deltaE_treshold,PH_freqs_sq,Q_io_map
  use functions,     ONLY:bose_f,boltzman_f
  use BS_solvers,     ONLY:deg_exc_thrshld
@@ -144,7 +144,7 @@ subroutine Satellite_DbGrid(iq_bz,q,il,i_alpha,i_beta,W,Sat_absorption,Sat_emiss
    !
    weight_dbgd=weight_dbgd+1._SP
    !
-   pole=E_alpha+BS_Sat_E_DbGd
+   pole=E_alpha+BS_Sat_E_DbGd-cI*L_damping
    !
    ! Bose factor already included in BS_Sat_W_DG and BS_Sat_W_DG_PH_abs
    !
@@ -156,7 +156,7 @@ subroutine Satellite_DbGrid(iq_bz,q,il,i_alpha,i_beta,W,Sat_absorption,Sat_emiss
    !
    Sat_emission  =Sat_emission  +BS_ave_W*Smear_func(W,pole)*bose_factor*boltzm_factor
    !
-   pole=E_alpha+BS_Sat_E_DbGd_PH_abs
+   pole=E_alpha+BS_Sat_E_DbGd_PH_abs-cI*L_damping
    !
    ! Phonon absorption in absorption
    !

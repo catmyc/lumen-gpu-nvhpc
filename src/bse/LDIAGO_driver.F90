@@ -156,7 +156,15 @@ if (run_gpu) then
       elpa_solver_aux = 1
     endif
 #endif
-  else 
+    !
+    ! ELPA 2026.02.002, GPU two-stage solver: the skew-symmetric eigenvectors used by the
+    ! coupling solver (BSE_Solver_Elpa) are wrong (X1=X2; the eigenvalues are right and the
+    ! spectra are ~1/2 of the correct ones). The Hermitian (TDA) solver is not affected.
+    if (elpa_solver_aux .eq. 2 .and. BS_K_coupling .and. l_BS_ares_from_res) then
+      call msg("s", 'Warning : ELPA Solver 2 on GPU does not work for the BSE coupling solver. Switching to QR Solver.')
+      elpa_solver_aux = 1
+    endif
+  else
     call msg("s", 'Warning : Ydiago not compiled with GPU. using CPU version')
     gpu_str = c_null_ptr
   endif 

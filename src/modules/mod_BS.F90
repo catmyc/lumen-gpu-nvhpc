@@ -444,6 +444,10 @@ module BS
        !
        if (i_Tk/=i_Tp) cycle
        !
+       ! Blocks already freed (e.g. BS_blks_free(1) after the resonant matrix, when the
+       ! anti-resonant one is diagonalized separately at finite q) are skipped
+       if (.not.allocated(BS_blk(i_B)%mat)) cycle
+       !
        select case(BS_blk(i_B)%mode)
        case("R","A")
          ! Resonant ("R") and anti-resonant ("A") parts are hermitian

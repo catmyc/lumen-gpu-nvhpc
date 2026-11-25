@@ -60,7 +60,11 @@ subroutine post_bse_driver(k,Xk,en,Xen,q)
    !
    ! Define the USER set of excitonic states
    !=========================================
+   ! Res is not computed here: it is only a placeholder (zero) for the dummy argument
+   allocate(Res(BSS_n_eig))
+   Res=0._SP
    if(.not.l_sort) call excitons_get_user_states(BS_E_degs,Res,BSS_n_eig,.false.)
+   deallocate(Res)
    !
  endif
  !

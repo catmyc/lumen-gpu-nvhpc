@@ -57,7 +57,7 @@ integer function io_ELPH(ID,what)
  !
  !Work Space
  !
- integer                ::iq,ierr,ID_frag
+ integer                ::iq,ID_frag
  character(schlen)      ::db_name
  logical                ::l_no_matrix_elements,l_gkkp
  integer, external      ::variables_ELPH
@@ -104,11 +104,11 @@ integer function io_ELPH(ID,what)
  ! Fragmentation
  !
  call io_fragment(ID,ID_frag,i_fragment=iq,ierr=io_ELPH)
- if (ierr<0.and.read_is_on(ID)) goto 1
+ if (io_ELPH<0.and.read_is_on(ID)) goto 1
  !
  ! When the DB is fragmented I allow a partial reading checking
  ! if the fragment exists or not.
- ! If the fragment does not exist (ierr<0) I return an error code
+ ! If the fragment does not exist (io_ELPH<0) I return an error code
  !
  ! Allocation
  !

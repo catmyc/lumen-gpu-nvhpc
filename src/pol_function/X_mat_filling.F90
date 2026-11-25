@@ -27,10 +27,6 @@ subroutine X_mat_filling(iq_mem,X,Xw,X_MEM_n_freqs,X_MEM_n_tot_freqs,X_mat)
  !
  integer :: iw,iw_X_mat
  !
-#if defined _PAR_IO
- if (io_RESPONSE) return
-#endif
- !
  do iw=1,Xw%n_freqs
    !
    X_par(iq_mem)%I=iw
