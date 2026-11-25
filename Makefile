@@ -108,12 +108,6 @@ endif
 #
 BASIC_LIBS   = driver tools modules parser memory matrices allocations linear_algebra parallel communicate output common timing Yio io $(IO_MODE) \
                xc_functionals interface stop_and_restart wf_and_fft bz_ops coulomb
-# Link order (reverse of the list below): static archives are scanned once, so circular dependencies
-# are handled by repeating libraries. The first four entries are linked last (after xc_functionals,
-# parallel, ...) so that wf_and_fft, Yio, io, linear_algebra resolve the symbols those libraries need.
-# Alternative (GNU ld/LLVM lld only, not macOS): in mk_exe_nohelper use
-#   lumen_libs="-L$(libdir) -Wl,--start-group $$LLIBS -Wl,--end-group"
-# and drop the repeated entries.
 BASIC_LIBS_LD= io Yio linear_algebra wf_and_fft driver tools memory allocations communicate modules matrices linear_algebra parallel Yio io $(IO_MODE) io common bz_ops parser output timing \
                xc_functionals interface stop_and_restart wf_and_fft coulomb
 
@@ -515,6 +509,14 @@ endef
 
 #
 # Linker
+#
+# Note on circular dependencies.
+# In this makefile we take this into account with repeted entries
+# in the definition of *_LD variables, such as BASIC_LIBS_LD
+# Alternative: in mk_exe_nohelper use the following and drop repeated entries
+#   lumen_libs="-L$(libdir) -Wl,--start-group $$LLIBS -Wl,--end-group"
+# Not coded since it might not work in  macOS or in other cases.
+#
 define mk_exe_nohelper
  LLIBS=" ";for lib in $$XLIBS; do if test -f $(compdir)/lib/lib_L_$$lib.a; then LLIBS=" -l_L_$$lib$$LLIBS" ; fi; done ; \
  for lib in $$X_pp_LIBS; do if test -f $(compdir)/lib/lib_LPP_$$lib.a; then LLIBS=" -l_LPP_$$lib$$LLIBS" ; fi ; done ; \
