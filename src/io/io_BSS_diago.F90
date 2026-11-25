@@ -224,8 +224,14 @@ subroutine write_bs_ev_par(iq, i_BS_mat, neigs_this_cpu, neig_shift, BS_VR, BS_V
   integer :: SL_H_dim,  ID, io_BSS_diago, chunksize(3), varid
   character(schlen):: db_name
   character(schlen) :: dim_names(3)
+  logical :: l_VR_ok,l_VL_ok
 
   if (.not. present(BS_VR) .and. .not. present(BS_VL)) return 
+  ! present() and allocated() are not short-circuited: allocated() of an absent optional is not allowed
+  l_VR_ok=.false.
+  l_VL_ok=.false.
+  if (present(BS_VR)) l_VR_ok=allocated(BS_VR)
+  if (present(BS_VL)) l_VL_ok=allocated(BS_VL)
   if(     BS_K_coupling) SL_H_dim=BS_H_dim
   if(.not.BS_K_coupling) SL_H_dim=BS_K_dim(i_BS_mat)
 
@@ -258,7 +264,7 @@ subroutine write_bs_ev_par(iq, i_BS_mat, neigs_this_cpu, neig_shift, BS_VR, BS_V
   !
   if ( BSS_n_eig < chunksize(3)) chunksize(2:3) = 0
   varid = 100
-  if (present(BS_VR) .and. allocated(BS_VR)) then 
+  if (l_VR_ok) then 
     call def_variable_bulk(ID,'BS_EIGENSTATES', varid,&
 &        (/2,SL_H_dim,BSS_n_eig/),SP,dim_names, &
 &         par_io_kind='collective',chunksize=chunksize)
@@ -266,7 +272,7 @@ subroutine write_bs_ev_par(iq, i_BS_mat, neigs_this_cpu, neig_shift, BS_VR, BS_V
   endif
 
   varid = 101
-  if (present(BS_VL) .and. allocated(BS_VL) ) then 
+  if (l_VL_ok) then 
     call def_variable_bulk(ID,'BS_EIGENSTATES_LEFT', varid,&
 &        (/2,SL_H_dim,BSS_n_eig/),SP,dim_names, &
 &         par_io_kind='collective',chunksize=chunksize)
@@ -308,9 +314,15 @@ subroutine write_bs_ev_row_par(iq, i_BS_mat, BS_VR, BS_VL)
   integer :: rows(2), nrows, nprow, myrow, mycol, block
   character(schlen):: db_name
   character(schlen) :: dim_names(3)
+  logical :: l_VR_ok,l_VL_ok
   complex(SP), allocatable, target :: V_tmp(:,:)
   !
   if (.not. present(BS_VR) .and. .not. present(BS_VL)) return
+  ! present() and allocated() are not short-circuited: allocated() of an absent optional is not allowed
+  l_VR_ok=.false.
+  l_VL_ok=.false.
+  if (present(BS_VR)) l_VR_ok=allocated(BS_VR)
+  if (present(BS_VL)) l_VL_ok=allocated(BS_VL)
   if(     BS_K_coupling) SL_H_dim=BS_H_dim
   if(.not.BS_K_coupling) SL_H_dim=BS_K_dim(i_BS_mat)
   !
@@ -359,7 +371,7 @@ subroutine write_bs_ev_row_par(iq, i_BS_mat, BS_VR, BS_VL)
   if ( BSS_n_eig < chunksize(3)) chunksize(2:3) = 0
   !
   varid = 100
-  if (present(BS_VR) .and. allocated(BS_VR)) then
+  if (l_VR_ok) then
 #if defined _MPI
     call def_variable_bulk(ID,'BS_EIGENSTATES', varid,&
 &        (/2,SL_H_dim,BSS_n_eig/),SP,dim_names, &
@@ -381,7 +393,7 @@ subroutine write_bs_ev_row_par(iq, i_BS_mat, BS_VR, BS_VL)
   endif
   !
   varid = 101
-  if (present(BS_VL) .and. allocated(BS_VL)) then
+  if (l_VL_ok) then
 #if defined _MPI
     call def_variable_bulk(ID,'BS_EIGENSTATES_LEFT', varid,&
 &        (/2,SL_H_dim,BSS_n_eig/),SP,dim_names, &

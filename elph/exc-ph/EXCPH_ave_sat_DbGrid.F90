@@ -70,12 +70,12 @@ subroutine EXCPH_ave_sat_DbGrid(iq_bz,q)
          E_beta  =EXC_E_DbGd(i_beta,iq_fg)
          !
          if(abs(E_beta-E_alpha+ph_E)>EXCPH_deltaE_treshold) then
-           W_DG        =W_DG + 1._SP/(E_beta-E_alpha+ph_E+cI*L_damping)
+           W_DG        =W_DG + 1._SP/(E_beta-E_alpha+ph_E-cI*L_damping)
            weight_dbgd =weight_dbgd+1._SP
          endif
          !  
          if(abs(E_beta-E_alpha-ph_E)>EXCPH_deltaE_treshold) then
-           W_DG_PH_abs        =W_DG_PH_abs       + 1._SP/(E_beta-E_alpha-ph_E+cI*L_damping)
+           W_DG_PH_abs        =W_DG_PH_abs       + 1._SP/(E_beta-E_alpha-ph_E-cI*L_damping)
            weight_dbgd_PH_abs =weight_dbgd_PH_abs+1._SP
          endif
          ! 

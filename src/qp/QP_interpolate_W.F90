@@ -400,9 +400,9 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
             ! in case the i1 direction orthogonal to the other two directions, but the direction i2 and i3 are not between 
             ! each other a mixing quadratic term of the kind qi2*qi3 is needed
             !           
-            if ( (q_grid_b_rlu(i1-1,1+mod(i1-1,3))==0) .and. (q_grid_b_rlu(1+mod(i1-1,3),i1-1)==0) .and.  &
-&                (q_grid_b_rlu(i1-1,1+mod(i1,3))==0) .and. (q_grid_b_rlu(1+mod(i1,3),i1-1)==0) .and.      &
-&                (q_grid_b_rlu(1+mod(i1-1,3),1+mod(i1,3)) .ne. 0) .or. (q_grid_b_rlu(1+mod(i1,3),1+mod(i1-1,3)) .ne. 0)) then 
+            if ( (abs(q_grid_b_rlu(i1-1,1+mod(i1-1,3)))<zero_dfl) .and. (abs(q_grid_b_rlu(1+mod(i1-1,3),i1-1))<zero_dfl) .and.  &
+&                (abs(q_grid_b_rlu(i1-1,1+mod(i1,3)))<zero_dfl) .and. (abs(q_grid_b_rlu(1+mod(i1,3),i1-1))<zero_dfl) .and.      &
+&                (abs(q_grid_b_rlu(1+mod(i1-1,3),1+mod(i1,3)))>=zero_dfl) .or. (abs(q_grid_b_rlu(1+mod(i1,3),1+mod(i1-1,3)))>=zero_dfl)) then 
                !  
                iqn1 = idx_q_2(1,iq1,12-i1)
                ! 
@@ -439,9 +439,9 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
             ! in case the i1 direction orthogonal to the other two directions, but the direction i2 and i3 are not between 
             ! each other a mixing quadratic term of the kind qi2*qi3 is needed
             !
-            if ( (q_grid_b_rlu(i1-1,1+mod(i1-1,3))==0) .and. (q_grid_b_rlu(1+mod(i1-1,3),i1-1)==0) .and. &
-&                (q_grid_b_rlu(i1-1,1+mod(i1,3))==0) .and. (q_grid_b_rlu(1+mod(i1,3),i1-1)==0)  .and.    &
-&                (q_grid_b_rlu(1+mod(i1-1,3),1+mod(i1,3)) .ne. 0) .or. (q_grid_b_rlu(1+mod(i1,3),1+mod(i1-1,3)) .ne. 0)) then
+            if ( (abs(q_grid_b_rlu(i1-1,1+mod(i1-1,3)))<zero_dfl) .and. (abs(q_grid_b_rlu(1+mod(i1-1,3),i1-1))<zero_dfl) .and. &
+&                (abs(q_grid_b_rlu(i1-1,1+mod(i1,3)))<zero_dfl) .and. (abs(q_grid_b_rlu(1+mod(i1,3),i1-1))<zero_dfl)  .and.    &
+&                (abs(q_grid_b_rlu(1+mod(i1-1,3),1+mod(i1,3)))>=zero_dfl) .or. (abs(q_grid_b_rlu(1+mod(i1,3),1+mod(i1-1,3)))>=zero_dfl)) then
                !  
                iqn1 = idx_q_2(1,iq1,12-i1)
                ! 
