@@ -402,7 +402,8 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
             !           
             if ( (abs(q_grid_b_rlu(i1-1,1+mod(i1-1,3)))<zero_dfl) .and. (abs(q_grid_b_rlu(1+mod(i1-1,3),i1-1))<zero_dfl) .and.  &
 &                (abs(q_grid_b_rlu(i1-1,1+mod(i1,3)))<zero_dfl) .and. (abs(q_grid_b_rlu(1+mod(i1,3),i1-1))<zero_dfl) .and.      &
-&                (abs(q_grid_b_rlu(1+mod(i1-1,3),1+mod(i1,3)))>=zero_dfl) .or. (abs(q_grid_b_rlu(1+mod(i1,3),1+mod(i1-1,3)))>=zero_dfl)) then 
+&                (abs(q_grid_b_rlu(1+mod(i1-1,3),1+mod(i1,3)))>=zero_dfl) .or.                                                  &
+&                (abs(q_grid_b_rlu(1+mod(i1,3),1+mod(i1-1,3)))>=zero_dfl)) then
                !  
                iqn1 = idx_q_2(1,iq1,12-i1)
                ! 
@@ -441,7 +442,8 @@ subroutine QP_interpolate_W(X,Xw,q,mode)
             !
             if ( (abs(q_grid_b_rlu(i1-1,1+mod(i1-1,3)))<zero_dfl) .and. (abs(q_grid_b_rlu(1+mod(i1-1,3),i1-1))<zero_dfl) .and. &
 &                (abs(q_grid_b_rlu(i1-1,1+mod(i1,3)))<zero_dfl) .and. (abs(q_grid_b_rlu(1+mod(i1,3),i1-1))<zero_dfl)  .and.    &
-&                (abs(q_grid_b_rlu(1+mod(i1-1,3),1+mod(i1,3)))>=zero_dfl) .or. (abs(q_grid_b_rlu(1+mod(i1,3),1+mod(i1-1,3)))>=zero_dfl)) then
+&                (abs(q_grid_b_rlu(1+mod(i1-1,3),1+mod(i1,3)))>=zero_dfl) .or.                                                 &
+&                (abs(q_grid_b_rlu(1+mod(i1,3),1+mod(i1-1,3)))>=zero_dfl)) then
                !  
                iqn1 = idx_q_2(1,iq1,12-i1)
                ! 
