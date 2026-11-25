@@ -41,7 +41,15 @@ subroutine exc_exc_residuals(N_dirs,DIP_dir,DIP_dir_table,Xen,Xk,iq_ibz,iq_s,iq_
  ! Work space
  !
  integer           :: i_cv,i_v,i_c,i_kbz,i_kibz,i_spin,i_l,bands(2,2),i_n,i_np,i_dir,j_dir, &
-&                     i_cv_p,i_v_p,i_c_p,i_kbz_p,i_spin_p,i_exc,i_exc_p,i_dip,DIP_dir_table(3),i_kmq_bz
+&                     i_cv_p,i_v_p,i_c_p,i_kbz_p,i_spin_p,i_exc,i_exc_p,i_dip,DIP_dir_table(3),i_kmq_bz,&
+&                     i_grp,i_first
+ !
+ ! Degenerate final states are grouped: the printed residuals are summed over
+ ! each group since the basis inside a degenerate subspace is arbitrary
+ !
+ integer,  allocatable :: BS_E_degs_res(:),grp_first(:)
+ real(SP), allocatable :: grp_values(:,:,:,:)
+ logical,  allocatable :: grp_used(:)
  character(6)      :: DIP_kind
  character(schlen) :: fileroot,filename(3,3),headers(9)
  real(SP)          :: E_eh,values(9),fac
@@ -83,6 +91,13 @@ subroutine exc_exc_residuals(N_dirs,DIP_dir,DIP_dir_table,Xen,Xk,iq_ibz,iq_s,iq_
      enddo
    enddo
    !
+   allocate(BS_E_degs_res(BSS_n_eig),grp_first(BSS_n_eig),grp_used(BSS_n_eig))
+   allocate(grp_values(9,N_dirs,N_dirs,BSS_n_eig))
+   call excitons_find_degeneracies(BS_E,BS_E_degs_res,BSS_n_eig)
+   grp_first=0
+   grp_used=.false.
+   grp_values=0._SP
+   !
    headers(1)="E [eV]"
    headers(2)="E-Eo [eV]"
    headers(3)="Res cc'"
@@ -100,6 +115,7 @@ subroutine exc_exc_residuals(N_dirs,DIP_dir,DIP_dir_table,Xen,Xk,iq_ibz,iq_s,iq_
        call of_open_close(filename(i_dir,j_dir),'ot')
        call msg("o "//trim(filename(i_dir,j_dir)),'#')
        call msg("o "//trim(filename(i_dir,j_dir)),'# Warning. The components do not sum up to the last column')
+       call msg("o "//trim(filename(i_dir,j_dir)),'# Residuals of degenerate final states are summed (see Degen_Step)')
        call msg("o "//trim(filename(i_dir,j_dir)),'#')
        call msg("o "//trim(filename(i_dir,j_dir)),'#',headers,INDENT=0,USE_TABS=.TRUE.)
        call msg("o "//trim(filename(i_dir,j_dir)),'#')
@@ -255,19 +271,42 @@ subroutine exc_exc_residuals(N_dirs,DIP_dir,DIP_dir_table,Xen,Xk,iq_ibz,iq_s,iq_
      !
      if (trim(global_gauge)=="velocity" ) fac=1._SP !/ exc_exc_E(N_trans)**2
      if (trim(global_gauge)=="length"   ) fac=1._SP !/ q0_def_norm**2
-     values(1)=(exc_exc_E(N_trans)+real(BS_E(i_l_ref),SP))*HA2EV
-     values(2)=exc_exc_E(N_trans)*HA2EV
-     values(9)=real(i_l,SP)
+     i_grp=BS_E_degs_res(i_l)
+     if (.not.grp_used(i_grp)) then
+       grp_used(i_grp)=.true.
+       grp_first(i_grp)=i_l
+     endif
      do i_dir=1,N_dirs
        do j_dir=1,N_dirs
          if (.not.logi_EPS(DIP_dir_table(i_dir),DIP_dir_table(j_dir))) cycle
-         values(3:7)=real(dip_tmp(:,i_dir)*conjg(dip_tmp(:,j_dir)),SP)*fac
-         values(8)  =aimag(dip_tmp(5,i_dir)*conjg(dip_tmp(5,j_dir)))*fac
-         call msg("o "//trim(filename(i_dir,j_dir)),'',values,INDENT=-2,USE_TABS=.TRUE.)
+         grp_values(3:7,i_dir,j_dir,i_grp)=grp_values(3:7,i_dir,j_dir,i_grp)+&
+&                                          real(dip_tmp(:,i_dir)*conjg(dip_tmp(:,j_dir)),SP)*fac
+         grp_values(8,i_dir,j_dir,i_grp)  =grp_values(8,i_dir,j_dir,i_grp)+&
+&                                          aimag(dip_tmp(5,i_dir)*conjg(dip_tmp(5,j_dir)))*fac
        enddo
      enddo
      !
    enddo
+   !
+   ! One line per group of degenerate final states, ordered by first index
+   !
+   do i_l=Exc_Range(1),Exc_Range(2)
+     i_grp=BS_E_degs_res(i_l)
+     if (.not.grp_used(i_grp)) cycle
+     if (grp_first(i_grp)/=i_l) cycle
+     values(1)=real(BS_E(i_l),SP)*HA2EV
+     values(2)=real(BS_E(i_l)-BS_E(i_l_ref),SP)*HA2EV
+     values(9)=real(i_l,SP)
+     do i_dir=1,N_dirs
+       do j_dir=1,N_dirs
+         if (.not.logi_EPS(DIP_dir_table(i_dir),DIP_dir_table(j_dir))) cycle
+         values(3:8)=grp_values(3:8,i_dir,j_dir,i_grp)
+         call msg("o "//trim(filename(i_dir,j_dir)),'',values,INDENT=-2,USE_TABS=.TRUE.)
+       enddo
+     enddo
+   enddo
+   !
+   deallocate(BS_E_degs_res,grp_first,grp_used,grp_values)
    !
    do i_dir=1,N_dirs
      do j_dir=1,N_dirs

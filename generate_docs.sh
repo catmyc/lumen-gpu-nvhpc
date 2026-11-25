@@ -81,7 +81,7 @@ Options:
   -c, --clean      Clean previous documentation before generating
   -v, --verbose    Verbose output (show all FORD messages)
   -s, --serve      Serve documentation locally on http://localhost:8000
-  -V, --version X  Version of the documentation, e.g. 2.2 or dev
+  -V, --version X  Version of the documentation, e.g. 3.0 or dev
                    (default: the "version:" entry of the .ford file)
   -g, --general    Also regenerate the general documentation (default: only when
                    the version is the newest release)
