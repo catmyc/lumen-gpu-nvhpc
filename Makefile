@@ -108,7 +108,13 @@ endif
 #
 BASIC_LIBS   = driver tools modules parser memory matrices allocations linear_algebra parallel communicate output common timing Yio io $(IO_MODE) \
                xc_functionals interface stop_and_restart wf_and_fft bz_ops coulomb
-BASIC_LIBS_LD= driver tools memory allocations communicate modules matrices linear_algebra parallel Yio io $(IO_MODE) io common bz_ops parser output timing \
+# Link order (reverse of the list below): static archives are scanned once, so circular dependencies
+# are handled by repeating libraries. The first four entries are linked last (after xc_functionals,
+# parallel, ...) so that wf_and_fft, Yio, io, linear_algebra resolve the symbols those libraries need.
+# Alternative (GNU ld/LLVM lld only, not macOS): in mk_exe_nohelper use
+#   lumen_libs="-L$(libdir) -Wl,--start-group $$LLIBS -Wl,--end-group"
+# and drop the repeated entries.
+BASIC_LIBS_LD= io Yio linear_algebra wf_and_fft driver tools memory allocations communicate modules matrices linear_algebra parallel Yio io $(IO_MODE) io common bz_ops parser output timing \
                xc_functionals interface stop_and_restart wf_and_fft coulomb
 
 MAIN_LIBS    = $(BASIC_LIBS) interpolate qp_control setup tddft dipoles pol_function qp acfdt bse nl_response
