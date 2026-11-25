@@ -29,7 +29,7 @@ module fl_optics
  !
  use descriptors,     ONLY:IO_desc
  use R_lattice,       ONLY:nXkbz
- use pars,            ONLY:SP,schlen,lchlen
+ use pars,            ONLY:SP,DP,schlen,lchlen
  use electrons,       ONLY:levels
  !
  use y_memory_alloc
@@ -38,26 +38,33 @@ module fl_optics
  !
  ! Bands in terms of Kohn-Sham orbitals
  !
+ ! MIXED PRECISION
+ ! ---------------
+ ! The Floquet states, overlaps, Hamiltonian, eigenvectors/eigenvalues and the
+ ! polarization are in double precision (DP). The density (FL_delta_rho), the
+ ! density matrix (FL_dG*) and the collisions are in single precision (SP).
+ !
  integer,     allocatable :: FL_table(:,:)
- complex(SP), allocatable :: FL_V_bands(:,:,:,:,:)  ! Floquet bands
- complex(SP), allocatable :: FL_V_bands_hist(:,:,:,:,:)  ! Floquet bands
- complex(SP), allocatable :: FL_S_plus(:,:,:,:,:,:)  ! Floquet overlaps
- complex(SP), allocatable :: FL_S_minus(:,:,:,:,:,:)  ! Floquet overlaps
- complex(SP), allocatable :: FL_time_S_det(:,:,:,:)  ! Floquet overlaps determinant
- complex(SP), allocatable :: FL_Ho_plus_Sigma(:,:,:,:)  ! Floquet Hamiltonian
- complex(SP), allocatable :: FL_Chi_pol(:,:,:,:) !freq,dir,order,previous
- complex(SP), allocatable :: FL_FT_extra_M(:,:)
- complex(SP), allocatable :: FL_FT_extra_Mm1(:,:)
- complex(SP), allocatable :: FL_eigenvectors(:,:,:,:)
- real(SP),    allocatable :: FL_eigenvalues(:,:,:)
- real(SP),    allocatable :: FL_QE(:,:,:),FL_QE_hist(:,:,:),FL_ac_phase(:,:,:)
- real(SP),    allocatable :: FL_Ho_lift_degeneracy(:,:,:) ! Lift degeneracy in unperturbed H
+ complex(DP), allocatable :: FL_V_bands(:,:,:,:,:)  ! Floquet bands
+ complex(DP), allocatable :: FL_V_bands_hist(:,:,:,:,:)  ! Floquet bands
+ complex(DP), allocatable :: FL_S_plus(:,:,:,:,:,:)  ! Floquet overlaps
+ complex(DP), allocatable :: FL_S_minus(:,:,:,:,:,:)  ! Floquet overlaps
+ complex(DP), allocatable :: FL_time_S_det(:,:,:,:)  ! Floquet overlaps determinant
+ complex(DP), allocatable :: FL_Ho_plus_Sigma(:,:,:,:)  ! Floquet Hamiltonian
+ complex(DP), allocatable :: FL_H(:,:)               ! Floquet Hamiltonian at one k-point (work space)
+ complex(DP), allocatable :: FL_Chi_pol(:,:,:,:) !freq,dir,order,previous
+ complex(DP), allocatable :: FL_FT_extra_M(:,:)
+ complex(DP), allocatable :: FL_FT_extra_Mm1(:,:)
+ complex(DP), allocatable :: FL_eigenvectors(:,:,:,:)
+ real(DP),    allocatable :: FL_eigenvalues(:,:,:)
+ real(DP),    allocatable :: FL_QE(:,:,:),FL_QE_hist(:,:,:),FL_ac_phase(:,:,:)
+ real(DP),    allocatable :: FL_Ho_lift_degeneracy(:,:,:) ! Lift degeneracy in unperturbed H
  real(SP),    allocatable :: FL_delta_rho(:,:)
  real(SP),    allocatable :: FL_delta_rho_hist(:,:)
  real(SP),    allocatable :: FL_beta
  complex(SP), allocatable :: FL_dG_time(:,:,:,:)  ! Density matrix at different time steps
  complex(SP), allocatable :: FL_dG(:,:,:,:)  ! Density matrix at different Floquet modes
- complex(SP), allocatable :: FL_Sigma(:,:,:,:)  ! Self-energy in FKS space
+ complex(DP), allocatable :: FL_Sigma(:,:,:,:)  ! Self-energy in FKS space
  !
  integer  :: max_fl_mode
  integer  :: FL_add_mode
@@ -217,6 +224,7 @@ module fl_optics
      YAMBO_ALLOC(Hzero,(FL_states(1):FL_states(2),FL_states(1):FL_states(2),E%nk,n_sp_pol))
      !
      YAMBO_ALLOC(H_nl_sc,(FL_states(1):FL_states(2),FL_states(1):FL_states(2)))
+     YAMBO_ALLOC(FL_H,(FL_states(1):FL_states(2),FL_states(1):FL_states(2)))
      !
      if(l_rotation_matrix) then
        YAMBO_ALLOC(H_rotation,(FL_states(1):FL_states(2),FL_states(1):FL_states(2),E%nk,n_sp_pol))
@@ -251,6 +259,7 @@ module fl_optics
      implicit none
      !
      call H_free()
+     YAMBO_FREE(FL_H)
      !
      YAMBO_FREE(Ho_plus_Sigma)
      YAMBO_FREE(I_relax)

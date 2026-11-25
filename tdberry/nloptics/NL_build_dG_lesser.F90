@@ -14,15 +14,12 @@
 !
 subroutine NL_build_dG_lesser(en,V_bands,dG) 
  !
- ! Construct dG = G_lesser(t) - G_lesser(t=0) 
- ! from the time-dependent valence bands
+ ! Mixed precision: dG = i occ ( V V^dag - 1_occ ) is computed and stored in double precision
+ ! (dG is the variation of the density matrix used by the collisions and by the damping)
  !
- ! \rho(i1,i2,ik) = \sum_{iv}^{N_v}  V*(i2,iv,ik) V(i1,iv,ik)
- !
- use pars,           ONLY:SP,cI,cZERO
+ use pars,           ONLY:SP,DP,cI_DP,cZERO_DP
  use electrons,      ONLY:levels,spin_occ,n_sp_pol
  use nl_optics,      ONLY:NL_bands
- use wrapper_omp,    ONLY:Vstar_dot_V_omp
  use QP_m,           ONLY:QP_nk
  use parallel_m,     ONLY:PAR_IND_Xk_ibz,PAR_COM_Xk_ibz_INDEX
  use parallel_int,   ONLY:PP_redux_wait
@@ -33,49 +30,41 @@ subroutine NL_build_dG_lesser(en,V_bands,dG)
  implicit none
  !
  type(levels), intent(in)  :: en
- complex(SP),  intent(in)  :: V_bands(NL_bands(2),maxval(en%nbf),QP_nk,n_sp_pol)
- complex(SP),  intent(out) :: dG(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2),QP_nk,n_sp_pol)
+ complex(DP),  intent(in)  :: V_bands(NL_bands(2),maxval(en%nbf),QP_nk,n_sp_pol)
+ complex(DP),  intent(out) :: dG(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2),QP_nk,n_sp_pol)
  !
- ! Work Space
+ ! Workspace
  !
- integer :: i1,i2,is
- integer :: ik
+ integer     :: i1,i2,is,ik,nbf
+ complex(DP) :: dG_DP
  !
 #if defined _TIMING
  call timing('NL build_dG',OPR='start')
 #endif
  !
 !$OMP PARALLEL WORKSHARE  
- dG=cZERO
+ dG=cZERO_DP
 !$OMP END PARALLEL WORKSHARE  
  !
  do is=1,n_sp_pol
+ nbf=en%nbf(1)
  do ik=1,QP_nk
    if (.not.PAR_IND_Xk_ibz%element_1D(ik)) cycle
+!$omp parallel do default(shared), private(i1,i2,dG_DP)
    do i1=NL_bands(1),NL_bands(2)             
-!$omp parallel do default(shared), private(i2)
      do i2=i1,NL_bands(2)
-       dG(i1,i2,ik,is)=Vstar_dot_V_omp(en%nbf(1),V_bands(i2,:,ik,is),V_bands(i1,:,ik,is))
-       dG(i2,i1,ik,is)=conjg(dG(i1,i2,ik,is))
+       dG_DP=dot_product(V_bands(i2,1:nbf,ik,is),V_bands(i1,1:nbf,ik,is))
+       if (i1==i2.and.i1<=en%nbf(is)) dG_DP=dG_DP-1._DP
+       ! dG = i*occ*(V V^dag - 1) is anti-hermitian
+       dG(i1,i2,ik,is)=cI_DP*spin_occ*dG_DP
+       if (i1/=i2) dG(i2,i1,ik,is)=cI_DP*spin_occ*conjg(dG_DP)
      enddo
-!$omp end parallel do
    enddo
+!$omp end parallel do
  enddo
  enddo
- !
-!$OMP PARALLEL WORKSHARE  
- dG=cI*spin_occ*dG
-!$OMP END PARALLEL WORKSHARE  
  !
  call PP_redux_wait(dG,COMM=PAR_COM_Xk_ibz_INDEX%COMM )
- !
-!$omp parallel do default(shared), private(is,i1)
- do is=1,n_sp_pol
- do i1=NL_bands(1),en%nbf(is)
-   dG(i1,i1,:,is)=dG(i1,i1,:,is)-cI*spin_occ
- enddo
- enddo
-!$omp end parallel do
  !
 #if defined _TIMING
  call timing('NL build_dG',OPR='stop')

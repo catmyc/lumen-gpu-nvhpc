@@ -114,3 +114,51 @@ subroutine SERIAL_diago(n,M,E,V_left,V_right)
  call timing(trim(subname),OPR='stop')
  !
 end subroutine
+!
+!> Double precision version of SERIAL_diago (lapack zgeev), used by the
+!> mixed-precision floquet: the Floquet Hamiltonian is diagonalized in DP.
+subroutine SERIAL_diago_DP(n,M,E,V_left,V_right)
+ !
+ use pars,            ONLY: DP
+ use linear_algebra,  ONLY: LINEAR_ALGEBRA_error,la_xgeev
+ use timing_m,        ONLY: timing
+#ifdef _OPENMP
+ use omp_lib
+#endif
+ !
+ implicit none
+ !
+ integer           :: n
+ complex(DP)       :: M(n,n),E(n),V_left(n,n),V_right(n,n)
+ !
+ ! Work Space
+ !
+ integer                  :: lwork,i_fail
+ real(DP),    allocatable :: rwork(:)
+ complex(DP), allocatable :: work(:)
+ complex(DP)              :: work_query(1)
+#if defined _OPENMP
+ integer                  :: nthreads_save
+#endif
+ !
+ call timing('SER_GENERAL_lapack_DP',OPR='start')
+#if defined _OPENMP
+ nthreads_save=omp_get_max_threads()
+ call omp_set_num_threads(1)
+#endif
+ !
+ allocate(rwork(2*n))
+ call la_xgeev('V','V',n,M,n,E,V_left,n,V_right,n,work_query,-1,rwork,i_fail)
+ if(i_fail/=0) call LINEAR_ALGEBRA_error(' _XGEEV_ (DP) ','work size query failed')
+ lwork=int(real(work_query(1)))
+ allocate(work(lwork))
+ call la_xgeev('V','V',n,M,n,E,V_left,n,V_right,n,work,lwork,rwork,i_fail)
+ if(i_fail/=0) call LINEAR_ALGEBRA_error(' _XGEEV_ (DP) ','failed')
+ deallocate(work,rwork)
+ !
+#if defined _OPENMP
+ call omp_set_num_threads(nthreads_save)
+#endif
+ call timing('SER_GENERAL_lapack_DP',OPR='stop')
+ !
+end subroutine SERIAL_diago_DP

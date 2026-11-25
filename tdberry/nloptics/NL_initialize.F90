@@ -148,7 +148,7 @@ subroutine NL_initialize(E,k)
    if(trim(Efield(1)%ef_name)/='SOFTSIN'.and.trim(Efield(1)%ef_name)/='SIN') &
 &    call error("Tstep divisor compatible only with SIN or SOFTSIN ")
    if(.not.l_pump_and_probe)  call error("Tstep divisor works only in p&p mode: yambo -u p")
-   call msg("rs","Original time step : ",(RT_step/FS2AUT),'fs')
+   call msg("rs","Original time step : ",RT_step/FS2AUT,'fs')
    ! LUMEN_EXACT_FLOQUET_CHECKPOINTS_BEGIN
    ! Exact Floquet checkpoint grid: T/(2*FLOrder+1), T and FLOrder*T
    call msg("rs","Floquet checkpoint order   : ",Floquet_order,' ')
@@ -173,10 +173,12 @@ subroutine NL_initialize(E,k)
    call msg("rs","Integer period     : ",T_period/RT_step,' steps ')  
  endif
  !
- ! Check double-precision and other possible errors
- ! ================================================
+ ! Check possible errors
+ ! =====================
+ ! (in a single precision build the code runs in mixed precision: V_bands, Hamiltonian,
+ !  integrator, field, polarization and current in DP, correlation in SP)
  !
- if(DP/=SP)      call error(" Non-linear optics works only in double precision, configure with --enable-dp flag")
+ if(DP/=SP)      call msg('rs','[NL] Mixed precision: dynamics/observables in DP, correlation in SP')
  if(n_sp_pol/=1) call error(" Spin-polarized systems not yet implemented")
  if(any(NL_bands(:)==0)) call error("Any of the NLBands limits is 0, change to nv|nc with 0<nv<fermi<nc")
  if(any(NL_bands(1)>E%nbf)) call error("You should include at least a valence band")

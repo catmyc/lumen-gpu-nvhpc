@@ -32,7 +32,7 @@ module parallel_int
 &                                     c2share_x,                       &
 #if ! defined _DOUBLE
 &                   d0share, d1share, d2share,d3share,                 &
-&                   dc0share,dc1share,dc2share,                        &
+&                   dc0share,dc1share,dc2share,dc3share,dc4share,dc5share, &
 #endif
 &                   i81share
  end interface PP_redux_wait
@@ -1008,6 +1008,95 @@ module parallel_int
      allocate(larray(dimension))
      larray=(0.,0.)
      call mpi_allreduce(array(1,1),larray,dimension,local_type,mpi_sum,LOCAL_COMM,i_err)
+     array=reshape(larray,dimensions)
+     deallocate(larray)
+     call mpi_barrier(LOCAL_COMM,i_err)
+#endif
+   end subroutine
+   !
+   subroutine dc3share(array,COMM)
+     complex(DP):: array(:,:,:)
+     integer, optional :: COMM
+#if defined _MPI
+     integer::dimensions(3),dimension,LOCAL_COMM  ! Work Space
+     complex(DP),allocatable::larray(:)  ! Work Space
+     if (ncpu==1) return
+     !
+     if (present(COMM)) then
+       LOCAL_COMM=COMM
+     else
+       LOCAL_COMM=mpi_comm_world
+     endif
+     if (LOCAL_COMM==comm_default_value) return
+     !
+     local_type=MPI_DOUBLE_COMPLEX
+     !
+     call mpi_barrier(LOCAL_COMM,i_err)
+     dimensions=shape(array)
+     if( any(dimensions<1) ) return
+     dimension=product(dimensions)
+     allocate(larray(dimension))
+     larray=(0.,0.)
+     call mpi_allreduce(array(1,1,1),larray,dimension,local_type,mpi_sum,LOCAL_COMM,i_err)
+     array=reshape(larray,dimensions)
+     deallocate(larray)
+     call mpi_barrier(LOCAL_COMM,i_err)
+#endif
+   end subroutine
+   !
+   subroutine dc4share(array,COMM)
+     complex(DP):: array(:,:,:,:)
+     integer, optional :: COMM
+#if defined _MPI
+     integer::dimensions(4),dimension,LOCAL_COMM  ! Work Space
+     complex(DP),allocatable::larray(:)  ! Work Space
+     if (ncpu==1) return
+     !
+     if (present(COMM)) then
+       LOCAL_COMM=COMM
+     else
+       LOCAL_COMM=mpi_comm_world
+     endif
+     if (LOCAL_COMM==comm_default_value) return
+     !
+     local_type=MPI_DOUBLE_COMPLEX
+     !
+     call mpi_barrier(LOCAL_COMM,i_err)
+     dimensions=shape(array)
+     if( any(dimensions<1) ) return
+     dimension=product(dimensions)
+     allocate(larray(dimension))
+     larray=(0.,0.)
+     call mpi_allreduce(array(1,1,1,1),larray,dimension,local_type,mpi_sum,LOCAL_COMM,i_err)
+     array=reshape(larray,dimensions)
+     deallocate(larray)
+     call mpi_barrier(LOCAL_COMM,i_err)
+#endif
+   end subroutine
+   subroutine dc5share(array,COMM)
+     complex(DP):: array(:,:,:,:,:)
+     integer, optional :: COMM
+#if defined _MPI
+     integer::dimensions(5),dimension,LOCAL_COMM  ! Work Space
+     complex(DP),allocatable::larray(:)  ! Work Space
+     if (ncpu==1) return
+     !
+     if (present(COMM)) then
+       LOCAL_COMM=COMM
+     else
+       LOCAL_COMM=mpi_comm_world
+     endif
+     if (LOCAL_COMM==comm_default_value) return
+     !
+     local_type=MPI_DOUBLE_COMPLEX
+     !
+     call mpi_barrier(LOCAL_COMM,i_err)
+     dimensions=shape(array)
+     if( any(dimensions<1) ) return
+     dimension=product(dimensions)
+     allocate(larray(dimension))
+     larray=(0.,0.)
+     call mpi_allreduce(array(1,1,1,1,1),larray,dimension,local_type,mpi_sum,LOCAL_COMM,i_err)
      array=reshape(larray,dimensions)
      deallocate(larray)
      call mpi_barrier(LOCAL_COMM,i_err)

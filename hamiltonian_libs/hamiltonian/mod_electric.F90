@@ -11,7 +11,7 @@
 !
 module electric
  !
- use pars,       ONLY:SP,schlen,lchlen
+ use pars,       ONLY:SP,DP,schlen,lchlen
  use electrons,  ONLY:levels
  use y_memory_alloc
  !
@@ -21,9 +21,10 @@ module electric
  !
  ! Variable for overlaps and Berry phase
  !
- complex(SP), allocatable :: All_S_det(:,:,:)
- complex(SP), allocatable :: Sm1_plus(:,:,:,:,:)
- complex(SP), allocatable :: Sm1_minus(:,:,:,:,:)
+ ! (double precision, needed by the Berry phase polarization in the mixed-precision real-time codes)
+ complex(DP), allocatable :: All_S_det(:,:,:)
+ complex(DP), allocatable :: Sm1_plus(:,:,:,:,:)
+ complex(DP), allocatable :: Sm1_minus(:,:,:,:,:)
  !
  ! Electric Field operator used in SC
  !

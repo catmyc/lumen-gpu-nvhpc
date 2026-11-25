@@ -7,7 +7,7 @@
 !                  
 subroutine Berry_polarization_NEQ(Xen,Xk,i_sp_pol,V_bands,Polarization)
  !
- use pars,           ONLY:SP,cZERO
+ use pars,           ONLY:SP,DP,cZERO=>cZERO_DP
  use electrons,      ONLY:levels
  use D_lattice,      ONLY:a,DL_vol
  use R_lattice,      ONLY:bz_samp,k_map,nXkbz
@@ -24,13 +24,13 @@ subroutine Berry_polarization_NEQ(Xen,Xk,i_sp_pol,V_bands,Polarization)
  type(bz_samp), intent(in)   :: Xk
  type(levels),  intent(in)   :: Xen
  integer,       intent(in)   :: i_sp_pol
- complex(SP),   intent(in)   :: V_bands(H_ref_bands(2),Xen%nbf(i_sp_pol),QP_nk)
- complex(SP),   intent(inout):: Polarization(3)
+ complex(DP),   intent(in)   :: V_bands(H_ref_bands(2),Xen%nbf(i_sp_pol),QP_nk)
+ complex(DP),   intent(inout):: Polarization(3)
  !
  ! Work Space
  !
  integer       :: id,ik_bz,nb,is
- complex(SP)   :: Polarization_red(3)
+ complex(DP)   :: Polarization_red(3)
  !
 #if defined _TIMING
  call timing('NL Berry Pol NEQ',OPR='start')
@@ -61,7 +61,7 @@ subroutine Berry_polarization_NEQ(Xen,Xk,i_sp_pol,V_bands,Polarization)
  !
  call PP_redux_wait(All_S_det(:,:,i_sp_pol),COMM=PAR_COM_Xk_ibz_INDEX%COMM ) 
  !
- call Berry_polarization_EQ(Polarization_Red,All_S_det(:,:,i_sp_pol),Xen,Xk,k_map)
+ call Berry_polarization_EQ_DP(Polarization_Red,All_S_det(:,:,i_sp_pol),Xen,Xk,k_map)
  !
  ! Transform in cartesian coordinates
  !
@@ -73,7 +73,7 @@ subroutine Berry_polarization_NEQ(Xen,Xk,i_sp_pol,V_bands,Polarization)
  !
  ! Apply residual symmetries
  !
- if(.not.l_no_res_symms) call Apply_symm_vec(Polarization)
+ if(.not.l_no_res_symms) call Apply_symm_vec_DP(Polarization)
  !
 #if defined _TIMING
  call timing('NL Berry Pol NEQ',OPR='stop')

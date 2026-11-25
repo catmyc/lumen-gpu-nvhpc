@@ -160,7 +160,7 @@ integer function floquet_main(np,pid,lnstr,iinf,iind,iod,icd,ijs,instr,inf,ind,o
  !
  ! Update the default variables
  !
- if(launch_me) i_err=INIT_fl(en,q,k,X,Xw,Dip,instr,lnstr,.true.,.false.)
+ i_err=INIT_fl(en,q,k,X,Xw,Dip,instr,lnstr,.true.,.false.)
  !
  ! BZ sampling
  !==============

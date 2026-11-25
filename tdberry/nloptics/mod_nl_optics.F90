@@ -12,9 +12,10 @@
 module nl_optics
  !
  use descriptors,     ONLY:IO_desc
- use pars,            ONLY:SP,LP,schlen,lchlen
+ use pars,            ONLY:SP,DP,LP,schlen,lchlen
  use electrons,       ONLY:levels
  use real_time,       ONLY:NE_steps,dG_lesser
+ use fields,          ONLY:gauge_field_DP
  use y_memory_alloc
  !
  implicit none
@@ -26,18 +27,28 @@ module nl_optics
  ! Time steps and step length defined in module real_time.F
  ! --------------------------------------------------------
  !
+ ! MIXED PRECISION
+ ! ---------------
+ ! The time-dependent valence bands (real_time V_bands), the propagated
+ ! Hamiltonian (NL_Ho_plus_Sigma), the integrator, the external field, the
+ ! polarization and the current are in double precision (DP).
+ ! The correlation part (Hartree/TDDFT, TD-SEX/HF collisions, LSEX/LHF oscillators)
+ ! is computed in single precision (SP) from the *variation* of the density matrix
+ ! (dG_lesser, delta rho, delta V_bands) so that the SP round-off is relative to the
+ ! (small) induced quantities and not to the equilibrium ones.
+ !
  ! Polarization 
  ! ------------
  ! Calculated from the string-averaged discretized geometric phase
  ! see ref. PRB 47, 1651 (1993), or from DIPOLES
  !
- complex(SP)    :: NL_P(6)  ! NL_P(1:3) Berry Pol, NL_P(4:6) Dip Pol
- complex(SP)    :: NL_initial_P(6) ! in principle it can be different from zero
+ complex(DP)    :: NL_P(6)  ! NL_P(1:3) Berry Pol, NL_P(4:6) Dip Pol
+ complex(DP)    :: NL_initial_P(6) ! in principle it can be different from zero
  !
  ! Current
  !
- complex(SP)    :: NL_J(6)
- complex(SP)    :: NL_initial_J(6)
+ complex(DP)    :: NL_J(6)
+ complex(DP)    :: NL_initial_J(6)
  !
  ! Diagonal (QP) and off-diagonal (Phase) relaxation time
  !
@@ -45,16 +56,27 @@ module nl_optics
  !
  ! Initial Energies and Damping
  !------------
- complex(SP), allocatable :: I_relax(:,:,:,:)
+ complex(DP), allocatable :: I_relax(:,:,:,:)
+ !
+ ! Time-dependent Hamiltonian (double precision) used by the integrator
+ complex(DP), allocatable :: NL_Ho_plus_Sigma(:,:,:,:)
+ !
+ ! External and total vector potential in double precision
+ type(gauge_field_DP)     :: NL_A_ext,NL_A_tot
  real(SP),    allocatable :: E_full(:,:,:)
  !
  ! For TDDFT, V_xc_0 stores the V_xc at equilibrium
  !
  real(SP), allocatable    :: V_xc_0(:,:)
  !
+ ! TDDFT in double precision (LDA functionals): equilibrium V_xc and its variation
+ logical                  :: l_NL_xc_DP=.FALSE.
+ real(DP), allocatable    :: NL_V_xc_0(:),NL_dV_xc(:)
+ !
  ! For JGM E_xc_0 for the microscopic part of the functional
  !
  complex(SP) :: E_xc_0(3)
+ complex(DP) :: NL_E_xc_0(3) ! double precision copy used by tdberry (mixed precision)
  !
  ! WFs and Density
  ! 
@@ -155,15 +177,24 @@ module nl_optics
  ! Non-local part of the time-dependent Hamiltonian (TD-SEX/HF collisions, LSEX/LHF) on all the IBZ
  ! k-points, needed by Berry_current_from_H_derivative for the i[Sigma,r] term of the velocity.
  ! Allocated only if the current is evaluated with the new Berry current (default) and Sigma is non-local.
- complex(SP), allocatable :: NL_Sigma_nl(:,:,:,:)
+ complex(DP), allocatable :: NL_Sigma_nl(:,:,:,:)
+ !
+ ! Correlation in double precision arithmetic (mixed precision):
+ ! NL_dG       variation of the density matrix (used by collisions and damping)
+ ! NL_Vnl_xc   non-local potential from the collisions (TD-SEX/HF)
+ ! NL_V_hartree Hartree potential of delta_rho
+ complex(DP), allocatable :: NL_dG(:,:,:,:)
+ complex(DP), allocatable :: NL_Vnl_xc(:,:,:,:)
+ real(DP),    allocatable :: NL_V_hartree(:)
  logical  :: l_test_OSCLL    ! Test collisions built using OSCLLs vs standard Collisions
  !
  ! IO variables
  !
- real(SP),     allocatable :: NL_P_t(:,:)
- real(SP),     allocatable :: NL_J_t(:,:)
- complex(SP),  allocatable :: E_tot_t(:,:),E_ext_t(:,:), E_ks_t(:,:),V_bands_t(:,:,:,:,:)
- complex(SP)               :: E_tot(3),E_ext(3),E_ks(3)
+ real(DP),     allocatable :: NL_P_t(:,:)
+ real(DP),     allocatable :: NL_J_t(:,:)
+ complex(DP),  allocatable :: E_tot_t(:,:),E_ext_t(:,:), E_ks_t(:,:)
+ complex(SP),  allocatable :: V_bands_t(:,:,:,:,:)
+ complex(DP)               :: E_tot(3),E_ext(3),E_ks(3)
  logical,      allocatable :: runs_done(:)
  type(IO_desc)             :: NL_desc
  !
@@ -192,18 +223,28 @@ module nl_optics
      if (fft_size>0) then
        YAMBO_ALLOC(rho_reference,(fft_size))
        YAMBO_ALLOC(full_rho,(fft_size))
+       YAMBO_ALLOC(NL_V_hartree,(fft_size))
+       NL_V_hartree=0._DP
      endif
      !
      if(Correlation==TDDFT.or.Correlation==JGM) then
        YAMBO_ALLOC(V_xc_0,(fft_size,n_spin))
+       YAMBO_ALLOC(NL_V_xc_0,(fft_size))
+       YAMBO_ALLOC(NL_dV_xc,(fft_size))
+       NL_V_xc_0=0._DP
+       NL_dV_xc =0._DP
      endif
      !
      if(l_use_Hxc_collisions) then
        YAMBO_ALLOC(RT_Vnl_xc,(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2),QP_nk,n_sp_pol))
+       YAMBO_ALLOC(NL_Vnl_xc,(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2),QP_nk,n_sp_pol))
+       NL_Vnl_xc=(0._DP,0._DP)
      endif          
      !
      if(eval_dG) then
        YAMBO_ALLOC(dG_lesser,(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2),QP_nk,n_sp_pol,1))
+       YAMBO_ALLOC(NL_dG,(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2),QP_nk,n_sp_pol))
+       NL_dG=(0._DP,0._DP)
      endif
      !
      ! Reference energies
@@ -220,7 +261,7 @@ module nl_optics
      if(l_eval_CURRENT.and.l_Berry_current_new.and..not.l_use_DIPOLES.and. &
 &       (l_use_Hxc_collisions.or.Correlation==LSEX.or.Correlation==LHF)) then
        YAMBO_ALLOC(NL_Sigma_nl,(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2),QP_nk,n_sp_pol))
-       NL_Sigma_nl=(0._SP,0._SP)
+       NL_Sigma_nl=(0._DP,0._DP)
      endif
      !
      YAMBO_ALLOC(NL_P_t,(NE_steps,3))
@@ -236,8 +277,7 @@ module nl_optics
      use parallel_m,     ONLY:PAR_Xk_nibz,PAR_Xk_ibz_index
      use pars,           ONLY:SP
      use electrons,      ONLY:levels,n_spin,n_sp_pol
-     use real_time,      ONLY:Ho_plus_Sigma
-     use R_lattice,      ONLY:nXkbz
+         use R_lattice,      ONLY:nXkbz
      use QP_m,           ONLY:QP_nk
      use FFT_m,          ONLY:fft_size
      !
@@ -251,7 +291,7 @@ module nl_optics
        YAMBO_ALLOC(VAL_BANDS,(fft_size,maxval(en%nbf),PAR_Xk_nibz,n_sp_pol))
      endif
      YAMBO_ALLOC(I_relax,(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2),PAR_Xk_nibz,n_sp_pol))
-     YAMBO_ALLOC(Ho_plus_Sigma,(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2),PAR_Xk_nibz,n_sp_pol))
+     YAMBO_ALLOC(NL_Ho_plus_Sigma,(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2),PAR_Xk_nibz,n_sp_pol))
      !
      if(Correlation==LSEX.or.Correlation==LHF) then
        YAMBO_ALLOC(Sigma_SEX_EQ,(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2),n_sp_pol,PAR_Xk_nibz))
@@ -262,7 +302,7 @@ module nl_optics
    subroutine NL_free
      !
      use hamiltonian,    ONLY:H_free
-     use real_time,      ONLY:rho_reference,Ho_plus_Sigma,RT_Vnl_xc,V_bands
+     use real_time,      ONLY:rho_reference,RT_Vnl_xc,V_bands
      use electric,       ONLY:ELECTRIC_free
      use drivers,        ONLY:l_use_Hxc_collisions
      !
@@ -270,14 +310,17 @@ module nl_optics
      !
      call H_free()
      !
-     YAMBO_FREE(Ho_plus_Sigma)
+     YAMBO_FREE(NL_Ho_plus_Sigma)
      YAMBO_FREE(I_relax)
      YAMBO_FREE(V_bands)
      !
      YAMBO_FREE(rho_reference)
      YAMBO_FREE(full_rho)
+     YAMBO_FREE(NL_V_hartree)
      YAMBO_FREE(E_full)
      YAMBO_FREE(V_xc_0)
+     YAMBO_FREE(NL_V_xc_0)
+     YAMBO_FREE(NL_dV_xc)
      YAMBO_FREE(VAL_BANDS)
      !
      if(.not.l_use_DIPOLES) call ELECTRIC_free()
@@ -290,9 +333,11 @@ module nl_optics
      !	
      if(l_use_Hxc_collisions) then
        YAMBO_FREE(RT_Vnl_xc)
+       YAMBO_FREE(NL_Vnl_xc)
      endif
      if(eval_dG) then
        YAMBO_FREE(dG_lesser)
+       YAMBO_FREE(NL_dG)
      endif
      !
      if(Correlation==LSEX.or.Correlation==LHF) then

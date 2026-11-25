@@ -37,10 +37,16 @@ module wrapper
  interface M_by_M
    module procedure :: mm_cgemm
    module procedure :: mm_c,mm_cg
+#if !defined _DOUBLE
+   module procedure :: mm_zgemm_DP
+#endif
  end interface
  !
  interface M_by_V
    module procedure :: mv_cgemv,mv_sgemv,mv_c,mv_r
+#if !defined _DOUBLE
+   module procedure :: mv_zgemv_DP
+#endif
  end interface
  !
  interface V_plus_alpha_V
@@ -57,6 +63,9 @@ module wrapper
  !
  interface Vstar_dot_V
    module procedure :: Vstar_dot_V_c1_cpu,Vstar_dot_V_c2_cpu,V_dot_V_r1_cpu,V_dot_V_r2_cpu
+#if !defined _DOUBLE
+   module procedure :: Vstar_dot_V_z1_DP
+#endif
  end interface
  !
  interface Vstar_dot_VV
@@ -721,5 +730,44 @@ module wrapper
      !DEV_OMPGPU end target
      !DEV_ACC_DEBUG end data
    end subroutine V_by_V_pwise_gpu
+   !
+   !
+#if !defined _DOUBLE
+   !
+   !=====================================================
+   ! Double-precision versions used by the mixed-precision
+   ! real-time codes (tdberry/floquet). In a _DOUBLE build
+   ! SP==DP and the standard procedures are used instead.
+   !=====================================================
+   !
+   subroutine mm_zgemm_DP(TRANSA,TRANSB,M,N,K,ALPHA,A,LDA,B,LDB,BETA,C,LDC)
+     implicit none
+     complex(DP), intent(in)  :: ALPHA,BETA
+     integer,     intent(in)  :: K,LDA,LDB,LDC,M,N
+     character,   intent(in)  :: TRANSA,TRANSB
+     complex(DP), intent(in)  :: A(LDA,*),B(LDB,*)
+     complex(DP), intent(out) :: C(LDC,*)
+     call ZGEMM(TRANSA,TRANSB,M,N,K,ALPHA,A,LDA,B,LDB,BETA,C,LDC)
+   end subroutine mm_zgemm_DP
+   !
+   subroutine mv_zgemv_DP(TRANS,M,N,ALPHA,A,LDA,X,INCX,BETA,Y,INCY)
+     implicit none
+     complex(DP), intent(in) :: ALPHA,BETA
+     integer,     intent(in) :: INCX,INCY,LDA,M,N
+     character,   intent(in) :: TRANS
+     complex(DP), intent(in) :: A(LDA,*),X(*)
+     complex(DP), intent(out):: Y(*)
+     call ZGEMV(TRANS,M,N,ALPHA,A,LDA,X,INCX,BETA,Y,INCY)
+   end subroutine mv_zgemv_DP
+   !
+   complex(DP) function Vstar_dot_V_z1_DP(N,CX,CY)
+     implicit none
+     integer,    intent(in) :: N
+     complex(DP),intent(in) :: CX(:),CY(:)
+     ! (ZDOTC is not called directly: see fix_compilation)
+     Vstar_dot_V_z1_DP=dot_product(CX(1:N),CY(1:N))
+   end function Vstar_dot_V_z1_DP
+   !
+#endif
    !
 end module

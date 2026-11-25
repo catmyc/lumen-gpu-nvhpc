@@ -25,11 +25,11 @@ subroutine NL_Integrator(E,k,q,X,Integrator,i_time,V_bands)
  !
  ! ------------------------------------------------------------
  !
- use pars,           ONLY:SP,cZERO
+ use pars,           ONLY:SP,DP,cZERO=>cZERO_DP
  use QP_m,           ONLY:QP_nk
  use nl_optics,      ONLY:RK2,EULEREXP,RK2EXP,INVINT,RK4,RK4EXP,HEUN,CRANK_NICOLSON,I_relax,&
-&                         NL_bands,l_velocity_IPA 
- use real_time,      ONLY:RT_step,Ho_plus_Sigma
+&                         NL_bands,l_velocity_IPA,NL_Ho_plus_Sigma 
+ use real_time,      ONLY:RT_step
  use electrons,      ONLY:levels,n_sp_pol
  use X_m,            ONLY:X_t
  use R_lattice,      ONLY:bz_samp
@@ -46,31 +46,32 @@ subroutine NL_Integrator(E,k,q,X,Integrator,i_time,V_bands)
  type(X_t),            intent(in) :: X
  type(levels),         intent(in) :: E
  integer,              intent(in) :: i_time
- complex(SP),       intent(inout) :: V_bands(NL_bands(2),maxval(E%nbf),QP_nk,n_sp_pol)
+ complex(DP),       intent(inout) :: V_bands(NL_bands(2),maxval(E%nbf),QP_nk,n_sp_pol)
  !
  ! Working space
  !
  integer :: ik,ib,is,ik_mem,nb
- complex(SP) :: K_all(NL_bands(2),maxval(E%nbf),QP_nk,n_sp_pol),Ktmp(NL_bands(2),maxval(E%nbf))
- complex(SP), allocatable   :: U_tot(:,:,:,:,:),U_tmp(:,:)
- complex(SP), allocatable   :: V_tmp(:,:,:,:)
- real(SP) :: Time
+ complex(DP) :: K_all(NL_bands(2),maxval(E%nbf),QP_nk,n_sp_pol),Ktmp(NL_bands(2),maxval(E%nbf))
+ complex(DP), allocatable   :: U_tot(:,:,:,:,:),U_tmp(:,:)
+ complex(DP), allocatable   :: V_tmp(:,:,:,:)
+ real(DP) :: Time,dt ! time and time-step in double precision
  !
  ! parameters
  !
- real(SP), parameter:: RK2_apar= 1._SP/2._SP
- real(SP), parameter:: RK2_bpar= 1._SP
- real(SP),dimension(2), parameter:: Heun_bpar=(/ 1._SP/4._SP, 3._SP/4._SP /)
- real(SP),dimension(2), parameter:: Heun_apar=(/ 1._SP/3._SP, 2._SP/3._SP /)
- real(SP),dimension(4), parameter:: RK4_bpar=(/ 1._SP/6._SP, 1._SP/3._SP, 1._SP/3._SP, 1._SP/6._SP /)
- real(SP),dimension(3), parameter:: RK4_apar=(/ 1._SP/2._SP, 1._SP/2._SP, 1._SP /)
+ real(DP), parameter:: RK2_apar= 1._DP/2._DP
+ real(DP), parameter:: RK2_bpar= 1._DP
+ real(DP),dimension(2), parameter:: Heun_bpar=(/ 1._DP/4._DP, 3._DP/4._DP /)
+ real(DP),dimension(2), parameter:: Heun_apar=(/ 1._DP/3._DP, 2._DP/3._DP /)
+ real(DP),dimension(4), parameter:: RK4_bpar=(/ 1._DP/6._DP, 1._DP/3._DP, 1._DP/3._DP, 1._DP/6._DP /)
+ real(DP),dimension(3), parameter:: RK4_apar=(/ 1._DP/2._DP, 1._DP/2._DP, 1._DP /)
  !
 #if defined _TIMING
  call timing('NL Integrator',OPR='start')
 #endif
  !
  !
- Time=real(i_time-1._SP)*RT_step
+ dt  =real(RT_step,DP)
+ Time=real(i_time-1,DP)*dt
  !  
  select case(Integrator)
  case(EULEREXP)
@@ -86,7 +87,7 @@ subroutine NL_Integrator(E,k,q,X,Integrator,i_time,V_bands)
      do is=1,n_sp_pol
        nb=E%nbf(is)
        Ktmp=cZERO
-       call EXP_step(Ktmp(:,:nb),V_bands(:,:nb,ik,is),Ho_plus_Sigma(:,:,ik_mem,is),I_relax(:,:,ik_mem,is),nb,RT_step)
+       call EXP_step(Ktmp(:,:nb),V_bands(:,:nb,ik,is),NL_Ho_plus_Sigma(:,:,ik_mem,is),I_relax(:,:,ik_mem,is),nb,dt)
        V_bands(:,:nb,ik,is) = V_bands(:,:nb,ik,is) + Ktmp(:,:nb)
      enddo
    enddo
@@ -108,7 +109,7 @@ subroutine NL_Integrator(E,k,q,X,Integrator,i_time,V_bands)
        Ktmp=cZERO
        Ktmp(:,:nb)=V_bands(:,:nb,ik,is)
 !$OMP END PARALLEL WORKSHARE  
-       call INVINT_step(V_bands(:,:nb,ik,is),Ktmp(:,:nb),Ho_plus_Sigma(:,:,ik_mem,is),I_relax(:,:,ik_mem,is),nb,RT_step)
+       call INVINT_step(V_bands(:,:nb,ik,is),Ktmp(:,:nb),NL_Ho_plus_Sigma(:,:,ik_mem,is),I_relax(:,:,ik_mem,is),nb,dt)
      enddo
    enddo
    if(.not.l_velocity_IPA) call PP_redux_wait(V_bands,COMM=PAR_COM_Xk_ibz_INDEX%COMM) 
@@ -124,8 +125,8 @@ subroutine NL_Integrator(E,k,q,X,Integrator,i_time,V_bands)
      if(.not.PAR_IND_Xk_ibz%element_1D(ik)) cycle 
      ik_mem=PAR_Xk_ibz_index(ik)
      do is=1,n_sp_pol
-       call INVINT_step(K_all(:,:E%nbf(is),ik,is),V_bands(:,:E%nbf(is),ik,is),Ho_plus_Sigma(:,:,ik_mem,is), &
-&                                                                 I_relax(:,:,ik_mem,is),E%nbf(is),RT_step/2._SP)
+       call INVINT_step(K_all(:,:E%nbf(is),ik,is),V_bands(:,:E%nbf(is),ik,is),NL_Ho_plus_Sigma(:,:,ik_mem,is), &
+&                                                                 I_relax(:,:,ik_mem,is),E%nbf(is),dt/2._DP)
      enddo
    enddo
    if(.not.l_velocity_IPA) call PP_redux_wait(K_all,COMM=PAR_COM_Xk_ibz_INDEX%COMM) 
@@ -135,7 +136,7 @@ subroutine NL_Integrator(E,k,q,X,Integrator,i_time,V_bands)
 #if defined _TIMING
  call timing('NL Integrator',OPR='stop')
 #endif
-   call NL_Hamiltonian(E,k,q,X,Time+RT_step/2._SP,K_all)
+   call NL_Hamiltonian(E,k,q,X,Time+dt/2._DP,K_all)
 #if defined _TIMING
  call timing('NL Integrator',OPR='start')
 #endif
@@ -153,8 +154,8 @@ subroutine NL_Integrator(E,k,q,X,Integrator,i_time,V_bands)
      endif
      ik_mem=PAR_Xk_ibz_index(ik)
      do is=1,n_sp_pol
-       call INVINT_step(V_bands(:,:E%nbf(is),ik,is),K_all(:,:E%nbf(is),ik,is),Ho_plus_Sigma(:,:,ik_mem,is), &
-&                                                                 I_relax(:,:,ik_mem,is),E%nbf(is),RT_step)
+       call INVINT_step(V_bands(:,:E%nbf(is),ik,is),K_all(:,:E%nbf(is),ik,is),NL_Ho_plus_Sigma(:,:,ik_mem,is), &
+&                                                                 I_relax(:,:,ik_mem,is),E%nbf(is),dt)
      enddo
    enddo
    if(.not.l_velocity_IPA) call PP_redux_wait(V_bands,COMM=PAR_COM_Xk_ibz_INDEX%COMM) 
@@ -169,7 +170,7 @@ subroutine NL_Integrator(E,k,q,X,Integrator,i_time,V_bands)
      ik_mem=PAR_Xk_ibz_index(ik)
      do is=1,n_sp_pol
        nb=E%nbf(is)
-       call EXP_step(Ktmp(:,:nb),V_bands(:,:nb,ik,is),Ho_plus_Sigma(:,:,ik_mem,is),I_relax(:,:,ik_mem,is),nb,RT_step/2._SP)
+       call EXP_step(Ktmp(:,:nb),V_bands(:,:nb,ik,is),NL_Ho_plus_Sigma(:,:,ik_mem,is),I_relax(:,:,ik_mem,is),nb,dt/2._DP)
        K_all(:,:E%nbf(is),ik,is) = V_bands(:,:E%nbf(is),ik,is) + Ktmp(:,:E%nbf(is))
      enddo
    enddo
@@ -180,7 +181,7 @@ subroutine NL_Integrator(E,k,q,X,Integrator,i_time,V_bands)
 #if defined _TIMING
  call timing('NL Integrator',OPR='stop')
 #endif
-   call NL_Hamiltonian(E,k,q,X,Time+RT_step/2._SP,K_all)
+   call NL_Hamiltonian(E,k,q,X,Time+dt/2._DP,K_all)
 #if defined _TIMING
  call timing('NL Integrator',OPR='start')
 #endif
@@ -195,8 +196,8 @@ subroutine NL_Integrator(E,k,q,X,Integrator,i_time,V_bands)
      ik_mem=PAR_Xk_ibz_index(ik)
      do is=1,n_sp_pol
        nb=E%nbf(is)
-       call RK_basestep(Ktmp(:,:nb),K_all(:,:nb,ik,is),Ho_plus_Sigma(:,:,ik_mem,is),I_relax(:,:,ik_mem,is),E%nbf(is))
-       V_bands(:,:nb,ik,is) = V_bands(:,:nb,ik,is) + RK2_bpar*RT_step*Ktmp(:,:nb)
+       call RK_basestep(Ktmp(:,:nb),K_all(:,:nb,ik,is),NL_Ho_plus_Sigma(:,:,ik_mem,is),I_relax(:,:,ik_mem,is),E%nbf(is))
+       V_bands(:,:nb,ik,is) = V_bands(:,:nb,ik,is) + RK2_bpar*dt*Ktmp(:,:nb)
      enddo
    enddo
    if(.not.l_velocity_IPA) call PP_redux_wait(V_bands,COMM=PAR_COM_Xk_ibz_INDEX%COMM) 
@@ -211,8 +212,8 @@ subroutine NL_Integrator(E,k,q,X,Integrator,i_time,V_bands)
      ik_mem=PAR_Xk_ibz_index(ik)
      do is=1,n_sp_pol
        nb=E%nbf(is)
-       call RK_basestep(Ktmp(:,:nb),V_bands(:,:nb,ik,is),Ho_plus_Sigma(:,:,ik_mem,is),I_relax(:,:,ik_mem,is),nb)
-       K_all(:,:nb,ik,is) = V_bands(:,:nb,ik,is) + RK2_apar*RT_step*Ktmp(:,:nb)
+       call RK_basestep(Ktmp(:,:nb),V_bands(:,:nb,ik,is),NL_Ho_plus_Sigma(:,:,ik_mem,is),I_relax(:,:,ik_mem,is),nb)
+       K_all(:,:nb,ik,is) = V_bands(:,:nb,ik,is) + RK2_apar*dt*Ktmp(:,:nb)
      enddo
    enddo
    if(.not.l_velocity_IPA) call PP_redux_wait(K_all,COMM=PAR_COM_Xk_ibz_INDEX%COMM) 
@@ -222,7 +223,7 @@ subroutine NL_Integrator(E,k,q,X,Integrator,i_time,V_bands)
 #if defined _TIMING
  call timing('NL Integrator',OPR='stop')
 #endif
-   call NL_Hamiltonian(E,k,q,X,Time+RT_step/2._SP,K_all)
+   call NL_Hamiltonian(E,k,q,X,Time+dt/2._DP,K_all)
 #if defined _TIMING
  call timing('NL Integrator',OPR='start')
 #endif
@@ -237,8 +238,8 @@ subroutine NL_Integrator(E,k,q,X,Integrator,i_time,V_bands)
      ik_mem=PAR_Xk_ibz_index(ik)
      do is=1,n_sp_pol
        nb=E%nbf(is)
-       call RK_basestep(Ktmp(:,:nb),K_all(:,:nb,ik,is),Ho_plus_Sigma(:,:,ik_mem,is),I_relax(:,:,ik_mem,is),nb)
-       V_bands(:,:nb,ik,is) = V_bands(:,:nb,ik,is) + RK2_bpar*RT_step*Ktmp(:,:nb)
+       call RK_basestep(Ktmp(:,:nb),K_all(:,:nb,ik,is),NL_Ho_plus_Sigma(:,:,ik_mem,is),I_relax(:,:,ik_mem,is),nb)
+       V_bands(:,:nb,ik,is) = V_bands(:,:nb,ik,is) + RK2_bpar*dt*Ktmp(:,:nb)
      enddo
    enddo
    if(.not.l_velocity_IPA) call PP_redux_wait(V_bands,COMM=PAR_COM_Xk_ibz_INDEX%COMM) 
@@ -258,8 +259,8 @@ subroutine NL_Integrator(E,k,q,X,Integrator,i_time,V_bands)
      ik_mem=PAR_Xk_ibz_index(ik)
      do is=1,n_sp_pol
        nb=E%nbf(is)
-       call RK_basestep(Ktmp(:,:nb),V_bands(:,:nb,ik,is),Ho_plus_Sigma(:,:,ik_mem,is),I_relax(:,:,ik_mem,is),nb)
-       V_tmp(:,:nb,ik,is) = V_bands(:,:nb,ik,is) + Heun_apar(1)*RT_step*Ktmp(:,:nb)
+       call RK_basestep(Ktmp(:,:nb),V_bands(:,:nb,ik,is),NL_Ho_plus_Sigma(:,:,ik_mem,is),I_relax(:,:,ik_mem,is),nb)
+       V_tmp(:,:nb,ik,is) = V_bands(:,:nb,ik,is) + Heun_apar(1)*dt*Ktmp(:,:nb)
        K_all(:,:nb,ik,is) = Heun_bpar(1)*Ktmp(:,:nb)
      enddo
    enddo
@@ -269,7 +270,7 @@ subroutine NL_Integrator(E,k,q,X,Integrator,i_time,V_bands)
 #if defined _TIMING
  call timing('NL Integrator',OPR='stop')
 #endif
-   call NL_Hamiltonian(E,k,q,X,Time+RT_step*Heun_apar(1),V_tmp)
+   call NL_Hamiltonian(E,k,q,X,Time+dt*Heun_apar(1),V_tmp)
 #if defined _TIMING
  call timing('NL Integrator',OPR='start')
 #endif
@@ -285,15 +286,15 @@ subroutine NL_Integrator(E,k,q,X,Integrator,i_time,V_bands)
      ik_mem=PAR_Xk_ibz_index(ik)
      do is=1,n_sp_pol
        nb=E%nbf(is)
-       call RK_basestep(Ktmp(:,:nb),V_tmp(:,:nb,ik,is),Ho_plus_Sigma(:,:,ik_mem,is),I_relax(:,:,ik_mem,is),nb)
-       V_tmp(:,:nb,ik,is) = V_bands(:,:nb,ik,is) + Heun_apar(2)*RT_step*Ktmp(:,:nb)
+       call RK_basestep(Ktmp(:,:nb),V_tmp(:,:nb,ik,is),NL_Ho_plus_Sigma(:,:,ik_mem,is),I_relax(:,:,ik_mem,is),nb)
+       V_tmp(:,:nb,ik,is) = V_bands(:,:nb,ik,is) + Heun_apar(2)*dt*Ktmp(:,:nb)
      enddo
    enddo
    if(.not.l_velocity_IPA) call PP_redux_wait(V_tmp,COMM=PAR_COM_Xk_ibz_INDEX%COMM) 
    !
    ! Recalculate H(t) using  V(t+2dt/3) 
    !
-   call NL_Hamiltonian(E,k,q,X,Time+RT_step*Heun_apar(2),V_tmp)
+   call NL_Hamiltonian(E,k,q,X,Time+dt*Heun_apar(2),V_tmp)
    !
    ! final step |V(t+dt)>
    !
@@ -306,9 +307,9 @@ subroutine NL_Integrator(E,k,q,X,Integrator,i_time,V_bands)
      ik_mem=PAR_Xk_ibz_index(ik)
      do is=1,n_sp_pol
        nb=E%nbf(is)
-       call RK_basestep(Ktmp(:,:nb),V_tmp(:,:nb,ik,is),Ho_plus_Sigma(:,:,ik_mem,is),I_relax(:,:,ik_mem,is),nb)
+       call RK_basestep(Ktmp(:,:nb),V_tmp(:,:nb,ik,is),NL_Ho_plus_Sigma(:,:,ik_mem,is),I_relax(:,:,ik_mem,is),nb)
        K_all(:,:E%nbf(is),ik,is)   = K_all(:,:E%nbf(is),ik,is) + Heun_bpar(2)*Ktmp(:,:nb)
-       V_bands(:,:E%nbf(is),ik,is) = V_bands(:,:E%nbf(is),ik,is) + RT_step*K_all(:,:E%nbf(is),ik,is)
+       V_bands(:,:E%nbf(is),ik,is) = V_bands(:,:E%nbf(is),ik,is) + dt*K_all(:,:E%nbf(is),ik,is)
      enddo
    enddo
    if(.not.l_velocity_IPA) call PP_redux_wait(V_bands,COMM=PAR_COM_Xk_ibz_INDEX%COMM) 
@@ -331,9 +332,9 @@ subroutine NL_Integrator(E,k,q,X,Integrator,i_time,V_bands)
      ik_mem=PAR_Xk_ibz_index(ik)
      do is=1,n_sp_pol
        do ib=1,E%nbf(is)
-         call EXP_op(U_tmp(:,:),Ho_plus_Sigma(:,:,ik_mem,is)+I_relax(:,:,ik_mem,is),RT_step*RK4_apar(1))
+         call EXP_op(U_tmp(:,:),NL_Ho_plus_Sigma(:,:,ik_mem,is)+I_relax(:,:,ik_mem,is),dt*RK4_apar(1))
          V_tmp(NL_bands(1):,ib,ik,is)=matmul(U_tmp,V_bands(NL_bands(1):,ib,ik,is))
-         U_tot(:,:,ib,ik,is) =RK4_bpar(1)*(Ho_plus_Sigma(:,:,ik_mem,is)+I_relax(:,:,ik_mem,is))
+         U_tot(:,:,ib,ik,is) =RK4_bpar(1)*(NL_Ho_plus_Sigma(:,:,ik_mem,is)+I_relax(:,:,ik_mem,is))
        enddo
      enddo
    enddo
@@ -345,7 +346,7 @@ subroutine NL_Integrator(E,k,q,X,Integrator,i_time,V_bands)
 #if defined _TIMING
  call timing('NL Integrator',OPR='stop')
 #endif
-   call NL_Hamiltonian(E,k,q,X,Time+RT_step*RK4_apar(1),V_tmp)
+   call NL_Hamiltonian(E,k,q,X,Time+dt*RK4_apar(1),V_tmp)
 #if defined _TIMING
  call timing('NL Integrator',OPR='start')
 #endif
@@ -358,9 +359,9 @@ subroutine NL_Integrator(E,k,q,X,Integrator,i_time,V_bands)
      ik_mem=PAR_Xk_ibz_index(ik)
      do is=1,n_sp_pol
        do ib=1,E%nbf(is)
-         call EXP_op(U_tmp(:,:),Ho_plus_Sigma(:,:,ik_mem,is)+I_relax(:,:,ik_mem,is),RT_step*RK4_apar(2))
+         call EXP_op(U_tmp(:,:),NL_Ho_plus_Sigma(:,:,ik_mem,is)+I_relax(:,:,ik_mem,is),dt*RK4_apar(2))
          V_tmp(NL_bands(1):,ib,ik,is)=matmul(U_tmp,V_bands(NL_bands(1):,ib,ik,is))
-         U_tot(:,:,ib,ik,is) = U_tot(:,:,ib,ik,is) + RK4_bpar(2)*(Ho_plus_Sigma(:,:,ik_mem,is)+I_relax(:,:,ik_mem,is)) 
+         U_tot(:,:,ib,ik,is) = U_tot(:,:,ib,ik,is) + RK4_bpar(2)*(NL_Ho_plus_Sigma(:,:,ik_mem,is)+I_relax(:,:,ik_mem,is)) 
        enddo
      enddo
    enddo
@@ -372,7 +373,7 @@ subroutine NL_Integrator(E,k,q,X,Integrator,i_time,V_bands)
 #if defined _TIMING
  call timing('NL Integrator',OPR='stop')
 #endif
-   call NL_Hamiltonian(E,k,q,X,Time+RT_step*RK4_apar(2),V_tmp)
+   call NL_Hamiltonian(E,k,q,X,Time+dt*RK4_apar(2),V_tmp)
 #if defined _TIMING
  call timing('NL Integrator',OPR='start')
 #endif
@@ -385,9 +386,9 @@ subroutine NL_Integrator(E,k,q,X,Integrator,i_time,V_bands)
      ik_mem=PAR_Xk_ibz_index(ik)
      do is=1,n_sp_pol
        do ib=1,E%nbf(is)
-         call EXP_op(U_tmp(:,:),Ho_plus_Sigma(:,:,ik_mem,is)+I_relax(:,:,ik_mem,is),RT_step*RK4_apar(3))
+         call EXP_op(U_tmp(:,:),NL_Ho_plus_Sigma(:,:,ik_mem,is)+I_relax(:,:,ik_mem,is),dt*RK4_apar(3))
          V_tmp(NL_bands(1):,ib,ik,is)=matmul(U_tmp,V_bands(NL_bands(1):,ib,ik,is))
-         U_tot(:,:,ib,ik,is) = U_tot(:,:,ib,ik,is) + RK4_bpar(3)*(Ho_plus_Sigma(:,:,ik_mem,is)+I_relax(:,:,ik_mem,is))
+         U_tot(:,:,ib,ik,is) = U_tot(:,:,ib,ik,is) + RK4_bpar(3)*(NL_Ho_plus_Sigma(:,:,ik_mem,is)+I_relax(:,:,ik_mem,is))
        enddo
      enddo
    enddo
@@ -399,7 +400,7 @@ subroutine NL_Integrator(E,k,q,X,Integrator,i_time,V_bands)
 #if defined _TIMING
  call timing('NL Integrator',OPR='stop')
 #endif
-   call NL_Hamiltonian(E,k,q,X,Time+RT_step*RK4_apar(3),V_tmp)
+   call NL_Hamiltonian(E,k,q,X,Time+dt*RK4_apar(3),V_tmp)
 #if defined _TIMING
  call timing('NL Integrator',OPR='start')
 #endif
@@ -416,8 +417,8 @@ subroutine NL_Integrator(E,k,q,X,Integrator,i_time,V_bands)
      ik_mem=PAR_Xk_ibz_index(ik)
      do is=1,n_sp_pol
        do ib=1,E%nbf(is)
-         U_tot(:,:,ib,ik,is) = U_tot(:,:,ib,ik,is) + RK4_bpar(4)*(Ho_plus_Sigma(:,:,ik_mem,is)+I_relax(:,:,ik_mem,is))
-         call EXP_op(U_tmp(:,:),U_tot(:,:,ib,ik,is),RT_step)
+         U_tot(:,:,ib,ik,is) = U_tot(:,:,ib,ik,is) + RK4_bpar(4)*(NL_Ho_plus_Sigma(:,:,ik_mem,is)+I_relax(:,:,ik_mem,is))
+         call EXP_op(U_tmp(:,:),U_tot(:,:,ib,ik,is),dt)
          V_bands(NL_bands(1):,ib,ik,is)=matmul(U_tmp,V_tmp(NL_bands(1):,ib,ik,is))
        enddo
      enddo
@@ -439,8 +440,8 @@ subroutine NL_Integrator(E,k,q,X,Integrator,i_time,V_bands)
      ik_mem=PAR_Xk_ibz_index(ik)
      do is=1,n_sp_pol
        nb=E%nbf(is)
-       call RK_basestep(Ktmp(:,:E%nbf(is)),V_bands(:,:nb,ik,is),Ho_plus_Sigma(:,:,ik_mem,is),I_relax(:,:,ik_mem,is),nb) 
-       V_tmp(:,:E%nbf(is),ik,is) = V_bands(:,:E%nbf(is),ik,is) + RK4_apar(1)*RT_step*Ktmp(:,:E%nbf(is))
+       call RK_basestep(Ktmp(:,:E%nbf(is)),V_bands(:,:nb,ik,is),NL_Ho_plus_Sigma(:,:,ik_mem,is),I_relax(:,:,ik_mem,is),nb) 
+       V_tmp(:,:E%nbf(is),ik,is) = V_bands(:,:E%nbf(is),ik,is) + RK4_apar(1)*dt*Ktmp(:,:E%nbf(is))
        K_all(:,:E%nbf(is),ik,is) = RK4_bpar(1)*Ktmp(:,:E%nbf(is))
      enddo
    enddo
@@ -451,7 +452,7 @@ subroutine NL_Integrator(E,k,q,X,Integrator,i_time,V_bands)
 #if defined _TIMING
  call timing('NL Integrator',OPR='stop')
 #endif
-   call NL_Hamiltonian(E,k,q,X,Time+RT_step*RK4_apar(1),V_tmp)
+   call NL_Hamiltonian(E,k,q,X,Time+dt*RK4_apar(1),V_tmp)
 #if defined _TIMING
  call timing('NL Integrator',OPR='start')
 #endif
@@ -466,8 +467,8 @@ subroutine NL_Integrator(E,k,q,X,Integrator,i_time,V_bands)
      ik_mem=PAR_Xk_ibz_index(ik)
      do is=1,n_sp_pol
        nb=E%nbf(is)
-       call RK_basestep(Ktmp(:,:E%nbf(is)),V_tmp(:,:nb,ik,is),Ho_plus_Sigma(:,:,ik_mem,is),I_relax(:,:,ik_mem,is),nb) 
-       V_tmp(:,:E%nbf(is),ik,is) = V_bands(:,:E%nbf(is),ik,is) + RK4_apar(2)*RT_step*Ktmp(:,:E%nbf(is))
+       call RK_basestep(Ktmp(:,:E%nbf(is)),V_tmp(:,:nb,ik,is),NL_Ho_plus_Sigma(:,:,ik_mem,is),I_relax(:,:,ik_mem,is),nb) 
+       V_tmp(:,:E%nbf(is),ik,is) = V_bands(:,:E%nbf(is),ik,is) + RK4_apar(2)*dt*Ktmp(:,:E%nbf(is))
        K_all(:,:E%nbf(is),ik,is) = K_all(:,:E%nbf(is),ik,is)   + RK4_bpar(2)*Ktmp(:,:E%nbf(is))
      enddo
    enddo
@@ -478,7 +479,7 @@ subroutine NL_Integrator(E,k,q,X,Integrator,i_time,V_bands)
 #if defined _TIMING
  call timing('NL Integrator',OPR='stop')
 #endif
-   call NL_Hamiltonian(E,k,q,X,Time+RT_step*RK4_apar(2),V_tmp)
+   call NL_Hamiltonian(E,k,q,X,Time+dt*RK4_apar(2),V_tmp)
 #if defined _TIMING
  call timing('NL Integrator',OPR='start')
 #endif
@@ -493,8 +494,8 @@ subroutine NL_Integrator(E,k,q,X,Integrator,i_time,V_bands)
      ik_mem=PAR_Xk_ibz_index(ik)
      do is=1,n_sp_pol
        nb=E%nbf(is)
-       call RK_basestep(Ktmp(:,:E%nbf(is)),V_tmp(:,:nb,ik,is),Ho_plus_Sigma(:,:,ik_mem,is),I_relax(:,:,ik_mem,is),nb) 
-       V_tmp(:,:E%nbf(is),ik,is) = V_bands(:,:E%nbf(is),ik,is) + RK4_apar(3)*RT_step*Ktmp(:,:E%nbf(is))
+       call RK_basestep(Ktmp(:,:E%nbf(is)),V_tmp(:,:nb,ik,is),NL_Ho_plus_Sigma(:,:,ik_mem,is),I_relax(:,:,ik_mem,is),nb) 
+       V_tmp(:,:E%nbf(is),ik,is) = V_bands(:,:E%nbf(is),ik,is) + RK4_apar(3)*dt*Ktmp(:,:E%nbf(is))
        K_all(:,:E%nbf(is),ik,is) = K_all(:,:E%nbf(is),ik,is) + RK4_bpar(3)*Ktmp(:,:E%nbf(is))
      enddo
    enddo
@@ -505,7 +506,7 @@ subroutine NL_Integrator(E,k,q,X,Integrator,i_time,V_bands)
 #if defined _TIMING
  call timing('NL Integrator',OPR='stop')
 #endif
-   call NL_Hamiltonian(E,k,q,X,Time+RT_step*RK4_apar(3),V_tmp)
+   call NL_Hamiltonian(E,k,q,X,Time+dt*RK4_apar(3),V_tmp)
 #if defined _TIMING
  call timing('NL Integrator',OPR='start')
 #endif
@@ -520,9 +521,9 @@ subroutine NL_Integrator(E,k,q,X,Integrator,i_time,V_bands)
      ik_mem=PAR_Xk_ibz_index(ik)
      do is=1,n_sp_pol
        nb=E%nbf(is)
-       call RK_basestep(Ktmp(:,:E%nbf(is)),V_tmp(:,:nb,ik,is),Ho_plus_Sigma(:,:,ik_mem,is),I_relax(:,:,ik_mem,is),nb)
+       call RK_basestep(Ktmp(:,:E%nbf(is)),V_tmp(:,:nb,ik,is),NL_Ho_plus_Sigma(:,:,ik_mem,is),I_relax(:,:,ik_mem,is),nb)
        K_all(:,:E%nbf(is),ik,is) = K_all(:,:E%nbf(is),ik,is) + RK4_bpar(4)*Ktmp(:,:E%nbf(is))
-       V_bands(:,:E%nbf(is),ik,is) = V_bands(:,:E%nbf(is),ik,is) + RT_step*K_all(:,:E%nbf(is),ik,is)
+       V_bands(:,:E%nbf(is),ik,is) = V_bands(:,:E%nbf(is),ik,is) + dt*K_all(:,:E%nbf(is),ik,is)
      enddo
    enddo
    if(.not.l_velocity_IPA) call PP_redux_wait(V_bands,COMM=PAR_COM_Xk_ibz_INDEX%COMM) 

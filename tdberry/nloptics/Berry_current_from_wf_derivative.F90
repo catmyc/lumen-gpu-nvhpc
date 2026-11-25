@@ -19,7 +19,7 @@ subroutine Berry_current_from_wf_derivative(en,Xk,k_map,V_bands,NL_J)
  ! Evalute current using Eq. D1 of Souza et al. 
  ! PRB 69, 085106 (2004) 
  !
- use pars,           ONLY:SP,cZERO,pi
+ use pars,           ONLY:SP,DP,cZERO=>cZERO_DP,pi=>pi_DP
  use electrons,      ONLY:n_sp_pol,levels,spin_occ
  use R_lattice,      ONLY:bz_samp,bz_map,nXkbz
  use D_lattice,      ONLY:a
@@ -35,17 +35,17 @@ subroutine Berry_current_from_wf_derivative(en,Xk,k_map,V_bands,NL_J)
  type(levels),  intent(in)  :: en
  type(bz_samp), intent(in)  :: Xk
  type(bz_map),  intent(in)  :: k_map
- complex(SP),   intent(out) :: NL_J(3)
- complex(SP),   intent(in)  :: V_bands(NL_bands(2),maxval(en%nbf),QP_nk,n_sp_pol)
+ complex(DP),   intent(out) :: NL_J(3)
+ complex(DP),   intent(in)  :: V_bands(NL_bands(2),maxval(en%nbf),QP_nk,n_sp_pol)
  !
  ! Work Space
  !
  integer       :: ik,i1,iv,isp,ikbz,Nperpend,id,id2,id3,is
  integer       :: id_red,istep,max_step
- complex(SP)   :: NL_J_red(3)
- complex(SP)   :: VH_bands(NL_bands(1):NL_bands(2),maxval(en%nbf),Xk%nibz,n_sp_pol)
- complex(SP)   :: V_tilde(maxval(en%nbf),NL_bands(1):NL_bands(2),2)
- complex(SP)   :: delta_V_tilde(maxval(en%nbf),NL_bands(1):NL_bands(2),2)
+ complex(DP)   :: NL_J_red(3)
+ complex(DP)   :: VH_bands(NL_bands(1):NL_bands(2),maxval(en%nbf),Xk%nibz,n_sp_pol)
+ complex(DP)   :: V_tilde(maxval(en%nbf),NL_bands(1):NL_bands(2),2)
+ complex(DP)   :: delta_V_tilde(maxval(en%nbf),NL_bands(1):NL_bands(2),2)
  !
  ! Build the < v_n | H_k | 
  !
@@ -116,7 +116,7 @@ subroutine Berry_current_from_wf_derivative(en,Xk,k_map,V_bands,NL_J)
 !$omp parallel do default(shared), private(iv), reduction(+:NL_J_red)
          do iv=1,en%nbf(isp)
            NL_J_red(id_red)=NL_J_red(id_red)+sum(VH_bands(:,iv,ik,isp) &
-           &    *(4._SP*delta_V_tilde(iv,:,1)-delta_V_tilde(iv,:,2)))/3._SP
+           &    *(4._DP*delta_V_tilde(iv,:,1)-delta_V_tilde(iv,:,2)))/3._DP
          enddo
 !$omp end parallel do
        endif
@@ -126,7 +126,7 @@ subroutine Berry_current_from_wf_derivative(en,Xk,k_map,V_bands,NL_J)
      ! Notice that the 2.0 originates from H i\der_k +i \der_k H = 2 * Re[H i\der_k]
      ! (inside the if: Nperpend is not defined for non-periodic directions)
      !
-     NL_J_red(id_red)=2.0_SP*spin_occ*real(NL_J_red(id_red),SP)/dble(Nperpend)
+     NL_J_red(id_red)=2.0_DP*spin_occ*real(NL_J_red(id_red),DP)/dble(Nperpend)
      !
    endif
    !
@@ -138,12 +138,12 @@ subroutine Berry_current_from_wf_derivative(en,Xk,k_map,V_bands,NL_J)
  ! 
 !$omp parallel do default(shared), private(id)
  do id=1,3
-   NL_J(id)=sum(NL_J_red(:)*a(:,id))/(4.0_SP*pi)
+   NL_J(id)=sum(NL_J_red(:)*a(:,id))/(4.0_DP*pi)
  enddo
 !$omp end parallel do
  !
  ! Apply residual symmetries
  !
- if(.not.l_no_res_symms) call Apply_symm_vec(NL_J)
+ if(.not.l_no_res_symms) call Apply_symm_vec_DP(NL_J)
  !
 end subroutine Berry_current_from_wf_derivative

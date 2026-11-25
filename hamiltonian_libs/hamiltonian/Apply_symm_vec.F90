@@ -37,3 +37,28 @@ subroutine Apply_symm_vec(vec)
  endif
  !
 end subroutine Apply_symm_vec
+!
+!> Double precision version of Apply_symm_vec
+subroutine Apply_symm_vec_DP(vec)
+ !
+ use pars,           ONLY:DP,cZERO_DP
+ use D_lattice,      ONLY:nsym,dl_sop,i_time_rev
+ !
+ implicit none           
+ !
+ complex(DP),   intent(inout)  :: vec(3)
+ !
+ ! Work Space
+ !
+ complex(DP)   :: V_tmp(3)
+ integer       :: is
+ !
+ if(nsym==1) return
+ !
+ V_tmp=cZERO_DP
+ do is=1,nsym/(i_time_rev+1) ! Time-reversal is never present 
+   V_tmp=V_tmp+matmul(real(dl_sop(:,:,is),DP),vec)
+ enddo
+ vec=V_tmp/real(nsym/(i_time_rev+1),DP)
+ !
+end subroutine Apply_symm_vec_DP

@@ -23,12 +23,15 @@ module wrapper_omp
 #if defined _DOUBLE
    module procedure mm_cgemm_omp,mm_c_omp
 #else
-   module procedure mm_cgemm_omp,mm_c_omp,mm_c_omp_DP
+   module procedure mm_cgemm_omp,mm_c_omp,mm_c_omp_DP,mm_zgemm_omp_DP
 #endif
  end interface
  !
  interface M_by_V_omp
    module procedure mv_cgemv_omp,mv_sgemv_omp,mv_c_omp,mv_r_omp
+#if !defined _DOUBLE
+   module procedure mv_zgemv_omp_DP
+#endif
  end interface
  !
  interface V_plus_alpha_V_omp
@@ -45,6 +48,9 @@ module wrapper_omp
  !
  interface Vstar_dot_V_omp
    module procedure V_dot_V_r1_omp, Vstar_dot_V_c1_omp, Vstar_dot_V_c2_omp
+#if !defined _DOUBLE
+   module procedure Vstar_dot_V_z1_omp_DP
+#endif
  end interface
  !
  public :: V_copy_omp
@@ -409,5 +415,47 @@ module wrapper_omp
 #endif
      !
    end function V_dot_V_c2_omp
+   !
+   !
+#if !defined _DOUBLE
+   !
+   !=====================================================
+   ! Double-precision versions for the mixed-precision
+   ! real-time codes (in a _DOUBLE build SP==DP)
+   !=====================================================
+   !
+   subroutine mm_zgemm_omp_DP(TRANSA,TRANSB,M,N,K,ALPHA,A,LDA,B,LDB,BETA,C,LDC)
+     complex(DP), intent(in)  :: ALPHA,BETA
+     integer,     intent(in)  :: K,LDA,LDB,LDC,M,N
+     character,   intent(in)  :: TRANSA,TRANSB
+     complex(DP), intent(in)  :: A(LDA,*),B(LDB,*)
+     complex(DP), intent(out) :: C(LDC,*)
+#if defined _OPENMP_INT_LINALG
+     call ZGEMM_omp(TRANSA,TRANSB,M,N,K,ALPHA,A,LDA,B,LDB,BETA,C,LDC)
+#else
+     call ZGEMM(TRANSA,TRANSB,M,N,K,ALPHA,A,LDA,B,LDB,BETA,C,LDC)
+#endif
+   end subroutine mm_zgemm_omp_DP
+   !
+   subroutine mv_zgemv_omp_DP(TRANS,M,N,ALPHA,A,LDA,X,INCX,BETA,Y,INCY)
+     complex(DP), intent(in) :: ALPHA,BETA
+     integer,     intent(in) :: INCX,INCY,LDA,M,N
+     character,   intent(in) :: TRANS
+     complex(DP), intent(in) :: A(LDA,*),X(*)
+     complex(DP), intent(out):: Y(*)
+#if defined _OPENMP_INT_LINALG
+     call ZGEMV_omp(TRANS,M,N,ALPHA,A,LDA,X,INCX,BETA,Y,INCY)
+#else
+     call ZGEMV(TRANS,M,N,ALPHA,A,LDA,X,INCX,BETA,Y,INCY)
+#endif
+   end subroutine mv_zgemv_omp_DP
+   !
+   complex(DP) function Vstar_dot_V_z1_omp_DP(N,CX,CY)
+     integer,    intent(in) :: N
+     complex(DP),intent(in) :: CX(:),CY(:)
+     Vstar_dot_V_z1_omp_DP=Vstar_dot_V(N,CX,CY)
+   end function Vstar_dot_V_z1_omp_DP
+   !
+#endif
    !
 end module

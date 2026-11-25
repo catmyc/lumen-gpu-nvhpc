@@ -21,7 +21,7 @@ subroutine NL_start_and_restart(E,k,Dip)
  ! [4] Initialize the bare Hartree and XC
  ! [5] Initialize the fields
  !
- use pars,           ONLY:cZERO,rZERO,cONE,SP
+ use pars,           ONLY:cZERO,rZERO,cONE,SP,DP,cZERO_DP,cONE_DP
  use com,            ONLY:msg
  use units,          ONLY:AUT2FS
  use electrons,      ONLY:levels,n_sp_pol
@@ -41,7 +41,8 @@ subroutine NL_start_and_restart(E,k,Dip)
  use fields,         ONLY:A_tot,A_ext,A_vecpot_reset
  use parallel_m,     ONLY:master_cpu
  use nl_optics,      ONLY:Correlation,IPA,E_full,full_rho,TDDFT,n_runs_todo,NL_LRC_alpha,NL_bands, &
-&                         V_xc_0,NL_initial_P,l_use_DIPOLES,n_runs,runs_done,JGM,E_xc_0,I_relax,l_use_DIPOLES,&
+&                         V_xc_0,NL_V_xc_0,NL_E_xc_0,l_NL_xc_DP,NL_initial_P,l_use_DIPOLES,n_runs,runs_done,JGM,E_xc_0,&
+&                         I_relax,&
 &                         VAL_BANDS,l_eval_CURRENT,NL_initial_J,NL_P,l_pump_and_probe
  use IO_int,         ONLY:io_control
  use IO_m,           ONLY:OP_RD_CL,NONE,file_is_present,VERIFY,DUMP,REP
@@ -72,17 +73,19 @@ subroutine NL_start_and_restart(E,k,Dip)
  if(allocated(V_xc_sc))         V_xc_sc     =rZERO
  if(allocated(V_hartree_sc))    V_hartree_sc=rZERO
  H_nl_sc           =cZERO
- I_relax           =cZERO
- V_bands           =cZERO
+ I_relax           =cZERO_DP
+ V_bands           =cZERO_DP
  !
  if(NL_bands(2)<=minval(E%nbf).or.NL_bands(1)>maxval(E%nbf)) &
      & call error(" Wrong bands range!")
  !
  do i_sp_pol=1,n_sp_pol
-   forall (i1=1:E%nbf(n_sp_pol)) V_bands(i1,i1,:,i_sp_pol)=cONE
+   forall (i1=1:E%nbf(n_sp_pol)) V_bands(i1,i1,:,i_sp_pol)=cONE_DP
  enddo
  !
- if(Correlation/=IPA.and..not.COLLISIONS_have_HARTREE.and.(eval_HARTREE.or.eval_DFT)) then
+ ! Note: full_rho is needed every time the density is evaluated in NL_Hamiltonian
+ ! (rho_n=full_rho+delta_rho)
+ if(eval_HARTREE.or.eval_DFT) then
    !  
    call NL_build_valence_bands(E,V_bands,VAL_BANDS,1)
    call el_density_vbands(E,k,full_rho,VAL_BANDS)
@@ -110,12 +113,25 @@ subroutine NL_start_and_restart(E,k,Dip)
    !
    call XC_potential_driver(E,k,WF_kind,WF_xc_functional,1,rho=full_rho)
    V_xc_0=V_xc
+   !
+   ! Double precision V_xc (LDA functionals only, see NL_Vxc_LDA)
+   !
+   call NL_Vxc_LDA(real(full_rho,DP),NL_V_xc_0,l_NL_xc_DP)
+   if (     l_NL_xc_DP) call msg('rs','[NL] TDDFT: V_xc evaluated in double precision')
+   if (.not.l_NL_xc_DP.and.DP/=SP) call warning('TDDFT with a non-LDA functional: V_xc in single precision')
    !       
  endif
  !
  if(Correlation==JGM) then
-   NL_P=cZERO
-   call EXC_macroscopic_JGM(E,NL_P(1:3),rho_n,E_xc_0,V_xc_0)
+   NL_P=cZERO_DP
+   !
+   ! JGM in double precision on the same density used in NL_Hamiltonian (full_rho+delta_rho, delta_rho=0 at t=0)
+   !
+   call EXC_macroscopic_JGM(E,NL_P(1:3),real(full_rho,DP),NL_E_xc_0,NL_V_xc_0)
+   E_xc_0=cmplx(NL_E_xc_0,kind=SP)
+   do i1=1,size(V_xc_0,2)
+     V_xc_0(:,i1)=real(NL_V_xc_0,SP)
+   enddo
    call msg('sr',' JGM initial alpha ',NL_LRC_alpha)
  endif
  !

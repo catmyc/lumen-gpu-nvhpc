@@ -103,7 +103,6 @@ subroutine FL_initialize(E,k,q)
  ! Check double-precision and other possible errors
  ! ================================================
  !
- if(DP/=SP)      call error(" Non-linear optics works only in double precision, configure with --enable-dp flag")
  if(n_sp_pol/=1) call error(" Spin-polarized systems not yet implemented")
  if(any(NL_bands(:)==0)) call error("Any of the NLBands limits is 0, change to nv|nc with 0<nv<fermi<nc")
  !

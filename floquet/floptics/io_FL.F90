@@ -27,7 +27,7 @@
 !
 integer function io_FL(ID)
  !
- use pars,          ONLY:IP,SP,schlen
+ use pars,          ONLY:IP,SP,DP,schlen
  use electrons,     ONLY:n_sp_pol
  use QP_m,          ONLY:QP_nk
  use descriptors,   ONLY:IO_desc_reset
@@ -50,6 +50,10 @@ integer function io_FL(ID)
  ! Work space
  !
  integer :: ID_frag,VAR_SZ(5),io_err,ifreq
+ !
+ ! The database is in single precision (the Floquet eigen-problem is solved in DP)
+ real(SP),    allocatable :: E_SP(:,:,:)
+ complex(SP), allocatable :: V_SP(:,:,:,:)
  character(schlen) :: dim_names(5)
  !
  call timing('io_FL',OPR='start')
@@ -107,8 +111,12 @@ integer function io_FL(ID)
  if(read_is_on(ID).and..not.allocated(FL_eigenvalues)) then
    YAMBO_ALLOC(FL_eigenvalues,(FL_states(1):FL_states(2),QP_nk,n_sp_pol))
  endif
+ allocate(E_SP(lbound(FL_eigenvalues,1):ubound(FL_eigenvalues,1),size(FL_eigenvalues,2),size(FL_eigenvalues,3)))
+ if(write_is_on(ID)) E_SP=real(FL_eigenvalues,SP)
  call def_variable_bulk(ID_frag,"FL_eigenvalues", 1,VAR_SZ(2:4),SP,dim_names=dim_names(2:4))
- call io_variable_bulk(ID_frag,1,R3=FL_eigenvalues)
+ call io_variable_bulk(ID_frag,1,R3=E_SP)
+ if(read_is_on(ID)) FL_eigenvalues=real(E_SP,DP)
+ deallocate(E_SP)
  !
  ! Variable 2
  !
@@ -118,8 +126,13 @@ integer function io_FL(ID)
  VAR_SZ(2:5)=shape(FL_eigenvectors)
  dim_names(2:5)=[character(schlen) :: "FLstates" , "FLstates" , "QP_nk" , "n_sp_pol"]
  !
+ allocate(V_SP(lbound(FL_eigenvectors,1):ubound(FL_eigenvectors,1),lbound(FL_eigenvectors,2):ubound(FL_eigenvectors,2),&
+&              size(FL_eigenvectors,3),size(FL_eigenvectors,4)))
+ if(write_is_on(ID)) V_SP=cmplx(FL_eigenvectors,kind=SP)
  call def_variable_bulk(ID_frag,"FL_eigenvectors",2,VAR_SZ(1:5),SP,dim_names=dim_names(1:5))
- call io_variable_bulk(ID_frag,2,C4=FL_eigenvectors)
+ call io_variable_bulk(ID_frag,2,C4=V_SP)
+ if(read_is_on(ID)) FL_eigenvectors=cmplx(V_SP,kind=DP)
+ deallocate(V_SP)
  !
 1 call io_fragment_disconnect(ID,ID_frag)
  !

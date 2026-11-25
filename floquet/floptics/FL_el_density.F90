@@ -25,7 +25,7 @@ subroutine FL_el_density(en,Xk,rho,FL_V_bands,lowest_band)
  !
  ! This is based on nloptics/el_density_vbands.F
  !
- use pars,          ONLY:SP,cZERO
+ use pars,          ONLY:SP,DP,cZERO
  use electrons,     ONLY:levels,n_sp_pol,spin_occ
  use R_lattice,     ONLY:bz_samp
  use D_lattice,     ONLY:nsym,i_time_rev
@@ -44,7 +44,7 @@ subroutine FL_el_density(en,Xk,rho,FL_V_bands,lowest_band)
  type(bz_samp),intent(in)  :: Xk
  type(levels), intent(in)  :: en       
  complex(SP),  intent(out) :: rho(fft_size,n_tot_extra_modes)
- complex(SP),  intent(in)  :: FL_V_bands(NL_bands(2),n_tot_fl_modes,maxval(en%nbf),QP_nk,n_sp_pol)
+ complex(DP),  intent(in)  :: FL_V_bands(NL_bands(2),n_tot_fl_modes,maxval(en%nbf),QP_nk,n_sp_pol)
  integer,      intent(in)  :: lowest_band
  !
  ! Work Space 

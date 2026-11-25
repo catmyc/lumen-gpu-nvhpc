@@ -74,14 +74,8 @@ SC_PROJ  = scf.x scf_pp.x
 RT_PROJ  = tdrho.x tdrho_pp.x
 NL_PROJ  = tdberry.x tdberry_pp.x
 FL_PROJ  = floquet.x floquet_pp.x
-# nl and fl need double precision: they are skipped by main/all in single precision
-ifeq ($(strip $(double)),)
-  DP_PROJ =
-else
-  DP_PROJ = $(NL_PROJ) $(FL_PROJ)
-endif
-MAIN     = $(CORE) $(PH_PROJ) $(SC_PROJ) $(RT_PROJ) $(DP_PROJ)
-ALL      = $(CORE) $(PH_PROJ) $(SC_PROJ) $(RT_PROJ) $(DP_PROJ)
+MAIN     = $(CORE) $(PH_PROJ) $(SC_PROJ) $(RT_PROJ) $(DP_PROJ) $(NL_PROJ) $(FL_PROJ)
+ALL      = $(CORE) $(PH_PROJ) $(SC_PROJ) $(RT_PROJ) $(DP_PROJ) $(NL_PROJ) $(FL_PROJ)
 BROKEN   =
 SCRIPTS  = ydb.pl
 EXE      = $(CORE) $(PH_PROJ) $(SC_PROJ) $(RT_PROJ) $(NL_PROJ) $(FL_PROJ) $(BROKEN) $(SCRIPTS)
@@ -344,10 +338,6 @@ tdrho.x: hamiltonian_libs
 	@+LIBS="$(PJ_RTLIBS)";BASE="tdrho";$(mk_lib_nohelper)
 	@+X2DO="tdrho.x";BASE=tdrho;XLIBS="$(PJ_RTLIBS_LD)";$(mk_exe_nohelper)
 
-ifeq ($(strip $(double)),)
-tdberry.x floquet.x tdberry_pp.x floquet_pp.x:
-	@echo "$@ needs a double-precision build: reconfigure with --enable-dp"; exit 1
-else
 tdberry.x: tdrho.x
 	@+LIBS="$(PJ_NLLIBS)";BASE="tdberry";$(mk_lib_nohelper)
 	@+X2DO="tdberry.x";BASE=tdberry;XLIBS="$(PJ_NLLIBS_LD)";$(mk_exe_nohelper)
@@ -355,7 +345,6 @@ tdberry.x: tdrho.x
 floquet.x: tdberry.x scf.x
 	@+LIBS="$(PJ_FLLIBS)";BASE="floquet";$(mk_lib_nohelper)
 	@+X2DO="floquet.x";BASE=floquet;XLIBS="$(PJ_FLLIBS_LD)";$(mk_exe_nohelper)
-endif
 
 
 #
@@ -403,7 +392,6 @@ tdrho_pp.x: lumen_pp.x tdrho.x
 	@+LIBS="$(LPPRT_LIBS)";BASE="tdrho_pp";$(mk_lib_nohelper)
 	@+X2DO="tdrho_pp.x";BASE=tdrho_pp;XLIBS="$(LPPRT_MAIN_LIBS_LD)";X_pp_LIBS="$(LPPRT_LIBS_LD)";$(mk_exe_nohelper)
 
-ifneq ($(strip $(double)),)
 tdberry_pp.x: tdrho_pp.x tdberry.x
 	@+LIBS="$(LPPNL_LIBS)";BASE="tdberry_pp";$(mk_lib_nohelper)
 	@+X2DO="tdberry_pp.x";BASE=tdberry_pp;XLIBS="$(LPPNL_MAIN_LIBS_LD)";X_pp_LIBS="$(LPPNL_LIBS_LD)";$(mk_exe_nohelper)
@@ -411,7 +399,6 @@ tdberry_pp.x: tdrho_pp.x tdberry.x
 floquet_pp.x: tdberry_pp.x floquet.x
 	@+LIBS="$(LPPFL_LIBS)";BASE="floquet_pp";$(mk_lib_nohelper)
 	@+X2DO="floquet_pp.x";BASE=floquet_pp;XLIBS="$(LPPFL_MAIN_LIBS_LD)";X_pp_LIBS="$(LPPFL_LIBS_LD)";$(mk_exe_nohelper)
-endif
 
 #
 # Cleans

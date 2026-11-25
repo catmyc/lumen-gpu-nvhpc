@@ -7,26 +7,26 @@
 !
 subroutine INVINT_step(V_out,V_in,H_in,I_in,nbf,dT)
   !
-  use wrapper,        ONLY:M_by_M,M_by_V
-  use pars,           ONLY:SP,cI,cZERO,cONE
+
+  use pars,           ONLY:SP,DP,cI=>cI_DP,cZERO=>cZERO_DP,cONE=>cONE_DP
   use nl_optics,      ONLY:NL_bands,NL_nbands
   use openmp,         ONLY:OPENMP_update,master_thread
   !
   implicit none
   !
   integer,     intent(in)  :: nbf
-  complex(SP), intent(in)  :: V_in(NL_bands(2),nbf)
-  complex(SP), intent(out) :: V_out(NL_bands(2),nbf)
-  complex(SP), intent(in)  :: H_in(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2))
-  complex(SP), intent(in)  :: I_in(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2))
-  real(SP),    intent(in)  :: dT
+  complex(DP), intent(in)  :: V_in(NL_bands(2),nbf)
+  complex(DP), intent(out) :: V_out(NL_bands(2),nbf)
+  complex(DP), intent(in)  :: H_in(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2))
+  complex(DP), intent(in)  :: I_in(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2))
+  real(DP),    intent(in)  :: dT
   !
   ! Workspace
   !
-  complex(SP)   :: Hp(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2))
-  complex(SP)   :: Hm(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2))
-  complex(SP)   :: M(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2))
-  complex(SP)   :: tmp_det
+  complex(DP)   :: Hp(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2))
+  complex(DP)   :: Hm(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2))
+  complex(DP)   :: M(NL_bands(1):NL_bands(2),NL_bands(1):NL_bands(2))
+  complex(DP)   :: tmp_det
   integer       :: i1
   logical       :: l_use_inv,l_use_lin
   !
@@ -41,19 +41,19 @@ subroutine INVINT_step(V_out,V_in,H_in,I_in,nbf,dT)
   forall (i1=NL_bands(1):NL_bands(2)) Hp(i1,i1)=cONE
   Hm=Hp
   !
-  Hm=Hm-cI*dT/2._SP*(H_in+I_in)
-  Hp=Hp+cI*dT/2._SP*(H_in+I_in)
+  Hm=Hm-cI*dT/2._DP*(H_in+I_in)
+  Hp=Hp+cI*dT/2._DP*(H_in+I_in)
   !
   if (l_use_inv) then
     !
-    call SERIAL_inversion(NL_nbands,Hp,tmp_det,.false.)
-    call M_by_M('n','n',NL_nbands,Hm,Hp,M)
+    call SERIAL_inversion_DP(NL_nbands,Hp,tmp_det,.false.)
+    M=matmul(Hm,Hp)
     !
   else if (l_use_lin) then
     !
     ! SERIAL_lin_system solves Hp*X=Hm and overwrites Hm with X=Hp^{-1}*Hm
     !
-    call SERIAL_lin_system(NL_nbands,NL_nbands,Hp,Hm)
+    call SERIAL_lin_system_DP(NL_nbands,NL_nbands,Hp,Hm)
     M=Hm
     !
   endif

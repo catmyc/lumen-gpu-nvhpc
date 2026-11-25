@@ -26,13 +26,13 @@ subroutine FL_overlaps(en,Xk,i_sp,ikbz,FL_V_bands,FL_S_plus,FL_S_minus,FL_time_S
  ! Build Floquet overlaps between valence bands
  ! Structure taken from Build_Overlaps_det_NEQ
  !
- use pars,           ONLY:SP,DP,cZERO,cONE
+ use pars,           ONLY:SP,DP,cZERO=>cZERO_DP,cONE=>cONE_DP
  use electrons,      ONLY:levels,n_sp_pol
  use hamiltonian,    ONLY:H_ref_bands
  use R_lattice,      ONLY:k_map,bz_samp
  use vec_operate,    ONLY:k_periodic_idx
  use DIPOLES,        ONLY:DIP_S
- use wrapper_omp,    ONLY:M_by_V_omp,mv_cgemv_omp
+ use wrapper_omp,    ONLY:M_by_V_omp
  use wrapper,        ONLY:Vstar_dot_V
  use QP_m,           ONLY:QP_nk
  use electric,       ONLY:l_force_SndOrd
@@ -45,18 +45,19 @@ subroutine FL_overlaps(en,Xk,i_sp,ikbz,FL_V_bands,FL_S_plus,FL_S_minus,FL_time_S
  integer,      intent(in) :: i_sp
  type(levels), intent(in) :: en
  type(bz_samp),intent(in) :: Xk
- complex(SP),  intent(in) :: FL_V_bands(H_ref_bands(2),n_tot_fl_modes,en%nbf(i_sp),QP_nk)
+ complex(DP),  intent(in) :: FL_V_bands(H_ref_bands(2),n_tot_fl_modes,en%nbf(i_sp),QP_nk)
  logical,      intent(in) :: l_eval_det
- complex(SP), intent(inout) :: FL_S_plus(en%nbf(i_sp),en%nbf(i_sp),n_tot_extra_modes,6)
- complex(SP), intent(inout) :: FL_S_minus(en%nbf(i_sp),en%nbf(i_sp),n_tot_extra_modes,6)
+ complex(DP), intent(inout) :: FL_S_plus(en%nbf(i_sp),en%nbf(i_sp),n_tot_extra_modes,6)
+ complex(DP), intent(inout) :: FL_S_minus(en%nbf(i_sp),en%nbf(i_sp),n_tot_extra_modes,6)
  complex(DP), intent(inout) :: FL_time_S_det(n_tot_time_steps,6)
  !
  ! Work Space
  !
  integer     :: idx(3),id,ikp,ikm,i1,i2
  integer     :: ikm_ibz,ikp_ibz,ik_ibz,max_step,istep
- complex(SP) :: tmp_det,vtmp(H_ref_bands(2))
- complex(SP) :: vtmp2(en%nbf(i_sp))
+ complex(DP) :: tmp_det,vtmp(H_ref_bands(2))
+ complex(DP) :: vtmp2(en%nbf(i_sp))
+ complex(DP) :: S_DP(H_ref_bands(2),H_ref_bands(2)) ! DIP_S (SP) block in double precision
  integer     :: i1_fl,i2_fl,i1_shifted_fl,i2_shifted_fl,i_sum_shifted,i_sum_fl,i1_inverted_fl,i1_extra,i2_extra
  character(4) :: filename
  !
@@ -106,6 +107,7 @@ subroutine FL_overlaps(en,Xk,i_sp,ikbz,FL_V_bands,FL_S_plus,FL_S_minus,FL_time_S
        ! FL_S_minus(l,m; k, k - delta) = \sum_{i,j} V*(l,i; k) S*(i,j; k-delta, k) V(m,j ;k - delta)
        !
        ikm_ibz=Xk%sstar(ikm,1)
+       S_DP=cmplx(DIP_S(:H_ref_bands(2),:H_ref_bands(2),id+(istep-1)*3,ikm,i_sp),kind=DP)
        !
        ! Matrix head
        !
@@ -129,7 +131,7 @@ subroutine FL_overlaps(en,Xk,i_sp,ikbz,FL_V_bands,FL_S_plus,FL_S_minus,FL_time_S
              FL_S_minus(i1,i2,i1_extra,id+(istep-1)*3)=& !assign to extra mode
                            &  Vstar_dot_V(H_ref_bands(2),&
                            &FL_V_bands(:,i1_inverted_fl,i1,ik_ibz),&
-                           &conjg(DIP_S(i2,:,id+(istep-1)*3,ikm,i_sp)))
+                           &conjg(S_DP(i2,:)))
            enddo
          enddo
        enddo
@@ -146,9 +148,10 @@ subroutine FL_overlaps(en,Xk,i_sp,ikbz,FL_V_bands,FL_S_plus,FL_S_minus,FL_time_S
              if (abs(i_sum_shifted) > max_fl_mode) cycle
              i_sum_fl = i_sum_shifted + (max_fl_mode+1)
              !
-             call M_by_V_omp('C',H_ref_bands(2),DIP_S(:,:,id+(istep-1)*3,ikm,i_sp),FL_V_bands(:,i_sum_fl,i2,ikm_ibz),vtmp)
+             call M_by_V_omp('C',H_ref_bands(2),H_ref_bands(2),cONE,S_DP,H_ref_bands(2),&
+&                   FL_V_bands(:,i_sum_fl,i2,ikm_ibz),1,cZERO,vtmp,1)
              !
-             call mv_cgemv_omp('C',H_ref_bands(2),en%nbf(i_sp),cONE,FL_V_bands(:,i2_fl,:,ik_ibz),&
+             call M_by_V_omp('C',H_ref_bands(2),en%nbf(i_sp),cONE,FL_V_bands(:,i2_fl,:,ik_ibz),&
 &                    H_ref_bands(2),vtmp,1,cZERO,vtmp2,1)
              !
              FL_S_minus(:,i2,i1_extra,id+(istep-1)*3) = FL_S_minus(:,i2,i1_extra,id+(istep-1)*3) + vtmp2
@@ -165,6 +168,7 @@ subroutine FL_overlaps(en,Xk,i_sp,ikbz,FL_V_bands,FL_S_plus,FL_S_minus,FL_time_S
        ! FL_S_plus(l,m; k, k + delta) = \sum_{i,j} V*(l,i; k) S(i,j; k-delta, k) V(m,j ;k + delta)
        !
        ikp_ibz=Xk%sstar(ikp,1)
+       S_DP=cmplx(DIP_S(:H_ref_bands(2),:H_ref_bands(2),id+(istep-1)*3,ikbz,i_sp),kind=DP)
        !
        ! Matrix head
        !
@@ -188,7 +192,7 @@ subroutine FL_overlaps(en,Xk,i_sp,ikbz,FL_V_bands,FL_S_plus,FL_S_minus,FL_time_S
              FL_S_plus(i1,i2,i1_extra,id+(istep-1)*3)=& !assign to extra mode
              &  Vstar_dot_V(H_ref_bands(2),&
                            &FL_V_bands(:,i1_inverted_fl,i1,ik_ibz),&
-                           &DIP_S(:,i2,id+(istep-1)*3,ikbz,i_sp))
+                           &S_DP(:,i2))
            enddo
          enddo
        enddo
@@ -205,9 +209,10 @@ subroutine FL_overlaps(en,Xk,i_sp,ikbz,FL_V_bands,FL_S_plus,FL_S_minus,FL_time_S
               if (abs(i_sum_shifted) > max_fl_mode) cycle
               i_sum_fl = i_sum_shifted + (max_fl_mode+1)
               !
-              call M_by_V_omp('N',H_ref_bands(2),DIP_S(:,:,id+(istep-1)*3,ikbz,i_sp),FL_V_bands(:,i_sum_fl,i2,ikp_ibz),vtmp)
+              call M_by_V_omp('N',H_ref_bands(2),H_ref_bands(2),cONE,S_DP,H_ref_bands(2),&
+&                   FL_V_bands(:,i_sum_fl,i2,ikp_ibz),1,cZERO,vtmp,1)
               !
-              call mv_cgemv_omp('C',H_ref_bands(2),en%nbf(i_sp),cONE,FL_V_bands(:,i2_fl,:,ik_ibz),&
+              call M_by_V_omp('C',H_ref_bands(2),en%nbf(i_sp),cONE,FL_V_bands(:,i2_fl,:,ik_ibz),&
 &                      H_ref_bands(2),vtmp,1,cZERO,vtmp2,1)
               !
               FL_S_plus(:,i2,i1_extra,id+(istep-1)*3) = FL_S_plus(:,i2,i1_extra,id+(istep-1)*3) + vtmp2

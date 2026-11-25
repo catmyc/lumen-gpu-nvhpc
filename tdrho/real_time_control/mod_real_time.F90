@@ -198,7 +198,7 @@ module real_time
  complex(SP), allocatable :: I1_matrix(:,:)
  !
  ! Bands in terms of Kohn-Sham orbitals
- complex(SP), allocatable, target :: V_bands(:,:,:,:)  ! time-dependent valence bands
+ complex(DP), allocatable, target :: V_bands(:,:,:,:)  ! time-dependent valence bands (DP: mixed-precision tdberry/floquet)
  !
  ! RT_Hamiltonian
  !----------------

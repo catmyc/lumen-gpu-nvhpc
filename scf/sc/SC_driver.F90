@@ -287,7 +287,7 @@ subroutine SC_driver(X,Xw,Xk,E,k,q,Dip)
  ! ====================
  if(l_sc_electric)  then
    do i_sp_pol=1,n_sp_pol
-     call Berry_polarization_NEQ(E,Xk,i_sp_pol,H_rotation(:,1:E%nbf(i_sp_pol),:,i_sp_pol),Initial_Pol)
+     call SC_Berry_polarization(E,Xk,i_sp_pol,H_rotation(:,1:E%nbf(i_sp_pol),:,i_sp_pol),Initial_Pol)
    enddo
  endif
  !

@@ -15,28 +15,18 @@ file(GLOB FORTRAN_SOURCES
   ${CMAKE_CURRENT_SOURCE_DIR}/*.f
 )
 
-if(ENABLE_DOUBLE)
-  set(FORTRAN_OBJS
-    amach.f
-    erfin.f
-    ermor.f
-    ermsg.f
-    derv1.f
-    zwofz.f
-    dlaran.f
-  )
-else()
-  set(FORTRAN_OBJS
-    amach.f
-    erfin.f
-    ermor.f
-    ermsg.f
-    serv1.f
-    cwofz.f
-    dlaran.f
-  )
-
-endif()
+# Both single and double precision routines are always built
+set(FORTRAN_OBJS
+  amach.f
+  erfin.f
+  ermor.f
+  ermsg.f
+  serv1.f
+  cwofz.f
+  derv1.f
+  zwofz.f
+  dlaran.f
+)
 
 add_library(math77 STATIC ${FORTRAN_OBJS})
 target_include_directories(math77 PUBLIC ${CMAKE_CURRENT_BINARY_DIR})  # this is where CMake puts math77_m.mod

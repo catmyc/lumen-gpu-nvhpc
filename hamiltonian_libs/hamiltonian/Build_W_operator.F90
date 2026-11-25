@@ -10,7 +10,7 @@ subroutine Build_W_operator(en,Xk,ik,i_sp,V_bands,Wk)
  ! Build the Hermitian W operator eq. 62 and 63
  ! in PRB 69, 085106 (2004)
  !
- use pars,           ONLY:SP,cI,cONE,cZERO,pi
+ use pars,           ONLY:SP,DP,cI=>cI_DP,cONE=>cONE_DP,cZERO=>cZERO_DP,pi=>pi_DP
  use units,          ONLY:SPEED_OF_LIGHT
  use electrons,      ONLY:levels
  use electric,       ONLY:l_force_SndOrd
@@ -19,7 +19,6 @@ subroutine Build_W_operator(en,Xk,ik,i_sp,V_bands,Wk)
  use R_lattice,      ONLY:bz_samp,k_map
  use D_lattice,      ONLY:a
  use wrapper,        ONLY:M_by_M
- use matrix_operate, ONLY:hermitian
  !
  implicit none
  !
@@ -27,19 +26,19 @@ subroutine Build_W_operator(en,Xk,ik,i_sp,V_bands,Wk)
  type(bz_samp),intent(in)      :: Xk
  integer,      intent(in)      :: ik
  integer,      intent(in)      :: i_sp
- complex(SP),  intent(in)      :: V_bands(H_ref_bands(2),en%nbf(i_sp),QP_nk)
- complex(SP),  intent(out)     :: Wk(3,H_ref_bands(1):H_ref_bands(2),H_ref_bands(1):H_ref_bands(2))
+ complex(DP),  intent(in)      :: V_bands(H_ref_bands(2),en%nbf(i_sp),QP_nk)
+ complex(DP),  intent(out)     :: Wk(3,H_ref_bands(1):H_ref_bands(2),H_ref_bands(1):H_ref_bands(2))
  !
  ! Work Space
  !
  integer :: i1,i2,im,id,id_red
  integer :: ikbz,istep,max_step
  !
- complex(SP) :: Wop(H_ref_bands(1):H_ref_bands(2),H_ref_bands(1):H_ref_bands(2),2)
- complex(SP) :: V_tilde(en%nbf(i_sp),H_ref_bands(1):H_ref_bands(2),2)
- complex(SP) :: delta_V_tilde(en%nbf(i_sp),H_ref_bands(1):H_ref_bands(2))
- complex(SP) :: V_tmp(H_ref_bands(1):H_ref_bands(2),en%nbf(i_sp))
- complex(SP) :: alpha
+ complex(DP) :: Wop(H_ref_bands(1):H_ref_bands(2),H_ref_bands(1):H_ref_bands(2),2)
+ complex(DP) :: V_tilde(en%nbf(i_sp),H_ref_bands(1):H_ref_bands(2),2)
+ complex(DP) :: delta_V_tilde(en%nbf(i_sp),H_ref_bands(1):H_ref_bands(2))
+ complex(DP) :: V_tmp(H_ref_bands(1):H_ref_bands(2),en%nbf(i_sp))
+ complex(DP) :: alpha
  !
 !$OMP PARALLEL WORKSHARE  
  Wk=cZERO
@@ -70,7 +69,7 @@ subroutine Build_W_operator(en,Xk,ik,i_sp,V_bands,Wk)
        !
        delta_V_tilde=V_tilde(:,:,1)-V_tilde(:,:,2)
        !
-       alpha=cI*real(k_map%max_kdir(id_red),SP)/(4._SP*pi*real(istep*k_map%step,SP))
+       alpha=cI*real(k_map%max_kdir(id_red),DP)/(4._DP*pi*real(istep*k_map%step,DP))
        ! 
        V_tmp=conjg(V_bands(H_ref_bands(1):,:,ik))
        !
@@ -112,7 +111,7 @@ subroutine Build_W_operator(en,Xk,ik,i_sp,V_bands,Wk)
      !
      !$omp parallel do default(shared), private(id)
      do id=1,3
-       Wk(id,:,:)=Wk(id,:,:)+(4._SP*Wop(:,:,1)-Wop(:,:,2))/3._SP*a(id_red,id)
+       Wk(id,:,:)=Wk(id,:,:)+(4._DP*Wop(:,:,1)-Wop(:,:,2))/3._DP*a(id_red,id)
      enddo
      !$omp end parallel do
      !
@@ -125,7 +124,7 @@ subroutine Build_W_operator(en,Xk,ik,i_sp,V_bands,Wk)
  !
  !$omp parallel do default(shared), private(id)
  do id=1,3
-   Wk(id,:,:)=(Wk(id,:,:)+hermitian(Wk(id,:,:)))
+   Wk(id,:,:)=(Wk(id,:,:)+conjg(transpose(Wk(id,:,:))))
  enddo
  !$omp end parallel do
  !

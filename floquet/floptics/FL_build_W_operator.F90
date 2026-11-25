@@ -26,7 +26,7 @@ subroutine FL_build_W_operator(en,Xk,A_input,ik,i_sp,FL_V_bands,H_nl_sc)
  ! Build the Hermitian W operator eq. 62 and 63
  ! in PRB 69, 085106 (2004)
  !
- use pars,           ONLY:SP,cI,cZERO,pi,cONE
+ use pars,           ONLY:SP,DP,cI=>cI_DP,cZERO=>cZERO_DP,pi=>pi_DP,cONE=>cONE_DP
  use units,          ONLY:SPEED_OF_LIGHT
  use electrons,      ONLY:levels,n_sp_pol
  use electric,       ONLY:l_force_SndOrd
@@ -34,7 +34,6 @@ subroutine FL_build_W_operator(en,Xk,A_input,ik,i_sp,FL_V_bands,H_nl_sc)
  use hamiltonian,    ONLY:H_ref_bands
  use R_lattice,      ONLY:bz_samp,k_map
  use D_lattice,      ONLY:a
- use matrix_operate, ONLY:hermitian
  use fields,         ONLY:gauge_field,Efield
  use fl_optics,      ONLY:max_fl_mode,FL_space_dim,n_tot_fl_modes,FL_states,n_tot_duffin_modes,&
 &                         max_duffin_mode
@@ -46,17 +45,17 @@ subroutine FL_build_W_operator(en,Xk,A_input,ik,i_sp,FL_V_bands,H_nl_sc)
  type(gauge_field), intent(in) :: A_input
  integer,      intent(in)      :: ik
  integer,      intent(in)      :: i_sp
- complex(SP),  intent(in)      :: FL_V_bands(H_ref_bands(2),n_tot_fl_modes,en%nbf(i_sp),QP_nk)
- complex(SP),  intent(inout)   :: H_nl_sc(FL_states(1):FL_states(2),FL_states(1):FL_states(2))
+ complex(DP),  intent(in)      :: FL_V_bands(H_ref_bands(2),n_tot_fl_modes,en%nbf(i_sp),QP_nk)
+ complex(DP),  intent(inout)   :: H_nl_sc(FL_states(1):FL_states(2),FL_states(1):FL_states(2))
  !
  ! Work Space
  !
  integer :: i1,i2,im,id,id_red
  integer :: ikbz,istep,max_step
- complex(SP) :: Wk(3,FL_states(1):FL_states(2),FL_states(1):FL_states(2))
- complex(SP) :: Wop(FL_states(1):FL_states(2),FL_states(1):FL_states(2),2)
- complex(SP) :: FL_V_tilde(H_ref_bands(2),n_tot_fl_modes,n_tot_duffin_modes,en%nbf(i_sp),2) 
- complex(SP) :: E_vec_pot(3)
+ complex(DP) :: Wk(3,FL_states(1):FL_states(2),FL_states(1):FL_states(2))
+ complex(DP) :: Wop(FL_states(1):FL_states(2),FL_states(1):FL_states(2),2)
+ complex(DP) :: FL_V_tilde(H_ref_bands(2),n_tot_fl_modes,n_tot_duffin_modes,en%nbf(i_sp),2) 
+ complex(DP) :: E_vec_pot(3)
  integer :: i1_fl,i2_fl,i3_fl,i4_fl,i_m,i_comb_fl,i_shift_comb_fl,i1_fks,i2_fks
  !
  E_vec_pot=-A_input%vecpot_vel/SPEED_OF_LIGHT
@@ -115,7 +114,7 @@ subroutine FL_build_W_operator(en,Xk,A_input,ik,i_sp,FL_V_bands,H_nl_sc)
                      else
                        do i_m=1,en%nbf(i_sp) 
                          Wop(i1_fks,i2_fks,istep) = Wop(i1_fks,i2_fks,istep) + & !only minus exponential
-                                         & (-1._SP)*(conjg(FL_V_bands(i2,i_comb_fl+1,i_m,ik)) * &
+                                         & (-1._DP)*(conjg(FL_V_bands(i2,i_comb_fl+1,i_m,ik)) * &
                                                   & (FL_V_tilde(i1,i3_fl,i4_fl,i_m,1) - &
                                                   &  FL_V_tilde(i1,i3_fl,i4_fl,i_m,2)))
                        enddo
@@ -126,7 +125,7 @@ subroutine FL_build_W_operator(en,Xk,A_input,ik,i_sp,FL_V_bands,H_nl_sc)
                                                 & (conjg(FL_V_bands(i2,i_comb_fl-1,i_m,ik)) * & !plus exp
                                                 & (FL_V_tilde(i1,i3_fl,i4_fl,i_m,1) - &
                                                 &  FL_V_tilde(i1,i3_fl,i4_fl,i_m,2))) + &
-                                       & (-1._SP)*(conjg(FL_V_bands(i2,i_comb_fl+1,i_m,ik)) * & !minus exp
+                                       & (-1._DP)*(conjg(FL_V_bands(i2,i_comb_fl+1,i_m,ik)) * & !minus exp
                                                 & (FL_V_tilde(i1,i3_fl,i4_fl,i_m,1) - &
                                                 &  FL_V_tilde(i1,i3_fl,i4_fl,i_m,2)))
                      enddo
@@ -146,7 +145,7 @@ subroutine FL_build_W_operator(en,Xk,A_input,ik,i_sp,FL_V_bands,H_nl_sc)
            i1_fks = i1_fl + (i1-1)*n_tot_fl_modes
            Wop(i1_fks,:,istep) = &
          & Wop(i1_fks,:,istep)* &
-         & cI*k_map%max_kdir(id_red)/(4._SP*pi*real(istep,SP)) / (2._SP*cI)
+         & cI*k_map%max_kdir(id_red)/(4._DP*pi*real(istep,DP)) / (2._DP*cI)
            !
          enddo
        enddo
@@ -178,7 +177,7 @@ subroutine FL_build_W_operator(en,Xk,A_input,ik,i_sp,FL_V_bands,H_nl_sc)
      ! Eq. 97 of PRB 63, 155107(2001)
      !
      do id=1,3
-       Wk(id,:,:)=Wk(id,:,:)+(4._SP*Wop(:,:,1)-Wop(:,:,2))/3._SP*a(id_red,id)
+       Wk(id,:,:)=Wk(id,:,:)+(4._DP*Wop(:,:,1)-Wop(:,:,2))/3._DP*a(id_red,id)
      enddo
      !
    endif
@@ -190,7 +189,7 @@ subroutine FL_build_W_operator(en,Xk,A_input,ik,i_sp,FL_V_bands,H_nl_sc)
  do id=1,3
    Wk(id,FL_states(1):FL_states(2),FL_states(1):FL_states(2)) = &
   &Wk(id,FL_states(1):FL_states(2),FL_states(1):FL_states(2)) + &
-  &hermitian(Wk(id,FL_states(1):FL_states(2),FL_states(1):FL_states(2)))
+  &transpose(conjg(Wk(id,FL_states(1):FL_states(2),FL_states(1):FL_states(2))))
  enddo
  !
   do i1=H_ref_bands(1),H_ref_bands(2)

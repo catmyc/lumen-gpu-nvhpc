@@ -55,3 +55,26 @@ subroutine SERIAL_lin_system(n,nrhs,A,B)
  !
 end subroutine SERIAL_lin_system
 
+!
+!> Double-precision version of SERIAL_lin_system (A X = B, B is overwritten by X)
+!> used by the mixed-precision real-time codes
+subroutine SERIAL_lin_system_DP(n,nrhs,A,B)
+ !
+ use pars,           ONLY:DP
+ use linear_algebra, ONLY:LINEAR_ALGEBRA_error
+ !
+ implicit none
+ !
+ integer     :: n,nrhs
+ complex(DP) :: A(n,n),B(n,nrhs)
+ !
+ !ws
+ integer              :: i_fail
+ integer, allocatable :: ipiv(:)
+ !
+ allocate(ipiv(n))
+ CALL ZGESV(n,nrhs,A,n,ipiv,B,n,i_fail)
+ if(i_fail.ne.0) call LINEAR_ALGEBRA_error('SERIAL_lin_system_DP','ZGESV failed')
+ deallocate(ipiv)
+ !
+end subroutine SERIAL_lin_system_DP

@@ -23,7 +23,7 @@
 !
 subroutine FL_determinants(en,ik_ibz,ikp_ibz,i_sp,FL_S_plus,FL_time_S_det)
  !
- use pars,           ONLY:DP,SP,cZERO,pi,cONE,cI
+ use pars,           ONLY:DP,SP,cZERO=>cZERO_DP,pi=>pi_DP,cONE=>cONE_DP,cI=>cI_DP
  use units,          ONLY:HA2FSm1,HA2EV
  use electrons,      ONLY:levels,n_sp_pol,spin_occ,n_spin
  use fields,         ONLY:Efield,EtoT
@@ -35,14 +35,14 @@ subroutine FL_determinants(en,ik_ibz,ikp_ibz,i_sp,FL_S_plus,FL_time_S_det)
  !
  type(levels), intent(in)   :: en
  integer,     intent(in)    :: ik_ibz,ikp_ibz,i_sp
- complex(SP), intent(inout) :: FL_S_plus(en%nbf(i_sp),en%nbf(i_sp),n_tot_extra_modes)
+ complex(DP), intent(inout) :: FL_S_plus(en%nbf(i_sp),en%nbf(i_sp),n_tot_extra_modes)
  complex(DP), intent(inout) :: FL_time_S_det(n_tot_time_steps)
  !
  ! Work Space
  !
- complex(SP)   :: FL_time_S_plus(en%nbf(i_sp),en%nbf(i_sp),n_tot_time_steps)
+ complex(DP)   :: FL_time_S_plus(en%nbf(i_sp),en%nbf(i_sp),n_tot_time_steps)
  integer       :: i_t,i1_extra,i1_shifted_fl,i1,i2
- real(SP)      :: time,w0,T_period,t_samples(n_tot_time_steps)
+ real(DP)      :: time,w0,T_period,t_samples(n_tot_time_steps)
  !
  !
  FL_time_S_plus =cZERO 
@@ -52,10 +52,10 @@ subroutine FL_determinants(en,ik_ibz,ikp_ibz,i_sp,FL_S_plus,FL_time_S_det)
  ! ======================================
  !
  w0 = Efield(1)%frequency ! in Ha
- T_period = EtoT(E=w0)
+ T_period = 2._DP*pi/w0 ! = EtoT(E=w0) in double precision
  !
  do concurrent (i_t=1:n_tot_time_steps) 
-   t_samples(i_t)=T_period*(i_t-1._SP)/n_tot_time_steps
+   t_samples(i_t)=T_period*(i_t-1._DP)/n_tot_time_steps
  end do
  !
  do i_t=1,n_tot_time_steps
@@ -65,7 +65,7 @@ subroutine FL_determinants(en,ik_ibz,ikp_ibz,i_sp,FL_S_plus,FL_time_S_det)
      i1_shifted_fl = i1_extra -(max_extra_mode+1)
      !
      FL_time_S_plus(:,:,i_t)  = FL_time_S_plus(:,:,i_t) &
-                            & + exp(-1*cI*real(i1_shifted_fl,SP)*2._SP*pi*(i_t-1)/n_tot_time_steps) &
+                            & + exp(-1*cI*real(i1_shifted_fl,DP)*2._DP*pi*(i_t-1)/n_tot_time_steps) &
                             & * FL_S_plus(:,:,i1_extra)
      !
    enddo
@@ -88,7 +88,7 @@ subroutine FL_determinants(en,ik_ibz,ikp_ibz,i_sp,FL_S_plus,FL_time_S_det)
    ! Calculate determinant as a function of time
    ! ============================================
    !
-   call SERIAL_inversion(en%nbf(i_sp),FL_time_S_plus(:,:,i_t),FL_time_S_det(i_t),.true.)
+   call SERIAL_inversion_DP(en%nbf(i_sp),FL_time_S_plus(:,:,i_t),FL_time_S_det(i_t),.true.)
    !
  enddo
  !

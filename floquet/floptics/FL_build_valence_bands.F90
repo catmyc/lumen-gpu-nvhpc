@@ -23,7 +23,7 @@
 !
 subroutine FL_build_valence_bands(en,Xk,FL_V_bands,FL_V_bands_time)
  !
- use pars,           ONLY:DP,SP,cZERO,pi,cONE,cI
+ use pars,           ONLY:DP,SP,cZERO=>cZERO_DP,pi=>pi_DP,cONE=>cONE_DP,cI=>cI_DP
  use units,          ONLY:HA2FSm1,HA2EV
  use electrons,      ONLY:levels,n_sp_pol,spin_occ,n_spin
  use R_lattice,      ONLY:bz_samp
@@ -43,15 +43,15 @@ subroutine FL_build_valence_bands(en,Xk,FL_V_bands,FL_V_bands_time)
  !
  type(levels), intent(in)   :: en
  type(bz_samp),intent(in)   :: Xk
- complex(SP),  intent(in)   :: FL_V_bands(NL_bands(2),n_tot_fl_modes,maxval(en%nbf),QP_nk,n_sp_pol)
- complex(SP),  intent(out)  :: FL_V_bands_time(NL_bands(2),n_tot_extra_modes,maxval(en%nbf),QP_nk,n_sp_pol)
+ complex(DP),  intent(in)   :: FL_V_bands(NL_bands(2),n_tot_fl_modes,maxval(en%nbf),QP_nk,n_sp_pol)
+ complex(DP),  intent(out)  :: FL_V_bands_time(NL_bands(2),n_tot_extra_modes,maxval(en%nbf),QP_nk,n_sp_pol)
  !
  ! Work Space
  !
  integer       :: i_t,i1_fl,i1_extra,i1_shifted_fl,i1,i2,ik_bz,is,i_damping
- real(SP)      :: time,w0,T_period,t_samples(n_tot_extra_modes)
- complex(SP)   :: CHECK_FL_V_bands(n_tot_extra_modes)
- complex(SP)   :: CHECK_FL_V_bands_time(n_tot_extra_modes)
+ real(DP)      :: time,w0,T_period,t_samples(n_tot_extra_modes)
+ complex(DP)   :: CHECK_FL_V_bands(n_tot_extra_modes)
+ complex(DP)   :: CHECK_FL_V_bands_time(n_tot_extra_modes)
  !
 #if defined _TIMING
  call timing('FL Density',OPR='start')
@@ -79,7 +79,7 @@ subroutine FL_build_valence_bands(en,Xk,FL_V_bands,FL_V_bands_time)
          !
          FL_V_bands_time(:,i_t,:,ik_bz,is) = &
        & FL_V_bands_time(:,i_t,:,ik_bz,is) + &
-       & exp(-1*cI*real(i1_shifted_fl,SP)*2._SP*pi*(i_t-1)/n_tot_extra_modes) * &
+       & exp(-1*cI*real(i1_shifted_fl,DP)*2._DP*pi*(i_t-1)/n_tot_extra_modes) * &
        & FL_V_bands(:,i1_fl,:,ik_bz,is)
          !
        enddo

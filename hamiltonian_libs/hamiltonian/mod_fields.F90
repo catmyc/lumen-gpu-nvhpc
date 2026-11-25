@@ -69,6 +69,17 @@ module fields
    real(SP)    :: fluence
  end type gauge_field
  !
+ ! Double precision version of the vector potential, used by the
+ ! mixed-precision non-linear optics (tdberry, floquet)
+ !
+ type gauge_field_DP
+   complex(DP) :: vecpot(3)
+   complex(DP) :: vecpot_vel(3)
+   complex(DP) :: vecpot_acc(3)
+   real(DP)    :: envelop
+   real(DP)    :: intensity
+ end type gauge_field_DP
+ !
  type(gauge_field) :: A_tot    ! This is either the total or the externa field
  type(gauge_field) :: A_ext
  type(gauge_field) :: A_ind
@@ -303,16 +314,19 @@ module fields_int
    !
    function small_a(T,dt,E_field,order,envelop_only)
      !
-     use pars,     ONLY:SP
+     ! small_a is evaluated in double precision: the phase omega*T must be accurate
+     ! for the extraction of the non-linear response functions
+     !
+     use pars,     ONLY:DP
      use fields,   ONLY:ext_field
      !
      type(ext_field), intent(inout)   ::E_field
      !
-     real(SP), intent(in)  ::T,dt
+     real(DP), intent(in)  ::T,dt
      integer,  intent(in)  ::order
      logical,  intent(in), optional :: envelop_only
      !
-     complex(SP), dimension(2) :: small_a
+     complex(DP), dimension(2) :: small_a
      !
    end function small_a
    !

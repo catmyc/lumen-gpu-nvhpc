@@ -6,12 +6,8 @@ include ../../config/setup
 
 STDLOG         =../../log/compile_math77.log
 
-ifeq ($(double),-D_DOUBLE)
-  ERFI = derv1.o zwofz.o
-else
-  ERFI = serv1.o cwofz.o 
-endif
-objs = amach.o erfin.o ermor.o ermsg.o $(ERFI) \
+# Both the single and the double precision routines are always built
+objs = amach.o erfin.o ermor.o ermsg.o serv1.o cwofz.o derv1.o zwofz.o \
 dlaran.o
 F77_NOOPT_SRC="xerbla.o slamch.o"
 FC_LOCAL_SRC="sgfft.o"

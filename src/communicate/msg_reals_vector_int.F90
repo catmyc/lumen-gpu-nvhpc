@@ -130,3 +130,136 @@ subroutine msg_reals_vector_int(how,mesg,val,after_msg,USE_TABS,INDENT,EXT_FORMA
  if (STD_msg) call LIVE_message(trim(lch),"n","","%s")
  !
 end subroutine
+!
+subroutine msg_reals_vector_int_DP(how,mesg,val,after_msg,USE_TABS,INDENT,EXT_FORMAT,MSG_string)
+ !
+ use pars,         ONLY:SP,DP,schlen,lchlen,max_open_ofs,repfile_index
+ use stderr,       ONLY:of_format_length,og_format_length,c_print,write_to_log,log_as_a_file,logfile_unit,gen_fmt,STRING_remove
+ use LIVE_t,       ONLY:LIVE_message
+ use IO_m,         ONLY:NO_VAR
+ use com,          ONLY:repfile,of_unit,terminator
+ use com_interfcs, ONLY:composed_fmt
+#if defined _YAML_OUTPUT
+ use com,          ONLY:of_yaml_IDs
+ use yaml_output,  ONLY:yaml_map
+#endif
+ !
+ implicit none
+ !
+ character(*)                :: how
+ character(*)                :: mesg
+ real(DP)                    :: val(:)
+ character(*),      optional :: after_msg
+ logical,           optional :: USE_TABS
+ integer,           optional :: INDENT
+ logical,           optional :: EXT_FORMAT
+ character(lchlen), optional :: MSG_string
+ ! 
+ ! Work Space
+ !
+ integer  :: i1,l_indent,i1_limits(2),nm,w_DP
+ character(schlen):: gen_fmt_local,after_msg_,yaml_after_msg
+ character(lchlen):: lch,msgfmt,yaml_mesg,mesg_plus
+ logical          :: l_tabs,l_ext_fmt,OUT_msg,REP_msg,LOG_msg,STD_msg,&
+&                    l_new_line(2) !left and right
+ !
+ if (len_trim(how)==0) return
+ !
+ ! General setup
+ !
+ after_msg_=""
+ if(present(after_msg)) after_msg_=after_msg
+ ! switches to positive the value of of_unit which matches the given filename
+ call msg_manager(how,OUT_msg,REP_msg,LOG_msg,STD_msg,l_new_line)
+ l_ext_fmt = .false.
+ l_tabs    = .false.
+ l_indent  = -1
+ if (present(EXT_FORMAT)) l_ext_fmt = EXT_FORMAT
+ if (present(USE_TABS))   l_tabs    = USE_TABS
+ if (present(INDENT))     l_indent  = INDENT
+ !
+ ! Define Format
+ !
+ ! In output files the full double precision is written
+ if (.not.l_ext_fmt) then
+   ! the width fits the tabs of the output files (see of_tabs in mod_stderr)
+   w_DP=3+max(of_format_length,og_format_length)
+   write(gen_fmt_local,'(a,i2.2,a,i2.2,a)') 'ES',w_DP,'.',w_DP-9,'E3'
+   if (     OUT_msg) msgfmt=composed_fmt(trim(gen_fmt_local),size(val),l_tabs,l_indent)
+   if (.not.OUT_msg) msgfmt=composed_fmt(trim(gen_fmt(r_v=real(val,SP),l_omode=OUT_msg)),size(val),l_tabs,l_indent)
+ endif
+ if (     l_ext_fmt) then
+   write(gen_fmt_local,'(a)') 'F11.06'
+   msgfmt=composed_fmt(trim(gen_fmt_local),size(val),l_tabs,l_indent)
+ endif
+ !
+ if (len_trim(after_msg_)>0) call fix_the_new_line(how,msgfmt,l_new_line(2))
+ !
+ if (size(val)==1 .and. val(1)==NO_VAR) msgfmt='(02x,a)'
+ !
+ ! Write to o-file or to report
+ !
+ i1_limits=(/1,-1/)
+ if(OUT_msg) i1_limits=(/1,max_open_ofs/)
+ if(REP_msg) i1_limits=(/repfile_index,repfile_index/)
+ !
+ if (present(MSG_string)) then
+   if (size(val)==1 .and. val(1)==NO_VAR) then
+     write (MSG_string,trim(msgfmt)) mesg
+   else        
+     call add_the_semi_column(mesg,nm,mesg_plus)
+     if (len_trim(after_msg_)==0) write (MSG_string,trim(msgfmt)) mesg_plus(1:nm),val
+     if (len_trim(after_msg_)> 0) write (MSG_string,trim(msgfmt)) mesg_plus(1:nm),val,trim(after_msg_)
+   endif
+   return
+ endif
+ !
+ do i1=i1_limits(1),i1_limits(2)
+   if (of_unit(i1)<=0) cycle
+   if (size(val)==1 .and. val(1)==NO_VAR) then
+     write (of_unit(i1),trim(msgfmt)) mesg
+   else        
+     call add_the_semi_column(mesg,nm,mesg_plus)
+     if (len_trim(after_msg_)==0) write (of_unit(i1),trim(msgfmt)) mesg_plus(1:nm),val
+     if (len_trim(after_msg_)> 0) write (of_unit(i1),trim(msgfmt)) mesg_plus(1:nm),val,trim(after_msg_)
+   endif
+   ! after writing the value of of_unit is switched back to negative
+   of_unit(i1)=-of_unit(i1)
+   if (.not.REP_msg) call of_netcdf_shadow_real(i1,mesg,real(val,SP),size(val))
+#if defined _YAML_OUTPUT
+   yaml_mesg=STRING_remove(STRING_remove(trim(adjustl(mesg)),'[',replace='('),']',replace=')')
+   if (len_trim(after_msg_)==0) then
+     call yaml_map(trim(yaml_mesg),real(val,SP),unit=of_yaml_IDs(i1))
+   else
+     yaml_after_msg=STRING_remove(STRING_remove(trim(adjustl(after_msg_)),'[',replace='('),']',replace=')')
+     call yaml_map(trim(yaml_mesg),real(val,SP),unit=of_yaml_IDs(i1),advance="no")
+     call yaml_map("",(/trim(yaml_after_msg)/),unit=of_yaml_IDs(i1))
+   endif
+#endif
+ enddo
+ if (OUT_msg) return
+ !
+ ! Write to logfile or to report
+ !
+ if (.not.write_to_log.or.(.not.STD_msg.and..not.LOG_msg)) return
+ !
+ if (.not.l_ext_fmt) msgfmt=composed_fmt(trim(gen_fmt(r_v=real(val,SP))),-size(val),.false.,-1)
+ if (     l_ext_fmt) then
+   write(gen_fmt_local,'(a)') 'F11.06'
+   msgfmt=composed_fmt(trim(gen_fmt_local),-size(val),.false.,-1)
+ endif
+ !
+ if (len_trim(after_msg_)>0) call fix_the_new_line(how,msgfmt,l_new_line(2))
+ !
+ call add_the_semi_column(mesg,nm,mesg_plus)
+ !
+ if (len_trim(after_msg_)==0) write (lch,trim(msgfmt)) mesg_plus(1:nm),val
+ if (len_trim(after_msg_)> 0) write (lch,trim(msgfmt)) mesg_plus(1:nm),val,trim(after_msg_)
+ !
+ if (LOG_msg) then
+   if(.not.log_as_a_file) call c_print(terminator(3),lch,terminator(4),"%s")
+   if(     log_as_a_file) call yambo_flush(logfile_unit)
+ endif
+ if (STD_msg) call LIVE_message(trim(lch),"n","","%s")
+ !
+end subroutine
