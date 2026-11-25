@@ -13,32 +13,32 @@ file(GLOB FORTRAN_SOURCES
   CONFIGURE_DEPENDS
   ${CMAKE_CURRENT_SOURCE_DIR}/*.f
 )
-if(ENABLE_DOUBLE)
-  set(FORTRAN_OBJS
-  davint.f  
-  xermsg.f  
-  fdump.f   
-  j4save.f  
-  xercnt.f 
+# Both single and double precision routines are always built
+set(FORTRAN_OBJS
+  davint.f
+  xermsg.f
+  fdump.f
+  j4save.f
+  xercnt.f
   xerhlt.f
-  xerprn.f 
+  xerprn.f
   xersve.f
-  i1mach.f  
+  i1mach.f
   xgetua.f
-  dpolft.f  
-  dpcoef.f  
-  dp1vlu.f 
-  dbesj0.f  
-  dbesj1.f  
-  dbesk0.f  
-  dbesk1.f  
-  dcsevl.f  
+  dpolft.f
+  dpcoef.f
+  dp1vlu.f
+  dbesj0.f
+  dbesj1.f
+  dbesk0.f
+  dbesk1.f
+  dcsevl.f
   initds.f
-  d1mach.f  
-  dbesi0.f  
-  dbsk0e.f  
-  dbesi1.f  
-  dbsk1e.f  
+  d1mach.f
+  dbesi0.f
+  dbsk0e.f
+  dbesi1.f
+  dbsk1e.f
   dbsi0e.f
   dbsi1e.f
   dqage.f
@@ -57,23 +57,10 @@ if(ENABLE_DOUBLE)
   dqcheb.f
   dqwgtf.f
   dqk15w.f
-  dqwgtf.f
   dgtsl.f
-  d9b0mp.f  
+  d9b0mp.f
   d9b1mp.f
-  )
-else()
-  set(FORTRAN_OBJS
   avint.f
-  xermsg.f
-  fdump.f
-  j4save.f
-  xercnt.f
-  xerhlt.f
-  xerprn.f
-  xersve.f
-  i1mach.f
-  xgetua.f
   polfit.f
   pcoef.f
   pvalue.f
@@ -106,10 +93,8 @@ else()
   qcheb.f
   qwgtf.f
   qk15w.f
-  qwgtf.f
-  sgtsl.f       
-  )
-endif()
+  sgtsl.f
+)
 add_library(slatec STATIC ${FORTRAN_OBJS})
 target_include_directories(slatec PUBLIC ${CMAKE_CURRENT_BINARY_DIR})  # this is where CMake puts slatec_m.mod
 target_link_libraries(slatec PUBLIC)
