@@ -17,6 +17,7 @@ subroutine WF_symm_kpoint_g_tmp(b_to_load,ik,i_sp_pol,isymm,ig0,WF,WF_k_out)
  use pars,          ONLY:SP,cZERO
  use electrons,     ONLY:n_spinor
  use wave_func,     ONLY:WAVEs,wf_nc_k,DEV_VAR(wf_igk)
+ use wave_func,     ONLY:wf_igk
  use wave_func,     ONLY:wf_ng,wf_ng_overlaps
  use vec_operate,   ONLY:c2a
  use R_lattice,     ONLY:DEV_VAR(g_rot),DEV_VAR(g_phs),DEV_VAR(G_m_G),&
@@ -52,9 +53,11 @@ subroutine WF_symm_kpoint_g_tmp(b_to_load,ik,i_sp_pol,isymm,ig0,WF,WF_k_out)
 #endif
  integer :: ic,ic_max,ig,igp,igr,igs,i_spinor
  !
+ ! Host loop: read the host copy of wf_igk (in the CUDA build reading wf_igk_d element by element
+ ! from the host meant one device-to-host transfer per element)
  ic_max=wf_nc_k(ik)
  do ic=1,wf_nc_k(ik)
-   ig=DEV_VAR(wf_igk)(ic,ik)
+   ig=wf_igk(ic,ik)
    if(ig<=wf_ng) cycle
    ic_max=ic-1
    exit
@@ -124,6 +127,9 @@ subroutine WF_symm_kpoint_g_tmp(b_to_load,ik,i_sp_pol,isymm,ig0,WF,WF_k_out)
  !
  if (n_spinor==2) ssop_loc=DEV_VAR(spin_sop)(:,:,isymm)
  !
+ ! Table of the rotated G-vectors, built on the device (in the CUDA build this was a host loop with a
+ ! host<->device transfer for every element of wf_igk_d, g_rot_d, G_m_G_d and wf_tab_loc)
+ !DEV_CUF kernel do(1) <<<*,*>>>
  do ic=1,ic_max
    ig=DEV_VAR(wf_igk)(ic,ik)
    igr=DEV_VAR(g_rot)(ig,isymm)
