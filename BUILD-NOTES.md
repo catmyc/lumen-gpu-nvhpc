@@ -1,6 +1,6 @@
 # NVIDIA GPU build with the NVIDIA HPC SDK: notes
 
-Branch `gpu-nvhpc-fixes`, based on `develop` at `4a9a18f588` ("Fork Lumen 3.0.0"), December 2026.
+Based on the Lumen `develop` branch at `4a9a18f588` ("Fork Lumen 3.0.0"), December 2026.
 
 Lumen was built with MPI, OpenMP and CUDA Fortran (single precision) using the NVIDIA HPC SDK, and
 the test-suite was run on two NVIDIA GPUs. The branch contains the changes needed to build and the

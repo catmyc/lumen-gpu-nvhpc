@@ -3,6 +3,8 @@
 # Yambo package
 #===============================
 #
+# Modified 2026-12-02 by Yuncheng Mao (lumen-gpu-nvhpc fork): NVHPC build fixes, see BUILD-NOTES.md
+#
 include ../../config/setup
 include ../archive/package.list
 

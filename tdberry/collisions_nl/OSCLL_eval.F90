@@ -5,6 +5,8 @@
 !
 ! Authors (see AUTHORS file for details): CA
 !
+! Modified 2026-12-02 by Yuncheng Mao (lumen-gpu-nvhpc fork): NVIDIA GPU build fixes, see BUILD-NOTES.md
+!
 ! headers
 !
 #include<dev_defs.h>

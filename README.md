@@ -1,3 +1,13 @@
+## About this fork
+
+This is an unofficial fork of [Lumen](https://gitlab.com/lumen-code/lumen), based on its `develop`
+branch at commit `4a9a18f588`. It adds fixes for building and running Lumen on NVIDIA GPUs with the
+NVIDIA HPC SDK (CUDA Fortran). [BUILD-NOTES.md](BUILD-NOTES.md) gives the build recipe, the list of
+changes, the test results and the known issues. Changes by Yuncheng Mao, December 2026.
+
+The Lumen developers do not maintain this fork: please report problems with it here, not upstream.
+The license is unchanged (GPL, see below).
+
 ## Lumen
 Lumen is a GPL code derived from Yambo 5.3. Here below the readme file from Yambo
 
