@@ -42,6 +42,21 @@ subroutine SC_electrons_driver(Xk,Xen,Xq)
  !
  if ( .not. any((/l_bands,l_mean_potential,l_angular_momentum,l_position/)) ) return
  !
+ ! States selector (as in lumen_pp/electrons/electrons_driver.F90: NB and NK were
+ ! passed to WF_load without being set, and scf_pp.x crashed in WF_load)
+ !=================
+ NB=(/1,maxval(Xen%nbm)/)
+ NK=(/1,Xk%nibz/)
+ !
+ if ( any((/l_angular_momentum,l_position,l_mean_potential/)) ) then
+   !
+   call QP_state_table_setup(Xen,1,1,.true.)
+   !
+   NB =(/minval(QP_table(:,1)),maxval(QP_table(:,1))/)
+   NK =(/minval(QP_table(:,3)),maxval(QP_table(:,3))/)
+   !
+ endif
+ !
  ! WFs
  !=====
  if( any((/l_bands,l_mean_potential,l_angular_momentum,l_position/)) ) then
