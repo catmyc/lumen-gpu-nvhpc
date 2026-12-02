@@ -7,7 +7,9 @@ include ../../config/setup
 include ../archive/package.list
 #
 LIBNAME=libpetsc.a
-LIBPATH=$(libs_prefix)/$(fc_kind)/${fc}/${yprecision} #-${gpu_support}
+LIBPATH=$(libs_prefix)/$(fc_kind)/${fc}/${yprecision}
+# (no trailing comment on the line above: make would keep the blank before it in LIBPATH)
+#LIBPATH=$(libs_prefix)/$(fc_kind)/${fc}/${yprecision}-${gpu_support}
 LIBRARY=$(LIBPATH)/lib/$(LIBNAME)
 #
 PACKAGE=$(pkgname_petsc)
@@ -26,7 +28,7 @@ MAKEFLAGS = --no-print-directory
 #
 PETSC_ARCH=yambo_${yprecision}_complex
 CONFFLAGS=--prefix="$(LIBPATH)" $(petsc_flgs) \
-         CC=$(cc) FC=$(fc) CXX=$(cc) \
+         CC=$(cc) FC=$(fc) CXX=$(cxx) \
          --PETSC_ARCH=${PETSC_ARCH} \
          --with-ssl=0 \
          --with-x=0 \

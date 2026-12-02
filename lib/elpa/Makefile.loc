@@ -31,9 +31,12 @@ CONFFLAGS=--prefix=$(LIBPATH) \
 	  CC="$(cc)" \
 	  CFLAGS="$(cflags)" \
 	  FC="$(fc)" \
-	  FCFLAGS="$(fcflags)" \
+	  FCFLAGS="$(filter-out -Mnomain,$(fcflags))" \
 	  LDFLAGS="-L$(LIBPATH_SLK)/lib" \
-	  LIBS="$(lmpi)"
+	  LIBS="$(filter-out -Wl%,$(lmpi))"
+# (-Wl,... words are dropped from LIBS: when libtool does not recognise the compiler behind the
+#  MPI wrapper, e.g. nvfortran, it passes them to it without the -Wl, prefix, and the link of the
+#  ELPA programs fails with "Unknown switch: --enable-new-dtags". The MPI wrapper adds them anyway.)
 
 ifeq ($(gpu_support),cudaf)
   CONFFLAGS:=$(CONFFLAGS) \
