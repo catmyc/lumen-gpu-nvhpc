@@ -39,6 +39,9 @@ subroutine OSCLL_eval(q,k,en)
  use parallel_m,          ONLY:PAR_IND_Xk_ibz,PAR_COM_Xk_ibz_INDEX,master_cpu,PAR_IND_G_b, &
 &                              PAR_Xk_nibz,PAR_Xk_ibz_index,PAR_COM_Xk_ibz_A2A,PAR_COM_G_b_INDEX
  use y_memory_alloc
+#if defined _GPU
+ use devxlib,             ONLY:devxlib_memcpy_d2h
+#endif
  !
  implicit none
  !  
@@ -175,6 +178,11 @@ subroutine OSCLL_eval(q,k,en)
          isc%is  =(/i_n,i_k,i_k_s,i_k_sp/)
          isc%os  =(/i_m,i_kmq,i_kmq_s,i_kmq_sp/)
          call DEV_SUB(scatter_Bamp)(isc)            
+#if defined _GPU
+         ! scatter_Bamp_gpu fills only the device copy of rhotw: bring it to the host,
+         ! where OSCLL_k is built
+         call devxlib_memcpy_d2h(isc%rhotw,DEV_VAR(isc%rhotw))
+#endif
          !
 !$omp parallel do default(shared), private(ig)
          do ig=1,ng_oscll
