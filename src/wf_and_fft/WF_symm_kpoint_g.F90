@@ -17,6 +17,7 @@ subroutine WF_symm_kpoint_g(b_to_load,ik,i_sp_pol,isymm,ig0,WF)
  use pars,          ONLY:SP,cZERO
  use electrons,     ONLY:n_spinor
  use wave_func,     ONLY:WAVEs,wf_nc_k,DEV_VAR(wf_igk)
+ use wave_func,     ONLY:wf_igk
  use wave_func,     ONLY:wf_ng,wf_ng_overlaps
  use vec_operate,   ONLY:c2a
  use R_lattice,     ONLY:DEV_VAR(g_rot),DEV_VAR(g_phs),DEV_VAR(G_m_G),&
@@ -24,7 +25,7 @@ subroutine WF_symm_kpoint_g(b_to_load,ik,i_sp_pol,isymm,ig0,WF)
  use D_lattice,     ONLY:idt_index,DEV_VAR(spin_sop),sop_inv,dl_tra, &
  &                       dl_sop,S_contains_TR,nsym
 #if defined _GPU
- use devxlib,       ONLY:devxlib_memcpy_d2d,devxlib_conjg_d
+ use devxlib,       ONLY:devxlib_memcpy_d2d,devxlib_memcpy_d2h,devxlib_conjg_d
  use gpu_m,         ONLY:gpu_devsync
 #endif
  !
@@ -76,19 +77,25 @@ subroutine WF_symm_kpoint_g(b_to_load,ik,i_sp_pol,isymm,ig0,WF)
  !endif
  !
 #if defined _GPU
- call devxlib_memcpy_d2d(ssop_loc,DEV_VAR(spin_sop)(:,:,isymm))
+ ! spin_sop_d is allocated on the device only for n_spinor==2 (build_spin_sop returns before the GPU allocation otherwise)
+ if (n_spinor==2) call devxlib_memcpy_d2d(ssop_loc,DEV_VAR(spin_sop)(:,:,isymm))
 #else
  if (n_spinor==2) ssop_loc=spin_sop(:,:,isymm)
 #endif
  !
+ ! Host loop: read the host copy of wf_igk (in the CUDA build reading wf_igk_d element by element
+ ! from the host meant one device-to-host transfer per element)
  ic_max=wf_nc_k(ik)
  do ic=1,wf_nc_k(ik)
-   ig=DEV_VAR(wf_igk)(ic,ik)
+   ig=wf_igk(ic,ik)
    if(ig<=wf_ng) cycle
    ic_max=ic-1
    exit
  enddo
  !
+ ! Table of the rotated G-vectors, built on the device (in the CUDA build this was a host loop with a
+ ! host<->device transfer for every element of wf_igk_d, g_rot_d, G_m_G_d and wf_tab_loc)
+ !DEV_CUF kernel do(1) <<<*,*>>>
  do ic=1,ic_max
    ig=DEV_VAR(wf_igk)(ic,ik)
    igr=DEV_VAR(g_rot)(ig,isymm)
@@ -145,6 +152,9 @@ subroutine WF_symm_kpoint_g(b_to_load,ik,i_sp_pol,isymm,ig0,WF)
 #if defined _GPU
    if(S_contains_TR(isymm)) call devxlib_conjg_d(WF_k_tmp)
    call devxlib_memcpy_d2d(WF_p,WF_k_tmp)
+   ! The caller (WF_phase_matrices) computes the overlaps with the host copy of WF%c: rotate that
+   ! as well (it was left unrotated, and the WF phases were those of the identity for every symmetry)
+   call devxlib_memcpy_d2h(WF%c(:,:,i_wf),WF_p)
    !
    ! The copy can be asynchronous: wait for it before WF_k_tmp (a device array local to the
    ! routine) is zeroed for the next band, or released when the routine returns.
