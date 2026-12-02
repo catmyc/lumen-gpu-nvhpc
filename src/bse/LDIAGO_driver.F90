@@ -33,7 +33,7 @@ subroutine LDIAGO_driver(i_BS_mat, diago_mat, mpicxt, blacs_blk_size, BS_energie
     &                        BS_res_ares_n_mat,l_BS_ares_from_res
   use BS_solvers,     ONLY:BSS_eh_E,BSS_eh_W,BSS_perturbative_width
   use  gpu_m,         ONLY:have_cuda
-  use parallel_m,     ONLY:MPI_COMM_WORLD,par_distribute_set
+  use parallel_m,     ONLY:MPI_COMM_WORLD,par_distribute_set,ncpu
   use openmp,         ONLY:n_threads_K
   use LIVE_t,         ONLY:live_timing
   use com,            ONLY:msg
@@ -144,6 +144,17 @@ subroutine LDIAGO_driver(i_BS_mat, diago_mat, mpicxt, blacs_blk_size, BS_energie
   run_gpu = have_cuda ! Turn this flag to run the diagonalization on gpu.
   ! Note that even when compiled with gpu support, if this is set to false,
   ! then the diagonalization will run on cpu.
+  !
+  ! ELPA (2025.06.002 and 2026.02.002) GPU one-stage skew-symmetric solver, used by the coupling
+  ! solver (BSE_Solver_Elpa): with more than one MPI task in the BLACS grid the eigenvectors are
+  ! wrong for some matrix sizes (hBN GW-OPTICS 04_BSE_CPL with 2 or 4 tasks; also ELPA's own
+  ! skew-symmetric test built with the 1-stage solver, single precision, e.g. n=250, nblk=16, 2 tasks).
+  ! The CPU solver and the GPU solver with one task are fine: run the coupling solver on CPU here.
+  if (run_gpu .and. ncpu>1 .and. solver_type_aux=='e' .and. BS_K_coupling .and. l_BS_ares_from_res) then
+    call msg("s", 'Warning : ELPA GPU coupling solver unreliable with more than one MPI task. Using the CPU version.')
+    run_gpu = .false.
+  endif
+  gpu_str = c_null_ptr ! gpu_str keeps its value between calls (initialised in the declaration)
   !
 if (run_gpu) then
   ! Set the gpu flag
